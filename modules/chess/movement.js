@@ -254,20 +254,22 @@ export function getPseudoLegalMoves(pieces, pieceId) {
       break;
 
     case PIECE_TYPES.MAGICIAN:
-      // Magician percorre até 2 casas na horizontal e 1 na vertical.
-      // Não possui movimento diagonal.
+      // Magician percorre até 3 casas em qualquer direção reta:
+      // para frente, para trás, para a esquerda ou para a direita.
       addSlidingMoves(
         pieces,
         piece,
         destinations,
-        [[0, 1], [0, -1]],
-        2
+        STRAIGHT_DIRECTIONS,
+        3
       );
+
+      // Também pode percorrer 1 casa em qualquer uma das 4 diagonais.
       addSlidingMoves(
         pieces,
         piece,
         destinations,
-        [[1, 0], [-1, 0]],
+        DIAGONAL_DIRECTIONS,
         1
       );
       break;
