@@ -71,15 +71,21 @@ function addStep(pieces, piece, destinations, rank, file) {
   return getOccupant(pieces, position) === null;
 }
 
-function addSlidingMoves(pieces, piece, destinations, directions) {
+function addSlidingMoves(
+  pieces,
+  piece,
+  destinations,
+  directions,
+  maxDistance = Infinity
+) {
   const [rank, file] = toCoordinates(piece.position);
 
   for (const [rankStep, fileStep] of directions) {
-    let nextRank = rank + rankStep;
-    let nextFile = file + fileStep;
-
-    while (true) {
-      const position = toPosition(nextRank, nextFile);
+    for (let distance = 1; distance <= maxDistance; distance += 1) {
+      const position = toPosition(
+        rank + rankStep * distance,
+        file + fileStep * distance
+      );
 
       if (!position) {
         break;
@@ -97,9 +103,6 @@ function addSlidingMoves(pieces, piece, destinations, directions) {
       if (occupant) {
         break;
       }
-
-      nextRank += rankStep;
-      nextFile += fileStep;
     }
   }
 }
@@ -222,30 +225,51 @@ export function getPseudoLegalMoves(pieces, pieceId) {
       }
       break;
 
-    // Os movimentos especiais ainda serão definidos junto às classes
-    // desses personagens/peças, sem presumir regras que não foram aprovadas.
     case PIECE_TYPES.JOKER:
-      //se move igual ao rei
-        for (const [rankStep, fileStep] of KING_DIRECTIONS) {
-        const position = toPosition(rank + rankStep, file + fileStep);
-
-        if (position && canEnterSquare(pieces, piece, position)) {
-          destinations.push(position);
-        }
-      }
-    case PIECE_TYPES.JESTER:
-      //pode se mover em até 3 casas para as horizontais e diagonais
     case PIECE_TYPES.WIZARD:
-      //se move igual ao rei
-        for (const [rankStep, fileStep] of KING_DIRECTIONS) {
+      // Joker e Wizard se movimentam como o rei: uma casa em qualquer direção.
+      for (const [rankStep, fileStep] of KING_DIRECTIONS) {
         const position = toPosition(rank + rankStep, file + fileStep);
 
         if (position && canEnterSquare(pieces, piece, position)) {
           destinations.push(position);
         }
       }
+      break;
+
+    case PIECE_TYPES.JESTER:
+      // Jester percorre até 3 casas nas diagonais e na horizontal.
+      // Não se movimenta na vertical e não atravessa outras peças.
+      addSlidingMoves(
+        pieces,
+        piece,
+        destinations,
+        [
+          ...DIAGONAL_DIRECTIONS,
+          [0, 1],
+          [0, -1],
+        ],
+        3
+      );
+      break;
+
     case PIECE_TYPES.MAGICIAN:
-      //se move em até 2 casas para as horizontais e 1 casa para verticais
+      // Magician percorre até 2 casas na horizontal e 1 na vertical.
+      // Não possui movimento diagonal.
+      addSlidingMoves(
+        pieces,
+        piece,
+        destinations,
+        [[0, 1], [0, -1]],
+        2
+      );
+      addSlidingMoves(
+        pieces,
+        piece,
+        destinations,
+        [[1, 0], [-1, 0]],
+        1
+      );
       break;
 
     default:
