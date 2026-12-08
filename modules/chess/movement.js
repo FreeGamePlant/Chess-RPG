@@ -225,9 +225,27 @@ export function getPseudoLegalMoves(pieces, pieceId) {
     // Os movimentos especiais ainda serão definidos junto às classes
     // desses personagens/peças, sem presumir regras que não foram aprovadas.
     case PIECE_TYPES.JOKER:
+      //se move igual ao rei
+        for (const [rankStep, fileStep] of KING_DIRECTIONS) {
+        const position = toPosition(rank + rankStep, file + fileStep);
+
+        if (position && canEnterSquare(pieces, piece, position)) {
+          destinations.push(position);
+        }
+      }
     case PIECE_TYPES.JESTER:
+      //pode se mover em até 3 casas para as horizontais e diagonais
     case PIECE_TYPES.WIZARD:
+      //se move igual ao rei
+        for (const [rankStep, fileStep] of KING_DIRECTIONS) {
+        const position = toPosition(rank + rankStep, file + fileStep);
+
+        if (position && canEnterSquare(pieces, piece, position)) {
+          destinations.push(position);
+        }
+      }
     case PIECE_TYPES.MAGICIAN:
+      //se move em até 2 casas para as horizontais e 1 casa para verticais
       break;
 
     default:
