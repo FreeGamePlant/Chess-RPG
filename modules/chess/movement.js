@@ -238,14 +238,14 @@ export function getPseudoLegalMoves(pieces, pieceId) {
       break;
 
     case PIECE_TYPES.JESTER:
-      // Jester percorre até 3 casas nas quatro direções retas:
-      // para frente, para trás, para a esquerda e para a direita.
-      // Não se movimenta nas diagonais e não atravessa outras peças.
+      // Jester percorre até 3 casas em todas as 8 direções:
+      // frente, trás, esquerda, direita e as 4 diagonais.
+      // Não atravessa outras peças.
       addSlidingMoves(
         pieces,
         piece,
         destinations,
-        STRAIGHT_DIRECTIONS,
+        KING_DIRECTIONS,
         3
       );
       break;
