@@ -4,13 +4,22 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Chess RPG — uma aventura fantástica inspirada no xadrez.">
+  <meta name="theme-color" content="#10131b">
   <title>Chess RPG</title>
   <link rel="stylesheet" href="index.css">
+
+  <!-- Import map: o Three.js e seus addons devem usar a mesma versão/CDN. -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+      }
+    }
+  </script>
 </head>
 <body>
   <main id="app">
-    <h1>Chess RPG</h1>
-    <p>O mundo do xadrez está esperando por você.</p>
+    <div id="game-viewport" aria-label="Mundo 3D do Chess RPG"></div>
   </main>
 
   <script type="module" src="index.js"></script>
