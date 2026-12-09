@@ -7,6 +7,9 @@ import {
   formatKingdomCoordinate,
   parseKingdomCoordinate,
 } from "./kingdomMapConfig.js";
+import { createCharacterModel, hasCharacter } from "../characters/characters.js";
+
+const CHARACTER_BY_TYPE = Object.freeze({ P: "pawn", N: "horse", B: "bishop", R: "rook", Q: "queen", K: "king" });
 
 const mapInstances = new WeakSet();
 
@@ -111,6 +114,9 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   group.name = "KingdomOfChessMap";
   const cells = new Map();
   const pieces = [];
+  const pieceGroup = new THREE.Group();
+  pieceGroup.name = "KingdomMapPieces";
+  world.layers.pieces.add(pieceGroup);
   const decorations = new Map();
   const resources = {
     geometries: new Set(),
@@ -167,13 +173,39 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         decorations.set(coordinate, decor);
       }
       if (cell.piece) {
-        pieces.push({
+        const characterId = CHARACTER_BY_TYPE[cell.piece.type];
+        const pieceColor = cell.piece.color === "w" ? "white" : "black";
+        const piece = {
           id: `map-piece-${coordinate}`,
           coordinate,
           type: cell.piece.type,
-          color: cell.piece.color === "w" ? "white" : "black",
+          color: pieceColor,
           movable: false,
-        });
+          characterId,
+          model: null,
+        };
+        if (characterId && hasCharacter(characterId)) {
+          const tint = pieceColor === "white" ? 0xe8e5dc : 0x343943;
+          const model = createCharacterModel(THREE, characterId, "world", {
+            primaryColor: tint,
+            color: tint,
+          });
+          model.name = `KingdomPiece-${coordinate}`;
+          model.position.set(x, tileHeight, z);
+          model.userData = {
+            ...model.userData,
+            pieceId: piece.id,
+            pieceType: cell.piece.type,
+            color: pieceColor,
+            coordinate,
+            characterId,
+            interactable: true,
+            speechHeight: 2.1,
+          };
+          pieceGroup.add(model);
+          piece.model = model;
+        }
+        pieces.push(piece);
       }
     }
   }
@@ -187,7 +219,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
 
   const instance = {
     THREE, world, group, mapData, tileSize, tileHeight,
-    cells, pieces, decorations, resources, status: "active",
+    cells, pieces, pieceGroup, decorations, resources, status: "active",
     getCell(coordinate) {
       const parsed = parseKingdomCoordinate(coordinate, mapData.rows);
       if (!parsed || parsed.column >= mapData.cols) return null;
@@ -214,6 +246,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
 export function disposeKingdomMap(map) {
   if (!map || !mapInstances.has(map) || map.status !== "active") return false;
   map.world.layers.environment.remove(map.group);
+  map.world.layers.pieces.remove(map.pieceGroup);
   for (const geometry of map.resources.geometries) geometry.dispose();
   for (const mat of Object.values(map.resources.materials)) mat.dispose();
   map.status = "disposed";
