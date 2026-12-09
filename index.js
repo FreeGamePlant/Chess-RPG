@@ -54,6 +54,7 @@ let audioSystem;
 let audioEvents;
 let logicalPieces = [];
 let lastFootstepTime = 0;
+let lastBlockedSoundTime = 0;
 let previousGameState = { current: GAME_STATES.MAIN_MENU, isPaused: false };
 let explorationController;
 let limitations;
@@ -163,7 +164,11 @@ function createScene() {
 function createInterface() {
   initializeGame();
 
-  const dialogs = createDialogSystem({ root: app });
+  const dialogs = createDialogSystem({
+    root: app,
+    onNode: () => audioEvents?.play("dialogue"),
+    onChoice: () => audioEvents?.play("menuClick"),
+  });
   const notifications = createNotificationSystem({ root: app, maxVisible: 4 });
   const menus = createMenuSystem({
     root: app,
@@ -204,6 +209,7 @@ function handleGameStateChange(state, ui) {
 
     if (state.isPaused) pauseExploration(explorationSession);
     else resumeExploration(explorationSession);
+    previousGameState = { current: state.current, isPaused: state.isPaused };
     return;
   }
 
@@ -415,6 +421,7 @@ try {
     syncPieces: syncLogicalPieces,
     saveCampaign: () => saveCurrentCampaign(ui.notifications),
     loadCampaign: () => loadCurrentCampaign(ui.notifications),
+    onBattleAudioEvent: (eventName) => audioEvents?.play(eventName),
     getState: getGameState,
   });
 } catch (error) {
