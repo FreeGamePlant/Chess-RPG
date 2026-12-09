@@ -12,6 +12,7 @@ import {
 } from "./controlWorld.js";
 import { canOccupyPosition } from "./worldLimitationsBoxes.js";
 import { getTileKey, reserveTileMove, completeTileMove } from "./tileOccupancy.js";
+import { formatKingdomCoordinate } from "./kingdomMapConfig.js";
 
 export const EXPLORATION_DEFAULTS = Object.freeze({
   characterRadius: 0.35,
@@ -196,7 +197,12 @@ export function updateExploration(session, deltaTime) {
       const nextColumn = currentSquare.column + direction.column;
       const nextRow = currentSquare.row + direction.row;
 
-      if (nextColumn < 0 || nextColumn >= (board.columns ?? 8) || nextRow < 0 || nextRow >= (board.rows ?? 8) || false) {
+      const nextCoordinate = (board.columns && board.rows)
+        ? formatKingdomCoordinate(nextColumn, nextRow, board.rows)
+        : null;
+      const outsideGrid = nextColumn < 0 || nextColumn >= (board.columns ?? 8) || nextRow < 0 || nextRow >= (board.rows ?? 8);
+      const blockedTerrain = !outsideGrid && typeof board.isWalkable === "function" && nextCoordinate && !board.isWalkable(nextCoordinate);
+      if (outsideGrid || blockedTerrain) {
         movement.blocked = true;
         movement.direction = { x: direction.x, z: direction.z };
         movement.collision = { reason: "board-boundary" };
