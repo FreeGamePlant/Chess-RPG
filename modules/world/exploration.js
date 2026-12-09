@@ -11,6 +11,7 @@ import {
   setWorldControlsEnabled,
 } from "./controlWorld.js";
 import { canOccupyPosition } from "./worldLimitationsBoxes.js";
+import { getTileKey, reserveTileMove, completeTileMove } from "./tileOccupancy.js";
 
 export const EXPLORATION_DEFAULTS = Object.freeze({
   characterRadius: 0.35,
@@ -112,6 +113,8 @@ export function createExploration({
   limitations,
   character,
   board,
+  tileOccupancy = null,
+  actorId = "joker-pawn",
   options = {},
 }) {
   if (!THREE || typeof THREE.Vector3 !== "function") {
@@ -146,6 +149,7 @@ export function createExploration({
 
   const session = {
     THREE, world, controller, camera, limitations, character, board,
+    tileOccupancy, actorId,
     options: config,
     stepTarget: null,
     status: "active",
@@ -205,10 +209,15 @@ export function updateExploration(session, deltaTime) {
         };
         const collision = canTravelToSquare(session, start, destination);
 
-        if (!collision.allowed) {
+        const destinationKey = tileOccupancy ? getTileKey(tileOccupancy, destination) : null;
+        const reserved = !tileOccupancy || (destinationKey && reserveTileMove(tileOccupancy, actorId, destinationKey));
+
+        if (!collision.allowed || !reserved) {
           movement.blocked = true;
           movement.direction = { x: direction.x, z: direction.z };
-          movement.collision = collision;
+          movement.collision = collision.allowed
+            ? { allowed: false, reason: "tile-occupied-or-reserved", tile: destinationKey }
+            : collision;
         } else {
           const distance = Math.hypot(destination.x - start.x, destination.z - start.z);
           session.stepTarget = {
@@ -252,6 +261,7 @@ export function updateExploration(session, deltaTime) {
         step.destination.y,
         step.destination.z
       );
+      if (session.tileOccupancy) completeTileMove(session.tileOccupancy, session.actorId);
       session.stepTarget = null;
       movement.stepCompleted = true;
       movement.jumping = false;
