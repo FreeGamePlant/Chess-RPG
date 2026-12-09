@@ -13,11 +13,11 @@
 export const WORLD_DEFAULTS = Object.freeze({
   name: "Chess RPG World",
   backgroundColor: 0x171923,
-  ambientLightColor: 0xffffff,
-  ambientLightIntensity: 1.2,
-  directionalLightColor: 0xffffff,
-  directionalLightIntensity: 2,
-  directionalLightPosition: Object.freeze({ x: 8, y: 14, z: 10 }),
+  ambientLightColor: 0xffedcf,
+  ambientLightIntensity: 1.35,
+  directionalLightColor: 0xfff1d5,
+  directionalLightIntensity: 2.4,
+  directionalLightPosition: Object.freeze({ x: 8, y: 18, z: 10 }),
   worldSize: 100,
 });
 
@@ -104,6 +104,18 @@ export function createWorld(THREE, options = {}) {
     config.directionalLightPosition.y,
     config.directionalLightPosition.z
   );
+  directionalLight.castShadow = true;
+  directionalLight.shadow.mapSize.set(2048, 2048);
+  directionalLight.shadow.camera.left = -38;
+  directionalLight.shadow.camera.right = 38;
+  directionalLight.shadow.camera.top = 32;
+  directionalLight.shadow.camera.bottom = -32;
+  directionalLight.shadow.camera.near = 0.5;
+  directionalLight.shadow.camera.far = 90;
+  directionalLight.shadow.bias = -0.00025;
+  directionalLight.shadow.normalBias = 0.035;
+  directionalLight.target.position.set(0, 0, 0);
+  root.add(directionalLight.target);
 
   root.add(ambientLight);
   root.add(directionalLight);
