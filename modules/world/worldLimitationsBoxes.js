@@ -85,6 +85,7 @@ export function createWorldLimitations(THREE, options = {}) {
   const halfSize = worldSize / 2;
 
   const limitations = {
+    THREE,
     worldSize,
     groundLevel: validateNumber(
       options.groundLevel ?? WORLD_LIMIT_DEFAULTS.groundLevel,
