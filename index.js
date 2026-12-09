@@ -241,15 +241,21 @@ async function createScene() {
   const orbitControls = new OrbitControls(cameraController.camera, renderer.domElement);
   orbitControls.enableDamping = true;
   orbitControls.dampingFactor = 0.075;
-  orbitControls.enablePan = true;
+  orbitControls.enablePan = false;
   orbitControls.enableZoom = true;
+  orbitControls.enableRotate = true;
   orbitControls.minDistance = 3;
   orbitControls.maxDistance = 90;
   orbitControls.maxPolarAngle = Math.PI * 0.495;
+  // Left click remains exclusively for piece interactions.
+  // Right-drag rotates the camera around Joker Pawn; wheel controls zoom.
+  orbitControls.mouseButtons.LEFT = null;
+  orbitControls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
+  orbitControls.mouseButtons.MIDDLE = THREE.MOUSE.DOLLY;
   orbitControls.target.copy(playerModel.position).add(new THREE.Vector3(0, 1, 0));
   orbitControls.update();
   cameraController.controls = orbitControls;
-  setCameraFollowTarget(cameraController, null);
+  setCameraFollowTarget(cameraController, playerModel);
 
   worldStatusDisplay = createWorldStatusDisplay({ THREE, root: app, camera: cameraController.camera, renderer, initialGCC: 0 });
   registerWorldPieceStatus(worldStatusDisplay, { id: "joker-pawn-player", object: playerModel, name: "Joker Pawn", type: "JP" });
@@ -418,8 +424,7 @@ function animate() {
       lastRenderWindowCoordinate = coordinate;
     }
   }
-  if (cameraController.controls) cameraController.controls.update();
-  else updateWorldCamera(cameraController, deltaTime);
+  updateWorldCamera(cameraController, deltaTime);
   if (board && cameraController) {
     updateKingdomMapOcclusion(THREE, board, cameraController.camera, [
       playerModel, companionModel, ...board.pieces.map((piece) => piece.model).filter(Boolean),
