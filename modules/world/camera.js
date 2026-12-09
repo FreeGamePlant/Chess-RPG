@@ -279,10 +279,11 @@ export function updateWorldCamera(controller, deltaTime) {
     throw new RangeError("deltaTime precisa ser um número positivo ou zero.");
   }
 
-  if (controller.mode === CAMERA_MODES.FIXED || !controller.followTarget) {
-    controller.controls?.update?.();
-    return false;
+  if (controller.controls) {
+    controller.controls.update();
+    return true;
   }
+  if (controller.mode === CAMERA_MODES.FIXED || !controller.followTarget) return false;
 
   const targetObject = controller.followTarget;
   const desiredTarget = new controller.THREE.Vector3();
