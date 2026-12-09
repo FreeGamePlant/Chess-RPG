@@ -6,6 +6,7 @@
  */
 
 import { getTileKey, isTileAvailable, reserveTileMove, completeTileMove } from "./tileOccupancy.js";
+import { formatKingdomCoordinate } from "./kingdomMapConfig.js";
 
 const sessions = new WeakSet();
 
@@ -20,12 +21,14 @@ function getBoardLocalPosition(THREE, board, worldPosition) {
 
 function getSquareAtPosition(THREE, board, position) {
   const local = getBoardLocalPosition(THREE, board, position);
-  const column = Math.round(local.x / board.tileSize + 3.5);
-  const row = Math.round(local.z / board.tileSize + 3.5);
-  if (column < 0 || column > 7 || row < 0 || row > 7) return null;
+  const columns = board.columns ?? 8;
+  const rows = board.rows ?? 8;
+  const column = Math.round(local.x / board.tileSize + (columns - 1) / 2);
+  const row = Math.round(local.z / board.tileSize + (rows - 1) / 2);
+  if (column < 0 || column >= columns || row < 0 || row >= rows) return null;
 
-  const centerX = (column - 3.5) * board.tileSize;
-  const centerZ = (row - 3.5) * board.tileSize;
+  const centerX = (column - (columns - 1) / 2) * board.tileSize;
+  const centerZ = (row - (rows - 1) / 2) * board.tileSize;
   if (Math.hypot(local.x - centerX, local.z - centerZ) > board.tileSize * 0.48) {
     return null;
   }
@@ -34,9 +37,9 @@ function getSquareAtPosition(THREE, board, position) {
 
 function getSquareWorldPosition(THREE, board, square, y) {
   const local = new THREE.Vector3(
-    (square.column - 3.5) * board.tileSize,
+    (square.column - ((board.columns ?? 8) - 1) / 2) * board.tileSize,
     board.tileHeight,
-    (square.row - 3.5) * board.tileSize
+    (square.row - ((board.rows ?? 8) - 1) / 2) * board.tileSize
   );
   board.group.updateWorldMatrix(true, false);
   const world = board.group.localToWorld(local);
@@ -51,7 +54,7 @@ function getLeaderForward(leader) {
     : { column: 0, row: Math.sign(z) };
 }
 
-function findPath(start, target, blocked) {
+function findPath(start, target, blocked, columns = 8, rows = 8) {
   const key = (square) => `${square.column},${square.row}`;
   const queue = [start];
   const previous = new Map([[key(start), null]]);
@@ -80,7 +83,7 @@ function findPath(start, target, blocked) {
         column: current.column + direction.column,
         row: current.row + direction.row,
       };
-      if (next.column < 0 || next.column > 7 || next.row < 0 || next.row > 7) continue;
+      if (next.column < 0 || next.column >= columns || next.row < 0 || next.row >= rows) continue;
       const nextKey = key(next);
       if (previous.has(nextKey) || blocked(next)) continue;
       previous.set(nextKey, key(current));
@@ -97,6 +100,8 @@ function isBlocked(session, square) {
     square,
     session.follower.position.y
   );
+  const coordinate = formatKingdomCoordinate(square.column, square.row, session.board.rows ?? 8);
+  if (typeof session.board.isWalkable === "function" && !session.board.isWalkable(coordinate)) return true;
   if (session.tileOccupancy) {
     const tileKey = getTileKey(session.tileOccupancy, position);
     if (!tileKey || !isTileAvailable(session.tileOccupancy, session.actorId, tileKey)) return true;
@@ -179,7 +184,7 @@ export function updateCompanionFollower(session, deltaTime) {
 
     // Mantém o acompanhante dentro do tabuleiro e evita tentar ocupar
     // a mesma casa do protagonista.
-    if (target.column < 0 || target.column > 7 || target.row < 0 || target.row > 7) {
+    if (target.column < 0 || target.column >= (board.columns ?? 8) || target.row < 0 || target.row >= (board.rows ?? 8)) {
       return true;
     }
 
@@ -192,7 +197,9 @@ export function updateCompanionFollower(session, deltaTime) {
     const path = findPath(
       followerSquare,
       target,
-      (square) => isBlocked(session, square)
+      (square) => isBlocked(session, square),
+      board.columns ?? 8,
+      board.rows ?? 8
     );
     if (!path.length) return true;
 
