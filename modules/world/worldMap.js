@@ -79,6 +79,8 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
     const body = new THREE.BoxGeometry(tileSize * 0.98, bodyHeight, tileSize * 0.98);
     const roof = new THREE.ConeGeometry(tileSize * 0.69, roofHeight, 4);
     roof.rotateY(Math.PI / 4);
+    const windowGeometry = new THREE.BoxGeometry(tileSize * 0.16, tileSize * 0.2, tileSize * 0.035);
+    resources.geometries.add(windowGeometry);
     resources.geometries.add(body);
     resources.geometries.add(roof);
     add(body, resources.materials.house, `HouseBody-${coordinate}`, bodyHeight / 2, {
@@ -87,6 +89,17 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
     add(roof, resources.materials.roof, `HouseRoof-${coordinate}`, bodyHeight + roofHeight / 2 - tileSize * 0.04, {
       blocking: true, occlusionType: "house", occlusionPriority: 1,
     });
+    for (const offsetX of [-tileSize * 0.25, tileSize * 0.25]) {
+      const window = add(windowGeometry, resources.materials.windowGlow, `HouseWindow-${coordinate}`, bodyHeight * 0.58, { coordinate, decorType: type });
+      window.position.x += offsetX;
+      window.position.z += tileSize * 0.496;
+      window.castShadow = false;
+    }
+    const warmLight = new THREE.PointLight(0xffc45b, 1.25, tileSize * 3.2, 2);
+    warmLight.name = `HouseWarmLight-${coordinate}`;
+    warmLight.position.set(x, bodyHeight * 0.62, z + tileSize * 0.53);
+    warmLight.userData = { coordinate, decorType: type };
+    group.add(warmLight);
     return;
   }
 
@@ -153,6 +166,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       roof: material(THREE, 0x5b3027),
       gate: material(THREE, 0xc5a05c),
       lockedGate: material(THREE, 0x8d3d35),
+      windowGlow: new THREE.MeshStandardMaterial({ color: 0xffd56a, emissive: 0xffb52e, emissiveIntensity: 1.8, roughness: 0.35 }),
       chest: material(THREE, 0x9a5c24),
       chestGold: material(THREE, 0xe6b84e),
     },
@@ -171,18 +185,20 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       const x = (column - centerColumn) * tileSize;
       const z = (row - centerRow) * tileSize;
       const decor = cell.decor ?? null;
-      const tileMaterial = decor === "lake" ? resources.materials.lake
-        : decor === "mountain" ? resources.materials.mountainGround
-        : decor === "house" ? resources.materials.houseGround
-        : decor === "gateOpen" || decor === "gateLocked" ? resources.materials.gateGround
-        : decor === "chest" ? resources.materials.ground
+      const isVoid = !cell.base && !decor;
+      const visualDecor = isVoid ? "lake" : decor;
+      const tileMaterial = visualDecor === "lake" ? resources.materials.lake
+        : visualDecor === "mountain" ? resources.materials.mountainGround
+        : visualDecor === "house" ? resources.materials.houseGround
+        : visualDecor === "gateOpen" || visualDecor === "gateLocked" ? resources.materials.gateGround
+        : visualDecor === "chest" ? resources.materials.ground
         : (row + column) % 2 === 0 ? resources.materials.dark : resources.materials.light;
 
-      if (cell.base || decor) {
-        const tile = addMesh(THREE, group, tileGeometry, tileMaterial, `MapCell-${coordinate}`, x, decor === "lake" ? -tileHeight * 0.65 : tileHeight / 2, z, {
-          coordinate, base: Boolean(cell.base), decorType: decor,
+      {
+        const tile = addMesh(THREE, group, tileGeometry, tileMaterial, `MapCell-${coordinate}`, x, visualDecor === "lake" ? -tileHeight * 0.65 : tileHeight / 2, z, {
+          coordinate, base: Boolean(cell.base), decorType: visualDecor,
           walkable: Boolean(cell.base && !decor) || decor === "gateOpen",
-          blocking: !cell.base && decor !== "gateOpen",
+          blocking: isVoid || (!cell.base && decor !== "gateOpen"),
         });
         cells.set(coordinate, tile);
       }
@@ -278,21 +294,21 @@ export function updateKingdomMapActiveWindow(map, playerCoordinate) {
     throw new RangeError("Coordenada do jogador inválida para a janela de renderização.");
   }
 
+  // A janela 16x16 limita a simulação; o frustum da câmera limita o desenho.
   let visibleObjects = 0;
   const updateObject = (object) => {
-    const coordinate = object.userData?.coordinate;
-    if (!coordinate) return;
-    const visible = isInsideSimulationWindow(player, coordinate);
-    object.visible = visible;
-    if (visible) visibleObjects += 1;
+    if (!object.userData?.coordinate) return;
+    object.visible = true;
+    object.frustumCulled = true;
+    visibleObjects += 1;
   };
-
   map.group.traverse(updateObject);
   map.pieceGroup.traverse(updateObject);
   const snapshot = {
     playerCoordinate,
-    activeWindow: "16x16",
+    activeSimulationWindow: "16x16",
     maximumActiveCells: 256,
+    visualCulling: "camera-frustum",
     visibleObjects,
   };
   map.lastActiveWindow = snapshot;
