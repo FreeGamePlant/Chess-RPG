@@ -27,11 +27,13 @@ export function getTileKey(registry, worldPosition) {
   const { THREE, board } = registry;
   board.group.updateWorldMatrix(true, false);
   const local = board.group.worldToLocal(new THREE.Vector3(worldPosition.x, worldPosition.y, worldPosition.z));
-  const column = Math.round(local.x / board.tileSize + 3.5);
-  const row = Math.round(local.z / board.tileSize + 3.5);
-  if (column < 0 || column > 7 || row < 0 || row > 7) return null;
-  const centerX = (column - 3.5) * board.tileSize;
-  const centerZ = (row - 3.5) * board.tileSize;
+  const columns = board.columns ?? 8;
+  const rows = board.rows ?? 8;
+  const column = Math.round(local.x / board.tileSize + (columns - 1) / 2);
+  const row = Math.round(local.z / board.tileSize + (rows - 1) / 2);
+  if (column < 0 || column >= columns || row < 0 || row >= rows) return null;
+  const centerX = (column - (columns - 1) / 2) * board.tileSize;
+  const centerZ = (row - (rows - 1) / 2) * board.tileSize;
   if (Math.hypot(local.x - centerX, local.z - centerZ) > board.tileSize * 0.45) return null;
   return `${column},${row}`;
 }
@@ -51,7 +53,7 @@ export function registerTileOccupant(registry, actorId, worldPosition) {
 export function isTileAvailable(registry, actorId, tileKey) {
   assertRegistry(registry);
   const id = String(actorId);
-  if (!/^([0-7]),([0-7])$/.test(String(tileKey))) return false;
+  if (!/^\d+,\d+$/.test(String(tileKey))) return false;
   const occupant = registry.occupants.get(tileKey);
   const reservation = registry.reservations.get(tileKey);
   return (!occupant || occupant === id) && (!reservation || reservation === id);
