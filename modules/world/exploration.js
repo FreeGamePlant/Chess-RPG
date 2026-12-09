@@ -209,8 +209,8 @@ export function updateExploration(session, deltaTime) {
         };
         const collision = canTravelToSquare(session, start, destination);
 
-        const destinationKey = tileOccupancy ? getTileKey(tileOccupancy, destination) : null;
-        const reserved = collision.allowed && (!tileOccupancy || Boolean(destinationKey && reserveTileMove(tileOccupancy, actorId, destinationKey)));
+        const destinationKey = session.tileOccupancy ? getTileKey(session.tileOccupancy, destination) : null;
+        const reserved = collision.allowed && (!session.tileOccupancy || Boolean(destinationKey && reserveTileMove(session.tileOccupancy, session.actorId, destinationKey)));
 
         if (!collision.allowed || !reserved) {
           movement.blocked = true;
