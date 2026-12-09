@@ -44,7 +44,8 @@ input[type=color]{width:100%;height:36px;padding:2px}
 .mountain{background:#829b76!important}
 .mountain .peak{position:absolute;bottom:5%;width:95%;height:90%;background:#667d69;clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(2px 2px #283a2d)}
 .mountain .snow{position:absolute;top:8%;left:34%;width:32%;height:30%;background:#e9eee0;clip-path:polygon(50% 0,100% 100%,50% 72%,0 100%)}
-.lake{background:repeating-conic-gradient(#79d5ef 0% 25%,#278fbd 0% 50%) 0 0/50% 50%!important}
+.lake.light{background:#354777!important}.lake.dark{background:#172b55!important}
+.attack-overlay{position:absolute;inset:0;background:rgba(235,45,55,.34);z-index:4;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(255,120,120,.28)}
 .gate{background:#8b6746!important}.gate .decor{font-size:42px;color:#e5c77b;text-shadow:2px 2px #3b2b20}
 .chest{background:#8b6746!important}.chest .decor{font-size:42px;color:#e4b34d;text-shadow:2px 2px #4a2b16}
 .grass{background:#83a95c!important}
@@ -58,7 +59,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
 </style>
 </head>
 <body>
-<header><h1>♜ FGP CHESS MAP BUILDER</h1><small>Editor 2D • Pixel art 8-bit • protótipo v1.2</small></header>
+<header><h1>♜ FGP CHESS MAP BUILDER</h1><small>Editor 2D • Pixel art 8-bit • protótipo v1.3</small></header>
 <main>
 <aside class="panel">
   <div class="group">
@@ -71,11 +72,12 @@ input[type=color]{width:100%;height:36px;padding:2px}
       <button data-tool="gateOpen">⇧ Portão livre</button>
       <button data-tool="gateLocked">▣ Portão trancado</button>
       <button data-tool="chest">▤ Baú</button>
+      <button data-tool="attack">▧ Área de ataque</button>
       <button data-tool="piece">♞ Peça</button>
       <button data-tool="erase">⌫ Apagar</button>
       <button data-tool="select">↖ Selecionar</button>
     </div>
-    <p class="hint">Escolha uma ferramenta, pressione o botão do mouse ou toque e arraste pelo mapa para pintar várias células de uma vez. Casas, montanhas, lagos, portões e baús ocupam uma célula inteira.</p>
+    <p class="hint">Escolha uma ferramenta, pressione o botão do mouse ou toque e arraste pelo mapa para pintar várias células de uma vez. Casas, montanhas, lagos, portões e baús ocupam uma célula inteira. A área de ataque é uma camada vermelha independente que pode ficar sobre qualquer elemento.</p>
   </div>
   <div class="group">
     <h2>Peças de xadrez</h2>
@@ -124,7 +126,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
 (() => {
  const glyph={w:{K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙"},b:{K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"}};
  let cols=8,rows=8,tool="square",cellSize=54,selected=-1;
- let cells=Array.from({length:rows*cols},()=>({base:false,decor:null,piece:null}));
+ let cells=Array.from({length:rows*cols},()=>({base:false,decor:null,piece:null,attack:false}));
  let history=[],future=[];
  let pointerPainting=false, visitedCells=new Set(), strokeSaved=false;
  const $=id=>document.getElementById(id), board=$("board");
@@ -142,10 +144,11 @@ input[type=color]{width:100%;height:36px;padding:2px}
    if(c.base){const coord=document.createElement("span");coord.className="coord";coord.textContent=String.fromCharCode(97+col)+(rows-r);el.append(coord);}
    if(c.decor==="house"){el.classList.add("house");const door=document.createElement("i");door.className="door";el.append(door);}
    if(c.decor==="mountain"){el.classList.add("mountain");const peak=document.createElement("i");peak.className="peak";const snow=document.createElement("i");snow.className="snow";el.append(peak,snow);}
-   if(c.decor==="lake")el.classList.add("lake");
+   if(c.decor==="lake")el.classList.add("lake",((r+col)%2)?"dark":"light");
    if(c.decor==="gateOpen"||c.decor==="gateLocked"){el.classList.add("gate",c.decor);const g=document.createElement("span");g.className="decor";g.textContent=c.decor==="gateOpen"?"╫":"▥";el.append(g);}
    if(c.decor==="chest"){el.classList.add("chest");const b=document.createElement("span");b.className="decor";b.textContent="▣";el.append(b);}
    if(c.piece){const p=document.createElement("span");p.className="piece "+(c.piece.color==="w"?"white":"black");p.textContent=glyph[c.piece.color][c.piece.type];el.append(p);}
+   if(c.attack){const overlay=document.createElement("span");overlay.className="attack-overlay";el.append(overlay);}
    board.append(el);
   });
   const base=cells.filter(c=>c.base).length,deco=cells.filter(c=>c.decor).length,pieces=cells.filter(c=>c.piece).length;
@@ -165,7 +168,8 @@ input[type=color]{width:100%;height:36px;padding:2px}
    else {c.decor=tool;c.base=false;c.piece=null;}
   }
   if(tool==="piece")c.piece={color:$("pieceColor").value,type:$("pieceType").value};
-  if(tool==="erase"){c.base=false;c.decor=null;c.piece=null;}
+  if(tool==="attack"){c.attack=!c.attack;render();msg(c.attack?"Área de ataque aplicada.":"Área de ataque removida.");return;}
+  if(tool==="erase"){c.base=false;c.decor=null;c.piece=null;c.attack=false;}
   render();
  }
  board.addEventListener("pointerdown",e=>{
@@ -217,7 +221,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
     const pieceRaw=c.piece??c.chessPiece??c.chess??null;
     let piece=null;
     if(pieceRaw){const p=typeof pieceRaw==="string"?{type:pieceRaw}:pieceRaw;const color=String(p.color??p.side??(p.white?"w":"b")).toLowerCase();const pc=["white","w","brancas"].includes(color)?"w":"b";const typ=String(p.type??p.name??p.piece??"").toUpperCase();const mapped=({KING:"K",QUEEN:"Q",ROOK:"R",BISHOP:"B",KNIGHT:"N",HORSE:"N",PAWN:"P"}[typ]||typ);if(glyph[pc]?.[mapped])piece={color:pc,type:mapped};}
-    return {base:!!(c.base??c.isBase??c.isSquare??c.chessSquare??(["square","tile","casa_xadrez","chess"].includes(oldType))),decor:deco,piece};
+    return {base:!!(c.base??c.isBase??c.isSquare??c.chessSquare??(["square","tile","casa_xadrez","chess"].includes(oldType))),decor:deco,piece,attack:!!(c.attack??c.attackArea??c.dangerArea??c.overlay==="attack")};
    });
    save();cols=nc;rows=nr;cells=normalized;$("cols").value=cols;$("rows").value=rows;render();msg("Mapa importado e convertido para o formato atual.");
   }catch{msg("Não foi possível importar: arquivo JSON inválido.");}e.target.value="";
@@ -231,11 +235,12 @@ input[type=color]{width:100%;height:36px;padding:2px}
    if(c.base){ctx.fillStyle=(Math.floor(i/cols)+i%cols)%2?"#8b6746":"#d9c18b";ctx.fillRect(x,y,s,s);}
    else {ctx.fillStyle="#252b36";ctx.fillRect(x,y,s,s);}
    if(c.decor==="house"){ctx.fillStyle="#b7a16b";ctx.fillRect(x,y,s,s);ctx.fillStyle="#5e342c";ctx.beginPath();ctx.moveTo(x+s/2,y+s*.08);ctx.lineTo(x+s*.98,y+s*.48);ctx.lineTo(x+s*.88,y+s*.56);ctx.lineTo(x+s/2,y+s*.28);ctx.lineTo(x+s*.12,y+s*.56);ctx.lineTo(x+s*.02,y+s*.48);ctx.fill();ctx.fillStyle="#a64c32";ctx.fillRect(x+s*.1,y+s*.4,s*.8,s*.6);ctx.fillStyle="#38251e";ctx.fillRect(x+s*.42,y+s*.72,s*.18,s*.28);}
-   if(c.decor==="lake"){ctx.fillStyle="#70c9e8";ctx.fillRect(x,y,s,s);ctx.fillStyle="#2688b8";for(let yy=0;yy<2;yy++)for(let xx=0;xx<2;xx++)if((xx+yy)%2===1)ctx.fillRect(x+xx*s/2,y+yy*s/2,s/2,s/2);}
+   if(c.decor==="lake"){ctx.fillStyle=((Math.floor(i/cols)+i%cols)%2)?"#172b55":"#354777";ctx.fillRect(x,y,s,s);}
    if(c.decor==="gateOpen"||c.decor==="gateLocked"){ctx.fillStyle="#8b6746";ctx.fillRect(x,y,s,s);ctx.fillStyle="#65452f";ctx.fillRect(x+s*.12,y+s*.18,s*.76,s*.68);ctx.fillStyle="#d5b36b";for(let k=0;k<4;k++)ctx.fillRect(x+s*(.2+k*.18),y+s*.22,s*.06,s*.62);if(c.decor==="gateLocked"){ctx.fillStyle="#f0d36d";ctx.fillRect(x+s*.43,y+s*.45,s*.16,s*.2);}}
    if(c.decor==="chest"){ctx.fillStyle="#9b642e";ctx.fillRect(x+s*.15,y+s*.38,s*.7,s*.48);ctx.fillStyle="#d9a441";ctx.fillRect(x+s*.15,y+s*.3,s*.7,s*.2);ctx.fillStyle="#f3d36b";ctx.fillRect(x+s*.45,y+s*.42,s*.1,s*.2);}
    if(c.decor==="mountain"){ctx.fillStyle="#829b76";ctx.fillRect(x,y,s,s);ctx.fillStyle="#667d69";ctx.beginPath();ctx.moveTo(x+s/2,y+s*.08);ctx.lineTo(x+s*.98,y+s*.95);ctx.lineTo(x+s*.02,y+s*.95);ctx.fill();ctx.fillStyle="#e9eee0";ctx.beginPath();ctx.moveTo(x+s/2,y+s*.08);ctx.lineTo(x+s*.66,y+s*.4);ctx.lineTo(x+s/2,y+s*.32);ctx.lineTo(x+s*.34,y+s*.4);ctx.fill();}
    if(c.piece){ctx.font=`${s*.72}px "Segoe UI Symbol",serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=c.piece.color==="w"?"#fff9e9":"#20202a";ctx.fillText(glyph[c.piece.color][c.piece.type],x+s/2,y+s/2+2);}
+   if(c.attack){ctx.fillStyle="rgba(235,45,55,.34)";ctx.fillRect(x,y,s,s);ctx.strokeStyle="rgba(255,120,120,.28)";ctx.strokeRect(x+.5,y+.5,s-1,s-1);}
   });
   canvas.toBlob(blob=>download(blob,"fgp-chess-map.png"));
  };
