@@ -130,10 +130,10 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
     const warmLight = new THREE.PointLight(0xffb84d, 0.58, tileSize * 2.7, 2);
     warmLight.name = `HouseWarmLight-${coordinate}`;
     warmLight.position.set(x, bodyHeight * 0.55, z);
-    warmLight.castShadow = true;
-    warmLight.shadow.mapSize.set(128, 128);
-    warmLight.shadow.camera.near = 0.1;
-    warmLight.shadow.camera.far = tileSize * 2.7;
+    // PointLight shadows use a cubemap (six shadow faces) per light.
+    // With many houses this exceeds common GPU texture-unit limits.
+    // Keep the warm local illumination; use the world's lightweight shadow solution.
+    warmLight.castShadow = false;
     warmLight.userData = { coordinate, decorType: type };
     group.add(warmLight);
     return;
