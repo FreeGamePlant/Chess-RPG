@@ -70,16 +70,17 @@ function createCapePanel(THREE, parent, mat, name, side) {
 }
 
 function createFoxTail(THREE, parent, redMaterial, whiteMaterial) {
+  // Cauda reta para trás, passando pelo espaço entre as duas abas da capa.
   const redCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.68, -0.35),
-    new THREE.Vector3(0, 0.54, -0.72),
-    new THREE.Vector3(0, 0.47, -1.08),
-    new THREE.Vector3(0, 0.56, -1.36),
+    new THREE.Vector3(0, 0.56, -0.35),
+    new THREE.Vector3(0, 0.56, -0.72),
+    new THREE.Vector3(0, 0.56, -1.08),
+    new THREE.Vector3(0, 0.56, -1.34),
   ]);
   const whiteCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.56, -1.36),
-    new THREE.Vector3(0, 0.64, -1.52),
-    new THREE.Vector3(0, 0.78, -1.63),
+    new THREE.Vector3(0, 0.56, -1.34),
+    new THREE.Vector3(0, 0.56, -1.48),
+    new THREE.Vector3(0, 0.56, -1.6),
   ]);
 
   const tail = new THREE.Mesh(
