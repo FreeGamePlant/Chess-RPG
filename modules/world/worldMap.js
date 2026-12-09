@@ -71,32 +71,65 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
   }
 
   if (type === "house") {
-    // Corpo e telhado em conjunto ficam com o dobro da altura anterior.
-    // O corpo ocupa quase toda a largura e profundidade da casa.
     const bodyHeight = tileSize * 1.1;
     const roofHeight = tileSize * 0.84;
     const body = new THREE.BoxGeometry(tileSize * 0.98, bodyHeight, tileSize * 0.98);
     const roof = new THREE.ConeGeometry(tileSize * 0.69, roofHeight, 4);
     roof.rotateY(Math.PI / 4);
-    const windowGeometry = new THREE.BoxGeometry(tileSize * 0.16, tileSize * 0.2, tileSize * 0.035);
-    resources.geometries.add(windowGeometry);
     resources.geometries.add(body);
     resources.geometries.add(roof);
-    add(body, resources.materials.house, `HouseBody-${coordinate}`, bodyHeight / 2, {
-      blocking: true, occlusionType: "house", occlusionPriority: 1,
+    add(body, resources.materials.house, `HouseBody-${coordinate}`, bodyHeight / 2, { blocking: true, occlusionType: "house", occlusionPriority: 1 });
+    add(roof, resources.materials.roof, `HouseRoof-${coordinate}`, bodyHeight + roofHeight / 2 - tileSize * 0.04, { blocking: true, occlusionType: "house", occlusionPriority: 1 });
+
+    const seed = [...coordinate].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7);
+    const sides = [
+      { x: 0, z: 1, ry: 0 }, { x: 0, z: -1, ry: Math.PI },
+      { x: 1, z: 0, ry: Math.PI / 2 }, { x: -1, z: 0, ry: -Math.PI / 2 },
+    ];
+    const parsed = parseKingdomCoordinate(coordinate, resources.mapRows);
+    const usableSides = sides.filter((side) => {
+      const col = parsed.column + side.x;
+      const row = parsed.row + side.z;
+      if (col < 0 || row < 0 || col >= resources.mapCols || row >= resources.mapRows) return false;
+      const neighbor = resources.mapData.cells[row * resources.mapCols + col];
+      return neighbor?.decor !== "lake" && (neighbor?.base || neighbor?.decor === "house" || neighbor?.decor === "mountain");
     });
-    add(roof, resources.materials.roof, `HouseRoof-${coordinate}`, bodyHeight + roofHeight / 2 - tileSize * 0.04, {
-      blocking: true, occlusionType: "house", occlusionPriority: 1,
+
+    const windowGeometry = new THREE.BoxGeometry(tileSize * 0.15, tileSize * 0.19, tileSize * 0.035);
+    const doorGeometry = new THREE.BoxGeometry(tileSize * 0.23, tileSize * 0.48, tileSize * 0.045);
+    resources.geometries.add(windowGeometry);
+    resources.geometries.add(doorGeometry);
+    sides.forEach((side, sideIndex) => {
+      const count = 1 + ((seed >>> (sideIndex * 2)) & 1);
+      for (let n = 0; n < count; n += 1) {
+        const window = add(windowGeometry, resources.materials.windowGlow, `HouseWindow-${coordinate}-${sideIndex}-${n}`, bodyHeight * 0.58);
+        window.position.x += side.x * tileSize * 0.496 + (side.x === 0 ? (n ? 0.22 : -0.22) * tileSize : 0);
+        window.position.z += side.z * tileSize * 0.496 + (side.z === 0 ? (n ? 0.22 : -0.22) * tileSize : 0);
+        window.rotation.y = side.ry;
+        window.castShadow = false;
+      }
     });
-    for (const offsetX of [-tileSize * 0.25, tileSize * 0.25]) {
-      const window = add(windowGeometry, resources.materials.windowGlow, `HouseWindow-${coordinate}`, bodyHeight * 0.58, { coordinate, decorType: type });
-      window.position.x += offsetX;
-      window.position.z += tileSize * 0.496;
-      window.castShadow = false;
+    const doorCount = Math.min(usableSides.length, 1 + (seed % 2));
+    for (let n = 0; n < doorCount; n += 1) {
+      const side = usableSides[(seed + n) % usableSides.length];
+      if (!side) continue;
+      const door = add(doorGeometry, resources.materials.windowGlow, `HouseDoor-${coordinate}-${n}`, tileSize * 0.24);
+      door.position.x += side.x * tileSize * 0.496 + (side.x === 0 ? tileSize * 0.24 : 0);
+      door.position.z += side.z * tileSize * 0.496 + (side.z === 0 ? tileSize * 0.24 : 0);
+      door.rotation.y = side.ry;
+      door.castShadow = false;
     }
-    const warmLight = new THREE.PointLight(0xffc45b, 1.25, tileSize * 3.2, 2);
+    if (seed % 6 === 0) {
+      const hatch = new THREE.Mesh(new THREE.CircleGeometry(tileSize * 0.09, 8), resources.materials.windowGlow);
+      hatch.name = `HouseRoofHatch-${coordinate}`;
+      hatch.position.set(x, bodyHeight + roofHeight * 0.56, z);
+      hatch.rotation.x = -Math.PI / 2;
+      hatch.userData = { coordinate, decorType: type };
+      group.add(hatch);
+    }
+    const warmLight = new THREE.PointLight(0xffb84d, 0.58, tileSize * 2.7, 2);
     warmLight.name = `HouseWarmLight-${coordinate}`;
-    warmLight.position.set(x, bodyHeight * 0.62, z + tileSize * 0.53);
+    warmLight.position.set(x, bodyHeight * 0.55, z);
     warmLight.userData = { coordinate, decorType: type };
     group.add(warmLight);
     return;
@@ -165,7 +198,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       roof: material(THREE, 0x5b3027),
       gate: material(THREE, 0xc5a05c),
       lockedGate: material(THREE, 0x8d3d35),
-      windowGlow: new THREE.MeshStandardMaterial({ color: 0xffd56a, emissive: 0xffb52e, emissiveIntensity: 1.8, roughness: 0.35 }),
+      windowGlow: new THREE.MeshStandardMaterial({ color: 0xffd56a, emissive: 0xffa51f, emissiveIntensity: 2.8, roughness: 0.35, depthTest: true, depthWrite: true }),
       chest: material(THREE, 0x9a5c24),
       chestGold: material(THREE, 0xe6b84e),
     },
@@ -175,6 +208,9 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   resources.geometries.add(tileGeometry);
   const centerColumn = (mapData.cols - 1) / 2;
   const centerRow = (mapData.rows - 1) / 2;
+  resources.mapData = mapData;
+  resources.mapCols = mapData.cols;
+  resources.mapRows = mapData.rows;
 
   for (let row = 0; row < mapData.rows; row += 1) {
     for (let column = 0; column < mapData.cols; column += 1) {
@@ -275,6 +311,26 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       );
     },
   };
+  const waterGeometry = new THREE.PlaneGeometry(mapData.cols * tileSize * 3, mapData.rows * tileSize * 3);
+  const surroundingWater = new THREE.Mesh(waterGeometry, resources.materials.lake);
+  surroundingWater.name = "KingdomSurroundingLake";
+  surroundingWater.rotation.x = -Math.PI / 2;
+  surroundingWater.position.set(group.position.x, group.position.y - tileHeight * 1.8, group.position.z);
+  surroundingWater.receiveShadow = true;
+  surroundingWater.userData = { coordinate: "world-water", decorType: "lake" };
+  group.add(surroundingWater);
+  resources.geometries.add(waterGeometry);
+
+  group.traverse((object) => {
+    if (!object.isMesh || !object.material) return;
+    const mats = Array.isArray(object.material) ? object.material : [object.material];
+    for (const mat of mats) {
+      mat.transparent = false;
+      mat.depthTest = true;
+      mat.depthWrite = true;
+    }
+    object.renderOrder = 0;
+  });
   mapInstances.add(instance);
   return instance;
 }
