@@ -13,8 +13,8 @@
 export const WORLD_DEFAULTS = Object.freeze({
   name: "Chess RPG World",
   backgroundColor: 0x000000,
-  ambientLightColor: 0x100d18,
-  ambientLightIntensity: 0.035,
+  ambientLightColor: 0xc5cce0,
+  ambientLightIntensity: 0.72,
   directionalLightColor: 0xffffff,
   directionalLightIntensity: 0,
   directionalLightPosition: Object.freeze({ x: 8, y: 18, z: 10 }),
