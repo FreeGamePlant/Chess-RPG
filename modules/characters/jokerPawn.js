@@ -50,16 +50,16 @@ function addMesh(THREE, parent, geometry, mat, name, position, rotation = null) 
 
 function createCape(THREE, parent, mat) {
   const shape = new THREE.Shape();
-  shape.moveTo(-0.2, 1.2);
-  shape.lineTo(0.2, 1.2);
-  shape.lineTo(0.5, 0.18);
-  shape.lineTo(-0.5, 0.18);
+  shape.moveTo(-0.19, 1.14);
+  shape.lineTo(0.19, 1.14);
+  shape.lineTo(0.43, 0.2);
+  shape.lineTo(-0.43, 0.2);
   shape.closePath();
 
   const cape = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat);
   cape.name = "lightGrayCape";
-  cape.position.set(0, 0, -0.68);
-  cape.rotation.x = -0.2;
+  cape.position.set(0, 0, -0.2);
+  cape.rotation.x = 0.18;
   cape.material.side = THREE.DoubleSide;
   cape.castShadow = true;
   cape.receiveShadow = true;
@@ -105,57 +105,59 @@ function createHatSymbol(THREE, parent, black, white) {
     new THREE.SphereGeometry(0.105, 8, 6),
     black,
     "ialesMoonSymbol",
-    [0, 1.77, 0.285]
+    [0, 1.68, 0.285]
   );
   addMesh(
     THREE, parent,
     new THREE.SphereGeometry(0.075, 8, 6),
     white,
     "ialesMoonCutout",
-    [0.055, 1.81, 0.335]
+    [0.055, 1.72, 0.335]
   );
   addMesh(
     THREE, parent,
     new THREE.SphereGeometry(0.035, 6, 4),
     black,
     "ialesBlackDot",
-    [-0.105, 1.73, 0.31]
+    [-0.105, 1.64, 0.31]
   );
   addMesh(
     THREE, parent,
     new THREE.SphereGeometry(0.035, 6, 4),
     white,
     "ialesWhiteDot",
-    [0.105, 1.73, 0.31]
+    [0.105, 1.64, 0.31]
   );
 }
 
 function createHatTip(THREE, parent, black, white, side) {
-  const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(side * 0.17, 1.82, 0),
-    new THREE.Vector3(side * 0.34, 2.02, 0),
-    new THREE.Vector3(side * 0.39, 2.27, 0),
-    new THREE.Vector3(side * 0.31, 2.48, 0),
-  ]);
-  const tip = new THREE.Mesh(new THREE.TubeGeometry(curve, 8, 0.075, 5, false), black);
-  tip.name = side < 0 ? "leftBlackJesterHatTip" : "rightBlackJesterHatTip";
-  tip.castShadow = true;
-  parent.add(tip);
+  const tip = addMesh(
+    THREE, parent,
+    new THREE.ConeGeometry(0.145, 0.62, 6),
+    black,
+    side < 0 ? "leftBlackJesterHatTip" : "rightBlackJesterHatTip",
+    [side * 0.31, 2.04, 0],
+    [0, 0, side * 0.58]
+  );
 
+  // Ponto solar branco no meio da ponta preta.
   addMesh(
     THREE, parent,
     new THREE.SphereGeometry(0.045, 6, 4),
     white,
     side < 0 ? "leftSunWhiteDot" : "rightSunWhiteDot",
-    [side * 0.37, 2.18, 0.065]
+    [side * 0.32, 2.1, 0.125]
   );
+
+  // Pom-pom branco arredondado na extremidade exterior.
   addMesh(
     THREE, parent,
     new THREE.SphereGeometry(0.105, 8, 6),
     white,
     side < 0 ? "leftWhitePomPom" : "rightWhitePomPom",
-    [side * 0.31, 2.49, 0]
+    [side * 0.48, 2.31, 0]
   );
+  tip.userData.bendsOutward = true;
 }
 
 function addDicePips(THREE, parent, black) {
@@ -242,20 +244,20 @@ function createCharacterBody(THREE, options = {}) {
 
   createJesterCollar(THREE, root, darkGray);
 
-  // Cabeça perfeitamente esférica: duas metades geométricas com o mesmo centro.
+  // Cabeça esférica: vista de frente (+Z), a metade esquerda é preta e a direita é branca.
   addMesh(
     THREE, root,
-    new THREE.SphereGeometry(0.32, 12, 8, 0, Math.PI),
-    white,
-    "whiteLeftHalfHead",
-    [0, 1.48, 0]
+    new THREE.SphereGeometry(0.32, 12, 8, Math.PI / 2, Math.PI),
+    black,
+    "blackLeftFrontHalfHead",
+    [0, 1.39, 0]
   );
   addMesh(
     THREE, root,
-    new THREE.SphereGeometry(0.32, 12, 8, Math.PI, Math.PI),
-    black,
-    "blackRightHalfHead",
-    [0, 1.48, 0]
+    new THREE.SphereGeometry(0.32, 12, 8, Math.PI * 1.5, Math.PI),
+    white,
+    "whiteRightFrontHalfHead",
+    [0, 1.39, 0]
   );
 
   // Centro branco do chapéu e seus símbolos.
@@ -264,7 +266,7 @@ function createCharacterBody(THREE, options = {}) {
     new THREE.SphereGeometry(0.3, 10, 7),
     white,
     "whiteCentralJesterHat",
-    [0, 1.72, 0]
+    [0, 1.63, 0]
   );
   createHatSymbol(THREE, root, black, white);
   createHatTip(THREE, root, black, white, -1);
