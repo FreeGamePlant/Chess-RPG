@@ -133,7 +133,24 @@ function createScene() {
 
   companionModel = createCharacterModel(THREE, "makemake", "world");
   companionModel.name = "MakemakeCompanion";
-  // Makemake começa centralizado em uma casa adjacente, atrás e ao lado de Joker Pawn.\n  companionModel.position.set(\n    playerModel.position.x + board.tileSize,\n    playerModel.position.y,\n    playerModel.position.z - board.tileSize\n  );\n  world.layers.pieces.add(companionModel);\n\n  explorationController = createWorldController({ moveSpeed: 4, runMultiplier: 1.7 });\n  limitations = createWorldLimitations(THREE, { worldSize: world.size });\n  companionFollower = createCompanionFollower(THREE, playerModel, companionModel, {\n    board,\n    limitations,\n    canOccupyPosition,\n    stepSpeed: explorationController.moveSpeed,\n    jumpHeight: 0.42,\n    smoothness: 5,\n  });
+  // Makemake começa centralizado em uma casa adjacente, atrás e ao lado de Joker Pawn.
+  companionModel.position.set(
+    playerModel.position.x + board.tileSize,
+    playerModel.position.y,
+    playerModel.position.z - board.tileSize
+  );
+  world.layers.pieces.add(companionModel);
+
+  explorationController = createWorldController({ moveSpeed: 4, runMultiplier: 1.7 });
+  limitations = createWorldLimitations(THREE, { worldSize: world.size });
+  companionFollower = createCompanionFollower(THREE, playerModel, companionModel, {
+    board,
+    limitations,
+    canOccupyPosition,
+    stepSpeed: explorationController.moveSpeed,
+    jumpHeight: 0.42,
+    smoothness: 5,
+  });
 
   cameraController = createWorldCamera(THREE, {
     aspect: (viewport.clientWidth || window.innerWidth) / (viewport.clientHeight || window.innerHeight),
