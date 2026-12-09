@@ -45,7 +45,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
 .mountain .peak{position:absolute;bottom:5%;width:95%;height:90%;background:#667d69;clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(2px 2px #283a2d)}
 .mountain .snow{position:absolute;top:8%;left:34%;width:32%;height:30%;background:#e9eee0;clip-path:polygon(50% 0,100% 100%,50% 72%,0 100%)}
 .lake.light{background:#354777!important}.lake.dark{background:#172b55!important}
-.attack-overlay{position:absolute;inset:0;background:rgba(235,45,55,.34);z-index:4;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(255,120,120,.28)}
+.attack-overlay{position:absolute;inset:0;background:var(--attack-color,rgba(235,45,55,.34));z-index:4;pointer-events:none;box-shadow:inset 0 0 0 1px var(--attack-border,rgba(255,120,120,.28))}
 .gate{background:#8b6746!important}.gate .decor{font-size:42px;color:#e5c77b;text-shadow:2px 2px #3b2b20}
 .chest{background:#8b6746!important}.chest .decor{font-size:42px;color:#e4b34d;text-shadow:2px 2px #4a2b16}
 .grass{background:#83a95c!important}
@@ -59,7 +59,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
 </style>
 </head>
 <body>
-<header><h1>♜ FGP CHESS MAP BUILDER</h1><small>Editor 2D • Pixel art 8-bit • protótipo v1.3</small></header>
+<header><h1>♜ FGP CHESS MAP BUILDER</h1><small>Editor 2D • Pixel art 8-bit • protótipo v1.4</small></header>
 <main>
 <aside class="panel">
   <div class="group">
@@ -78,6 +78,12 @@ input[type=color]{width:100%;height:36px;padding:2px}
       <button data-tool="select">↖ Selecionar</button>
     </div>
     <p class="hint">Escolha uma ferramenta, pressione o botão do mouse ou toque e arraste pelo mapa para pintar várias células de uma vez. Casas, montanhas, lagos, portões e baús ocupam uma célula inteira. A área de ataque é uma camada vermelha independente que pode ficar sobre qualquer elemento.</p>
+  </div>
+  <div class="group">
+    <h2>Área de ataque</h2>
+    <label for="attackColor">Cor da película</label>
+    <input id="attackColor" type="color" value="#eb2d37">
+    <p class="hint">Escolha a cor que será usada na camada translúcida de área de ataque. A cor também será salva no JSON e aplicada ao PNG.</p>
   </div>
   <div class="group">
     <h2>Peças de xadrez</h2>
@@ -125,14 +131,15 @@ input[type=color]{width:100%;height:36px;padding:2px}
 <script>
 (() => {
  const glyph={w:{K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙"},b:{K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"}};
- let cols=8,rows=8,tool="square",cellSize=54,selected=-1;
+ let cols=8,rows=8,tool="square",cellSize=54,selected=-1,attackColor="#eb2d37";
  let cells=Array.from({length:rows*cols},()=>({base:false,decor:null,piece:null,attack:false}));
  let history=[],future=[];
  let pointerPainting=false, visitedCells=new Set(), strokeSaved=false;
  const $=id=>document.getElementById(id), board=$("board");
- function snapshot(){return JSON.stringify({cols,rows,cells});}
+ function snapshot(){return JSON.stringify({cols,rows,cells,attackColor});}
  function save(){history.push(snapshot());if(history.length>80)history.shift();future=[];}
- function restore(data){const x=JSON.parse(data);cols=x.cols;rows=x.rows;cells=x.cells;$("cols").value=cols;$("rows").value=rows;render();}
+ function restore(data){const x=JSON.parse(data);cols=x.cols;rows=x.rows;cells=x.cells;attackColor=x.attackColor||"#eb2d37";$("attackColor").value=attackColor;$("cols").value=cols;$("rows").value=rows;render();}
+ function hexToRgba(hex,alpha){const h=String(hex||"#eb2d37").replace("#","");const n=parseInt(h,16);if(!/^[0-9a-fA-F]{6}$/.test(h))return `rgba(235,45,55,${alpha})`;return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${alpha})`;}
  function msg(t){$("message").textContent=t;}
  function render(){
   board.style.gridTemplateColumns=`repeat(${cols},var(--cell))`;
@@ -148,7 +155,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
    if(c.decor==="gateOpen"||c.decor==="gateLocked"){el.classList.add("gate",c.decor);const g=document.createElement("span");g.className="decor";g.textContent=c.decor==="gateOpen"?"╫":"▥";el.append(g);}
    if(c.decor==="chest"){el.classList.add("chest");const b=document.createElement("span");b.className="decor";b.textContent="▣";el.append(b);}
    if(c.piece){const p=document.createElement("span");p.className="piece "+(c.piece.color==="w"?"white":"black");p.textContent=glyph[c.piece.color][c.piece.type];el.append(p);}
-   if(c.attack){const overlay=document.createElement("span");overlay.className="attack-overlay";el.append(overlay);}
+   if(c.attack){const overlay=document.createElement("span");overlay.className="attack-overlay";overlay.style.setProperty("--attack-color",hexToRgba(attackColor,.34));overlay.style.setProperty("--attack-border",hexToRgba(attackColor,.55));el.append(overlay);}
    board.append(el);
   });
   const base=cells.filter(c=>c.base).length,deco=cells.filter(c=>c.decor).length,pieces=cells.filter(c=>c.piece).length;
@@ -190,6 +197,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
  board.addEventListener("pointercancel",endStroke);
  board.addEventListener("lostpointercapture",endStroke);
  $("tools").addEventListener("click",e=>{const b=e.target.closest("button[data-tool]");if(!b)return;tool=b.dataset.tool;document.querySelectorAll("[data-tool]").forEach(x=>x.classList.toggle("active",x===b));msg("Ferramenta selecionada: "+b.textContent.trim());});
+ $("attackColor").oninput=e=>{save();attackColor=e.target.value;render();msg("Cor da área de ataque atualizada.");};
  $("resize").onclick=()=>{
   const nc=Math.max(2,Math.min(32,Number($("cols").value)||8)),nr=Math.max(2,Math.min(24,Number($("rows").value)||8));
   save();const next=Array.from({length:nc*nr},()=>({base:false,decor:null,piece:null}));
@@ -204,7 +212,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
  $("zoomIn").onclick=()=>{cellSize=Math.min(88,cellSize+6);document.documentElement.style.setProperty("--cell",cellSize+"px");};
  $("zoomOut").onclick=()=>{cellSize=Math.max(28,cellSize-6);document.documentElement.style.setProperty("--cell",cellSize+"px");};
  $("export").onclick=()=>{
-  const data={format:"FGP Chess Map Builder",version:1,cols,rows,cells};
+  const data={format:"FGP Chess Map Builder",version:1,cols,rows,attackColor,cells};
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});download(blob,"fgp-chess-map.json");msg("Mapa exportado em JSON.");
  };
  $("importFile").onchange=async e=>{
@@ -223,7 +231,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
     if(pieceRaw){const p=typeof pieceRaw==="string"?{type:pieceRaw}:pieceRaw;const color=String(p.color??p.side??(p.white?"w":"b")).toLowerCase();const pc=["white","w","brancas"].includes(color)?"w":"b";const typ=String(p.type??p.name??p.piece??"").toUpperCase();const mapped=({KING:"K",QUEEN:"Q",ROOK:"R",BISHOP:"B",KNIGHT:"N",HORSE:"N",PAWN:"P"}[typ]||typ);if(glyph[pc]?.[mapped])piece={color:pc,type:mapped};}
     return {base:!!(c.base??c.isBase??c.isSquare??c.chessSquare??(["square","tile","casa_xadrez","chess"].includes(oldType))),decor:deco,piece,attack:!!(c.attack??c.attackArea??c.dangerArea??c.overlay==="attack")};
    });
-   save();cols=nc;rows=nr;cells=normalized;$("cols").value=cols;$("rows").value=rows;render();msg("Mapa importado e convertido para o formato atual.");
+   save();cols=nc;rows=nr;cells=normalized;attackColor=/^#[0-9a-fA-F]{6}$/.test(data.attackColor||"")?data.attackColor:"#eb2d37";$("attackColor").value=attackColor;$("cols").value=cols;$("rows").value=rows;render();msg("Mapa importado e convertido para o formato atual.");
   }catch{msg("Não foi possível importar: arquivo JSON inválido.");}e.target.value="";
  };
  function download(blob,name){const a=document.createElement("a"),url=URL.createObjectURL(blob);a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
@@ -240,7 +248,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
    if(c.decor==="chest"){ctx.fillStyle="#9b642e";ctx.fillRect(x+s*.15,y+s*.38,s*.7,s*.48);ctx.fillStyle="#d9a441";ctx.fillRect(x+s*.15,y+s*.3,s*.7,s*.2);ctx.fillStyle="#f3d36b";ctx.fillRect(x+s*.45,y+s*.42,s*.1,s*.2);}
    if(c.decor==="mountain"){ctx.fillStyle="#829b76";ctx.fillRect(x,y,s,s);ctx.fillStyle="#667d69";ctx.beginPath();ctx.moveTo(x+s/2,y+s*.08);ctx.lineTo(x+s*.98,y+s*.95);ctx.lineTo(x+s*.02,y+s*.95);ctx.fill();ctx.fillStyle="#e9eee0";ctx.beginPath();ctx.moveTo(x+s/2,y+s*.08);ctx.lineTo(x+s*.66,y+s*.4);ctx.lineTo(x+s/2,y+s*.32);ctx.lineTo(x+s*.34,y+s*.4);ctx.fill();}
    if(c.piece){ctx.font=`${s*.72}px "Segoe UI Symbol",serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=c.piece.color==="w"?"#fff9e9":"#20202a";ctx.fillText(glyph[c.piece.color][c.piece.type],x+s/2,y+s/2+2);}
-   if(c.attack){ctx.fillStyle="rgba(235,45,55,.34)";ctx.fillRect(x,y,s,s);ctx.strokeStyle="rgba(255,120,120,.28)";ctx.strokeRect(x+.5,y+.5,s-1,s-1);}
+   if(c.attack){ctx.fillStyle=hexToRgba(attackColor,.34);ctx.fillRect(x,y,s,s);ctx.strokeStyle=hexToRgba(attackColor,.55);ctx.strokeRect(x+.5,y+.5,s-1,s-1);}
   });
   canvas.toBlob(blob=>download(blob,"fgp-chess-map.png"));
  };
