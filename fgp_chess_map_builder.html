@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FGP Chess Map Builder</title>
+<style>
+:root{--bg:#171923;--panel:#222637;--panel2:#2c3348;--line:#46506b;--text:#f4f1df;--muted:#aeb7ca;--accent:#8bd450;--cell:54px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Consolas,monospace;image-rendering:pixelated}
+header{padding:16px 20px;background:#10131c;border-bottom:4px solid #647b45;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+h1{font-size:clamp(18px,3vw,26px);margin:0;color:#b5f17a;text-shadow:2px 2px #30451f}
+header small{color:var(--muted)}
+main{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;padding:16px;max-width:1500px;margin:auto}
+.panel{background:var(--panel);border:3px solid var(--line);box-shadow:4px 4px #0c0e14;padding:13px}
+.panel h2{font-size:15px;color:#b5f17a;margin:0 0 12px;text-transform:uppercase}
+.group{margin-bottom:17px;padding-bottom:13px;border-bottom:2px dashed #414961}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+button,select,input{font:inherit;color:var(--text);background:var(--panel2);border:2px solid #596581;border-radius:0;padding:8px}
+button{cursor:pointer;min-height:38px}
+button:hover{border-color:#b5f17a;background:#39445b}
+button.active{background:#526b38;border-color:#b5f17a;color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+label{display:block;color:var(--muted);font-size:12px;margin:8px 0 4px}
+input[type=number]{width:72px}
+input[type=color]{width:100%;height:36px;padding:2px}
+.hint{font-size:12px;line-height:1.5;color:var(--muted)}
+.stage{min-width:0}
+.toolbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.board-wrap{background:#11151f;border:3px solid #596581;padding:14px;overflow:auto;min-height:380px}
+#board{display:grid;gap:2px;width:max-content;margin:auto;background:#11151f;user-select:none}
+.cell{width:var(--cell);height:var(--cell);position:relative;border:1px solid #0005;display:flex;align-items:center;justify-content:center;cursor:crosshair;overflow:hidden}
+.cell.light{background:#d9c18b}.cell.dark{background:#8b6746}
+.cell.selected{outline:3px solid #f6ec65;outline-offset:-3px;z-index:2}
+.cell .coord{position:absolute;left:3px;top:2px;font-size:9px;color:#2229;pointer-events:none}
+.cell .piece{font-family:"Segoe UI Symbol",serif;font-size:38px;line-height:1;z-index:1;text-shadow:2px 2px #0007}
+.piece.white{color:#fff9e9;text-shadow:1px 1px #292929,-1px -1px #292929,2px 2px #292929}
+.piece.black{color:#20202a;text-shadow:1px 1px #f4e8c5}
+.decor{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:37px;z-index:0;filter:drop-shadow(2px 2px #0008);pointer-events:none}
+.house{background:#b7a16b!important}
+.house:after{content:"";position:absolute;bottom:0;width:82%;height:55%;background:#a64c32;border:2px solid #572d28;clip-path:polygon(12% 0,88% 0,100% 100%,0 100%)}
+.house:before{content:"";position:absolute;top:8%;width:100%;height:45%;background:#5e342c;clip-path:polygon(50% 0,100% 65%,90% 80%,50% 30%,10% 80%,0 65%)}
+.house .door{position:absolute;z-index:1;bottom:0;width:18%;height:28%;background:#38251e;border:1px solid #e4b46b}
+.mountain{background:#829b76!important}
+.mountain .peak{position:absolute;bottom:5%;width:95%;height:90%;background:#667d69;clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(2px 2px #283a2d)}
+.mountain .snow{position:absolute;top:8%;left:34%;width:32%;height:30%;background:#e9eee0;clip-path:polygon(50% 0,100% 100%,50% 72%,0 100%)}
+.grass{background:#83a95c!important}
+.status{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:9px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+.legend span:before{content:"";display:inline-block;width:11px;height:11px;margin-right:5px;background:#d9c18b;vertical-align:-1px}
+.legend .d:before{background:#8b6746}.legend .h:before{background:#a64c32}.legend .m:before{background:#667d69}
+#message{color:#f6e68a;min-height:18px;font-size:12px;margin-top:8px}
+@media(max-width:850px){main{grid-template-columns:1fr}.panel{order:1}.stage{order:0}}
+@media(max-width:520px){:root{--cell:42px}main{padding:8px}.board-wrap{padding:6px}header{padding:12px}}
+</style>
+</head>
+<body>
+<header><h1>♜ FGP CHESS MAP BUILDER</h1><small>Editor 2D • Pixel art 8-bit • protótipo v1.0</small></header>
+<main>
+<aside class="panel">
+  <div class="group">
+    <h2>Ferramentas</h2>
+    <div class="tools" id="tools">
+      <button data-tool="square" class="active">▦ Casa de xadrez</button>
+      <button data-tool="house">⌂ Casa decorativa</button>
+      <button data-tool="mountain">▲ Montanha</button>
+      <button data-tool="piece">♞ Peça</button>
+      <button data-tool="erase">⌫ Apagar</button>
+      <button data-tool="select">↖ Selecionar</button>
+    </div>
+    <p class="hint">Escolha uma ferramenta e clique nas células do mapa. Casas e montanhas são decorações que ocupam uma célula inteira.</p>
+  </div>
+  <div class="group">
+    <h2>Peças de xadrez</h2>
+    <label for="pieceColor">Cor</label>
+    <select id="pieceColor"><option value="w">Brancas</option><option value="b">Pretas</option></select>
+    <label for="pieceType">Tipo de peça</label>
+    <select id="pieceType">
+      <option value="K">Rei ♔</option><option value="Q">Dama ♕</option><option value="R">Torre ♖</option>
+      <option value="B">Bispo ♗</option><option value="N" selected>Cavalo ♘</option><option value="P">Peão ♙</option>
+    </select>
+    <p class="hint">As peças podem ser colocadas em qualquer célula que já tenha uma casa de tabuleiro. Elas ficam por cima da casa.</p>
+  </div>
+  <div class="group">
+    <h2>Tamanho do mapa</h2>
+    <label>Largura (colunas)</label><input id="cols" type="number" min="2" max="32" value="8">
+    <label>Altura (linhas)</label><input id="rows" type="number" min="2" max="24" value="8">
+    <button id="resize" style="width:100%;margin-top:8px">Aplicar tamanho</button>
+    <p class="hint">Ao redimensionar, o conteúdo que couber no novo tamanho será preservado.</p>
+  </div>
+  <div class="group">
+    <h2>Mapa</h2>
+    <div class="tools">
+      <button id="fill">Preencher casas</button>
+      <button id="clear">Limpar mapa</button>
+      <button id="checker">Tabuleiro xadrez</button>
+      <button id="export">Exportar JSON</button>
+    </div>
+    <label for="importFile">Importar mapa (JSON)</label><input id="importFile" type="file" accept=".json,application/json">
+  </div>
+  <p class="hint">Dica: primeiro pinte as casas de tabuleiro, depois adicione casas/montanhas como obstáculos decorativos e, por fim, posicione as peças.</p>
+</aside>
+<section class="stage">
+  <div class="toolbar">
+    <button id="undo">↶ Desfazer</button>
+    <button id="redo">↷ Refazer</button>
+    <button id="zoomOut">A−</button><button id="zoomIn">A+</button>
+    <button id="downloadPng">Salvar imagem PNG</button>
+  </div>
+  <div class="board-wrap"><div id="board" aria-label="Mapa 2D editável"></div></div>
+  <div class="status"><span id="dimensions">Mapa: 8 × 8</span><span id="counts">0 casas • 0 decorações • 0 peças</span></div>
+  <div class="legend"><span>Casa clara</span><span class="d">Casa escura</span><span class="h">Casa decorativa</span><span class="m">Montanha</span></div>
+  <div id="message">Pronto! Selecione uma ferramenta para começar.</div>
+</section>
+</main>
+<script>
+(() => {
+ const glyph={w:{K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙"},b:{K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"}};
+ let cols=8,rows=8,tool="square",cellSize=54,selected=-1;
+ let cells=Array.from({length:rows*cols},()=>({base:false,decor:null,piece:null}));
+ let history=[],future=[];
+ const $=id=>document.getElementById(id), board=$("board");
+ function snapshot(){return JSON.stringify({cols,rows,cells});}
+ function save(){history.push(snapshot());if(history.length>80)history.shift();future=[];}
+ function restore(data){const x=JSON.parse(data);cols=x.cols;rows=x.rows;cells=x.cells;$("cols").value=cols;$("rows").value=rows;render();}
+ function msg(t){$("message").textContent=t;}
+ function render(){
+  board.style.gridTemplateColumns=`repeat(${cols},var(--cell))`;
+  board.innerHTML="";
+  cells.forEach((c,i)=>{
+   const el=document.createElement("div"),r=Math.floor(i/cols),col=i%cols;
+   el.className="cell "+(c.base?((r+col)%2?"dark":"light"):"")+(selected===i?" selected":"");
+   el.dataset.index=i;
+   if(c.base){const coord=document.createElement("span");coord.className="coord";coord.textContent=String.fromCharCode(97+col)+(rows-r);el.append(coord);}
+   if(c.decor==="house"){el.classList.add("house");const door=document.createElement("i");door.className="door";el.append(door);}
+   if(c.decor==="mountain"){el.classList.add("mountain");const peak=document.createElement("i");peak.className="peak";const snow=document.createElement("i");snow.className="snow";el.append(peak,snow);}
+   if(c.piece){const p=document.createElement("span");p.className="piece "+(c.piece.color==="w"?"white":"black");p.textContent=glyph[c.piece.color][c.piece.type];el.append(p);}
+   el.addEventListener("click",()=>paint(i));board.append(el);
+  });
+  const base=cells.filter(c=>c.base).length,deco=cells.filter(c=>c.decor).length,pieces=cells.filter(c=>c.piece).length;
+  $("dimensions").textContent=`Mapa: ${cols} × ${rows}`;
+  $("counts").textContent=`${base} casas • ${deco} decorações • ${pieces} peças`;
+ }
+ function paint(i){
+  const c=cells[i];
+  if(tool==="select"){selected=i;render();msg(`Célula ${i%cols+1}, ${Math.floor(i/cols)+1}: ${c.base?"tem casa":"sem casa"}${c.decor?", decoração: "+c.decor:""}${c.piece?", peça: "+c.piece.type:""}.`);return;}
+  save();
+  if(tool==="square"){c.base=!c.base;if(!c.base)c.piece=null;}
+  if(tool==="house"||tool==="mountain"){
+   if(c.decor===tool)c.decor=null;
+   else {c.decor=tool;c.base=false;c.piece=null;}
+  }
+  if(tool==="piece"){
+   if(!c.base){history.pop();msg("Coloque uma peça somente sobre uma casa de tabuleiro!");return;}
+   c.piece={color:$("pieceColor").value,type:$("pieceType").value};
+  }
+  if(tool==="erase"){c.base=false;c.decor=null;c.piece=null;}
+  render();
+ }
+ $("tools").addEventListener("click",e=>{const b=e.target.closest("button[data-tool]");if(!b)return;tool=b.dataset.tool;document.querySelectorAll("[data-tool]").forEach(x=>x.classList.toggle("active",x===b));msg("Ferramenta selecionada: "+b.textContent.trim());});
+ $("resize").onclick=()=>{
+  const nc=Math.max(2,Math.min(32,Number($("cols").value)||8)),nr=Math.max(2,Math.min(24,Number($("rows").value)||8));
+  save();const next=Array.from({length:nc*nr},()=>({base:false,decor:null,piece:null}));
+  for(let r=0;r<Math.min(rows,nr);r++)for(let c=0;c<Math.min(cols,nc);c++)next[r*nc+c]=cells[r*cols+c];
+  cols=nc;rows=nr;cells=next;selected=-1;render();msg("Tamanho do mapa atualizado.");
+ };
+ $("fill").onclick=()=>{save();cells.forEach((c,i)=>{c.base=true;c.decor=null;});render();msg("Casas de tabuleiro preenchidas.");};
+ $("clear").onclick=()=>{save();cells=Array.from({length:rows*cols},()=>({base:false,decor:null,piece:null}));selected=-1;render();msg("Mapa limpo.");};
+ $("checker").onclick=()=>{save();cells.forEach((c)=>{c.base=true;c.decor=null;});render();msg("Tabuleiro xadrez criado.");};
+ $("undo").onclick=()=>{if(!history.length)return;future.push(snapshot());restore(history.pop());msg("Ação desfeita.");};
+ $("redo").onclick=()=>{if(!future.length)return;history.push(snapshot());restore(future.pop());msg("Ação refeita.");};
+ $("zoomIn").onclick=()=>{cellSize=Math.min(88,cellSize+6);document.documentElement.style.setProperty("--cell",cellSize+"px");};
+ $("zoomOut").onclick=()=>{cellSize=Math.max(28,cellSize-6);document.documentElement.style.setProperty("--cell",cellSize+"px");};
+ $("export").onclick=()=>{
+  const data={format:"FGP Chess Map Builder",version:1,cols,rows,cells};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});download(blob,"fgp-chess-map.json");msg("Mapa exportado em JSON.");
+ };
+ $("importFile").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const data=JSON.parse(await f.text());if(!Number.isInteger(data.cols)||!Number.isInteger(data.rows)||!Array.isArray(data.cells)||data.cells.length!==data.cols*data.rows)throw Error();
+   save();cols=data.cols;rows=data.rows;cells=data.cells.map(c=>({base:!!c.base,decor:["house","mountain"].includes(c.decor)?c.decor:null,piece:c.piece&&glyph[c.piece.color]?.[c.piece.type]?c.piece:null}));$("cols").value=cols;$("rows").value=rows;render();msg("Mapa importado com sucesso.");
+  }catch{msg("Não foi possível importar: arquivo JSON inválido.");}e.target.value="";
+ };
+ function download(blob,name){const a=document.createElement("a"),url=URL.createObjectURL(blob);a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
+ // Exporta o tabuleiro renderizado preservando os elementos pixelados.
+ $("downloadPng").onclick=()=>{
+  const scale=3,w=cols*cellSize,h=rows*cellSize,canvas=document.createElement("canvas");canvas.width=w*scale;canvas.height=h*scale;
+  const ctx=canvas.getContext("2d");ctx.scale(scale,scale);
+  cells.forEach((c,i)=>{const x=(i%cols)*cellSize,y=Math.floor(i/cols)*cellSize,s=cellSize;
+   if(c.base){ctx.fillStyle=(Math.floor(i/cols)+i%cols)%2?"#8b6746":"#d9c18b";ctx.fillRect(x,y,s,s);}
+   else {ctx.fillStyle="#252b36";ctx.fillRect(x,y,s,s);}
+   if(c.decor==="house"){ctx.fillStyle="#b7a16b";ctx.fillRect(x,y,s,s);ctx.fillStyle="#5e342c";ctx.beginPath();ctx.moveTo(x+s/2,y+s*.08);ctx.lineTo(x+s*.98,y+s*.48);ctx.lineTo(x+s*.88,y+s*.56);ctx.lineTo(x+s/2,y+s*.28);ctx.lineTo(x+s*.12,y+s*.56);ctx.lineTo(x+s*.02,y+s*.48);ctx.fill();ctx.fillStyle="#a64c32";ctx.fillRect(x+s*.1,y+s*.4,s*.8,s*.6);ctx.fillStyle="#38251e";ctx.fillRect(x+s*.42,y+s*.72,s*.18,s*.28);}
+   if(c.decor==="mountain"){ctx.fillStyle="#829b76";ctx.fillRect(x,y,s,s);ctx.fillStyle="#667d69";ctx.beginPath();ctx.moveTo(x+s/2,y+s*.08);ctx.lineTo(x+s*.98,y+s*.95);ctx.lineTo(x+s*.02,y+s*.95);ctx.fill();ctx.fillStyle="#e9eee0";ctx.beginPath();ctx.moveTo(x+s/2,y+s*.08);ctx.lineTo(x+s*.66,y+s*.4);ctx.lineTo(x+s/2,y+s*.32);ctx.lineTo(x+s*.34,y+s*.4);ctx.fill();}
+   if(c.piece){ctx.font=`${s*.72}px "Segoe UI Symbol",serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=c.piece.color==="w"?"#fff9e9":"#20202a";ctx.fillText(glyph[c.piece.color][c.piece.type],x+s/2,y+s/2+2);}
+  });
+  canvas.toBlob(blob=>download(blob,"fgp-chess-map.png"));
+ };
+ render();
+})();
+</script>
+</body>
+</html>
