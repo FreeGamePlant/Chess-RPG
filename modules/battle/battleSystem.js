@@ -54,6 +54,39 @@ function hasOneKingPerSide(pieces) {
   );
 }
 
+function updateCastlingRights(castlingRights, movedPiece, result) {
+  if (!castlingRights) return null;
+
+  const rights = structuredClone(castlingRights);
+  const ownRights = rights[movedPiece.color];
+
+  if (ownRights && movedPiece.type === PIECE_TYPES.KING) {
+    ownRights.kingSide = false;
+    ownRights.queenSide = false;
+  }
+
+  if (ownRights && movedPiece.type === PIECE_TYPES.ROOK) {
+    const homeRank = movedPiece.color === PIECE_COLORS.WHITE ? "1" : "8";
+    if (movedPiece.position === `h${homeRank}`) ownRights.kingSide = false;
+    if (movedPiece.position === `a${homeRank}`) ownRights.queenSide = false;
+  }
+
+  const captured = result.capturedPiece;
+  if (captured?.type === PIECE_TYPES.ROOK) {
+    const capturedRights = rights[captured.color];
+    const homeRank = captured.color === PIECE_COLORS.WHITE ? "1" : "8";
+
+    if (capturedRights && captured.position === `h${homeRank}`) {
+      capturedRights.kingSide = false;
+    }
+    if (capturedRights && captured.position === `a${homeRank}`) {
+      capturedRights.queenSide = false;
+    }
+  }
+
+  return rights;
+}
+
 function evaluatePosition(pieces, turn, castlingRights) {
   // Batalhas menores podem usar grupos sem reis. Nelas, não se aplica
   // xeque-mate/afogamento tradicional; a condição de vitória fica para
@@ -148,11 +181,16 @@ export function performBattleMove(
     castlingRights: battle.castlingRights,
   });
 
+  const nextCastlingRights = updateCastlingRights(
+    battle.castlingRights,
+    piece,
+    result
+  );
   const nextTurn = getOppositeColor(battle.turn);
   const position = evaluatePosition(
     result.pieces,
     nextTurn,
-    battle.castlingRights
+    nextCastlingRights
   );
 
   const historyEntry = {
@@ -167,6 +205,7 @@ export function performBattleMove(
   return {
     ...battle,
     pieces: result.pieces,
+    castlingRights: nextCastlingRights,
     turn: nextTurn,
     status: position.status,
     winner: position.winner,
