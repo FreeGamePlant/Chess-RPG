@@ -7,7 +7,7 @@ import {
   formatKingdomCoordinate,
   parseKingdomCoordinate,
 } from "./kingdomMapConfig.js";
-import { createCharacterModel, hasCharacter } from "../characters/characters.js";
+import { hasCharacter } from "../characters/characters.js";
 
 const CHARACTER_BY_TYPE = Object.freeze({ P: "pawn", N: "horse", B: "bishop", R: "rook", Q: "queen", K: "king" });
 
@@ -166,6 +166,65 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
   }
 }
 
+
+function createClassicChessPiece(THREE, type, color) {
+  const root = new THREE.Group();
+  root.name = `ClassicChess-${type}`;
+  const main = new THREE.MeshStandardMaterial({ color, roughness: 0.88, flatShading: true });
+  const trim = new THREE.MeshStandardMaterial({ color: color > 0x777777 ? 0xb7a98a : 0x20242c, roughness: 0.9, flatShading: true });
+  const add = (geometry, material, y, name, x = 0, z = 0) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = name;
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    root.add(mesh);
+    return mesh;
+  };
+  add(new THREE.CylinderGeometry(0.42, 0.48, 0.12, 8), trim, 0.06, "chessBase");
+  add(new THREE.CylinderGeometry(0.3, 0.4, 0.13, 8), main, 0.18, "baseCollar");
+  if (type === "P") {
+    add(new THREE.CylinderGeometry(0.14, 0.32, 0.68, 8), main, 0.57, "pawnStem");
+    add(new THREE.SphereGeometry(0.2, 8, 6), main, 1.02, "pawnHead");
+  } else if (type === "N") {
+    const neck = add(new THREE.BoxGeometry(0.34, 0.88, 0.48), main, 0.72, "knightNeck", 0, 0.02);
+    neck.rotation.z = -0.24;
+    const head = add(new THREE.BoxGeometry(0.42, 0.52, 0.54), main, 1.25, "knightHead", 0, 0.13);
+    head.rotation.z = -0.18;
+    add(new THREE.ConeGeometry(0.09, 0.28, 4), trim, 1.63, "knightEar", -0.13, 0.08);
+    add(new THREE.ConeGeometry(0.09, 0.28, 4), trim, 1.63, "knightEar2", 0.13, 0.08);
+    add(new THREE.BoxGeometry(0.28, 0.16, 0.25), trim, 1.03, "knightMuzzle", 0, 0.42);
+  } else if (type === "B") {
+    add(new THREE.CylinderGeometry(0.15, 0.34, 0.85, 8), main, 0.68, "bishopStem");
+    add(new THREE.SphereGeometry(0.23, 8, 6), main, 1.18, "bishopHead");
+    add(new THREE.ConeGeometry(0.22, 0.48, 8), trim, 1.52, "bishopMitre");
+    add(new THREE.SphereGeometry(0.055, 6, 4), trim, 1.78, "bishopFinial");
+  } else if (type === "R") {
+    add(new THREE.CylinderGeometry(0.3, 0.39, 0.95, 8), main, 0.68, "rookTower");
+    add(new THREE.CylinderGeometry(0.4, 0.4, 0.16, 8), trim, 1.2, "rookCrown");
+    for (let n = 0; n < 4; n += 1) {
+      const angle = n * Math.PI / 2;
+      add(new THREE.BoxGeometry(0.17, 0.24, 0.17), main, 1.38, `rookMerlon${n}`, Math.cos(angle) * 0.25, Math.sin(angle) * 0.25);
+    }
+  } else if (type === "Q") {
+    add(new THREE.CylinderGeometry(0.12, 0.38, 1.05, 8), main, 0.73, "queenBody");
+    add(new THREE.SphereGeometry(0.2, 8, 6), main, 1.34, "queenHead");
+    add(new THREE.CylinderGeometry(0.29, 0.29, 0.12, 8), trim, 1.55, "queenCrown");
+    for (let n = 0; n < 6; n += 1) {
+      const angle = n * Math.PI / 3;
+      add(new THREE.SphereGeometry(0.075, 6, 4), trim, 1.72, `queenCrownPoint${n}`, Math.cos(angle) * 0.22, Math.sin(angle) * 0.22);
+    }
+  } else {
+    add(new THREE.CylinderGeometry(0.13, 0.4, 1.05, 8), main, 0.73, "kingBody");
+    add(new THREE.SphereGeometry(0.2, 8, 6), main, 1.34, "kingHead");
+    add(new THREE.CylinderGeometry(0.3, 0.3, 0.14, 8), trim, 1.56, "kingCrown");
+    add(new THREE.BoxGeometry(0.1, 0.42, 0.1), trim, 1.83, "kingCrossVertical");
+    add(new THREE.BoxGeometry(0.3, 0.1, 0.1), trim, 1.91, "kingCrossHorizontal");
+  }
+  root.userData.characterId = `classic-${type}`;
+  return root;
+}
+
 export function createKingdomMap(THREE, world, mapData, options = {}) {
   validate(THREE, world, mapData);
   const tileSize = Number(options.tileSize ?? 2);
@@ -256,10 +315,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         };
         if (characterId && hasCharacter(characterId)) {
           const tint = pieceColor === "white" ? 0xe8e5dc : 0x343943;
-          const model = createCharacterModel(THREE, characterId, "world", {
-            primaryColor: tint,
-            color: tint,
-          });
+          const model = createClassicChessPiece(THREE, cell.piece.type, tint);
           model.name = `KingdomPiece-${coordinate}`;
           model.position.set(x, tileHeight, z);
           model.userData = {
@@ -331,6 +387,10 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
     }
     object.renderOrder = 0;
   });
+  instance.occlusionObjects = [];
+  group.traverse((object) => {
+    if (object.isMesh && object.userData?.blocking) instance.occlusionObjects.push(object);
+  });
   mapInstances.add(instance);
   return instance;
 }
@@ -368,6 +428,30 @@ export function updateKingdomMapActiveWindow(map, playerCoordinate) {
   };
   map.lastActiveWindow = snapshot;
   return snapshot;
+}
+
+export function updateKingdomMapOcclusion(THREE, map, camera, actors = []) {
+  if (!map || !mapInstances.has(map) || map.status !== "active") return 0;
+  const raycaster = new THREE.Raycaster();
+  const origin = new THREE.Vector3();
+  const target = new THREE.Vector3();
+  let hidden = 0;
+  camera.updateMatrixWorld(true);
+  for (const actor of actors) {
+    if (!actor) continue;
+    actor.getWorldPosition(target);
+    target.y += actor.userData?.occlusionTargetHeight ?? 0.75;
+    camera.getWorldPosition(origin);
+    const direction = target.clone().sub(origin);
+    const targetDistance = direction.length();
+    if (targetDistance <= 0.001) continue;
+    raycaster.set(origin, direction.normalize());
+    const hits = raycaster.intersectObjects(map.occlusionObjects, false);
+    const blocked = hits.some((hit) => hit.distance < targetDistance - 0.25);
+    actor.visible = !blocked;
+    if (blocked) hidden += 1;
+  }
+  return hidden;
 }
 
 export function disposeKingdomMap(map) {
