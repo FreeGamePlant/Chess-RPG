@@ -12,11 +12,11 @@
 
 export const WORLD_DEFAULTS = Object.freeze({
   name: "Chess RPG World",
-  backgroundColor: 0x171923,
-  ambientLightColor: 0xffedcf,
-  ambientLightIntensity: 1.35,
-  directionalLightColor: 0xfff1d5,
-  directionalLightIntensity: 2.4,
+  backgroundColor: 0x000000,
+  ambientLightColor: 0x100d18,
+  ambientLightIntensity: 0.035,
+  directionalLightColor: 0xffffff,
+  directionalLightIntensity: 0,
   directionalLightPosition: Object.freeze({ x: 8, y: 18, z: 10 }),
   worldSize: 100,
 });
