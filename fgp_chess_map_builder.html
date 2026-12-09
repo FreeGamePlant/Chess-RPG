@@ -205,8 +205,21 @@ input[type=color]{width:100%;height:36px;padding:2px}
  };
  $("importFile").onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
-  try{const data=JSON.parse(await f.text());if(!Number.isInteger(data.cols)||!Number.isInteger(data.rows)||!Array.isArray(data.cells)||data.cells.length!==data.cols*data.rows)throw Error();
-   save();cols=data.cols;rows=data.rows;cells=data.cells.map(c=>({base:!!c.base,decor:["house","mountain","lake","gateOpen","gateLocked","chest"].includes(c.decor)?c.decor:null,piece:c.piece&&glyph[c.piece.color]?.[c.piece.type]?c.piece:null}));$("cols").value=cols;$("rows").value=rows;render();msg("Mapa importado com sucesso.");
+  try{const data=JSON.parse(await f.text());
+   const source=data.cells||data.tiles||data.map||data.board;
+   const nc=Number(data.cols??data.width??data.columns??data.mapWidth),nr=Number(data.rows??data.height??data.mapHeight);
+   if(!Array.isArray(source)||!Number.isInteger(nc)||!Number.isInteger(nr)||nc<1||nr<1||source.length!==nc*nr)throw Error();
+   const normalizeDecor=v=>({casa:"house",house:"house",montanha:"mountain",mountain:"mountain",agua:"lake",água:"lake",water:"lake",lake:"lake",lago:"lake",portao:"gateOpen",portão:"gateOpen",gate:"gateOpen",gateopen:"gateOpen",portãotrancado:"gateLocked",portaotrancado:"gateLocked",lockedgate:"gateLocked",gatelocked:"gateLocked",bau:"chest",baú:"chest",chest:"chest"}[String(v||"").toLowerCase()]||null);
+   const normalized=source.map(raw=>{
+    const c=raw&&typeof raw==="object"?raw:{};
+    const oldType=String(c.type??c.kind??c.tileType??c.terrain??"").toLowerCase();
+    const deco=normalizeDecor(c.decor??c.decoration??c.object??c.item??(["house","mountain","lake","water","gate","gateopen","gatelocked","chest","casa","montanha","lago","água","agua","baú","bau"].includes(oldType)?oldType:null));
+    const pieceRaw=c.piece??c.chessPiece??c.chess??null;
+    let piece=null;
+    if(pieceRaw){const p=typeof pieceRaw==="string"?{type:pieceRaw}:pieceRaw;const color=String(p.color??p.side??(p.white?"w":"b")).toLowerCase();const pc=["white","w","brancas"].includes(color)?"w":"b";const typ=String(p.type??p.name??p.piece??"").toUpperCase();const mapped=({KING:"K",QUEEN:"Q",ROOK:"R",BISHOP:"B",KNIGHT:"N",HORSE:"N",PAWN:"P"}[typ]||typ);if(glyph[pc]?.[mapped])piece={color:pc,type:mapped};}
+    return {base:!!(c.base??c.isBase??c.isSquare??c.chessSquare??(["square","tile","casa_xadrez","chess"].includes(oldType))),decor:deco,piece};
+   });
+   save();cols=nc;rows=nr;cells=normalized;$("cols").value=cols;$("rows").value=rows;render();msg("Mapa importado e convertido para o formato atual.");
   }catch{msg("Não foi possível importar: arquivo JSON inválido.");}e.target.value="";
  };
  function download(blob,name){const a=document.createElement("a"),url=URL.createObjectURL(blob);a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
