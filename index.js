@@ -14,13 +14,12 @@ import {
 import { createBoard } from "./modules/chess/board.js";
 import { createPiece, PIECE_TYPES, PIECE_COLORS } from "./modules/chess/pieces.js";
 
-import { createWorld, enterWorld } from "./modules/world/world.js";
-import { createWorldBoard, disposeWorldBoard } from "./modules/world/worldBoard.js";
+import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
+import { createWorldBoard } from "./modules/world/worldBoard.js";
 import {
   createWorldPieces,
   getWorldPieceModel,
   getWorldPositionForSquare,
-  disposeWorldPieces,
 } from "./modules/world/worldPieces.js";
 import { createWorldController, pressWorldKey, releaseWorldKey, clearWorldInput } from "./modules/world/controlWorld.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
@@ -50,6 +49,7 @@ let explorationController;
 let limitations;
 let explorationSession = null;
 let animationFrameId = 0;
+let unsubscribeGameState = null;
 let disposed = false;
 
 const clock = new THREE.Clock();
@@ -162,21 +162,18 @@ function handleGameStateChange(state, ui) {
         type: NOTIFICATION_TYPES.SUCCESS,
         title: "Aventura iniciada",
       });
-    } else if (state.isPaused) {
-      pauseExploration(explorationSession);
-    } else {
-      resumeExploration(explorationSession);
     }
+
+    if (state.isPaused) pauseExploration(explorationSession);
+    else resumeExploration(explorationSession);
     return;
   }
 
-  if (explorationSession && state.current === GAME_STATES.MAIN_MENU) {
+  // Ao sair da exploração, interrompe a sessão atual. Uma futura
+  // transição para batalha poderá criar seu próprio ciclo de atualização.
+  if (explorationSession) {
     stopExploration(explorationSession);
     explorationSession = null;
-  }
-
-  if (explorationSession && state.isPaused) {
-    pauseExploration(explorationSession);
   }
 }
 
@@ -235,9 +232,9 @@ function cleanup() {
 
   if (explorationSession) stopExploration(explorationSession);
 
-  disposeWorldPieces(worldPieces);
-  disposeWorldBoard(board);
+  unsubscribeGameState?.();
   disposeWorldCamera(cameraController);
+  disposeWorld(world);
   renderer.dispose();
 }
 
@@ -245,7 +242,7 @@ try {
   createScene();
   const ui = createInterface();
 
-  subscribeToGameState((state) => handleGameStateChange(state, ui));
+  unsubscribeGameState = subscribeToGameState((state) => handleGameStateChange(state, ui));
 
   window.addEventListener("keydown", (event) => handleKeyDown(event, ui));
   window.addEventListener("keyup", handleKeyUp);
