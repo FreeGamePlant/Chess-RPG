@@ -7,6 +7,8 @@
 
 const sessions = new WeakSet();
 
+import { getTileKey, isTileAvailable, reserveTileMove, completeTileMove } from "./tileOccupancy.js";
+
 function getBoardLocalPosition(THREE, board, worldPosition) {
   board.group.updateWorldMatrix(true, false);
   return board.group.worldToLocal(new THREE.Vector3(
@@ -89,19 +91,19 @@ function findPath(start, target, blocked) {
 }
 
 function isBlocked(session, square) {
-  if (!session.limitations) return false;
   const position = getSquareWorldPosition(
     session.THREE,
     session.board,
     square,
     session.follower.position.y
   );
-  // Amostra o caminho no centro da casa; obstáculos não permitem que
-  // Makemake atravesse objetos sólidos durante o acompanhamento.
+  if (session.tileOccupancy) {
+    const tileKey = getTileKey(session.tileOccupancy, position);
+    if (!tileKey || !isTileAvailable(session.tileOccupancy, session.actorId, tileKey)) return true;
+  }
+  if (!session.limitations) return false;
   const result = session.canOccupyPosition(
-    session.THREE,
-    session.limitations,
-    position,
+    session.THREE, session.limitations, position,
     { radius: session.options.characterRadius, height: session.options.characterHeight }
   );
   return !result.allowed;
@@ -134,6 +136,8 @@ export function createCompanionFollower(THREE, leader, follower, options = {}) {
     leader,
     follower,
     board: options.board ?? null,
+    tileOccupancy: options.tileOccupancy ?? null,
+    actorId: options.actorId ?? "makemake",
     limitations: options.limitations ?? null,
     canOccupyPosition: options.canOccupyPosition ?? null,
     options: config,
@@ -179,6 +183,12 @@ export function updateCompanionFollower(session, deltaTime) {
       return true;
     }
 
+    // Se o destino desejado está ocupado/reservado, Makemake espera.
+    // Não tenta contornar o protagonista nem recalcula rotas aleatórias.
+    const targetPosition = getSquareWorldPosition(THREE, board, target, follower.position.y);
+    const targetKey = session.tileOccupancy ? getTileKey(session.tileOccupancy, targetPosition) : null;
+    if (session.tileOccupancy && (!targetKey || !isTileAvailable(session.tileOccupancy, session.actorId, targetKey))) return true;
+
     const path = findPath(
       followerSquare,
       target,
@@ -193,6 +203,8 @@ export function updateCompanionFollower(session, deltaTime) {
       z: follower.position.z,
     };
     const destination = getSquareWorldPosition(THREE, board, nextSquare, start.y);
+    const destinationKey = session.tileOccupancy ? getTileKey(session.tileOccupancy, destination) : null;
+    if (session.tileOccupancy && (!destinationKey || !reserveTileMove(session.tileOccupancy, session.actorId, destinationKey))) return true;
     const distance = Math.hypot(destination.x - start.x, destination.z - start.z);
     session.stepTarget = {
       from: followerSquare,
@@ -232,6 +244,7 @@ export function updateCompanionFollower(session, deltaTime) {
       step.destination.y,
       step.destination.z
     );
+    if (session.tileOccupancy) completeTileMove(session.tileOccupancy, session.actorId);
     session.stepTarget = null;
   }
 
