@@ -52,17 +52,17 @@ function addMesh(THREE, parent, geometry, mat, name, position, rotation = null) 
 function createCapePanel(THREE, parent, mat, name, side) {
   const shape = new THREE.Shape();
   const offset = side * 0.075;
-  shape.moveTo(offset, 1.48);
-  shape.lineTo(side * 0.31, 1.36);
-  shape.lineTo(side * 0.58, 0.25);
+  shape.moveTo(offset, 1.16);
+  shape.lineTo(side * 0.27, 1.08);
+  shape.lineTo(side * 0.54, 0.25);
   shape.lineTo(side * 0.12, 0.18);
   shape.lineTo(offset, 0.42);
   shape.closePath();
 
   const panel = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat);
   panel.name = name;
-  panel.position.z = -0.7;
-  panel.rotation.x = -0.2;
+  panel.position.z = -0.2;
+  panel.rotation.x = 0.18;
   panel.material.side = THREE.DoubleSide;
   panel.castShadow = true;
   panel.receiveShadow = true;
