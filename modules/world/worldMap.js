@@ -6,7 +6,6 @@
 import {
   formatKingdomCoordinate,
   parseKingdomCoordinate,
-  isInsideSimulationWindow,
 } from "./kingdomMapConfig.js";
 import { createCharacterModel, hasCharacter } from "../characters/characters.js";
 
