@@ -205,7 +205,7 @@ export function updateExploration(session, deltaTime) {
       if (outsideGrid || blockedTerrain) {
         movement.blocked = true;
         movement.direction = { x: direction.x, z: direction.z };
-        movement.collision = { reason: "board-boundary" };
+        movement.collision = { reason: blockedTerrain ? "terrain-blocked" : "board-boundary", coordinate: nextCoordinate };
       } else {
         const destination = getSquareWorldPosition(
           session.THREE, board, nextColumn, nextRow, character.position.y
