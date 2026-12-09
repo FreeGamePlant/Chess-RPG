@@ -329,7 +329,7 @@ function animate() {
     updateCompanionFollower(companionFollower, deltaTime);
   }
   updateWorldCamera(cameraController, deltaTime);
-  if (speechBubbles) updateWorldSpeechBubbles(speechBubbles);
+  if (speechBubbles) updateWorldSpeechBubbles(speechBubbles, deltaTime);
   renderer.render(world.scene, cameraController.camera);
 }
 
