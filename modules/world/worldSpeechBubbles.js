@@ -54,15 +54,15 @@ function installStyles(document) {
   document.head.appendChild(style);
 }
 
-export function createWorldSpeechBubbles({ root, camera, renderer }) {
-  if (!root?.ownerDocument || !camera || !renderer?.domElement) {
+export function createWorldSpeechBubbles({ THREE, root, camera, renderer }) {
+  if (!THREE?.Vector3 || !root?.ownerDocument || !camera || !renderer?.domElement) {
     throw new TypeError("root, camera e renderer são necessários para os balões.");
   }
   const document = root.ownerDocument;
   installStyles(document);
   const system = {
-    root, camera, renderer, bubbles: new Map(), status: "active",
-    vector: null,
+    THREE, root, camera, renderer, bubbles: new Map(), status: "active",
+    vector: new THREE.Vector3(),
   };
   systems.add(system);
   return system;
@@ -118,13 +118,7 @@ export function hideWorldSpeechBubble(system, id) {
 
 export function updateWorldSpeechBubbles(system) {
   assertSystem(system);
-  const THREE = system.camera.position?.constructor;
-  if (!THREE) return 0;
-  const Vector3 = system.camera.constructor?.name === "PerspectiveCamera"
-    ? system.camera.position.constructor
-    : system.camera.position.constructor;
-  const point = system.vector ?? new Vector3();
-  system.vector = point;
+  const point = system.vector;
   const rect = system.renderer.domElement.getBoundingClientRect();
 
   for (const [id, entry] of system.bubbles) {
