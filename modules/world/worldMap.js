@@ -221,6 +221,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
 
   const instance = {
     THREE, world, group, mapData, tileSize, tileHeight,
+    columns: mapData.cols, rows: mapData.rows, squares: cells,
     cells, pieces, pieceGroup, decorations, resources, status: "active",
     getCell(coordinate) {
       const parsed = parseKingdomCoordinate(coordinate, mapData.rows);
