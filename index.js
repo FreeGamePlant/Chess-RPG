@@ -422,6 +422,7 @@ try {
     saveCampaign: () => saveCurrentCampaign(ui.notifications),
     loadCampaign: () => loadCurrentCampaign(ui.notifications),
     onBattleAudioEvent: (eventName) => audioEvents?.play(eventName),
+    onPiecesChanged: syncLogicalPieces,
     getState: getGameState,
   });
 } catch (error) {
