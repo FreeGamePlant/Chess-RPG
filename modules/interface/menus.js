@@ -1,0 +1,335 @@
+/**
+ * Chess RPG - Menus
+ *
+ * Responsabilidade:
+ * Construir e atualizar os menus principais do jogo usando elementos HTML
+ * acessíveis. A lógica dos estados continua centralizada em core/game.js.
+ *
+ * Este módulo não contém estilos visuais: as classes CSS são definidas
+ * para que index.css possa personalizar a aparência posteriormente.
+ */
+
+import {
+  getGameState,
+  subscribeToGameState,
+  GAME_STATES,
+} from "../core/gameState.js";
+
+import {
+  startExploration,
+  resumeGame,
+  pauseGame,
+  returnToMainMenu,
+} from "../core/game.js";
+
+export const MENU_TYPES = Object.freeze({
+  MAIN: "main",
+  PAUSE: "pause",
+  GAME_OVER: "gameOver",
+});
+
+const menuSystems = new WeakSet();
+
+function validateRoot(root) {
+  if (
+    !root ||
+    typeof root.appendChild !== "function" ||
+    typeof root.ownerDocument?.createElement !== "function"
+  ) {
+    throw new TypeError("Informe um elemento HTML válido para receber os menus.");
+  }
+}
+
+function createElement(document, tag, className, text = "") {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text) element.textContent = text;
+  return element;
+}
+
+function createButton(document, label, action, className = "chess-rpg-button") {
+  const button = createElement(document, "button", className, label);
+  button.type = "button";
+  button.dataset.action = action;
+  return button;
+}
+
+function createPanel(document, type, title, description) {
+  const section = createElement(
+    document,
+    "section",
+    `chess-rpg-menu chess-rpg-menu--${type}`
+  );
+
+  section.dataset.menu = type;
+  section.setAttribute("aria-labelledby", `chess-rpg-menu-title-${type}`);
+  section.hidden = true;
+
+  const heading = createElement(
+    document,
+    "h2",
+    "chess-rpg-menu__title",
+    title
+  );
+
+  heading.id = `chess-rpg-menu-title-${type}`;
+
+  const paragraph = createElement(
+    document,
+    "p",
+    "chess-rpg-menu__description",
+    description
+  );
+
+  section.append(heading, paragraph);
+  return section;
+}
+
+function assertMenuSystem(system) {
+  if (
+    !system ||
+    typeof system !== "object" ||
+    !menuSystems.has(system) ||
+    system.status !== "active"
+  ) {
+    throw new TypeError("Sistema de menus inválido ou já encerrado.");
+  }
+}
+
+/**
+ * Cria os menus e os conecta às mudanças de estado do jogo.
+ *
+ * options.root: elemento HTML que receberá os menus.
+ * options.onOpenSettings: callback opcional para abrir configurações.
+ */
+export function createMenuSystem(options = {}) {
+  const root = options.root ?? globalThis.document?.querySelector("#app");
+  validateRoot(root);
+
+  if (
+    options.onOpenSettings !== undefined &&
+    typeof options.onOpenSettings !== "function"
+  ) {
+    throw new TypeError("onOpenSettings precisa ser uma função.");
+  }
+
+  const document = root.ownerDocument;
+  const container = createElement(
+    document,
+    "div",
+    "chess-rpg-menus"
+  );
+
+  container.setAttribute("aria-label", "Menus do Chess RPG");
+
+  const mainMenu = createPanel(
+    document,
+    MENU_TYPES.MAIN,
+    "Chess RPG",
+    "O mundo do xadrez está esperando por você."
+  );
+
+  const startButton = createButton(
+    document,
+    "Iniciar aventura",
+    "start-game",
+    "chess-rpg-button chess-rpg-button--primary"
+  );
+
+  mainMenu.append(startButton);
+
+  if (options.onOpenSettings) {
+    const settingsButton = createButton(
+      document,
+      "Configurações",
+      "open-settings"
+    );
+    mainMenu.append(settingsButton);
+  }
+
+  const pauseMenu = createPanel(
+    document,
+    MENU_TYPES.PAUSE,
+    "Jogo pausado",
+    "Sua aventura está em pausa."
+  );
+
+  pauseMenu.append(
+    createButton(
+      document,
+      "Continuar",
+      "resume-game",
+      "chess-rpg-button chess-rpg-button--primary"
+    ),
+    createButton(document, "Voltar ao menu principal", "main-menu")
+  );
+
+  const gameOverMenu = createPanel(
+    document,
+    MENU_TYPES.GAME_OVER,
+    "Fim de jogo",
+    "Esta jornada chegou ao fim."
+  );
+
+  gameOverMenu.append(
+    createButton(
+      document,
+      "Voltar ao menu principal",
+      "main-menu",
+      "chess-rpg-button chess-rpg-button--primary"
+    )
+  );
+
+  container.append(mainMenu, pauseMenu, gameOverMenu);
+  root.appendChild(container);
+
+  const system = {
+    root,
+    container,
+    panels: {
+      [MENU_TYPES.MAIN]: mainMenu,
+      [MENU_TYPES.PAUSE]: pauseMenu,
+      [MENU_TYPES.GAME_OVER]: gameOverMenu,
+    },
+    options,
+    status: "active",
+    visibleMenu: null,
+    unsubscribe: null,
+  };
+
+  function renderMenus(state = getGameState()) {
+    const visibleMenu = state.current === GAME_STATES.MAIN_MENU
+      ? MENU_TYPES.MAIN
+      : state.current === GAME_STATES.GAME_OVER
+        ? MENU_TYPES.GAME_OVER
+        : state.isPaused
+          ? MENU_TYPES.PAUSE
+          : null;
+
+    for (const [type, panel] of Object.entries(system.panels)) {
+      const visible = type === visibleMenu;
+      panel.hidden = !visible;
+      panel.setAttribute("aria-hidden", String(!visible));
+    }
+
+    system.visibleMenu = visibleMenu;
+    container.dataset.visibleMenu = visibleMenu ?? "none";
+  }
+
+  function handleClick(event) {
+    const button = event.target.closest?.("button[data-action]");
+
+    if (!button || !container.contains(button) || button.disabled) {
+      return;
+    }
+
+    switch (button.dataset.action) {
+      case "start-game":
+        startExploration();
+        break;
+
+      case "resume-game":
+        resumeGame();
+        break;
+
+      case "main-menu":
+        returnToMainMenu();
+        break;
+
+      case "open-settings":
+        system.options.onOpenSettings?.();
+        break;
+
+      default:
+        break;
+    }
+  }
+
+  container.addEventListener("click", handleClick);
+
+  system.unsubscribe = subscribeToGameState(renderMenus);
+  menuSystems.add(system);
+  renderMenus();
+
+  return system;
+}
+
+/** Abre o menu de pausa se o jogo estiver em exploração ou batalha. */
+export function openPauseMenu(system) {
+  assertMenuSystem(system);
+
+  const state = getGameState();
+
+  if (
+    ![GAME_STATES.EXPLORATION, GAME_STATES.BATTLE].includes(state.current) ||
+    state.isPaused
+  ) {
+    return false;
+  }
+
+  pauseGame();
+  return true;
+}
+
+/** Fecha o menu de pausa e retoma o jogo. */
+export function closePauseMenu(system) {
+  assertMenuSystem(system);
+
+  const state = getGameState();
+
+  if (!state.isPaused) return false;
+
+  resumeGame();
+  return true;
+}
+
+/** Atualiza manualmente a apresentação dos menus. */
+export function refreshMenus(system) {
+  assertMenuSystem(system);
+  renderSystemMenus(system);
+  return getMenuSnapshot(system);
+}
+
+function renderSystemMenus(system) {
+  const state = getGameState();
+
+  const visibleMenu = state.current === GAME_STATES.MAIN_MENU
+    ? MENU_TYPES.MAIN
+    : state.current === GAME_STATES.GAME_OVER
+      ? MENU_TYPES.GAME_OVER
+      : state.isPaused
+        ? MENU_TYPES.PAUSE
+        : null;
+
+  for (const [type, panel] of Object.entries(system.panels)) {
+    const visible = type === visibleMenu;
+    panel.hidden = !visible;
+    panel.setAttribute("aria-hidden", String(!visible));
+  }
+
+  system.visibleMenu = visibleMenu;
+  system.container.dataset.visibleMenu = visibleMenu ?? "none";
+}
+
+/** Retorna o menu visível e o estado do sistema. */
+export function getMenuSnapshot(system) {
+  assertMenuSystem(system);
+
+  return {
+    status: system.status,
+    visibleMenu: system.visibleMenu,
+    availableMenus: Object.keys(system.panels),
+  };
+}
+
+/** Desconecta os eventos e remove os elementos criados pelo sistema. */
+export function destroyMenuSystem(system) {
+  assertMenuSystem(system);
+
+  system.unsubscribe?.();
+  system.container.remove();
+  system.status = "disposed";
+  menuSystems.delete(system);
+
+  return true;
+}
