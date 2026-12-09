@@ -60,7 +60,13 @@ function offsetSquare(square, rankOffset, fileOffset) {
 }
 
 function isPawnAttackingSquare(pawn, targetSquare) {
-  const direction = pawn.color === PIECE_COLORS.WHITE ? 1 : -1;
+  const direction =
+    pawn.attributes?.movementDirection === 1 ||
+    pawn.attributes?.movementDirection === -1
+      ? pawn.attributes.movementDirection
+      : pawn.color === PIECE_COLORS.WHITE
+        ? 1
+        : -1;
   const [pawnRank, pawnFile] = squareCoordinates(pawn.position);
   const [targetRank, targetFile] = squareCoordinates(targetSquare);
 
@@ -201,6 +207,14 @@ export function getLegalMoves(pieces, pieceId, options = {}) {
 
   const candidates = getPseudoLegalMoves(pieces, pieceId);
   const legalMoves = candidates.filter((destination) => {
+    // O rei nunca é capturado como uma peça comum: a partida termina
+    // por xeque-mate. Também impede que a busca de jogadas trate isso
+    // como uma saída legal durante a avaliação de xeque-mate.
+    const target = getPieceAt(pieces, destination);
+    if (target?.type === PIECE_TYPES.KING) {
+      return false;
+    }
+
     const simulated = simulateMove(pieces, piece, destination);
     return !isKingInCheck(simulated, piece.color);
   });
