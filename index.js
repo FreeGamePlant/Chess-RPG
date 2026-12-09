@@ -11,20 +11,12 @@ import {
   subscribeToGameState,
 } from "./modules/core/gameState.js";
 
-import { createBoard } from "./modules/chess/board.js";
-import { createPiece, PIECE_TYPES, PIECE_COLORS } from "./modules/chess/pieces.js";
 import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
-import { createWorldBoard } from "./modules/world/worldBoard.js";
-import {
-  createWorldPieces,
-  getWorldPieceModel,
-  syncWorldPieces,
-} from "./modules/world/worldPieces.js";
-import { createCompanionFollower, updateCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js";
+import { createKingdomMap, updateKingdomMapActiveWindow, disposeKingdomMap } from "./modules/world/worldMap.js";
 import { createWorldController, pressWorldKey, releaseWorldKey, clearWorldInput } from "./modules/world/controlWorld.js";
-import { createWorldLimitations, canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
+import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { createTileOccupancy, registerTileOccupant } from "./modules/world/tileOccupancy.js";
 import { createExploration, updateExploration, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
@@ -85,26 +77,7 @@ function showStartupError(error) {
   app.appendChild(panel);
 }
 
-function createInitialLogicalBoard() {
-  const logicalBoard = createBoard();
-
-  // A cena inicial é uma demonstração narrativa, não uma partida tradicional.
-  // Mantemos as 64 casas, mas posicionamos apenas Joker Pawn em e4.
-  for (const row of logicalBoard) {
-    for (const square of row) {
-      square.piece = null;
-      square.color = null;
-    }
-  }
-
-  const playerSquare = logicalBoard.flat().find((square) => square.square === "e4");
-  playerSquare.piece = "P";
-  playerSquare.color = PIECE_COLORS.WHITE;
-
-  return logicalBoard;
-}
-
-function createScene() {
+async function createScene() {
   // Renderização em baixa resolução com ampliação por pixels: estética 3D pixel art.
   renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false });
   renderer.setPixelRatio(0.5);
@@ -123,54 +96,35 @@ function createScene() {
   });
   enterWorld(world);
 
-  board = createWorldBoard(THREE, world, {
-    logicalBoard: createInitialLogicalBoard(),
-    tileSize: 2,
-    position: { x: 0, y: 0, z: 0 },
-  });
+  const mapResponse = await fetch(new URL("./assets/maps/kingdom-of-chess.json", import.meta.url));
+  if (!mapResponse.ok) throw new Error("Não foi possível carregar o mapa do Reino do Xadrez.");
+  const mapData = await mapResponse.json();
+  board = createKingdomMap(THREE, world, mapData, { tileSize: 2, tileHeight: 0.16 });
+  const playerStart = "k2";
+  const companionStart = "j2";
+  if (!board.isWalkable(playerStart) || !board.isWalkable(companionStart)) {
+    throw new Error("As casas iniciais k2 e j2 precisam ser caminháveis.");
+  }
 
-  const playerPiece = createPiece({
-    id: "joker-pawn-player",
-    type: PIECE_TYPES.JOKER_PAWN,
-    color: PIECE_COLORS.WHITE,
-    position: "e4",
-    name: "Joker Pawn",
-  });
-
-  logicalPieces = [playerPiece];
-  worldPieces = createWorldPieces(THREE, world, board, logicalPieces);
-  playerModel = getWorldPieceModel(worldPieces, playerPiece.id);
+  playerModel = createCharacterModel(THREE, "joker-pawn", "world");
+  playerModel.name = "JokerPawnPlayer";
+  playerModel.userData = { ...playerModel.userData, pieceId: "joker-pawn-player", characterId: "joker-pawn", pieceType: "JP", interactable: true, speechHeight: 2.4, coordinate: playerStart };
+  playerModel.position.copy(board.getWorldPosition(playerStart));
+  world.layers.pieces.add(playerModel);
 
   companionModel = createCharacterModel(THREE, "makemake", "world");
   companionModel.name = "MakemakeCompanion";
-  companionModel.userData.pieceId = "makemake";
-  companionModel.userData.characterId = "makemake";
-  companionModel.userData.pieceType = "M";
-  companionModel.userData.interactable = true;
-  companionModel.userData.speechHeight = 2.6;
-  // Makemake começa centralizado em uma casa adjacente, atrás e ao lado de Joker Pawn.
-  companionModel.position.set(
-    playerModel.position.x + board.tileSize,
-    playerModel.position.y,
-    playerModel.position.z - board.tileSize
-  );
+  companionModel.userData = { ...companionModel.userData, pieceId: "makemake", characterId: "makemake", pieceType: "M", interactable: true, speechHeight: 2.6, coordinate: companionStart };
+  companionModel.position.copy(board.getWorldPosition(companionStart));
   world.layers.pieces.add(companionModel);
 
+  worldPieces = { models: new Map(board.pieces.filter((piece) => piece.model).map((piece) => [piece.id, { model: piece.model }])) };
   explorationController = createWorldController({ moveSpeed: 4, runMultiplier: 1.7 });
-  limitations = createWorldLimitations(THREE, { worldSize: world.size });
+  limitations = createWorldLimitations(THREE, { worldSize: 80 });
   tileOccupancy = createTileOccupancy(THREE, board);
   registerTileOccupant(tileOccupancy, "joker-pawn", playerModel.position);
   registerTileOccupant(tileOccupancy, "makemake", companionModel.position);
-  companionFollower = createCompanionFollower(THREE, playerModel, companionModel, {
-    board,
-    tileOccupancy,
-    actorId: "makemake",
-    limitations,
-    canOccupyPosition,
-    stepSpeed: explorationController.moveSpeed,
-    jumpHeight: 0.42,
-    smoothness: 5,
-  });
+  companionFollower = null;
 
   cameraController = createWorldCamera(THREE, {
     aspect: (viewport.clientWidth || window.innerWidth) / (viewport.clientHeight || window.innerHeight),
@@ -192,10 +146,7 @@ function createScene() {
     camera: cameraController.camera,
     player: playerModel,
     tileSize: board.tileSize,
-    getInteractables: () => [
-      ...[...worldPieces.models.values()].map((entry) => entry.model).filter((model) => model !== playerModel),
-      companionModel,
-    ],
+    getInteractables: () => [...board.pieces.map((piece) => piece.model).filter(Boolean), companionModel],
     onInteract: ({ target, text }) => {
       const id = target.userData.pieceId ?? target.userData.characterId ?? target.uuid;
       showWorldSpeechBubble(speechBubbles, {
@@ -334,8 +285,14 @@ function animate() {
     }
   }
 
-  if (companionFollower && explorationSession?.status === "active") {
-    updateCompanionFollower(companionFollower, deltaTime);
+  if (board?.status === "active" && playerModel) {
+    board.group.updateWorldMatrix(true, false);
+    const local = board.group.worldToLocal(playerModel.position.clone());
+    const column = Math.round(local.x / board.tileSize + (board.columns - 1) / 2);
+    const row = Math.round(local.z / board.tileSize + (board.rows - 1) / 2);
+    const alphabet = "abcdefghijklmnopqrstuvwxyz{|}~[]";
+    const coordinate = row >= 0 && row < board.rows && column >= 0 && column < board.columns ? alphabet[column] + (board.rows - row) : null;
+    if (coordinate) updateKingdomMapActiveWindow(board, coordinate);
   }
   updateWorldCamera(cameraController, deltaTime);
   if (speechBubbles) updateWorldSpeechBubbles(speechBubbles, deltaTime);
@@ -409,7 +366,6 @@ function loadCurrentCampaign(notifications) {
 
     if (Array.isArray(data.pieces)) {
       logicalPieces = data.pieces;
-      syncWorldPieces(worldPieces, logicalPieces);
     }
 
     audioEvents?.play("load");
@@ -456,19 +412,19 @@ function cleanup() {
   if (explorationSession) stopExploration(explorationSession);
 
   unsubscribeGameState?.();
-  if (companionFollower) stopCompanionFollower(companionFollower);
   if (worldInteractions) destroyWorldInteractionSystem(worldInteractions);
   if (speechBubbles) destroyWorldSpeechBubbles(speechBubbles);
   if (worldStatusDisplay) destroyWorldStatusDisplay(worldStatusDisplay);
   audioEvents?.destroy();
   audioSystem?.destroyAudioSystem();
   disposeWorldCamera(cameraController);
+  if (board?.status === "active") disposeKingdomMap(board);
   disposeWorld(world);
   renderer.dispose();
 }
 
 try {
-  createScene();
+  await createScene();
   const ui = createInterface();
 
   unsubscribeGameState = subscribeToGameState((state) => handleGameStateChange(state, ui));
@@ -507,6 +463,7 @@ try {
     audioEvents,
     ui,
     syncPieces: syncLogicalPieces,
+    kingdomMap: board,
     saveCampaign: () => saveCurrentCampaign(ui.notifications),
     loadCampaign: () => loadCurrentCampaign(ui.notifications),
     onBattleAudioEvent: (eventName) => audioEvents?.play(eventName),
