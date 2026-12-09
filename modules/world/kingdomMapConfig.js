@@ -124,10 +124,12 @@ export function isInsideSimulationWindow(player, candidate, windowSize = KINGDOM
   const candidateCell = typeof candidate === "string" ? parseKingdomCoordinate(candidate) : candidate;
   if (!playerCell || !candidateCell) return false;
 
-  const halfColumns = Math.floor(windowSize.windowColumns / 2);
-  const halfRows = Math.floor(windowSize.windowRows / 2);
+  const minColumn = playerCell.column - Math.floor((windowSize.windowColumns - 1) / 2);
+  const minRow = playerCell.row - Math.floor((windowSize.windowRows - 1) / 2);
   return (
-    Math.abs(candidateCell.column - playerCell.column) <= halfColumns &&
-    Math.abs(candidateCell.row - playerCell.row) <= halfRows
+    candidateCell.column >= minColumn &&
+    candidateCell.column < minColumn + windowSize.windowColumns &&
+    candidateCell.row >= minRow &&
+    candidateCell.row < minRow + windowSize.windowRows
   );
 }
