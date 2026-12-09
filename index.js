@@ -51,6 +51,7 @@ let companionFollower;
 let cameraController;
 let audioSystem;
 let audioEvents;
+let mobileControls;
 
 let lastFootstepTime = 0;
 let lastBlockedSoundTime = 0;
@@ -290,6 +291,59 @@ async function createScene() {
   audioEvents = createGameAudioEvents(audioSystem, { volume: 0.24 });
 }
 
+
+function createMobileControls() {
+  const pad = document.createElement("div");
+  pad.className = "chess-rpg-mobile-controls";
+  pad.setAttribute("aria-label", "Controles de movimento");
+  const directions = [
+    { label: "Frente", symbol: "▲", code: "KeyW", position: "up" },
+    { label: "Esquerda", symbol: "◀", code: "KeyA", position: "left" },
+    { label: "Direita", symbol: "▶", code: "KeyD", position: "right" },
+    { label: "Trás", symbol: "▼", code: "KeyS", position: "down" },
+  ];
+  const held = new Set();
+  for (const direction of directions) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `chess-rpg-mobile-controls__button chess-rpg-mobile-controls__button--${direction.position}`;
+    button.textContent = direction.symbol;
+    button.setAttribute("aria-label", direction.label);
+    button.addEventListener("contextmenu", (event) => event.preventDefault());
+    button.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      if (explorationSession?.status !== "active") return;
+      button.setPointerCapture?.(event.pointerId);
+      held.add(direction.code);
+      pressWorldKey(explorationController, direction.code);
+    });
+    const release = (event) => {
+      event.preventDefault();
+      held.delete(direction.code);
+      releaseWorldKey(explorationController, direction.code);
+    };
+    button.addEventListener("pointerup", release);
+    button.addEventListener("pointercancel", release);
+    button.addEventListener("lostpointercapture", release);
+    pad.appendChild(button);
+  }
+  app.appendChild(pad);
+  return {
+    setVisible(visible) {
+      pad.classList.toggle("is-visible", Boolean(visible));
+      if (!visible) {
+        for (const code of held) releaseWorldKey(explorationController, code);
+        held.clear();
+      }
+    },
+    destroy() {
+      for (const code of held) releaseWorldKey(explorationController, code);
+      held.clear();
+      pad.remove();
+    },
+  };
+}
+
 function createInterface() {
   initializeGame();
 
@@ -310,6 +364,7 @@ function createInterface() {
 }
 
 function handleGameStateChange(state, ui) {
+  mobileControls?.setVisible(state.current === GAME_STATES.EXPLORATION && !state.isPaused);
   const wasPaused = previousGameState.isPaused;
   const previousState = previousGameState.current;
 
@@ -535,6 +590,7 @@ function cleanup() {
   clearWorldInput(explorationController);
 
   if (explorationSession) stopExploration(explorationSession);
+  mobileControls?.destroy();
 
   unsubscribeGameState?.();
   if (companionFollower) stopCompanionFollower(companionFollower);
@@ -552,6 +608,7 @@ function cleanup() {
 try {
   await createScene();
   const ui = createInterface();
+  mobileControls = createMobileControls();
 
   unsubscribeGameState = subscribeToGameState((state) => handleGameStateChange(state, ui));
 
