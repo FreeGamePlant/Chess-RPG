@@ -1,247 +1,222 @@
 // modules/characters/makemake.js
-// Define Makemake e cria suas representações para exploração e batalha.
-// O comportamento de acompanhamento e o uso efetivo dos poderes pertencem
-// aos sistemas de mundo e batalha, não ao módulo de renderização.
+// Makemake — peça-personagem Magician.
+// Silhueta de peça de xadrez: corpo inferior largo, sem braços ou pernas.
+// A capa é dividida em duas abas para deixar a cauda livre.
 
 export const MAKEMAKE = Object.freeze({
   id: "makemake",
   name: "Makemake",
   pieceType: "magician",
   role: "companion",
-  description:
-    "Filho mais velho de Iales, irmão de Joker Pawn. É uma raposa antropomórfica vermelha, inteligente, séria, sarcástica e racional.",
+  description: "Filho mais velho de Iales e irmão de Joker Pawn. Uma raposa vermelha, séria, inteligente e sarcástica.",
   appearance: [
-    "corpo vermelho",
-    "cartola",
-    "terno preto",
-    "gravata-borboleta vermelha",
-    "varinha mágica",
-    "tentáculos negros",
-    "capa negra",
+    "pelagem vermelha",
+    "cartola preta",
+    "orelhas de raposa",
+    "cauda vermelha com ponta branca",
+    "gravata vermelha",
+    "capa preta dividida em duas abas",
+    "corpo em formato de peça de xadrez",
   ],
   control: "automatic",
   followTarget: "joker-pawn",
   movementProfile: "magician",
   resource: "aura",
-  abilities: [
-    "tentaculada",
-    "ilusionismo",
-    "extensao-sombria",
-    "truque",
-    "aprisionamento",
-  ],
+  abilities: ["tentaculada", "ilusionismo", "extensao-sombria", "truque", "aprisionamento"],
 });
 
-const DEFAULT_COLORS = Object.freeze({
-  red: 0xc62828,
-  darkRed: 0x8e1717,
-  black: 0x171717,
-  bowTie: 0xb51224,
-  wand: 0x262626,
-  eye: 0xf2f2f2,
+const COLORS = Object.freeze({
+  red: 0xc7192d,
+  darkRed: 0x8f1022,
+  black: 0x101014,
+  tie: 0xd71935,
+  white: 0xf4f0e8,
+  eye: 0xf8f3e9,
 });
+
+function material(THREE, color, roughness = 0.76) {
+  return new THREE.MeshStandardMaterial({ color, roughness });
+}
+
+function addMesh(THREE, parent, geometry, mat, name, position, rotation = null) {
+  const mesh = new THREE.Mesh(geometry, mat);
+  mesh.name = name;
+  mesh.position.set(...position);
+  if (rotation) mesh.rotation.set(...rotation);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+function createCapePanel(THREE, parent, mat, name, side) {
+  const shape = new THREE.Shape();
+  const offset = side * 0.075;
+  shape.moveTo(offset, 1.48);
+  shape.lineTo(side * 0.31, 1.36);
+  shape.lineTo(side * 0.58, 0.25);
+  shape.lineTo(side * 0.12, 0.18);
+  shape.lineTo(offset, 0.42);
+  shape.closePath();
+
+  const panel = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat);
+  panel.name = name;
+  panel.position.z = -0.29;
+  panel.material.side = THREE.DoubleSide;
+  panel.castShadow = true;
+  panel.receiveShadow = true;
+  parent.add(panel);
+  return panel;
+}
+
+function createFoxTail(THREE, parent, redMaterial, whiteMaterial) {
+  const redCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.68, -0.35),
+    new THREE.Vector3(0, 0.54, -0.72),
+    new THREE.Vector3(0, 0.47, -1.08),
+    new THREE.Vector3(0, 0.56, -1.36),
+  ]);
+  const whiteCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.56, -1.36),
+    new THREE.Vector3(0, 0.64, -1.52),
+    new THREE.Vector3(0, 0.78, -1.63),
+  ]);
+
+  const tail = new THREE.Mesh(
+    new THREE.TubeGeometry(redCurve, 22, 0.16, 10, false),
+    redMaterial
+  );
+  tail.name = "redFoxTail";
+  tail.castShadow = true;
+  tail.receiveShadow = true;
+  parent.add(tail);
+
+  const tip = new THREE.Mesh(
+    new THREE.TubeGeometry(whiteCurve, 12, 0.145, 10, false),
+    whiteMaterial
+  );
+  tip.name = "whiteTailTip";
+  tip.castShadow = true;
+  tip.receiveShadow = true;
+  parent.add(tip);
+}
+
+function createFigure(THREE, options = {}) {
+  const colors = { ...COLORS, ...(options.colors ?? {}) };
+  const red = material(THREE, colors.red);
+  const darkRed = material(THREE, colors.darkRed);
+  const black = material(THREE, colors.black, 0.9);
+  const tie = material(THREE, colors.tie);
+  const white = material(THREE, colors.white);
+  const eye = material(THREE, colors.eye, 0.3);
+
+  const root = new THREE.Group();
+  root.name = "MakemakeChessPiece";
+
+  // Cauda posicionada primeiro para permanecer visível no vão da capa.
+  createFoxTail(THREE, root, red, white);
+
+  // Duas abas independentes da capa: o centro fica aberto para a cauda.
+  createCapePanel(THREE, root, black, "leftCapePanel", -1);
+  createCapePanel(THREE, root, black, "rightCapePanel", 1);
+
+  // Corpo de peça: base larga e topo estreito, sem membros.
+  addMesh(
+    THREE, root,
+    new THREE.CylinderGeometry(0.27, 0.57, 0.88, 24),
+    red,
+    "roundedChessPieceBody",
+    [0, 0.66, 0]
+  );
+  addMesh(
+    THREE, root,
+    new THREE.TorusGeometry(0.43, 0.055, 10, 28),
+    darkRed,
+    "bodyBaseRing",
+    [0, 0.22, 0],
+    [Math.PI / 2, 0, 0]
+  );
+
+  // Cabeça e focinho de raposa.
+  addMesh(THREE, root, new THREE.SphereGeometry(0.31, 24, 18), red, "foxHead", [0, 1.42, 0]);
+  addMesh(
+    THREE, root,
+    new THREE.ConeGeometry(0.13, 0.3, 14),
+    darkRed,
+    "foxMuzzle",
+    [0, 1.34, 0.27],
+    [Math.PI / 2, 0, 0]
+  );
+
+  // Orelhas triangulares vermelhas.
+  const leftEar = addMesh(
+    THREE, root,
+    new THREE.ConeGeometry(0.13, 0.43, 4),
+    red,
+    "leftFoxEar",
+    [-0.2, 1.78, 0]
+  );
+  leftEar.rotation.z = 0.12;
+  const rightEar = addMesh(
+    THREE, root,
+    new THREE.ConeGeometry(0.13, 0.43, 4),
+    red,
+    "rightFoxEar",
+    [0.2, 1.78, 0]
+  );
+  rightEar.rotation.z = -0.12;
+
+  // Olhos pequenos voltados para a frente.
+  addMesh(THREE, root, new THREE.SphereGeometry(0.035, 10, 8), eye, "leftEye", [-0.115, 1.46, 0.275]);
+  addMesh(THREE, root, new THREE.SphereGeometry(0.035, 10, 8), eye, "rightEye", [0.115, 1.46, 0.275]);
+
+  // Gravata vermelha vertical no peito.
+  addMesh(
+    THREE, root,
+    new THREE.BoxGeometry(0.105, 0.28, 0.055),
+    tie,
+    "redTie",
+    [0, 1.05, 0.29]
+  );
+  addMesh(
+    THREE, root,
+    new THREE.ConeGeometry(0.09, 0.13, 4),
+    tie,
+    "tiePoint",
+    [0, 0.86, 0.29],
+    [Math.PI, 0, 0]
+  );
+
+  // Cartola preta com aba e copa.
+  addMesh(
+    THREE, root,
+    new THREE.CylinderGeometry(0.39, 0.39, 0.075, 24),
+    black,
+    "topHatBrim",
+    [0, 1.78, 0]
+  );
+  addMesh(
+    THREE, root,
+    new THREE.CylinderGeometry(0.255, 0.29, 0.47, 24),
+    black,
+    "blackTopHat",
+    [0, 2.04, 0]
+  );
+
+  root.userData.characterId = MAKEMAKE.id;
+  root.userData.visualStyle = "chess-piece-fox";
+  return root;
+}
 
 function validateThree(THREE) {
-  if (!THREE || typeof THREE.Group !== "function" || typeof THREE.Mesh !== "function") {
+  if (!THREE?.Group || !THREE?.Mesh || !THREE?.Shape) {
     throw new TypeError("Informe o namespace Three.js para criar Makemake.");
   }
 }
 
-function makeMaterial(THREE, color, roughness = 0.72) {
-  return new THREE.MeshStandardMaterial({ color, roughness });
-}
-
-function addMesh(THREE, group, geometry, material, name, position, rotation) {
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.name = name;
-  mesh.position.set(...position);
-
-  if (rotation) {
-    mesh.rotation.set(...rotation);
-  }
-
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  group.add(mesh);
-  return mesh;
-}
-
-function createFigure(THREE, colors) {
-  const palette = { ...DEFAULT_COLORS, ...colors };
-  const materials = {
-    red: makeMaterial(THREE, palette.red),
-    darkRed: makeMaterial(THREE, palette.darkRed),
-    black: makeMaterial(THREE, palette.black),
-    bowTie: makeMaterial(THREE, palette.bowTie),
-    wand: makeMaterial(THREE, palette.wand),
-    eye: makeMaterial(THREE, palette.eye, 0.35),
-  };
-
-  const root = new THREE.Group();
-  root.name = "Makemake";
-
-  // Capa negra atrás do corpo.
-  addMesh(
-    THREE, root,
-    new THREE.ConeGeometry(0.72, 1.65, 4),
-    materials.black,
-    "blackCape",
-    [0, 1.05, -0.34],
-    [Math.PI / 2, 0, Math.PI / 4]
-  );
-
-  // Pernas e terno.
-  addMesh(
-    THREE, root,
-    new THREE.CylinderGeometry(0.19, 0.24, 0.78, 12),
-    materials.black,
-    "suitBody",
-    [0, 1.12, 0]
-  );
-  addMesh(
-    THREE, root,
-    new THREE.CylinderGeometry(0.105, 0.13, 0.55, 10),
-    materials.black,
-    "leftLeg",
-    [-0.14, 0.38, 0]
-  );
-  addMesh(
-    THREE, root,
-    new THREE.CylinderGeometry(0.105, 0.13, 0.55, 10),
-    materials.black,
-    "rightLeg",
-    [0.14, 0.38, 0]
-  );
-
-  // Cabeça e focinho da raposa vermelha.
-  addMesh(
-    THREE, root,
-    new THREE.SphereGeometry(0.34, 20, 16),
-    materials.red,
-    "foxHead",
-    [0, 1.86, 0]
-  );
-  addMesh(
-    THREE, root,
-    new THREE.ConeGeometry(0.13, 0.35, 12),
-    materials.darkRed,
-    "foxMuzzle",
-    [0, 1.75, 0.29],
-    [Math.PI / 2, 0, 0]
-  );
-  addMesh(
-    THREE, root,
-    new THREE.ConeGeometry(0.13, 0.42, 12),
-    materials.red,
-    "leftFoxEar",
-    [-0.22, 2.2, 0]
-  );
-  addMesh(
-    THREE, root,
-    new THREE.ConeGeometry(0.13, 0.42, 12),
-    materials.red,
-    "rightFoxEar",
-    [0.22, 2.2, 0]
-  );
-
-  // Cartola.
-  addMesh(
-    THREE, root,
-    new THREE.CylinderGeometry(0.38, 0.38, 0.08, 20),
-    materials.black,
-    "hatBrim",
-    [0, 2.22, 0]
-  );
-  addMesh(
-    THREE, root,
-    new THREE.CylinderGeometry(0.25, 0.29, 0.48, 20),
-    materials.black,
-    "topHat",
-    [0, 2.48, 0]
-  );
-
-  // Gravata-borboleta vermelha.
-  addMesh(
-    THREE, root,
-    new THREE.BoxGeometry(0.16, 0.12, 0.08),
-    materials.bowTie,
-    "bowTieCenter",
-    [0, 1.47, 0.2]
-  );
-  addMesh(
-    THREE, root,
-    new THREE.SphereGeometry(0.11, 12, 10),
-    materials.bowTie,
-    "bowTieLeft",
-    [-0.13, 1.47, 0.2]
-  );
-  addMesh(
-    THREE, root,
-    new THREE.SphereGeometry(0.11, 12, 10),
-    materials.bowTie,
-    "bowTieRight",
-    [0.13, 1.47, 0.2]
-  );
-
-  // Braços do terno.
-  const leftArm = addMesh(
-    THREE, root,
-    new THREE.CylinderGeometry(0.08, 0.1, 0.62, 10),
-    materials.black,
-    "leftArm",
-    [-0.32, 1.17, 0]
-  );
-  leftArm.rotation.z = -0.5;
-
-  const rightArm = addMesh(
-    THREE, root,
-    new THREE.CylinderGeometry(0.08, 0.1, 0.62, 10),
-    materials.black,
-    "rightArm",
-    [0.32, 1.17, 0]
-  );
-  rightArm.rotation.z = 0.5;
-
-  // Varinha mágica.
-  const wand = addMesh(
-    THREE, root,
-    new THREE.CylinderGeometry(0.025, 0.035, 0.82, 8),
-    materials.wand,
-    "magicWand",
-    [0.63, 1.28, 0.02]
-  );
-  wand.rotation.z = -0.35;
-
-  // Tentáculos negros estilizados atrás e nas laterais.
-  const tentacleMaterial = materials.black;
-  const tentacleCurves = [
-    [[-0.18, 1.25, -0.35], [-0.72, 1.55, -0.62], [-0.9, 1.15, -0.7]],
-    [[0.18, 1.25, -0.35], [0.72, 1.55, -0.62], [0.9, 1.15, -0.7]],
-    [[-0.12, 0.85, -0.38], [-0.72, 0.72, -0.72], [-0.82, 0.38, -0.78]],
-    [[0.12, 0.85, -0.38], [0.72, 0.72, -0.72], [0.82, 0.38, -0.78]],
-  ];
-
-  tentacleCurves.forEach((points, index) => {
-    const curve = new THREE.CatmullRomCurve3(
-      points.map(([x, y, z]) => new THREE.Vector3(x, y, z))
-    );
-    const tentacle = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 16, 0.045, 7, false),
-      tentacleMaterial
-    );
-    tentacle.name = `shadowTentacle${index + 1}`;
-    tentacle.castShadow = true;
-    tentacle.receiveShadow = true;
-    root.add(tentacle);
-  });
-
-  root.userData.characterId = MAKEMAKE.id;
-  return root;
-}
-
 export function createMakemakeWorldModel(THREE, options = {}) {
   validateThree(THREE);
-  const model = createFigure(THREE, options.colors);
+  const model = createFigure(THREE, options);
   model.name = "MakemakeWorldModel";
   model.userData.renderMode = "world";
   model.scale.setScalar(options.scale ?? 1);
@@ -255,10 +230,9 @@ export function createMakemakeBattleModel(THREE, options = {}) {
   model.userData.characterId = MAKEMAKE.id;
   model.userData.renderMode = "battle";
 
-  const baseMaterial = makeMaterial(THREE, options.baseColor ?? 0x333333, 0.85);
   const base = new THREE.Mesh(
     new THREE.CylinderGeometry(0.62, 0.68, 0.16, 24),
-    baseMaterial
+    material(THREE, options.baseColor ?? 0x25252b)
   );
   base.name = "battleBase";
   base.position.y = 0.08;
@@ -266,20 +240,15 @@ export function createMakemakeBattleModel(THREE, options = {}) {
   base.receiveShadow = true;
   model.add(base);
 
-  const character = createFigure(THREE, options.colors);
+  const character = createFigure(THREE, options);
   character.name = "battleCharacter";
   character.position.y = 0.16;
   character.scale.setScalar(0.55);
   model.add(character);
-
   model.scale.setScalar(options.scale ?? 1);
   return model;
 }
 
 export function getMakemakeDefinition() {
-  return {
-    ...MAKEMAKE,
-    appearance: [...MAKEMAKE.appearance],
-    abilities: [...MAKEMAKE.abilities],
-  };
+  return { ...MAKEMAKE, appearance: [...MAKEMAKE.appearance], abilities: [...MAKEMAKE.abilities] };
 }
