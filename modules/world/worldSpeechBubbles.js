@@ -54,7 +54,7 @@ function installStyles(document) {
   document.head.appendChild(style);
 }
 
-export function createWorldSpeechBubbles({ THREE, root, camera, renderer }) {
+export function createWorldSpeechBubbles({ THREE, root, camera, renderer, onBubbleVisibilityChange = () => {} }) {
   if (!THREE?.Vector3 || !root?.ownerDocument || !camera || !renderer?.domElement) {
     throw new TypeError("root, camera e renderer são necessários para os balões.");
   }
@@ -63,6 +63,7 @@ export function createWorldSpeechBubbles({ THREE, root, camera, renderer }) {
   const system = {
     THREE, root, camera, renderer, bubbles: new Map(), status: "active",
     vector: new THREE.Vector3(),
+    onBubbleVisibilityChange,
   };
   systems.add(system);
   return system;
@@ -100,6 +101,7 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
       baseScale: object.scale?.clone?.() ?? null,
     },
   });
+  system.onBubbleVisibilityChange(String(id), true, object);
   updateWorldSpeechBubbles(system);
   return bubble;
 }
@@ -110,6 +112,7 @@ export function hideWorldSpeechBubble(system, id) {
   if (!entry) return false;
   entry.element.remove();
   system.bubbles.delete(String(id));
+  system.onBubbleVisibilityChange(String(id), false, entry.object);
   return true;
 }
 
