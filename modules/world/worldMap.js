@@ -130,6 +130,10 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
     const warmLight = new THREE.PointLight(0xffb84d, 0.58, tileSize * 2.7, 2);
     warmLight.name = `HouseWarmLight-${coordinate}`;
     warmLight.position.set(x, bodyHeight * 0.55, z);
+    warmLight.castShadow = true;
+    warmLight.shadow.mapSize.set(128, 128);
+    warmLight.shadow.camera.near = 0.1;
+    warmLight.shadow.camera.far = tileSize * 2.7;
     warmLight.userData = { coordinate, decorType: type };
     group.add(warmLight);
     return;
@@ -247,7 +251,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       light: material(THREE, 0xd9c18c),
       dark: material(THREE, 0x8b6848),
       ground: material(THREE, 0x9b7953),
-      lake: material(THREE, 0x1d315c),
+      lake: new THREE.MeshBasicMaterial({ color: 0x123b68, side: THREE.DoubleSide, depthTest: true, depthWrite: true }),
       mountainGround: material(THREE, 0x526f5e),
       houseGround: material(THREE, 0x8c6948),
       gateGround: material(THREE, 0x24385f),
