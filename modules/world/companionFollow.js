@@ -5,9 +5,9 @@
  * desloca uma casa por vez e usa o mesmo salto visual do Joker Pawn.
  */
 
-const sessions = new WeakSet();
-
 import { getTileKey, isTileAvailable, reserveTileMove, completeTileMove } from "./tileOccupancy.js";
+
+const sessions = new WeakSet();
 
 function getBoardLocalPosition(THREE, board, worldPosition) {
   board.group.updateWorldMatrix(true, false);
