@@ -28,6 +28,8 @@ import { createWorldLimitations, canOccupyPosition } from "./modules/world/world
 import { createTileOccupancy, registerTileOccupant } from "./modules/world/tileOccupancy.js";
 import { createExploration, updateExploration, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
+import { createWorldSpeechBubbles, showWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
+import { createWorldInteractionSystem, destroyWorldInteractionSystem } from "./modules/world/worldInteractions.js";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
@@ -61,6 +63,8 @@ let explorationController;
 let limitations;
 let tileOccupancy;
 let explorationSession = null;
+let speechBubbles = null;
+let worldInteractions = null;
 let animationFrameId = 0;
 let unsubscribeGameState = null;
 let disposed = false;
@@ -137,6 +141,11 @@ function createScene() {
 
   companionModel = createCharacterModel(THREE, "makemake", "world");
   companionModel.name = "MakemakeCompanion";
+  companionModel.userData.pieceId = "makemake";
+  companionModel.userData.characterId = "makemake";
+  companionModel.userData.pieceType = "M";
+  companionModel.userData.interactable = true;
+  companionModel.userData.speechHeight = 2.6;
   // Makemake começa centralizado em uma casa adjacente, atrás e ao lado de Joker Pawn.
   companionModel.position.set(
     playerModel.position.x + board.tileSize,
@@ -167,6 +176,33 @@ function createScene() {
     target: { x: 1, y: 1, z: 1 },
   });
   setCameraFollowTarget(cameraController, playerModel);
+
+  speechBubbles = createWorldSpeechBubbles({
+    THREE,
+    root: app,
+    camera: cameraController.camera,
+    renderer,
+  });
+  worldInteractions = createWorldInteractionSystem({
+    THREE,
+    element: renderer.domElement,
+    camera: cameraController.camera,
+    player: playerModel,
+    tileSize: board.tileSize,
+    getInteractables: () => [
+      ...[...worldPieces.models.values()].map((entry) => entry.model).filter((model) => model !== playerModel),
+      companionModel,
+    ],
+    onInteract: ({ target, text }) => {
+      const id = target.userData.pieceId ?? target.userData.characterId ?? target.uuid;
+      showWorldSpeechBubble(speechBubbles, {
+        id,
+        speaker: id === "makemake" ? "Makemake" : target.userData.characterId ?? "Peça",
+        text,
+        object: target,
+      });
+    },
+  });
 
   // O listener acompanha a câmera; os efeitos de situação são sintetizados
   // em JavaScript e passam pela saída de áudio do Three.js.
@@ -293,6 +329,7 @@ function animate() {
     updateCompanionFollower(companionFollower, deltaTime);
   }
   updateWorldCamera(cameraController, deltaTime);
+  if (speechBubbles) updateWorldSpeechBubbles(speechBubbles);
   renderer.render(world.scene, cameraController.camera);
 }
 
@@ -407,6 +444,8 @@ function cleanup() {
 
   unsubscribeGameState?.();
   if (companionFollower) stopCompanionFollower(companionFollower);
+  if (worldInteractions) destroyWorldInteractionSystem(worldInteractions);
+  if (speechBubbles) destroyWorldSpeechBubbles(speechBubbles);
   audioEvents?.destroy();
   audioSystem?.destroyAudioSystem();
   disposeWorldCamera(cameraController);
@@ -440,6 +479,8 @@ try {
     cameraController,
     explorationController,
     companionFollower,
+    worldInteractions,
+    speechBubbles,
     tileOccupancy,
     audioSystem,
     audioEvents,
