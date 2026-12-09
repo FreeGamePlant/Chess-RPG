@@ -26,7 +26,7 @@ const CHARACTER_ID_BY_PIECE_TYPE = Object.freeze({
   [PIECE_TYPES.PAWN]: "pawn",
   [PIECE_TYPES.KNIGHT]: "horse",
   [PIECE_TYPES.BISHOP]: "bishop",
-  [PIECE_TYPES.ROOK]: "castle",
+  [PIECE_TYPES.ROOK]: "rook",
   [PIECE_TYPES.QUEEN]: "queen",
   [PIECE_TYPES.KING]: "king",
   [PIECE_TYPES.JOKER_PAWN]: "joker-pawn",
@@ -34,8 +34,7 @@ const CHARACTER_ID_BY_PIECE_TYPE = Object.freeze({
   [PIECE_TYPES.JESTER]: "jester",
   [PIECE_TYPES.WIZARD]: "wizard",
   [PIECE_TYPES.MAGICIAN]: "magician",
-  // Cardeal já existe como tipo lógico, mas seu modelo visual ainda
-  // precisa ser registrado em characters/ antes de ser renderizado.
+  [PIECE_TYPES.CARDINAL]: "cardinal",
 });
 
 function assertThree(THREE) {
