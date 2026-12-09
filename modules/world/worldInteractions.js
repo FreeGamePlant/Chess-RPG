@@ -1,0 +1,133 @@
+/**
+ * Chess RPG — Interações com peças por clique.
+ * Raycaster não limita a interação pela distância do personagem: o jogador
+ * pode clicar em qualquer peça visível e receber uma reação contextual.
+ */
+
+const systems = new WeakSet();
+
+function assertSystem(system) {
+  if (!system || !systems.has(system) || system.status !== "active") {
+    throw new TypeError("Sistema de interações inválido ou encerrado.");
+  }
+}
+
+function getInteractableObject(object) {
+  let current = object;
+  while (current) {
+    if (current.userData?.interactable || current.userData?.pieceId) return current;
+    current = current.parent;
+  }
+  return null;
+}
+
+export function getInteractionContext(player, target, tileSize = 2) {
+  const distance = player.position.distanceTo(target.position);
+  const relative = target.position.clone().sub(player.position);
+  const playerForward = new player.constructor().getWorldDirection
+    ? new player.constructor().getWorldDirection(new player.position.constructor())
+    : null;
+  let side = "perto";
+  if (distance > tileSize * 4) side = "longe";
+  else if (distance > tileSize * 1.5) side = "distancia-media";
+
+  let direction = "ao-lado";
+  if (Math.abs(relative.x) > Math.abs(relative.z)) {
+    direction = relative.x > 0 ? "direita" : "esquerda";
+  } else {
+    direction = relative.z > 0 ? "frente" : "atras";
+  }
+  if (playerForward) {
+    const dot = relative.normalize().dot(playerForward.normalize());
+    direction = dot > 0.45 ? "frente" : dot < -0.45 ? "atras" : direction;
+  }
+  return { distance, distanceBand: side, relativeDirection: direction };
+}
+
+export function resolveWorldPieceReaction(entity, context) {
+  const id = String(entity.userData?.pieceId ?? entity.userData?.characterId ?? "");
+  const { distanceBand, relativeDirection } = context;
+
+  if (id.includes("makemake")) {
+    if (distanceBand === "longe") {
+      return "Está tentando conversar comigo daí? Chegue um pouco mais perto, embora eu esteja ouvindo.";
+    }
+    if (relativeDirection === "atras") {
+      return "Não precisa falar pelas minhas costas. Eu sei que está aí.";
+    }
+    if (distanceBand === "distancia-media") {
+      return "Você finalmente resolveu prestar atenção ao caminho? Continue andando.";
+    }
+    return "O que foi agora? Espero que seja importante. Estou acompanhando seus passos.";
+  }
+
+  if (id.includes("joker-pawn")) {
+    return distanceBand === "longe"
+      ? "EIIII! Você me chamou daí? Que legal!"
+      : "Opa! Vamos explorar mais um pouquinho?";
+  }
+
+  const type = entity.userData?.pieceType;
+  if (type === "P" || id.includes("pawn")) {
+    return distanceBand === "longe"
+      ? "Ei! Não consigo conversar direito daqui!"
+      : "Olá, viajante! Estou de guarda por aqui.";
+  }
+  return "A peça observa você em silêncio.";
+}
+
+export function createWorldInteractionSystem({ THREE, element, camera, player, getInteractables, onInteract, tileSize = 2 }) {
+  if (!THREE?.Raycaster || !THREE?.Vector2 || !element?.addEventListener || !camera || !player?.position || typeof getInteractables !== "function" || typeof onInteract !== "function") {
+    throw new TypeError("Configuração inválida do sistema de interações.");
+  }
+  const system = {
+    THREE, element, camera, player, getInteractables, onInteract, tileSize,
+    raycaster: new THREE.Raycaster(), pointer: new THREE.Vector2(),
+    status: "active",
+  };
+
+  function handlePointerMove(event) {
+    const rect = element.getBoundingClientRect();
+    system.pointer.set(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    system.raycaster.setFromCamera(system.pointer, camera);
+    const hits = system.raycaster.intersectObjects(getInteractables(), true);
+    const target = hits.map((hit) => getInteractableObject(hit.object)).find(Boolean);
+    element.style.cursor = target ? "pointer" : "";
+  }
+
+  function handleClick(event) {
+    if (event.button !== 0) return;
+    const rect = element.getBoundingClientRect();
+    system.pointer.set(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    system.raycaster.setFromCamera(system.pointer, camera);
+    const hits = system.raycaster.intersectObjects(getInteractables(), true);
+    const target = hits.map((hit) => getInteractableObject(hit.object)).find(Boolean);
+    if (!target) return;
+    const context = getInteractionContext(player, target, tileSize);
+    onInteract({ target, context, text: resolveWorldPieceReaction(target, context) });
+  }
+
+  element.addEventListener("pointermove", handlePointerMove);
+  element.addEventListener("click", handleClick);
+  system.dispose = () => {
+    element.removeEventListener("pointermove", handlePointerMove);
+    element.removeEventListener("click", handleClick);
+    element.style.cursor = "";
+  };
+  systems.add(system);
+  return system;
+}
+
+export function destroyWorldInteractionSystem(system) {
+  assertSystem(system);
+  system.dispose();
+  system.status = "disposed";
+  systems.delete(system);
+  return true;
+}
