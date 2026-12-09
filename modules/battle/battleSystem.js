@@ -1,0 +1,215 @@
+// modules/battle/battleSystem.js
+// Gerencia o ciclo de vida e os turnos das batalhas do Chess RPG.
+// A resolução das jogadas fica em combat.js; regras de xadrez ficam em chess/.
+
+import {
+  PIECE_COLORS,
+  PIECE_TYPES,
+  clonePieces,
+} from "../chess/pieces.js";
+import {
+  isCheckmate,
+  isStalemate,
+  isKingInCheck,
+  getOppositeColor,
+} from "../chess/chessRules.js";
+import {
+  BATTLE_TYPES,
+  resolveCombatMove,
+} from "./combat.js";
+
+export const BATTLE_STATUS = Object.freeze({
+  ACTIVE: "active",
+  CHECKMATE: "checkmate",
+  STALEMATE: "stalemate",
+  ABANDONED: "abandoned",
+});
+
+function validateBattleConfig({ id, type, pieces, firstTurn }) {
+  if (typeof id !== "string" || id.trim() === "") {
+    throw new TypeError("A batalha precisa de um ID não vazio.");
+  }
+
+  if (!Object.values(BATTLE_TYPES).includes(type)) {
+    throw new TypeError(`Tipo de batalha inválido: ${type}`);
+  }
+
+  if (!Array.isArray(pieces) || pieces.length === 0) {
+    throw new TypeError("A batalha precisa receber uma lista de peças.");
+  }
+
+  if (!Object.values(PIECE_COLORS).includes(firstTurn)) {
+    throw new TypeError("O primeiro turno precisa ser white ou black.");
+  }
+}
+
+function hasOneKingPerSide(pieces) {
+  return [PIECE_COLORS.WHITE, PIECE_COLORS.BLACK].every((color) =>
+    pieces.filter(
+      (piece) =>
+        piece.status === "active" &&
+        piece.color === color &&
+        piece.type === PIECE_TYPES.KING
+    ).length === 1
+  );
+}
+
+function evaluatePosition(pieces, turn, castlingRights) {
+  // Batalhas menores podem usar grupos sem reis. Nelas, não se aplica
+  // xeque-mate/afogamento tradicional; a condição de vitória fica para
+  // o objetivo específico da batalha.
+  if (!hasOneKingPerSide(pieces)) {
+    return { status: BATTLE_STATUS.ACTIVE, check: false, winner: null };
+  }
+
+  const check = isKingInCheck(pieces, turn);
+
+  if (isCheckmate(pieces, turn, { castlingRights })) {
+    return {
+      status: BATTLE_STATUS.CHECKMATE,
+      check: true,
+      winner: getOppositeColor(turn),
+    };
+  }
+
+  if (isStalemate(pieces, turn, { castlingRights })) {
+    return {
+      status: BATTLE_STATUS.STALEMATE,
+      check: false,
+      winner: null,
+    };
+  }
+
+  return { status: BATTLE_STATUS.ACTIVE, check, winner: null };
+}
+
+// Cria uma batalha independente. O estado inicial das peças é copiado.
+export function createBattle({
+  id,
+  type = BATTLE_TYPES.COMMON,
+  pieces,
+  firstTurn = PIECE_COLORS.WHITE,
+  castlingRights = null,
+  metadata = {},
+}) {
+  validateBattleConfig({ id, type, pieces, firstTurn });
+
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
+    throw new TypeError("Os metadados da batalha precisam ser um objeto.");
+  }
+
+  return {
+    id: id.trim(),
+    type,
+    status: BATTLE_STATUS.ACTIVE,
+    turn: firstTurn,
+    winner: null,
+    check: false,
+    pieces: clonePieces(pieces),
+    moveHistory: [],
+    castlingRights: castlingRights ? structuredClone(castlingRights) : null,
+    metadata: { ...metadata },
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+}
+
+// Executa uma jogada, alterna o turno e verifica o resultado da posição.
+export function performBattleMove(
+  battle,
+  pieceId,
+  destination,
+  options = {}
+) {
+  if (!battle || typeof battle !== "object") {
+    throw new TypeError("Batalha inválida.");
+  }
+
+  if (battle.status !== BATTLE_STATUS.ACTIVE) {
+    throw new Error("Esta batalha não está ativa.");
+  }
+
+  const piece = battle.pieces.find((current) => current.id === pieceId);
+
+  if (!piece || piece.status !== "active") {
+    throw new Error("A peça escolhida não está ativa.");
+  }
+
+  if (piece.color !== battle.turn) {
+    throw new Error("Não é o turno desta peça.");
+  }
+
+  const result = resolveCombatMove({
+    pieces: battle.pieces,
+    pieceId,
+    destination,
+    battleType: battle.type,
+    promotionType: options.promotionType ?? null,
+    castlingRights: battle.castlingRights,
+  });
+
+  const nextTurn = getOppositeColor(battle.turn);
+  const position = evaluatePosition(
+    result.pieces,
+    nextTurn,
+    battle.castlingRights
+  );
+
+  const historyEntry = {
+    ...result.move,
+    capturedPieceId: result.capturedPiece?.id ?? null,
+    events: result.events.map((event) => ({ ...event })),
+    turnNumber: battle.moveHistory.length + 1,
+    playedBy: battle.turn,
+    timestamp: Date.now(),
+  };
+
+  return {
+    ...battle,
+    pieces: result.pieces,
+    turn: nextTurn,
+    status: position.status,
+    winner: position.winner,
+    check: position.check,
+    moveHistory: [...battle.moveHistory, historyEntry],
+    updatedAt: Date.now(),
+    lastMove: historyEntry,
+  };
+}
+
+// Encerra uma batalha por abandono ou por uma condição externa do cenário.
+export function endBattle(battle, reason = BATTLE_STATUS.ABANDONED) {
+  if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) {
+    throw new Error("Somente uma batalha ativa pode ser encerrada.");
+  }
+
+  if (![BATTLE_STATUS.ABANDONED].includes(reason)) {
+    throw new TypeError("Motivo de encerramento não suportado.");
+  }
+
+  return {
+    ...battle,
+    status: reason,
+    updatedAt: Date.now(),
+  };
+}
+
+// Retorna uma cópia do estado público da batalha.
+export function getBattleSnapshot(battle) {
+  if (!battle || typeof battle !== "object") {
+    throw new TypeError("Batalha inválida.");
+  }
+
+  return {
+    ...battle,
+    pieces: clonePieces(battle.pieces),
+    moveHistory: battle.moveHistory.map((entry) => ({
+      ...entry,
+      events: entry.events.map((event) => ({ ...event })),
+    })),
+    castlingRights: battle.castlingRights
+      ? structuredClone(battle.castlingRights)
+      : null,
+    metadata: { ...battle.metadata },
+  };
+}
