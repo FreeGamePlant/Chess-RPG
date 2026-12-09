@@ -21,6 +21,8 @@ export const EXPLORATION_DEFAULTS = Object.freeze({
   characterHeight: 1.8,
   rotationSpeed: 10,
   maxDeltaTime: 0.1,
+  tileSize: 2,
+  tileArrivalTolerance: 0.035,
 });
 
 const explorationSessions = new WeakSet();
@@ -63,6 +65,7 @@ export function createExploration({
   camera,
   limitations,
   character,
+  board = null,
   options = {},
 }) {
   if (!THREE || typeof THREE.Vector3 !== "function") {
@@ -90,15 +93,18 @@ export function createExploration({
   const config = {
     ...EXPLORATION_DEFAULTS,
     ...options,
+    tileSize: Number(options.tileSize ?? board?.tileSize ?? EXPLORATION_DEFAULTS.tileSize),
+    gridOriginX: Number(options.gridOriginX ?? (board ? board.group.position.x + board.tileSize / 2 : 1)),
+    gridOriginZ: Number(options.gridOriginZ ?? (board ? board.group.position.z + board.tileSize / 2 : 1)),
   };
 
-  for (const key of ["characterRadius", "characterHeight", "rotationSpeed", "maxDeltaTime"]) {
+  for (const key of ["characterRadius", "characterHeight", "rotationSpeed", "maxDeltaTime", "tileSize", "tileArrivalTolerance"]) {
     if (!Number.isFinite(config[key]) || config[key] < 0) {
       throw new RangeError(`${key} precisa ser um número positivo ou zero.`);
     }
   }
 
-  if (config.characterHeight === 0 || config.maxDeltaTime === 0) {
+  if (config.characterHeight === 0 || config.maxDeltaTime === 0 || config.tileSize === 0) {
     throw new RangeError("characterHeight e maxDeltaTime precisam ser maiores que zero.");
   }
 
@@ -110,6 +116,7 @@ export function createExploration({
     limitations,
     character,
     options: config,
+    stepTarget: null,
     status: "active",
     elapsedTime: 0,
     lastResult: null,
@@ -144,7 +151,7 @@ export function updateExploration(session, deltaTime) {
 
   updateWorld(session.world, dt);
 
-  const direction = getWorldMovementDirection(
+  const inputDirection = getWorldMovementDirection(
     session.controller,
     session.camera,
     session.THREE
@@ -155,73 +162,95 @@ export function updateExploration(session, deltaTime) {
     blocked: false,
     running: false,
     distance: 0,
-    direction: { x: direction.x, z: direction.z },
+    direction: { x: 0, z: 0 },
     collision: null,
+    stepCompleted: false,
   };
 
-  if (direction.lengthSq() > 0) {
-    const running = session.controller.actions.has("run");
-    const speed = session.controller.moveSpeed *
-      (running ? session.controller.runMultiplier : 1);
-    const distance = speed * dt;
+  const { tileSize, gridOriginX, gridOriginZ, tileArrivalTolerance } = session.options;
+  const running = session.controller.actions.has("run");
+  const speed = session.controller.moveSpeed * (running ? session.controller.runMultiplier : 1);
 
-    const currentPosition = {
+  // Cada comando escolhe uma direção cardinal da grade. A personagem nunca
+  // caminha em diagonal nem fica entre casas ao terminar um passo.
+  if (!session.stepTarget && inputDirection.lengthSq() > 0) {
+    const direction = Math.abs(inputDirection.x) > Math.abs(inputDirection.z)
+      ? { x: Math.sign(inputDirection.x), z: 0 }
+      : { x: 0, z: Math.sign(inputDirection.z) };
+
+    const column = Math.round((session.character.position.x - gridOriginX) / tileSize);
+    const row = Math.round((session.character.position.z - gridOriginZ) / tileSize);
+    const target = {
+      x: gridOriginX + (column + direction.x) * tileSize,
+      y: session.character.position.y,
+      z: gridOriginZ + (row + direction.z) * tileSize,
+    };
+
+    const current = {
       x: session.character.position.x,
       y: session.character.position.y,
       z: session.character.position.z,
     };
-
-    const desiredPosition = {
-      x: currentPosition.x + direction.x * distance,
-      y: currentPosition.y,
-      z: currentPosition.z + direction.z * distance,
-    };
-
-    const resolution = resolveWorldPosition(
+    const validation = resolveWorldPosition(
       session.THREE,
       session.limitations,
-      currentPosition,
-      desiredPosition,
+      current,
+      target,
       {
         radius: session.options.characterRadius,
         height: session.options.characterHeight,
       }
     );
 
-    if (resolution.moved) {
-      session.character.position.set(
-        resolution.position.x,
-        resolution.position.y,
-        resolution.position.z
-      );
+    const reachesRequestedSquare =
+      Math.hypot(validation.position.x - target.x, validation.position.z - target.z) <= 0.05;
+
+    if (reachesRequestedSquare) {
+      session.stepTarget = {
+        x: target.x,
+        y: target.y,
+        z: target.z,
+        direction,
+      };
+    } else {
+      movement.blocked = true;
+      movement.collision = validation.collision ?? null;
+      movement.direction = direction;
     }
+  }
+
+  if (session.stepTarget) {
+    const target = session.stepTarget;
+    const dx = target.x - session.character.position.x;
+    const dz = target.z - session.character.position.z;
+    const remaining = Math.hypot(dx, dz);
+    const travel = Math.min(remaining, speed * dt);
+    const ratio = remaining > 0 ? travel / remaining : 1;
+
+    session.character.position.x += dx * ratio;
+    session.character.position.z += dz * ratio;
+
+    const targetAngle = Math.atan2(target.direction.x, target.direction.z);
+    let difference = targetAngle - session.character.rotation.y;
+    while (difference > Math.PI) difference -= Math.PI * 2;
+    while (difference < -Math.PI) difference += Math.PI * 2;
+    const maxRotation = session.options.rotationSpeed * dt;
+    session.character.rotation.y += Math.max(-maxRotation, Math.min(maxRotation, difference));
 
     movement = {
-      moved: resolution.moved,
-      blocked: resolution.blocked,
+      moved: travel > 0,
+      blocked: false,
       running,
-      distance: resolution.moved
-        ? Math.hypot(
-            resolution.position.x - currentPosition.x,
-            resolution.position.z - currentPosition.z
-          )
-        : 0,
-      direction: { x: direction.x, z: direction.z },
-      collision: resolution.collision,
+      distance: travel,
+      direction: { ...target.direction },
+      collision: null,
+      stepCompleted: false,
     };
 
-    if (movement.moved && typeof session.character.rotation?.set === "function") {
-      const targetAngle = Math.atan2(direction.x, direction.z);
-      let difference = targetAngle - session.character.rotation.y;
-
-      while (difference > Math.PI) difference -= Math.PI * 2;
-      while (difference < -Math.PI) difference += Math.PI * 2;
-
-      const maxRotation = session.options.rotationSpeed * dt;
-      session.character.rotation.y += Math.max(
-        -maxRotation,
-        Math.min(maxRotation, difference)
-      );
+    if (remaining - travel <= tileArrivalTolerance) {
+      session.character.position.set(target.x, target.y, target.z);
+      session.stepTarget = null;
+      movement.stepCompleted = true;
     }
   }
 
@@ -286,5 +315,7 @@ export function getExplorationSnapshot(session) {
           movement: { ...session.lastResult.movement },
         }
       : null,
+    tileSize: session.options.tileSize,
+    movingBetweenSquares: Boolean(session.stepTarget),
   };
 }
