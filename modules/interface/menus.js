@@ -229,6 +229,8 @@ export function createMenuSystem(options = {}) {
       return;
     }
 
+    system.options.onMenuSound?.(button.dataset.action);
+
     switch (button.dataset.action) {
       case "start-game":
         startExploration();
