@@ -56,9 +56,9 @@ function getBoardLocalPosition(THREE, board, worldPosition) {
 
 function getSquareWorldPosition(THREE, board, column, row, y) {
   const local = new THREE.Vector3(
-    (column - 3.5) * board.tileSize,
+    (column - ((board.columns ?? 8) - 1) / 2) * board.tileSize,
     board.tileHeight,
-    (row - 3.5) * board.tileSize
+    (row - ((board.rows ?? 8) - 1) / 2) * board.tileSize
   );
   board.group.updateWorldMatrix(true, false);
   const world = board.group.localToWorld(local);
@@ -67,13 +67,15 @@ function getSquareWorldPosition(THREE, board, column, row, y) {
 
 function findCurrentSquare(THREE, board, position) {
   const local = getBoardLocalPosition(THREE, board, position);
-  const column = Math.round(local.x / board.tileSize + 3.5);
-  const row = Math.round(local.z / board.tileSize + 3.5);
+  const columns = board.columns ?? 8;
+  const rows = board.rows ?? 8;
+  const column = Math.round(local.x / board.tileSize + (columns - 1) / 2);
+  const row = Math.round(local.z / board.tileSize + (rows - 1) / 2);
 
-  if (column < 0 || column > 7 || row < 0 || row > 7) return null;
+  if (column < 0 || column >= columns || row < 0 || row >= rows) return null;
 
-  const centerX = (column - 3.5) * board.tileSize;
-  const centerZ = (row - 3.5) * board.tileSize;
+  const centerX = (column - (columns - 1) / 2) * board.tileSize;
+  const centerZ = (row - (rows - 1) / 2) * board.tileSize;
   const offset = Math.hypot(local.x - centerX, local.z - centerZ);
 
   return offset <= board.tileSize * 0.45 ? { column, row } : null;
@@ -132,8 +134,8 @@ export function createExploration({
   if (!limitations || !(limitations.obstacles instanceof Map)) {
     throw new TypeError("As limitações do mundo precisam ser inicializadas.");
   }
-  if (!board || board.status !== "active" || !board.squares || board.squares.size !== 64) {
-    throw new TypeError("Um tabuleiro ativo de 8x8 é necessário para a exploração.");
+  if (!board || board.status !== "active" || !board.squares || !Number.isInteger(board.columns ?? 8) || !Number.isInteger(board.rows ?? 8)) {
+    throw new TypeError("Um mapa ativo com grade válida é necessário para a exploração.");
   }
   assertObject3D(character, "character");
 
@@ -194,7 +196,7 @@ export function updateExploration(session, deltaTime) {
       const nextColumn = currentSquare.column + direction.column;
       const nextRow = currentSquare.row + direction.row;
 
-      if (nextColumn < 0 || nextColumn > 7 || nextRow < 0 || nextRow > 7) {
+      if (nextColumn < 0 || nextColumn >= (board.columns ?? 8) || nextRow < 0 || nextRow >= (board.rows ?? 8) || false) {
         movement.blocked = true;
         movement.direction = { x: direction.x, z: direction.z };
         movement.collision = { reason: "board-boundary" };
