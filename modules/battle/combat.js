@@ -16,6 +16,7 @@ import {
   isLegalMove,
   canPromotePawn,
 } from "../chess/chessRules.js";
+import { getPseudoLegalMoves } from "../chess/movement.js";
 
 export const BATTLE_TYPES = Object.freeze({
   COMMON: "common",
@@ -67,7 +68,20 @@ export function resolveCombatMove({
     throw new Error("A peça escolhida não está ativa nesta batalha.");
   }
 
-  if (!isLegalMove(pieces, pieceId, destination, { castlingRights })) {
+  const hasOwnKing = pieces.some(
+    (current) =>
+      current.status === "active" &&
+      current.color === piece.color &&
+      current.type === PIECE_TYPES.KING
+  );
+
+  // Em batalhas menores sem rei, usamos o movimento da peça e a ocupação
+  // das casas. Quando há rei aliado, também aplicamos a segurança do rei.
+  const legal = hasOwnKing
+    ? isLegalMove(pieces, pieceId, destination, { castlingRights })
+    : getPseudoLegalMoves(pieces, pieceId).includes(destination);
+
+  if (!legal) {
     throw new Error(`Movimento ilegal: ${piece.position} para ${destination}.`);
   }
 
@@ -94,12 +108,8 @@ export function resolveCombatMove({
   const movedPiece = getPieceById(nextPieces, piece.id);
 
   if (
-    (piece.type === PIECE_TYPES.PAWN ||
-      piece.type === PIECE_TYPES.JOKER_PAWN) &&
-    canPromotePawn(
-      { ...movedPiece, type: PIECE_TYPES.PAWN },
-      destination
-    )
+    piece.type === PIECE_TYPES.PAWN &&
+    canPromotePawn(movedPiece, destination)
   ) {
     if (battleType === BATTLE_TYPES.COMMON) {
       const nextDirection = -getInitialPawnDirection(piece);
@@ -133,6 +143,37 @@ export function resolveCombatMove({
         type: "pawn-promoted",
         pieceId: piece.id,
         newType: promotionType,
+      });
+    }
+  } else if (
+    piece.type === PIECE_TYPES.JOKER_PAWN &&
+    (destination[1] === (piece.color === PIECE_COLORS.WHITE ? "8" : "1"))
+  ) {
+    if (battleType === BATTLE_TYPES.COMMON) {
+      const nextDirection = -getInitialPawnDirection(piece);
+      nextPieces = nextPieces.map((current) =>
+        current.id === piece.id
+          ? {
+              ...current,
+              attributes: {
+                ...current.attributes,
+                movementDirection: nextDirection,
+                hasReversedDirection: true,
+              },
+            }
+          : current
+      );
+      events.push({
+        type: "pawn-direction-reversed",
+        pieceId: piece.id,
+        movementDirection: nextDirection,
+      });
+    } else {
+      // Joker Pawn tem progressão narrativa própria; sua promoção em batalha
+      // séria precisa de uma regra específica antes de ser automatizada.
+      events.push({
+        type: "joker-pawn-promotion-rule-pending",
+        pieceId: piece.id,
       });
     }
   } else if (promotionType !== null) {
