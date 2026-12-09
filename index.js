@@ -24,7 +24,7 @@ import {
 } from "./modules/world/worldPieces.js";
 import { createCompanionFollower, updateCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js";
 import { createWorldController, pressWorldKey, releaseWorldKey, clearWorldInput } from "./modules/world/controlWorld.js";
-import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
+import { createWorldLimitations, canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createExploration, updateExploration, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 
@@ -133,20 +133,7 @@ function createScene() {
 
   companionModel = createCharacterModel(THREE, "makemake", "world");
   companionModel.name = "MakemakeCompanion";
-  companionModel.position.set(
-    playerModel.position.x + 1.2,
-    playerModel.position.y,
-    playerModel.position.z - 2.1
-  );
-  world.layers.pieces.add(companionModel);
-  companionFollower = createCompanionFollower(THREE, playerModel, companionModel, {
-    distance: 2.1,
-    lateralOffset: 0.9,
-    smoothness: 5,
-  });
-
-  explorationController = createWorldController({ moveSpeed: 4, runMultiplier: 1.7 });
-  limitations = createWorldLimitations(THREE, { worldSize: world.size });
+  // Makemake começa centralizado em uma casa adjacente, atrás e ao lado de Joker Pawn.\n  companionModel.position.set(\n    playerModel.position.x + board.tileSize,\n    playerModel.position.y,\n    playerModel.position.z - board.tileSize\n  );\n  world.layers.pieces.add(companionModel);\n\n  explorationController = createWorldController({ moveSpeed: 4, runMultiplier: 1.7 });\n  limitations = createWorldLimitations(THREE, { worldSize: world.size });\n  companionFollower = createCompanionFollower(THREE, playerModel, companionModel, {\n    board,\n    limitations,\n    canOccupyPosition,\n    stepSpeed: explorationController.moveSpeed,\n    jumpHeight: 0.42,\n    smoothness: 5,\n  });
 
   cameraController = createWorldCamera(THREE, {
     aspect: (viewport.clientWidth || window.innerWidth) / (viewport.clientHeight || window.innerHeight),
