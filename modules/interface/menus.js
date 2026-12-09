@@ -47,6 +47,23 @@ function createElement(document, tag, className, text = "") {
   return element;
 }
 
+function applyMenuBackground(container, visibleMenu, imageUrl) {
+  if (visibleMenu === MENU_TYPES.MAIN) {
+    // Fundo aplicado diretamente ao contêiner do menu: não depende de
+    // um elemento <img> separado nem de seletores CSS condicionais.
+    container.style.backgroundImage =
+      `linear-gradient(rgba(7, 9, 15, 0.22), rgba(7, 9, 15, 0.22)), url("${imageUrl}")`;
+    container.style.backgroundColor = "#10131b";
+    container.style.backgroundSize = "cover";
+    container.style.backgroundPosition = "center";
+    container.style.backgroundRepeat = "no-repeat";
+  } else {
+    container.style.backgroundImage =
+      "linear-gradient(90deg, rgba(7, 9, 15, 0.45), rgba(7, 9, 15, 0.12), rgba(7, 9, 15, 0.45))";
+    container.style.backgroundColor = "transparent";
+  }
+}
+
 function createButton(document, label, action, className = "chess-rpg-button") {
   const button = createElement(document, "button", className, label);
   button.type = "button";
@@ -122,14 +139,8 @@ export function createMenuSystem(options = {}) {
 
   container.setAttribute("aria-label", "Menus do Chess RPG");
 
-  // A URL relativa ao próprio módulo funciona tanto no servidor local
-  // quanto no GitHub Pages, inclusive em repositórios publicados em subpastas.
-  const backgroundImage = createElement(document, "img", "chess-rpg-menu-background");
-  backgroundImage.src = new URL("../../assets/img/chessRPG.png", import.meta.url).href;
-  backgroundImage.alt = "";
-  backgroundImage.setAttribute("aria-hidden", "true");
-  backgroundImage.draggable = false;
-  container.appendChild(backgroundImage);
+  // Resolve a imagem a partir deste módulo, respeitando a subpasta do GitHub Pages.
+  const menuBackgroundUrl = new URL("../../assets/img/chessRPG.png", import.meta.url).href;
 
   const mainMenu = createPanel(
     document,
@@ -229,6 +240,7 @@ export function createMenuSystem(options = {}) {
 
     system.visibleMenu = visibleMenu;
     container.dataset.visibleMenu = visibleMenu ?? "none";
+    applyMenuBackground(container, visibleMenu, menuBackgroundUrl);
   }
 
   function handleClick(event) {
@@ -334,6 +346,7 @@ function renderSystemMenus(system) {
 
   system.visibleMenu = visibleMenu;
   system.container.dataset.visibleMenu = visibleMenu ?? "none";
+  applyMenuBackground(system.container, visibleMenu, new URL("../../assets/img/chessRPG.png", import.meta.url).href);
 }
 
 /** Retorna o menu visível e o estado do sistema. */
