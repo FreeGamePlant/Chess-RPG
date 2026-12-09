@@ -13,20 +13,24 @@ import {
 
 import { createBoard } from "./modules/chess/board.js";
 import { createPiece, PIECE_TYPES, PIECE_COLORS } from "./modules/chess/pieces.js";
+import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
 import { createWorldBoard } from "./modules/world/worldBoard.js";
 import {
   createWorldPieces,
   getWorldPieceModel,
-  getWorldPositionForSquare,
+  syncWorldPieces,
 } from "./modules/world/worldPieces.js";
+import { createCompanionFollower, updateCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js";
 import { createWorldController, pressWorldKey, releaseWorldKey, clearWorldInput } from "./modules/world/controlWorld.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { createExploration, updateExploration, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
+import { createAudioSystem } from "./modules/audio/audioSystem.js";
+import { createGameAudioEvents } from "./modules/audio/audioEvents.js";
 import { createMenuSystem, openPauseMenu, closePauseMenu } from "./modules/interface/menus.js";
 import { createDialogSystem } from "./modules/interface/dialogs.js";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
@@ -44,7 +48,13 @@ let board;
 let worldPieces;
 let playerModel;
 let companionModel;
+let companionFollower;
 let cameraController;
+let audioSystem;
+let audioEvents;
+let logicalPieces = [];
+let lastFootstepTime = 0;
+let previousGameState = { current: GAME_STATES.MAIN_MENU, isPaused: false };
 let explorationController;
 let limitations;
 let explorationSession = null;
@@ -116,15 +126,23 @@ function createScene() {
     name: "Joker Pawn",
   });
 
-  worldPieces = createWorldPieces(THREE, world, board, [playerPiece]);
+  logicalPieces = [playerPiece];
+  worldPieces = createWorldPieces(THREE, world, board, logicalPieces);
   playerModel = getWorldPieceModel(worldPieces, playerPiece.id);
 
   companionModel = createCharacterModel(THREE, "makemake", "world");
   companionModel.name = "MakemakeCompanion";
-  companionModel.position.copy(
-    getWorldPositionForSquare(THREE, board, "d4", 0)
+  companionModel.position.set(
+    playerModel.position.x + 1.2,
+    playerModel.position.y,
+    playerModel.position.z - 2.1
   );
   world.layers.pieces.add(companionModel);
+  companionFollower = createCompanionFollower(THREE, playerModel, companionModel, {
+    distance: 2.1,
+    lateralOffset: 0.9,
+    smoothness: 5,
+  });
 
   explorationController = createWorldController({ moveSpeed: 4, runMultiplier: 1.7 });
   limitations = createWorldLimitations(THREE, { worldSize: world.size });
@@ -135,20 +153,40 @@ function createScene() {
     target: { x: 1, y: 1, z: 1 },
   });
   setCameraFollowTarget(cameraController, playerModel);
+
+  // O listener acompanha a câmera; os efeitos de situação são sintetizados
+  // em JavaScript e passam pela saída de áudio do Three.js.
+  audioSystem = createAudioSystem(THREE, cameraController.camera);
+  audioEvents = createGameAudioEvents(audioSystem, { volume: 0.24 });
 }
 
 function createInterface() {
   initializeGame();
 
-  const menus = createMenuSystem({ root: app });
   const dialogs = createDialogSystem({ root: app });
   const notifications = createNotificationSystem({ root: app, maxVisible: 4 });
+  const menus = createMenuSystem({
+    root: app,
+    onMenuSound: () => audioEvents?.play("menuClick"),
+    onSaveCampaign: () => saveCurrentCampaign(notifications),
+    onLoadCampaign: () => loadCurrentCampaign(notifications),
+  });
 
   return { menus, dialogs, notifications };
 }
 
 function handleGameStateChange(state, ui) {
+  const wasPaused = previousGameState.isPaused;
+  const previousState = previousGameState.current;
+
   if (state.current === GAME_STATES.EXPLORATION) {
+    if (previousState !== GAME_STATES.EXPLORATION) {
+      audioEvents?.play("adventureStart");
+    } else if (!wasPaused && state.isPaused) {
+      audioEvents?.play("pause");
+    } else if (wasPaused && !state.isPaused) {
+      audioEvents?.play("resume");
+    }
     if (!explorationSession) {
       explorationSession = createExploration({
         THREE,
@@ -175,6 +213,11 @@ function handleGameStateChange(state, ui) {
     stopExploration(explorationSession);
     explorationSession = null;
   }
+
+  if (previousState !== state.current && state.current === GAME_STATES.GAME_OVER) {
+    audioEvents?.play("checkmate");
+  }
+  previousGameState = { current: state.current, isPaused: state.isPaused };
 }
 
 function handleKeyDown(event, ui) {
@@ -206,11 +249,110 @@ function animate() {
   const deltaTime = clock.getDelta();
 
   if (explorationSession?.status === "active") {
-    updateExploration(explorationSession, deltaTime);
+    const result = updateExploration(explorationSession, deltaTime);
+    if (
+      result?.movement?.moved &&
+      explorationSession.elapsedTime - lastFootstepTime >= (result.movement.running ? 0.27 : 0.42)
+    ) {
+      audioEvents?.play("footstep", { volume: result.movement.running ? 0.8 : 0.55 });
+      lastFootstepTime = explorationSession.elapsedTime;
+    }
+    if (result?.movement?.blocked) audioEvents?.play("blocked", { volume: 0.45 });
   }
 
+  if (companionFollower) updateCompanionFollower(companionFollower, deltaTime);
   updateWorldCamera(cameraController, deltaTime);
   renderer.render(world.scene, cameraController.camera);
+}
+
+function getCurrentCampaignData() {
+  return {
+    version: 1,
+    world: world?.name ?? "Chess RPG",
+    savedAt: new Date().toISOString(),
+    player: playerModel ? {
+      position: {
+        x: playerModel.position.x,
+        y: playerModel.position.y,
+        z: playerModel.position.z,
+      },
+      rotationY: playerModel.rotation?.y ?? 0,
+    } : null,
+    pieces: logicalPieces.map((piece) => ({
+      ...piece,
+      attributes: { ...(piece.attributes ?? {}) },
+    })),
+  };
+}
+
+function saveCurrentCampaign(notifications) {
+  try {
+    const result = saveCampaign("main-campaign", getCurrentCampaignData());
+    audioEvents?.play("save");
+    notify(notifications, "Sua campanha foi salva neste dispositivo.", {
+      type: NOTIFICATION_TYPES.SUCCESS,
+      title: "Campanha salva",
+    });
+    return result;
+  } catch (error) {
+    audioEvents?.play("error");
+    notify(notifications, error.message, {
+      type: NOTIFICATION_TYPES.ERROR,
+      title: "Falha ao salvar",
+    });
+    return null;
+  }
+}
+
+function loadCurrentCampaign(notifications) {
+  try {
+    const data = loadCampaign("main-campaign");
+    if (!data) {
+      notify(notifications, "Nenhum salvamento foi encontrado neste dispositivo.", {
+        type: NOTIFICATION_TYPES.INFO,
+        title: "Save não encontrado",
+      });
+      return false;
+    }
+
+    if (data.player?.position && playerModel) {
+      const { x, y, z } = data.player.position;
+      if (![x, y, z].every(Number.isFinite)) {
+        throw new Error("A posição salva do protagonista é inválida.");
+      }
+      playerModel.position.set(x, y, z);
+      if (Number.isFinite(data.player.rotationY)) {
+        playerModel.rotation.y = data.player.rotationY;
+      }
+    }
+
+    if (Array.isArray(data.pieces)) {
+      logicalPieces = data.pieces;
+      syncWorldPieces(worldPieces, logicalPieces);
+    }
+
+    audioEvents?.play("load");
+    notify(notifications, "A posição e as peças da campanha foram restauradas.", {
+      type: NOTIFICATION_TYPES.SUCCESS,
+      title: "Campanha carregada",
+    });
+    return true;
+  } catch (error) {
+    audioEvents?.play("error");
+    notify(notifications, error.message, {
+      type: NOTIFICATION_TYPES.ERROR,
+      title: "Falha ao carregar",
+    });
+    return false;
+  }
+}
+
+function syncLogicalPieces(nextPieces) {
+  if (!Array.isArray(nextPieces)) {
+    throw new TypeError("A sincronização precisa receber uma lista de peças.");
+  }
+  logicalPieces = nextPieces;
+  return syncWorldPieces(worldPieces, logicalPieces);
 }
 
 function handleResize() {
@@ -233,6 +375,9 @@ function cleanup() {
   if (explorationSession) stopExploration(explorationSession);
 
   unsubscribeGameState?.();
+  if (companionFollower) stopCompanionFollower(companionFollower);
+  audioEvents?.destroy();
+  audioSystem?.destroyAudioSystem();
   disposeWorldCamera(cameraController);
   disposeWorld(world);
   renderer.dispose();
@@ -263,7 +408,13 @@ try {
     companionModel,
     cameraController,
     explorationController,
+    companionFollower,
+    audioSystem,
+    audioEvents,
     ui,
+    syncPieces: syncLogicalPieces,
+    saveCampaign: () => saveCurrentCampaign(ui.notifications),
+    loadCampaign: () => loadCurrentCampaign(ui.notifications),
     getState: getGameState,
   });
 } catch (error) {
