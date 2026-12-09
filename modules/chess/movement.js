@@ -147,8 +147,18 @@ export function getPseudoLegalMoves(pieces, pieceId) {
   switch (piece.type) {
     case PIECE_TYPES.PAWN:
     case PIECE_TYPES.JOKER_PAWN: {
-      const direction = piece.color === PIECE_COLORS.WHITE ? 1 : -1;
+      // Em batalhas comuns, um peão que alcança a última fileira
+      // inverte sua direção. Sem esse atributo, usa a direção tradicional.
+      const direction =
+        piece.attributes?.movementDirection === 1 ||
+        piece.attributes?.movementDirection === -1
+          ? piece.attributes.movementDirection
+          : piece.color === PIECE_COLORS.WHITE
+            ? 1
+            : -1;
       const startingRank = piece.color === PIECE_COLORS.WHITE ? 1 : 6;
+      const canAdvanceTwoSquares =
+        piece.attributes?.hasReversedDirection !== true;
       const oneStep = toPosition(rank + direction, file);
 
       if (oneStep && !getOccupant(pieces, oneStep)) {
@@ -158,6 +168,7 @@ export function getPseudoLegalMoves(pieces, pieceId) {
 
         if (
           rank === startingRank &&
+          canAdvanceTwoSquares &&
           twoSteps &&
           !getOccupant(pieces, twoSteps)
         ) {
