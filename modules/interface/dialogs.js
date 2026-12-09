@@ -129,7 +129,7 @@ export function createDialogSystem(options = {}) {
   const root = options.root ?? globalThis.document?.querySelector("#app");
   validateRoot(root);
 
-  for (const callbackName of ["onChoice", "onComplete"]) {
+  for (const callbackName of ["onChoice", "onComplete", "onNode"]) {
     if (
       options[callbackName] !== undefined &&
       typeof options[callbackName] !== "function"
@@ -229,6 +229,7 @@ export function createDialogSystem(options = {}) {
   function renderNode(node) {
     system.speakerElement.textContent = node.speaker;
     system.textElement.textContent = node.text;
+    options.onNode?.(node, system.session?.dialogueId ?? null);
     system.choicesElement.replaceChildren();
 
     const hasChoices = (node.choices?.length ?? 0) > 0;
