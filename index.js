@@ -61,6 +61,7 @@ let explorationSession = null;
 let speechBubbles = null;
 let worldInteractions = null;
 let worldStatusDisplay = null;
+let lastRenderWindowCoordinate = null;
 let animationFrameId = 0;
 let unsubscribeGameState = null;
 let disposed = false;
@@ -136,8 +137,8 @@ async function createScene() {
 
   cameraController = createWorldCamera(THREE, {
     aspect: (viewport.clientWidth || window.innerWidth) / (viewport.clientHeight || window.innerHeight),
-    position: { x: 1, y: 8, z: 12 },
-    target: { x: 1, y: 1, z: 1 },
+    position: { x: playerModel.position.x + 1, y: playerModel.position.y + 8, z: playerModel.position.z + 12 },
+    target: { x: playerModel.position.x, y: playerModel.position.y + 1, z: playerModel.position.z },
   });
   setCameraFollowTarget(cameraController, playerModel);
 
@@ -301,7 +302,10 @@ function animate() {
     const row = Math.round(local.z / board.tileSize + (board.rows - 1) / 2);
     const alphabet = "abcdefghijklmnopqrstuvwxyz{|}~[]";
     const coordinate = row >= 0 && row < board.rows && column >= 0 && column < board.columns ? alphabet[column] + (board.rows - row) : null;
-    if (coordinate) updateKingdomMapActiveWindow(board, coordinate);
+    if (coordinate && coordinate !== lastRenderWindowCoordinate) {
+      updateKingdomMapActiveWindow(board, coordinate);
+      lastRenderWindowCoordinate = coordinate;
+    }
   }
   updateWorldCamera(cameraController, deltaTime);
   if (speechBubbles) updateWorldSpeechBubbles(speechBubbles, deltaTime);
@@ -371,7 +375,7 @@ function loadCurrentCampaign(notifications) {
     if (data.progression) restoreWorldStatusSnapshot(worldStatusDisplay, data.progression);
 
     if (Array.isArray(data.pieces)) {
-      logicalPieces = data.pieces;
+
     }
 
     audioEvents?.play("load");
