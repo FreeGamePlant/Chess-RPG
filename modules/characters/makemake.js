@@ -34,8 +34,8 @@ const COLORS = Object.freeze({
   eye: 0xf8f3e9,
 });
 
-function material(THREE, color, roughness = 0.76) {
-  return new THREE.MeshStandardMaterial({ color, roughness });
+function material(THREE, color, roughness = 0.86) {
+  return new THREE.MeshStandardMaterial({ color, roughness, flatShading: true });
 }
 
 function addMesh(THREE, parent, geometry, mat, name, position, rotation = null) {
@@ -61,7 +61,8 @@ function createCapePanel(THREE, parent, mat, name, side) {
 
   const panel = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat);
   panel.name = name;
-  panel.position.z = -0.29;
+  panel.position.z = -0.43;
+  panel.rotation.x = -0.2;
   panel.material.side = THREE.DoubleSide;
   panel.castShadow = true;
   panel.receiveShadow = true;
@@ -124,14 +125,14 @@ function createFigure(THREE, options = {}) {
   // Corpo de peça: base larga e topo estreito, sem membros.
   addMesh(
     THREE, root,
-    new THREE.CylinderGeometry(0.27, 0.57, 0.88, 24),
+    new THREE.CylinderGeometry(0.27, 0.57, 0.88, 10),
     red,
     "roundedChessPieceBody",
     [0, 0.66, 0]
   );
   addMesh(
     THREE, root,
-    new THREE.TorusGeometry(0.43, 0.055, 10, 28),
+    new THREE.TorusGeometry(0.43, 0.055, 6, 16),
     darkRed,
     "bodyBaseRing",
     [0, 0.22, 0],
@@ -139,10 +140,10 @@ function createFigure(THREE, options = {}) {
   );
 
   // Cabeça e focinho de raposa.
-  addMesh(THREE, root, new THREE.SphereGeometry(0.31, 24, 18), red, "foxHead", [0, 1.42, 0]);
+  addMesh(THREE, root, new THREE.SphereGeometry(0.31, 12, 8), red, "foxHead", [0, 1.42, 0]);
   addMesh(
     THREE, root,
-    new THREE.ConeGeometry(0.13, 0.3, 14),
+    new THREE.ConeGeometry(0.13, 0.3, 6),
     darkRed,
     "foxMuzzle",
     [0, 1.34, 0.27],
@@ -168,7 +169,7 @@ function createFigure(THREE, options = {}) {
   rightEar.rotation.z = -0.12;
 
   // Olhos pequenos voltados para a frente.
-  addMesh(THREE, root, new THREE.SphereGeometry(0.035, 10, 8), eye, "leftEye", [-0.115, 1.46, 0.275]);
+  addMesh(THREE, root, new THREE.SphereGeometry(0.035, 6, 4), eye, "leftEye", [-0.115, 1.46, 0.275]);
   addMesh(THREE, root, new THREE.SphereGeometry(0.035, 10, 8), eye, "rightEye", [0.115, 1.46, 0.275]);
 
   // Gravata vermelha vertical no peito.
@@ -191,14 +192,14 @@ function createFigure(THREE, options = {}) {
   // Cartola preta com aba e copa.
   addMesh(
     THREE, root,
-    new THREE.CylinderGeometry(0.39, 0.39, 0.075, 24),
+    new THREE.CylinderGeometry(0.39, 0.39, 0.075, 10),
     black,
     "topHatBrim",
     [0, 1.78, 0]
   );
   addMesh(
     THREE, root,
-    new THREE.CylinderGeometry(0.255, 0.29, 0.47, 24),
+    new THREE.CylinderGeometry(0.255, 0.29, 0.47, 10),
     black,
     "blackTopHat",
     [0, 2.04, 0]
