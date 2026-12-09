@@ -114,6 +114,7 @@ export function createWorld(THREE, options = {}) {
   directionalLight.shadow.camera.far = 90;
   directionalLight.shadow.bias = -0.00025;
   directionalLight.shadow.normalBias = 0.035;
+  directionalLight.shadow.camera.updateProjectionMatrix();
   directionalLight.target.position.set(0, 0, 0);
   root.add(directionalLight.target);
 
