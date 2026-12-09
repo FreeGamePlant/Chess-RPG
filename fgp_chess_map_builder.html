@@ -44,6 +44,9 @@ input[type=color]{width:100%;height:36px;padding:2px}
 .mountain{background:#829b76!important}
 .mountain .peak{position:absolute;bottom:5%;width:95%;height:90%;background:#667d69;clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(2px 2px #283a2d)}
 .mountain .snow{position:absolute;top:8%;left:34%;width:32%;height:30%;background:#e9eee0;clip-path:polygon(50% 0,100% 100%,50% 72%,0 100%)}
+.lake{background:repeating-conic-gradient(#79d5ef 0% 25%,#278fbd 0% 50%) 0 0/50% 50%!important}
+.gate{background:#8b6746!important}.gate .decor{font-size:42px;color:#e5c77b;text-shadow:2px 2px #3b2b20}
+.chest{background:#8b6746!important}.chest .decor{font-size:42px;color:#e4b34d;text-shadow:2px 2px #4a2b16}
 .grass{background:#83a95c!important}
 .status{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:9px}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
@@ -55,7 +58,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
 </style>
 </head>
 <body>
-<header><h1>♜ FGP CHESS MAP BUILDER</h1><small>Editor 2D • Pixel art 8-bit • protótipo v1.1</small></header>
+<header><h1>♜ FGP CHESS MAP BUILDER</h1><small>Editor 2D • Pixel art 8-bit • protótipo v1.2</small></header>
 <main>
 <aside class="panel">
   <div class="group">
@@ -64,11 +67,15 @@ input[type=color]{width:100%;height:36px;padding:2px}
       <button data-tool="square" class="active">▦ Casa de xadrez</button>
       <button data-tool="house">⌂ Casa decorativa</button>
       <button data-tool="mountain">▲ Montanha</button>
+      <button data-tool="lake">▦ Lago / água</button>
+      <button data-tool="gateOpen">⇧ Portão livre</button>
+      <button data-tool="gateLocked">▣ Portão trancado</button>
+      <button data-tool="chest">▤ Baú</button>
       <button data-tool="piece">♞ Peça</button>
       <button data-tool="erase">⌫ Apagar</button>
       <button data-tool="select">↖ Selecionar</button>
     </div>
-    <p class="hint">Escolha uma ferramenta, pressione o botão do mouse ou toque e arraste pelo mapa para pintar várias células de uma vez. Casas e montanhas ocupam uma célula inteira.</p>
+    <p class="hint">Escolha uma ferramenta, pressione o botão do mouse ou toque e arraste pelo mapa para pintar várias células de uma vez. Casas, montanhas, lagos, portões e baús ocupam uma célula inteira.</p>
   </div>
   <div class="group">
     <h2>Peças de xadrez</h2>
@@ -135,6 +142,9 @@ input[type=color]{width:100%;height:36px;padding:2px}
    if(c.base){const coord=document.createElement("span");coord.className="coord";coord.textContent=String.fromCharCode(97+col)+(rows-r);el.append(coord);}
    if(c.decor==="house"){el.classList.add("house");const door=document.createElement("i");door.className="door";el.append(door);}
    if(c.decor==="mountain"){el.classList.add("mountain");const peak=document.createElement("i");peak.className="peak";const snow=document.createElement("i");snow.className="snow";el.append(peak,snow);}
+   if(c.decor==="lake")el.classList.add("lake");
+   if(c.decor==="gateOpen"||c.decor==="gateLocked"){el.classList.add("gate",c.decor);const g=document.createElement("span");g.className="decor";g.textContent=c.decor==="gateOpen"?"╫":"▥";el.append(g);}
+   if(c.decor==="chest"){el.classList.add("chest");const b=document.createElement("span");b.className="decor";b.textContent="▣";el.append(b);}
    if(c.piece){const p=document.createElement("span");p.className="piece "+(c.piece.color==="w"?"white":"black");p.textContent=glyph[c.piece.color][c.piece.type];el.append(p);}
    board.append(el);
   });
@@ -150,11 +160,11 @@ input[type=color]{width:100%;height:36px;padding:2px}
   if(tool==="piece"&&!c.base){msg("Coloque peças somente sobre casas de tabuleiro!");return;}
   if(!strokeSaved){save();strokeSaved=true;}
   if(tool==="square"){c.base=!c.base;if(!c.base)c.piece=null;}
-  if(tool==="house"||tool==="mountain"){
+  if(["house","mountain","lake","gateOpen","gateLocked","chest"].includes(tool)){
    if(c.decor===tool)c.decor=null;
    else {c.decor=tool;c.base=false;c.piece=null;}
   }
-  if(tool==="piece")c.piece={color:$("#pieceColor").value,type:$("#pieceType").value};
+  if(tool==="piece")c.piece={color:$("pieceColor").value,type:$("pieceType").value};
   if(tool==="erase"){c.base=false;c.decor=null;c.piece=null;}
   render();
  }
@@ -196,7 +206,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
  $("importFile").onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   try{const data=JSON.parse(await f.text());if(!Number.isInteger(data.cols)||!Number.isInteger(data.rows)||!Array.isArray(data.cells)||data.cells.length!==data.cols*data.rows)throw Error();
-   save();cols=data.cols;rows=data.rows;cells=data.cells.map(c=>({base:!!c.base,decor:["house","mountain"].includes(c.decor)?c.decor:null,piece:c.piece&&glyph[c.piece.color]?.[c.piece.type]?c.piece:null}));$("cols").value=cols;$("rows").value=rows;render();msg("Mapa importado com sucesso.");
+   save();cols=data.cols;rows=data.rows;cells=data.cells.map(c=>({base:!!c.base,decor:["house","mountain","lake","gateOpen","gateLocked","chest"].includes(c.decor)?c.decor:null,piece:c.piece&&glyph[c.piece.color]?.[c.piece.type]?c.piece:null}));$("cols").value=cols;$("rows").value=rows;render();msg("Mapa importado com sucesso.");
   }catch{msg("Não foi possível importar: arquivo JSON inválido.");}e.target.value="";
  };
  function download(blob,name){const a=document.createElement("a"),url=URL.createObjectURL(blob);a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
@@ -208,6 +218,9 @@ input[type=color]{width:100%;height:36px;padding:2px}
    if(c.base){ctx.fillStyle=(Math.floor(i/cols)+i%cols)%2?"#8b6746":"#d9c18b";ctx.fillRect(x,y,s,s);}
    else {ctx.fillStyle="#252b36";ctx.fillRect(x,y,s,s);}
    if(c.decor==="house"){ctx.fillStyle="#b7a16b";ctx.fillRect(x,y,s,s);ctx.fillStyle="#5e342c";ctx.beginPath();ctx.moveTo(x+s/2,y+s*.08);ctx.lineTo(x+s*.98,y+s*.48);ctx.lineTo(x+s*.88,y+s*.56);ctx.lineTo(x+s/2,y+s*.28);ctx.lineTo(x+s*.12,y+s*.56);ctx.lineTo(x+s*.02,y+s*.48);ctx.fill();ctx.fillStyle="#a64c32";ctx.fillRect(x+s*.1,y+s*.4,s*.8,s*.6);ctx.fillStyle="#38251e";ctx.fillRect(x+s*.42,y+s*.72,s*.18,s*.28);}
+   if(c.decor==="lake"){ctx.fillStyle="#70c9e8";ctx.fillRect(x,y,s,s);ctx.fillStyle="#2688b8";for(let yy=0;yy<2;yy++)for(let xx=0;xx<2;xx++)if((xx+yy)%2===1)ctx.fillRect(x+xx*s/2,y+yy*s/2,s/2,s/2);}
+   if(c.decor==="gateOpen"||c.decor==="gateLocked"){ctx.fillStyle="#8b6746";ctx.fillRect(x,y,s,s);ctx.fillStyle="#65452f";ctx.fillRect(x+s*.12,y+s*.18,s*.76,s*.68);ctx.fillStyle="#d5b36b";for(let k=0;k<4;k++)ctx.fillRect(x+s*(.2+k*.18),y+s*.22,s*.06,s*.62);if(c.decor==="gateLocked"){ctx.fillStyle="#f0d36d";ctx.fillRect(x+s*.43,y+s*.45,s*.16,s*.2);}}
+   if(c.decor==="chest"){ctx.fillStyle="#9b642e";ctx.fillRect(x+s*.15,y+s*.38,s*.7,s*.48);ctx.fillStyle="#d9a441";ctx.fillRect(x+s*.15,y+s*.3,s*.7,s*.2);ctx.fillStyle="#f3d36b";ctx.fillRect(x+s*.45,y+s*.42,s*.1,s*.2);}
    if(c.decor==="mountain"){ctx.fillStyle="#829b76";ctx.fillRect(x,y,s,s);ctx.fillStyle="#667d69";ctx.beginPath();ctx.moveTo(x+s/2,y+s*.08);ctx.lineTo(x+s*.98,y+s*.95);ctx.lineTo(x+s*.02,y+s*.95);ctx.fill();ctx.fillStyle="#e9eee0";ctx.beginPath();ctx.moveTo(x+s/2,y+s*.08);ctx.lineTo(x+s*.66,y+s*.4);ctx.lineTo(x+s/2,y+s*.32);ctx.lineTo(x+s*.34,y+s*.4);ctx.fill();}
    if(c.piece){ctx.font=`${s*.72}px "Segoe UI Symbol",serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=c.piece.color==="w"?"#fff9e9":"#20202a";ctx.fillText(glyph[c.piece.color][c.piece.type],x+s/2,y+s/2+2);}
   });
