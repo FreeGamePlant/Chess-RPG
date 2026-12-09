@@ -25,6 +25,7 @@ import {
 import { createCompanionFollower, updateCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js";
 import { createWorldController, pressWorldKey, releaseWorldKey, clearWorldInput } from "./modules/world/controlWorld.js";
 import { createWorldLimitations, canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
+import { createTileOccupancy, registerTileOccupant } from "./modules/world/tileOccupancy.js";
 import { createExploration, updateExploration, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 
@@ -58,6 +59,7 @@ let lastBlockedSoundTime = 0;
 let previousGameState = { current: GAME_STATES.MAIN_MENU, isPaused: false };
 let explorationController;
 let limitations;
+let tileOccupancy;
 let explorationSession = null;
 let animationFrameId = 0;
 let unsubscribeGameState = null;
@@ -143,8 +145,13 @@ function createScene() {
 
   explorationController = createWorldController({ moveSpeed: 4, runMultiplier: 1.7 });
   limitations = createWorldLimitations(THREE, { worldSize: world.size });
+  tileOccupancy = createTileOccupancy(THREE, board);
+  registerTileOccupant(tileOccupancy, "joker-pawn", playerModel.position);
+  registerTileOccupant(tileOccupancy, "makemake", companionModel.position);
   companionFollower = createCompanionFollower(THREE, playerModel, companionModel, {
     board,
+    tileOccupancy,
+    actorId: "makemake",
     limitations,
     canOccupyPosition,
     stepSpeed: explorationController.moveSpeed,
@@ -205,6 +212,8 @@ function handleGameStateChange(state, ui) {
         limitations,
         character: playerModel,
         board,
+        tileOccupancy,
+        actorId: "joker-pawn",
         options: { tileSize: board.tileSize },
       });
       notify(ui.notifications, "Joker Pawn e Makemake chegaram ao Reino do Xadrez.", {
@@ -427,6 +436,7 @@ try {
     cameraController,
     explorationController,
     companionFollower,
+    tileOccupancy,
     audioSystem,
     audioEvents,
     ui,
