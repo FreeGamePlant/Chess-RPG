@@ -16,6 +16,8 @@ import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
 import { createKingdomMap, updateKingdomMapActiveWindow, disposeKingdomMap } from "./modules/world/worldMap.js";
 import { createWorldController, pressWorldKey, releaseWorldKey, clearWorldInput } from "./modules/world/controlWorld.js";
+import { createCompanionFollower, updateCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js";
+import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { createTileOccupancy, registerTileOccupant } from "./modules/world/tileOccupancy.js";
 import { createExploration, updateExploration, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js";
@@ -124,7 +126,10 @@ async function createScene() {
   tileOccupancy = createTileOccupancy(THREE, board);
   registerTileOccupant(tileOccupancy, "joker-pawn", playerModel.position);
   registerTileOccupant(tileOccupancy, "makemake", companionModel.position);
-  companionFollower = null;
+  companionFollower = createCompanionFollower(THREE, playerModel, companionModel, {
+    board, tileOccupancy, actorId: "makemake", limitations, canOccupyPosition,
+    stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42, smoothness: 5,
+  });
 
   cameraController = createWorldCamera(THREE, {
     aspect: (viewport.clientWidth || window.innerWidth) / (viewport.clientHeight || window.innerHeight),
@@ -285,6 +290,7 @@ function animate() {
     }
   }
 
+  if (companionFollower && explorationSession?.status === "active") updateCompanionFollower(companionFollower, deltaTime);
   if (board?.status === "active" && playerModel) {
     board.group.updateWorldMatrix(true, false);
     const local = board.group.worldToLocal(playerModel.position.clone());
@@ -412,6 +418,7 @@ function cleanup() {
   if (explorationSession) stopExploration(explorationSession);
 
   unsubscribeGameState?.();
+  if (companionFollower) stopCompanionFollower(companionFollower);
   if (worldInteractions) destroyWorldInteractionSystem(worldInteractions);
   if (speechBubbles) destroyWorldSpeechBubbles(speechBubbles);
   if (worldStatusDisplay) destroyWorldStatusDisplay(worldStatusDisplay);
