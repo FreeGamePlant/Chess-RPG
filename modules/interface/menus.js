@@ -138,6 +138,10 @@ export function createMenuSystem(options = {}) {
 
   mainMenu.append(startButton);
 
+  if (options.onLoadCampaign) {
+    mainMenu.append(createButton(document, "Carregar campanha", "load-campaign"));
+  }
+
   if (options.onOpenSettings) {
     const settingsButton = createButton(
       document,
@@ -161,6 +165,8 @@ export function createMenuSystem(options = {}) {
       "resume-game",
       "chess-rpg-button chess-rpg-button--primary"
     ),
+    createButton(document, "Salvar campanha", "save-campaign"),
+    createButton(document, "Carregar campanha", "load-campaign"),
     createButton(document, "Voltar ao menu principal", "main-menu")
   );
 
@@ -234,6 +240,14 @@ export function createMenuSystem(options = {}) {
 
       case "main-menu":
         returnToMainMenu();
+        break;
+
+      case "save-campaign":
+        system.options.onSaveCampaign?.();
+        break;
+
+      case "load-campaign":
+        system.options.onLoadCampaign?.();
         break;
 
       case "open-settings":
