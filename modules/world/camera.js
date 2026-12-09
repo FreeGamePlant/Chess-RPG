@@ -279,11 +279,10 @@ export function updateWorldCamera(controller, deltaTime) {
     throw new RangeError("deltaTime precisa ser um número positivo ou zero.");
   }
 
-  if (controller.controls) {
-    controller.controls.update();
-    return true;
+  if (controller.mode === CAMERA_MODES.FIXED || !controller.followTarget) {
+    controller.controls?.update();
+    return Boolean(controller.controls);
   }
-  if (controller.mode === CAMERA_MODES.FIXED || !controller.followTarget) return false;
 
   const targetObject = controller.followTarget;
   const desiredTarget = new controller.THREE.Vector3();
@@ -295,23 +294,27 @@ export function updateWorldCamera(controller, deltaTime) {
 
   desiredTarget.y += controller.lookAtHeight;
 
-  const offset = controller.offsets[controller.mode];
-  const desiredPosition = desiredTarget.clone().add(offset);
-
   const alpha = controller.smoothness === 0
     ? 1
     : 1 - Math.exp(-controller.smoothness * deltaTime);
 
-  controller.camera.position.lerp(desiredPosition, alpha);
-  controller.target.lerp(desiredTarget, alpha);
-
   if (controller.controls) {
-    controller.controls.target.copy(controller.target);
+    // Move the orbit pivot and camera by the same follow delta. This keeps
+    // the player's position centered without resetting the user's orbit angle.
+    const nextTarget = controller.target.clone().lerp(desiredTarget, alpha);
+    const followDelta = nextTarget.clone().sub(controller.controls.target);
+    controller.camera.position.add(followDelta);
+    controller.controls.target.copy(nextTarget);
+    controller.target.copy(nextTarget);
     controller.controls.update();
-  } else {
-    controller.camera.lookAt(controller.target);
+    return true;
   }
 
+  const offset = controller.offsets[controller.mode];
+  const desiredPosition = desiredTarget.clone().add(offset);
+  controller.camera.position.lerp(desiredPosition, alpha);
+  controller.target.lerp(desiredTarget, alpha);
+  controller.camera.lookAt(controller.target);
   return true;
 }
 
