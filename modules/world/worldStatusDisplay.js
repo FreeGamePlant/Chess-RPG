@@ -66,7 +66,7 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   currency.setAttribute("aria-live", "polite");
   const coin = document.createElement("span");
   coin.className = "chess-rpg-gcc__coin";
-  coin.textContent = "♛";
+  coin.textContent = "●";
   const amount = document.createElement("span");
   currency.append(coin, amount);
   root.appendChild(currency);
@@ -172,12 +172,15 @@ export function grantWorldChestReward(display, random = Math.random) {
   return reward;
 }
 
-export function grantWorldPieceDefeatReward(display, pieceType) {
+export function grantWorldPieceDefeatReward(display, pieceType, recipientId = "joker-pawn-player") {
   validate(display);
   const reward = REWARDS[pieceType];
   if (!reward) throw new RangeError(`Tipo de peça sem recompensa configurada: ${pieceType}`);
   addWorldGCC(display, reward.gcc);
-  return { ...reward };
+  const progress = display.entries.has(String(recipientId))
+    ? addWorldPieceXP(display, recipientId, reward.xp)
+    : null;
+  return { ...reward, progress };
 }
 
 export function addWorldPieceXP(display, id, amount) {
@@ -217,6 +220,24 @@ export function updateWorldStatusDisplay(display) {
     entry.element.style.top = `${rect.top + (-point.y * .5 + .5) * rect.height}px`;
   }
   return display.entries.size;
+}
+
+export function restoreWorldStatusSnapshot(display, snapshot) {
+  validate(display);
+  if (!snapshot || typeof snapshot !== "object") throw new TypeError("Dados de progresso inválidos.");
+  display.gcc = Math.max(0, Math.floor(Number(snapshot.gcc) || 0));
+  renderCurrency(display);
+  if (Array.isArray(snapshot.pieces)) {
+    for (const saved of snapshot.pieces) {
+      const entry = display.entries.get(String(saved.id));
+      if (!entry) continue;
+      entry.level = Math.max(1, Math.floor(Number(saved.level) || 1));
+      entry.xp = Math.max(0, Number(saved.xp) || 0);
+      entry.xpToNext = Math.max(1, Number(saved.xpToNext) || 100);
+      renderPieceStatus(entry);
+    }
+  }
+  return getWorldStatusSnapshot(display);
 }
 
 export function getWorldStatusSnapshot(display) {
