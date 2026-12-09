@@ -61,8 +61,8 @@ function createCapePanel(THREE, parent, mat, name, side) {
 
   const panel = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat);
   panel.name = name;
-  panel.position.z = -0.2;
-  panel.rotation.x = 0.18;
+  panel.position.z = -0.7;
+  panel.rotation.x = 0.5;
   panel.material.side = THREE.DoubleSide;
   panel.castShadow = true;
   panel.receiveShadow = true;
