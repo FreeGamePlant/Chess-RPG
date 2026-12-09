@@ -48,20 +48,20 @@ function addMesh(THREE, parent, geometry, mat, name, position, rotation = null) 
   return mesh;
 }
 
-function createCapePanel(THREE, parent, mat, name, side) {
+function createCape(THREE, parent, mat) {
   const shape = new THREE.Shape();
-  shape.moveTo(side * 0.06, 1.18);
-  shape.lineTo(side * 0.25, 1.1);
-  shape.lineTo(side * 0.49, 0.2);
-  shape.lineTo(side * 0.08, 0.16);
+  shape.moveTo(-0.22, 1.18);
+  shape.lineTo(0.22, 1.18);
+  shape.lineTo(0.52, 0.18);
+  shape.lineTo(-0.52, 0.18);
   shape.closePath();
-  const panel = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat);
-  panel.name = name;
-  panel.position.z = -0.25;
-  panel.material.side = THREE.DoubleSide;
-  panel.castShadow = true;
-  panel.receiveShadow = true;
-  parent.add(panel);
+  const cape = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat);
+  cape.name = "lightGrayCape";
+  cape.position.z = -0.25;
+  cape.material.side = THREE.DoubleSide;
+  cape.castShadow = true;
+  cape.receiveShadow = true;
+  parent.add(cape);
 }
 
 function createCharacterBody(THREE, options = {}) {
@@ -78,8 +78,7 @@ function createCharacterBody(THREE, options = {}) {
   root.name = "JokerPawnChessPiece";
 
   // Capa cinza-clara em duas abas atrás do corpo.
-  createCapePanel(THREE, root, lightGray, "leftLightGrayCape", -1);
-  createCapePanel(THREE, root, lightGray, "rightLightGrayCape", 1);
+  createCape(THREE, root, lightGray);
 
   // Base larga e corpo afunilado: silhueta clássica de um peão.
   addMesh(
