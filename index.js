@@ -263,7 +263,13 @@ function animate() {
       audioEvents?.play("footstep", { volume: result.movement.running ? 0.8 : 0.55 });
       lastFootstepTime = explorationSession.elapsedTime;
     }
-    if (result?.movement?.blocked) audioEvents?.play("blocked", { volume: 0.45 });
+    if (
+      result?.movement?.blocked &&
+      explorationSession.elapsedTime - lastBlockedSoundTime >= 0.35
+    ) {
+      audioEvents?.play("blocked", { volume: 0.4 });
+      lastBlockedSoundTime = explorationSession.elapsedTime;
+    }
   }
 
   if (companionFollower) updateCompanionFollower(companionFollower, deltaTime);
