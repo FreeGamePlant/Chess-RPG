@@ -80,14 +80,38 @@ function showStartupError(error) {
   app.appendChild(panel);
 }
 
+function applyWorldPixelShader(root) {
+  root.traverse((object) => {
+    if (!object.isMesh || !object.material) return;
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    for (const mat of materials) {
+      if (!mat.isMeshStandardMaterial && !mat.isMeshPhongMaterial && !mat.isMeshLambertMaterial) continue;
+      if (mat.userData?.chessPixelShaderApplied) continue;
+      mat.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+          diffuseColor.rgb = floor(diffuseColor.rgb * 5.0 + vec3(0.5)) / 5.0;
+          diffuseColor.rgb *= vec3(1.025, 1.0, 0.94);`
+        );
+      };
+      mat.customProgramCacheKey = () => "chess-rpg-pixel-shader-v1";
+      mat.userData = { ...mat.userData, chessPixelShaderApplied: true };
+      mat.needsUpdate = true;
+    }
+  });
+}
+
 async function createScene() {
   // Renderização em baixa resolução com ampliação por pixels: estética 3D pixel art.
   renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false });
   renderer.setPixelRatio(0.5);
   renderer.setSize(viewport.clientWidth || window.innerWidth, viewport.clientHeight || window.innerHeight);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
   renderer.domElement.setAttribute("aria-label", "Visualização 3D pixel art do Chess RPG");
   renderer.domElement.style.imageRendering = "pixelated";
   viewport.replaceChildren(renderer.domElement);
@@ -149,6 +173,7 @@ async function createScene() {
     THREE, root: app, camera: cameraController.camera, renderer,
     onBubbleVisibilityChange: (id, visible) => setWorldPieceBubbleVisible(worldStatusDisplay, id, visible),
   });
+  applyWorldPixelShader(world.scene);
   worldInteractions = createWorldInteractionSystem({
     THREE,
     element: renderer.domElement,
