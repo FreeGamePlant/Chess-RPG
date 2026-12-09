@@ -15,7 +15,7 @@ import {
 import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
-import { createKingdomMap, updateKingdomMapActiveWindow, disposeKingdomMap } from "./modules/world/worldMap.js";
+import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapOcclusion, disposeKingdomMap } from "./modules/world/worldMap.js";
 import { createWorldController, pressWorldKey, releaseWorldKey, clearWorldInput } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
@@ -420,6 +420,11 @@ function animate() {
   }
   if (cameraController.controls) cameraController.controls.update();
   else updateWorldCamera(cameraController, deltaTime);
+  if (board && cameraController) {
+    updateKingdomMapOcclusion(THREE, board, cameraController.camera, [
+      playerModel, companionModel, ...board.pieces.map((piece) => piece.model).filter(Boolean),
+    ]);
+  }
   updateSpaceSky(deltaTime);
   if (speechBubbles) updateWorldSpeechBubbles(speechBubbles, deltaTime);
   if (worldStatusDisplay) updateWorldStatusDisplay(worldStatusDisplay);
