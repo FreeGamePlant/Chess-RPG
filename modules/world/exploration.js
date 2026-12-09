@@ -210,7 +210,7 @@ export function updateExploration(session, deltaTime) {
         const collision = canTravelToSquare(session, start, destination);
 
         const destinationKey = tileOccupancy ? getTileKey(tileOccupancy, destination) : null;
-        const reserved = !tileOccupancy || (destinationKey && reserveTileMove(tileOccupancy, actorId, destinationKey));
+        const reserved = collision.allowed && (!tileOccupancy || (destinationKey && reserveTileMove(tileOccupancy, actorId, destinationKey));
 
         if (!collision.allowed || !reserved) {
           movement.blocked = true;
