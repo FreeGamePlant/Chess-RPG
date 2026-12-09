@@ -66,6 +66,12 @@ button { font: inherit; }
   background: linear-gradient(90deg, rgba(7, 9, 15, 0.45), rgba(7, 9, 15, 0.12), rgba(7, 9, 15, 0.45));
 }
 
+.chess-rpg-menus[data-visible-menu="main"] {
+  background:
+    linear-gradient(90deg, rgba(7, 9, 15, 0.52), rgba(7, 9, 15, 0.18), rgba(7, 9, 15, 0.52)),
+    url("assets/img/chessRPG.png") center / cover no-repeat;
+}
+
 .chess-rpg-menu {
   width: min(100%, 420px);
   padding: clamp(24px, 5vw, 42px);
