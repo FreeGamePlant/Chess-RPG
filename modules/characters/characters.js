@@ -28,10 +28,15 @@ import {
   getBishopDefinition,
 } from "./bishop.js";
 import {
-  createCastleWorldModel,
-  createCastleBattleModel,
-  getCastleDefinition,
-} from "./castle.js";
+  createRookWorldModel,
+  createRookBattleModel,
+  getRookDefinition,
+} from "./rook.js";
+import {
+  createCardinalWorldModel,
+  createCardinalBattleModel,
+  getCardinalDefinition,
+} from "./cardinal.js";
 import {
   createQueenWorldModel,
   createQueenBattleModel,
@@ -89,10 +94,15 @@ const CHARACTER_MODULES = Object.freeze({
     world: createBishopWorldModel,
     battle: createBishopBattleModel,
   },
-  castle: {
-    getDefinition: getCastleDefinition,
-    world: createCastleWorldModel,
-    battle: createCastleBattleModel,
+  rook: {
+    getDefinition: getRookDefinition,
+    world: createRookWorldModel,
+    battle: createRookBattleModel,
+  },
+  cardinal: {
+    getDefinition: getCardinalDefinition,
+    world: createCardinalWorldModel,
+    battle: createCardinalBattleModel,
   },
   queen: {
     getDefinition: getQueenDefinition,
