@@ -246,7 +246,7 @@ export function updateExploration(session, deltaTime) {
     movement.direction = { x: step.direction.x, z: step.direction.z };
     movement.jumping = progress < 1;
 
-    if (progress >= 1 || step.duration - step.elapsed <= options.tileArrivalTolerance) {
+    if (progress >= 1) {
       character.position.set(
         step.destination.x,
         step.destination.y,
