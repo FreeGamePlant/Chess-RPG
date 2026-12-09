@@ -58,7 +58,7 @@ function createCape(THREE, parent, mat) {
 
   const cape = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat);
   cape.name = "lightGrayCape";
-  cape.position.set(0, 0, -0.4);
+  cape.position.set(0, 0, -0.6);
   cape.rotation.x = 0.50;
   cape.material.side = THREE.DoubleSide;
   cape.castShadow = true;
