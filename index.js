@@ -30,7 +30,7 @@ import { createExploration, updateExploration, pauseExploration, resumeExplorati
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem } from "./modules/world/worldInteractions.js";
-import { createWorldStatusDisplay, registerWorldPieceStatus, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, setWorldPieceBubbleVisible, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward } from "./modules/world/worldStatusDisplay.js";
+import { createWorldStatusDisplay, registerWorldPieceStatus, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, setWorldPieceBubbleVisible, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
@@ -356,6 +356,7 @@ function getCurrentCampaignData() {
       },
       rotationY: playerModel.rotation?.y ?? 0,
     } : null,
+    progression: getWorldStatusSnapshot(worldStatusDisplay),
     pieces: logicalPieces.map((piece) => ({
       ...piece,
       attributes: { ...(piece.attributes ?? {}) },
@@ -403,6 +404,8 @@ function loadCurrentCampaign(notifications) {
         playerModel.rotation.y = data.player.rotationY;
       }
     }
+
+    if (data.progression) restoreWorldStatusSnapshot(worldStatusDisplay, data.progression);
 
     if (Array.isArray(data.pieces)) {
       logicalPieces = data.pieces;
@@ -498,6 +501,7 @@ try {
     addPieceXP: (id, amount) => addWorldPieceXP(worldStatusDisplay, id, amount),
     rewardDefeatedPiece: (type) => grantWorldPieceDefeatReward(worldStatusDisplay, type),
     rewardTreasureChest: () => grantWorldChestReward(worldStatusDisplay),
+    restoreWorldStatus: (snapshot) => restoreWorldStatusSnapshot(worldStatusDisplay, snapshot),
     tileOccupancy,
     audioSystem,
     audioEvents,
