@@ -28,7 +28,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
 .stage{min-width:0}
 .toolbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
 .board-wrap{background:#11151f;border:3px solid #596581;padding:14px;overflow:auto;min-height:380px}
-#board{display:grid;gap:2px;width:max-content;margin:auto;background:#11151f;user-select:none}
+#board{display:grid;gap:2px;width:max-content;margin:auto;background:#11151f;user-select:none;touch-action:none}
 .cell{width:var(--cell);height:var(--cell);position:relative;border:1px solid #0005;display:flex;align-items:center;justify-content:center;cursor:crosshair;overflow:hidden}
 .cell.light{background:#d9c18b}.cell.dark{background:#8b6746}
 .cell.selected{outline:3px solid #f6ec65;outline-offset:-3px;z-index:2}
@@ -55,7 +55,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
 </style>
 </head>
 <body>
-<header><h1>♜ FGP CHESS MAP BUILDER</h1><small>Editor 2D • Pixel art 8-bit • protótipo v1.0</small></header>
+<header><h1>♜ FGP CHESS MAP BUILDER</h1><small>Editor 2D • Pixel art 8-bit • protótipo v1.1</small></header>
 <main>
 <aside class="panel">
   <div class="group">
@@ -68,7 +68,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
       <button data-tool="erase">⌫ Apagar</button>
       <button data-tool="select">↖ Selecionar</button>
     </div>
-    <p class="hint">Escolha uma ferramenta e clique nas células do mapa. Casas e montanhas são decorações que ocupam uma célula inteira.</p>
+    <p class="hint">Escolha uma ferramenta, pressione o botão do mouse ou toque e arraste pelo mapa para pintar várias células de uma vez. Casas e montanhas ocupam uma célula inteira.</p>
   </div>
   <div class="group">
     <h2>Peças de xadrez</h2>
@@ -79,7 +79,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
       <option value="K">Rei ♔</option><option value="Q">Dama ♕</option><option value="R">Torre ♖</option>
       <option value="B">Bispo ♗</option><option value="N" selected>Cavalo ♘</option><option value="P">Peão ♙</option>
     </select>
-    <p class="hint">As peças podem ser colocadas em qualquer célula que já tenha uma casa de tabuleiro. Elas ficam por cima da casa.</p>
+    <p class="hint">Pressione e arraste para posicionar a mesma peça em várias casas. Peças só podem ficar sobre casas de tabuleiro.</p>
   </div>
   <div class="group">
     <h2>Tamanho do mapa</h2>
@@ -119,6 +119,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
  let cols=8,rows=8,tool="square",cellSize=54,selected=-1;
  let cells=Array.from({length:rows*cols},()=>({base:false,decor:null,piece:null}));
  let history=[],future=[];
+ let pointerPainting=false, visitedCells=new Set(), strokeSaved=false;
  const $=id=>document.getElementById(id), board=$("board");
  function snapshot(){return JSON.stringify({cols,rows,cells});}
  function save(){history.push(snapshot());if(history.length>80)history.shift();future=[];}
@@ -135,28 +136,45 @@ input[type=color]{width:100%;height:36px;padding:2px}
    if(c.decor==="house"){el.classList.add("house");const door=document.createElement("i");door.className="door";el.append(door);}
    if(c.decor==="mountain"){el.classList.add("mountain");const peak=document.createElement("i");peak.className="peak";const snow=document.createElement("i");snow.className="snow";el.append(peak,snow);}
    if(c.piece){const p=document.createElement("span");p.className="piece "+(c.piece.color==="w"?"white":"black");p.textContent=glyph[c.piece.color][c.piece.type];el.append(p);}
-   el.addEventListener("click",()=>paint(i));board.append(el);
+   board.append(el);
   });
   const base=cells.filter(c=>c.base).length,deco=cells.filter(c=>c.decor).length,pieces=cells.filter(c=>c.piece).length;
   $("dimensions").textContent=`Mapa: ${cols} × ${rows}`;
   $("counts").textContent=`${base} casas • ${deco} decorações • ${pieces} peças`;
  }
  function paint(i){
+  if(visitedCells.has(i))return;
+  visitedCells.add(i);
   const c=cells[i];
   if(tool==="select"){selected=i;render();msg(`Célula ${i%cols+1}, ${Math.floor(i/cols)+1}: ${c.base?"tem casa":"sem casa"}${c.decor?", decoração: "+c.decor:""}${c.piece?", peça: "+c.piece.type:""}.`);return;}
-  save();
+  if(tool==="piece"&&!c.base){msg("Coloque peças somente sobre casas de tabuleiro!");return;}
+  if(!strokeSaved){save();strokeSaved=true;}
   if(tool==="square"){c.base=!c.base;if(!c.base)c.piece=null;}
   if(tool==="house"||tool==="mountain"){
    if(c.decor===tool)c.decor=null;
    else {c.decor=tool;c.base=false;c.piece=null;}
   }
-  if(tool==="piece"){
-   if(!c.base){history.pop();msg("Coloque uma peça somente sobre uma casa de tabuleiro!");return;}
-   c.piece={color:$("pieceColor").value,type:$("pieceType").value};
-  }
+  if(tool==="piece")c.piece={color:$("#pieceColor").value,type:$("#pieceType").value};
   if(tool==="erase"){c.base=false;c.decor=null;c.piece=null;}
   render();
  }
+ board.addEventListener("pointerdown",e=>{
+  const cell=e.target.closest(".cell");if(!cell)return;
+  e.preventDefault();
+  pointerPainting=true;visitedCells=new Set();strokeSaved=false;
+  board.setPointerCapture(e.pointerId);
+  paint(Number(cell.dataset.index));
+ });
+ board.addEventListener("pointermove",e=>{
+  if(!pointerPainting)return;
+  const target=document.elementFromPoint(e.clientX,e.clientY);
+  const cell=target&&target.closest?target.closest("#board .cell"):null;
+  if(cell)paint(Number(cell.dataset.index));
+ });
+ function endStroke(){pointerPainting=false;visitedCells.clear();strokeSaved=false;}
+ board.addEventListener("pointerup",endStroke);
+ board.addEventListener("pointercancel",endStroke);
+ board.addEventListener("lostpointercapture",endStroke);
  $("tools").addEventListener("click",e=>{const b=e.target.closest("button[data-tool]");if(!b)return;tool=b.dataset.tool;document.querySelectorAll("[data-tool]").forEach(x=>x.classList.toggle("active",x===b));msg("Ferramenta selecionada: "+b.textContent.trim());});
  $("resize").onclick=()=>{
   const nc=Math.max(2,Math.min(32,Number($("cols").value)||8)),nr=Math.max(2,Math.min(24,Number($("rows").value)||8));
