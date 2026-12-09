@@ -62,7 +62,6 @@ button { font: inherit; }
   height: 100%;
   outline: none;
   image-rendering: pixelated;
-  image-rendering: crisp-edges;
 }
 
 .chess-rpg-menus {
