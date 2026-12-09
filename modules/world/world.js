@@ -104,8 +104,9 @@ export function createWorld(THREE, options = {}) {
     config.directionalLightPosition.y,
     config.directionalLightPosition.z
   );
-  directionalLight.castShadow = true;
-  directionalLight.shadow.mapSize.set(2048, 2048);
+  // No directional sky/sun light in this world; avoid allocating an unused shadow map.
+  directionalLight.castShadow = false;
+  directionalLight.shadow.mapSize.set(512, 512);
   directionalLight.shadow.camera.left = -38;
   directionalLight.shadow.camera.right = 38;
   directionalLight.shadow.camera.top = 32;
