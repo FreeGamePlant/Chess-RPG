@@ -29,6 +29,9 @@ function material(THREE, color) {
     color,
     roughness: 0.92,
     flatShading: true,
+    transparent: false,
+    depthTest: true,
+    depthWrite: true,
   });
 }
 
@@ -50,25 +53,40 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
     });
 
   if (type === "mountain") {
-    const body = new THREE.ConeGeometry(tileSize * 0.48, tileSize * 0.9, 4);
+    // Montanha com 3x a altura anterior e base preenchendo a casa.
+    const mountainHeight = tileSize * 2.7;
+    const body = new THREE.ConeGeometry(tileSize * 0.69, mountainHeight, 4);
     body.rotateY(Math.PI / 4);
     resources.geometries.add(body);
-    add(body, resources.materials.mountain, `Mountain-${coordinate}`, tileSize * 0.45, { blocking: true });
-    const snow = new THREE.ConeGeometry(tileSize * 0.18, tileSize * 0.34, 4);
+    add(body, resources.materials.mountain, `Mountain-${coordinate}`, mountainHeight / 2, {
+      blocking: true, occlusionType: "mountain", occlusionPriority: 2,
+    });
+    const snowHeight = tileSize * 0.42;
+    const snow = new THREE.ConeGeometry(tileSize * 0.25, snowHeight, 4);
     snow.rotateY(Math.PI / 4);
     resources.geometries.add(snow);
-    add(snow, resources.materials.snow, `MountainSnow-${coordinate}`, tileSize * 0.79, { blocking: true });
+    add(snow, resources.materials.snow, `MountainSnow-${coordinate}`, mountainHeight * 0.82, {
+      blocking: true, occlusionType: "mountain", occlusionPriority: 2,
+    });
     return;
   }
 
   if (type === "house") {
-    const body = new THREE.BoxGeometry(tileSize * 0.62, tileSize * 0.55, tileSize * 0.62);
-    const roof = new THREE.ConeGeometry(tileSize * 0.5, tileSize * 0.42, 4);
+    // Corpo e telhado em conjunto ficam com o dobro da altura anterior.
+    // O corpo ocupa quase toda a largura e profundidade da casa.
+    const bodyHeight = tileSize * 1.1;
+    const roofHeight = tileSize * 0.84;
+    const body = new THREE.BoxGeometry(tileSize * 0.98, bodyHeight, tileSize * 0.98);
+    const roof = new THREE.ConeGeometry(tileSize * 0.69, roofHeight, 4);
     roof.rotateY(Math.PI / 4);
     resources.geometries.add(body);
     resources.geometries.add(roof);
-    add(body, resources.materials.house, `HouseBody-${coordinate}`, tileSize * 0.28, { blocking: true });
-    add(roof, resources.materials.roof, `HouseRoof-${coordinate}`, tileSize * 0.73, { blocking: true });
+    add(body, resources.materials.house, `HouseBody-${coordinate}`, bodyHeight / 2, {
+      blocking: true, occlusionType: "house", occlusionPriority: 1,
+    });
+    add(roof, resources.materials.roof, `HouseRoof-${coordinate}`, bodyHeight + roofHeight / 2 - tileSize * 0.04, {
+      blocking: true, occlusionType: "house", occlusionPriority: 1,
+    });
     return;
   }
 
