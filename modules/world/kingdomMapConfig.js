@@ -69,7 +69,7 @@ export const KINGDOM_MAP_CONFIG = Object.freeze({
 const COLUMN_ALPHABET = "abcdefghijklmnopqrstuvwxyz{|}~[]";
 
 export function parseKingdomCoordinate(value, rows = KINGDOM_MAP_CONFIG.expectedSize.rows) {
-  const match = String(value ?? "").trim().toLowerCase().match(/^([a-z{|}~])(\d+)$/);
+  const match = String(value ?? "").trim().toLowerCase().match(/^([a-z{|}~\[\]])(\d+)$/);
   if (!match) return null;
 
   const column = COLUMN_ALPHABET.indexOf(match[1]);
