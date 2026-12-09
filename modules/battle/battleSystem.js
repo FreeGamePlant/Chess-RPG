@@ -184,6 +184,12 @@ export function performBattleMove(
   if (options.onAudioEvent !== undefined && typeof options.onAudioEvent !== "function") {
     throw new TypeError("onAudioEvent precisa ser uma função.");
   }
+  if (options.onPiecesChanged !== undefined && typeof options.onPiecesChanged !== "function") {
+    throw new TypeError("onPiecesChanged precisa ser uma função.");
+  }
+
+  // Sincroniza o mundo visual assim que a lista lógica muda.
+  options.onPiecesChanged?.(result.pieces);
   options.onAudioEvent?.("pieceMove");
   if (result.capturedPiece) options.onAudioEvent?.("capture");
 
