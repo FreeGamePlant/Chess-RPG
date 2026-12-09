@@ -181,6 +181,12 @@ export function performBattleMove(
     castlingRights: battle.castlingRights,
   });
 
+  if (options.onAudioEvent !== undefined && typeof options.onAudioEvent !== "function") {
+    throw new TypeError("onAudioEvent precisa ser uma função.");
+  }
+  options.onAudioEvent?.("pieceMove");
+  if (result.capturedPiece) options.onAudioEvent?.("capture");
+
   const nextCastlingRights = updateCastlingRights(
     battle.castlingRights,
     piece,
@@ -192,6 +198,12 @@ export function performBattleMove(
     nextTurn,
     nextCastlingRights
   );
+
+  if (position.status === BATTLE_STATUS.CHECKMATE) {
+    options.onAudioEvent?.("checkmate");
+  } else if (position.check) {
+    options.onAudioEvent?.("check");
+  }
 
   const historyEntry = {
     ...result.move,
