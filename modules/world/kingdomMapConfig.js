@@ -41,23 +41,32 @@ export const KINGDOM_MAP_CONFIG = Object.freeze({
     Object.freeze({ a: "{10", b: "}10" }),
     Object.freeze({ a: "x8", b: "v7" }),
   ]),
-  knownMovablePieces: Object.freeze(["y18", "r14", "f23", "}23"]),
-  mobileKnightRegion: Object.freeze({
-    color: "black",
-    type: "N",
-    columns: Object.freeze(["e", "f", "g", "h", "i", "j"]),
-    rows: Object.freeze([20, 21, 22, 23, 24]),
-    maximumPieces: 2,
-    flipEasterEggChance: 0.1,
+  knownMovablePieces: Object.freeze(["y18", "r14", "f20", "i23", "f23", "}23"]),
+  movementEnabledByDefault: false,
+  pieceMovementRules: Object.freeze({
+    P: Object.freeze({ directions: "all-eight-neighbors", jump: false }),
+    N: Object.freeze({ directions: "chess-knight-L", jump: true, flipEasterEggChance: 0.1 }),
+    R: Object.freeze({ directions: "orthogonal", jump: false }),
+    B: Object.freeze({ directions: "diagonal", jump: false }),
+    Q: Object.freeze({ directions: "orthogonal-and-diagonal", jump: false }),
+    K: Object.freeze({ directions: "one-square-all-directions", jump: false }),
+  }),
+  mapData: Object.freeze({
+    path: "assets/maps/kingdom-of-chess.json",
+    formatVersion: 1,
+    columns: 32,
+    rows: 24,
+    cellCount: 768,
   }),
   battleAreas: Object.freeze({
-    source: "cell.attackColor",
+    source: "colored-map-overlay-image",
     preserveTerrain: true,
     includeDecorativeAndBlockedCells: true,
+    note: "The uploaded JSON v1 has no attack/attackColor fields; color regions are shown by the supplied overlay image.",
   }),
 });
 
-const COLUMN_ALPHABET = "abcdefghijklmnopqrstuvwxyz{|}~";
+const COLUMN_ALPHABET = "abcdefghijklmnopqrstuvwxyz{|}~[]";
 
 export function parseKingdomCoordinate(value, rows = KINGDOM_MAP_CONFIG.expectedSize.rows) {
   const match = String(value ?? "").trim().toLowerCase().match(/^([a-z{|}~])(\d+)$/);
