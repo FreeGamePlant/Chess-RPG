@@ -66,31 +66,6 @@ button { font: inherit; }
   background: linear-gradient(90deg, rgba(7, 9, 15, 0.45), rgba(7, 9, 15, 0.12), rgba(7, 9, 15, 0.45));
 }
 
-.chess-rpg-menus[data-visible-menu="main"] {
-  background: #10131b;
-}
-
-.chess-rpg-menu-background {
-  display: none;
-}
-
-.chess-rpg-menus[data-visible-menu="main"] .chess-rpg-menu-background {
-  display: block;
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  image-rendering: auto;
-  pointer-events: none;
-}
-
-.chess-rpg-menu-background::after {
-  content: "";
-}
-
 .chess-rpg-menu {
   position: relative;
   z-index: 1;
