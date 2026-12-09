@@ -137,7 +137,7 @@ function createHatTip(THREE, parent, black, white, side) {
     black,
     side < 0 ? "leftBlackJesterHatTip" : "rightBlackJesterHatTip",
     [side * 0.31, 2.04, 0],
-    [0, 0, side * 0.58]
+    [0, 0, -side * 0.58]
   );
 
   // Ponto solar branco no meio da ponta preta.
