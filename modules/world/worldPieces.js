@@ -12,6 +12,7 @@ import {
   createCharacterModel,
   hasCharacter,
 } from "../characters/characters.js";
+import { syncWorldBoardOccupancy } from "./worldBoard.js";
 
 export const WORLD_PIECE_DEFAULTS = Object.freeze({
   renderMode: "world",
@@ -174,6 +175,7 @@ export function createWorldPieces(THREE, world, board, pieces, options = {}) {
         addWorldPiece(collection, piece);
       }
     }
+    syncWorldBoardOccupancy(board, pieces);
   } catch (error) {
     disposeWorldPieces(collection);
     throw error;
@@ -298,6 +300,9 @@ export function syncWorldPieces(collection, pieces) {
       collection.models.delete(pieceId);
     }
   }
+
+  // A mesma sincronização atualiza as casas do tabuleiro e seus metadados.
+  syncWorldBoardOccupancy(collection.board, pieces);
 
   return getWorldPiecesSnapshot(collection);
 }
