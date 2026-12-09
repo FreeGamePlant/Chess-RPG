@@ -105,6 +105,34 @@ export function resolveCombatMove({
 
   nextPieces = movePiece(nextPieces, piece.id, destination);
 
+  // Se o rei percorreu duas colunas, a jogada foi um roque:
+  // a torre correspondente também precisa ser deslocada.
+  const [fromFile, fromRank] = piece.position;
+  const [toFile] = destination;
+
+  if (
+    piece.type === PIECE_TYPES.KING &&
+    fromRank === destination[1] &&
+    Math.abs(toFile.charCodeAt(0) - fromFile.charCodeAt(0)) === 2
+  ) {
+    const kingSide = toFile > fromFile;
+    const rookFrom = kingSide ? `h${fromRank}` : `a${fromRank}`;
+    const rookTo = kingSide ? `f${fromRank}` : `d${fromRank}`;
+    const rook = getPieceAt(nextPieces, rookFrom);
+
+    if (!rook || rook.type !== PIECE_TYPES.ROOK || rook.color !== piece.color) {
+      throw new Error("Não foi possível concluir o roque: torre não encontrada.");
+    }
+
+    nextPieces = movePiece(nextPieces, rook.id, rookTo);
+    events.push({
+      type: "castling",
+      kingId: piece.id,
+      rookId: rook.id,
+      side: kingSide ? "king-side" : "queen-side",
+    });
+  }
+
   const movedPiece = getPieceById(nextPieces, piece.id);
 
   if (
