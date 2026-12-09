@@ -271,12 +271,14 @@ export function updateKingdomMapActiveWindow(map, playerCoordinate) {
 
   map.group.traverse(updateObject);
   map.pieceGroup.traverse(updateObject);
-  return {
+  const snapshot = {
     playerCoordinate,
     activeWindow: "16x16",
     maximumActiveCells: 256,
     visibleObjects,
   };
+  map.lastActiveWindow = snapshot;
+  return snapshot;
 }
 
 export function disposeKingdomMap(map) {
