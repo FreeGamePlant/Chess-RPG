@@ -3,6 +3,7 @@
 // menus, diálogos, notificações, câmera e colisões básicas.
 
 import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 import { initializeGame } from "./modules/core/game.js";
 import {
@@ -80,6 +81,79 @@ function showStartupError(error) {
   app.appendChild(panel);
 }
 
+
+let spaceSkyState = null;
+function createSpaceSky(THREE, world, camera) {
+  const group = new THREE.Group();
+  group.name = "PureBlackSpaceSky";
+  const starPositions = [];
+  for (let n = 0; n < 720; n += 1) {
+    const radius = 65 + Math.random() * 65;
+    const theta = Math.random() * Math.PI * 2;
+    const y = 8 + Math.random() * 70;
+    starPositions.push(Math.cos(theta) * radius, y, Math.sin(theta) * radius);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
+  const stars = new THREE.Points(geometry, new THREE.PointsMaterial({ color: 0xffffff, size: 0.22, sizeAttenuation: false }));
+  stars.name = "PixelStars";
+  group.add(stars);
+
+  // Pequenas galáxias estilizadas como nuvens de pontos pixelados.
+  for (let g = 0; g < 4; g += 1) {
+    const points = [];
+    for (let n = 0; n < 90; n += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = Math.random() * 4.5;
+      points.push(Math.cos(angle) * radius, (Math.random() - 0.5) * 0.7, Math.sin(angle) * radius * 0.42);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+    const galaxy = new THREE.Points(geo, new THREE.PointsMaterial({ color: g % 2 ? 0x7770b8 : 0x8d91bb, size: 0.3, transparent: true, opacity: 0.55, sizeAttenuation: false }));
+    galaxy.position.set((g - 1.5) * 24, 26 + g * 5, -52 - g * 3);
+    group.add(galaxy);
+  }
+  world.layers.effects.add(group);
+
+  const nova = new THREE.Mesh(new THREE.SphereGeometry(0.42, 6, 5), new THREE.MeshBasicMaterial({ color: 0xc477ff }));
+  nova.name = "RandomPurpleSupernova";
+  nova.visible = false;
+  world.layers.effects.add(nova);
+  const light = new THREE.PointLight(0xa94dff, 0, 100, 1.2);
+  light.name = "SupernovaPurpleLight";
+  world.layers.effects.add(light);
+  spaceSkyState = { THREE, world, camera, group, nova, light, timer: 0, activeTime: 0, nextCheck: 20, active: false };
+}
+function updateSpaceSky(deltaTime) {
+  const state = spaceSkyState;
+  if (!state) return;
+  state.timer += deltaTime;
+  if (state.active) {
+    state.activeTime += deltaTime;
+    const fade = Math.min(1, state.activeTime / 0.45, (5 - state.activeTime) / 0.65);
+    state.light.intensity = Math.max(0, fade) * 7.5;
+    if (state.activeTime >= 5) {
+      state.active = false;
+      state.nova.visible = false;
+      state.light.intensity = 0;
+      state.nextCheck = state.timer + 20;
+    }
+  } else if (state.timer >= state.nextCheck) {
+    state.nextCheck = state.timer + 20;
+    if (Math.random() < 0.5) {
+      const camera = state.camera;
+      const direction = new state.THREE.Vector3((Math.random() - 0.5) * 1.5, 0.25 + Math.random() * 0.8, -1).normalize();
+      const position = camera.position.clone().add(direction.multiplyScalar(24 + Math.random() * 12));
+      state.nova.position.copy(position);
+      state.light.position.copy(position);
+      state.nova.visible = true;
+      state.active = true;
+      state.activeTime = 0;
+    }
+  }
+  state.group.position.copy(state.camera.position);
+}
+
 function applyWorldPixelShader(root) {
   root.traverse((object) => {
     if (!object.isMesh || !object.material) return;
@@ -118,7 +192,7 @@ async function createScene() {
 
   world = createWorld(THREE, {
     name: "Chess RPG — Reino do Xadrez",
-    backgroundColor: 0x171923,
+    backgroundColor: 0x000000,
     worldSize: 100,
   });
   enterWorld(world);
@@ -164,7 +238,18 @@ async function createScene() {
     position: { x: playerModel.position.x + 1, y: playerModel.position.y + 8, z: playerModel.position.z + 12 },
     target: { x: playerModel.position.x, y: playerModel.position.y + 1, z: playerModel.position.z },
   });
-  setCameraFollowTarget(cameraController, playerModel);
+  const orbitControls = new OrbitControls(cameraController.camera, renderer.domElement);
+  orbitControls.enableDamping = true;
+  orbitControls.dampingFactor = 0.075;
+  orbitControls.enablePan = true;
+  orbitControls.enableZoom = true;
+  orbitControls.minDistance = 3;
+  orbitControls.maxDistance = 90;
+  orbitControls.maxPolarAngle = Math.PI * 0.495;
+  orbitControls.target.copy(playerModel.position).add(new THREE.Vector3(0, 1, 0));
+  orbitControls.update();
+  cameraController.controls = orbitControls;
+  setCameraFollowTarget(cameraController, null);
 
   worldStatusDisplay = createWorldStatusDisplay({ THREE, root: app, camera: cameraController.camera, renderer, initialGCC: 0 });
   registerWorldPieceStatus(worldStatusDisplay, { id: "joker-pawn-player", object: playerModel, name: "Joker Pawn", type: "JP" });
@@ -174,6 +259,7 @@ async function createScene() {
     onBubbleVisibilityChange: (id, visible) => setWorldPieceBubbleVisible(worldStatusDisplay, id, visible),
   });
   applyWorldPixelShader(world.scene);
+  createSpaceSky(THREE, world, cameraController.camera);
   worldInteractions = createWorldInteractionSystem({
     THREE,
     element: renderer.domElement,
@@ -332,7 +418,9 @@ function animate() {
       lastRenderWindowCoordinate = coordinate;
     }
   }
-  updateWorldCamera(cameraController, deltaTime);
+  if (cameraController.controls) cameraController.controls.update();
+  else updateWorldCamera(cameraController, deltaTime);
+  updateSpaceSky(deltaTime);
   if (speechBubbles) updateWorldSpeechBubbles(speechBubbles, deltaTime);
   if (worldStatusDisplay) updateWorldStatusDisplay(worldStatusDisplay);
   renderer.render(world.scene, cameraController.camera);
@@ -475,6 +563,7 @@ try {
     playerModel,
     companionModel,
     cameraController,
+    orbitControls: cameraController.controls,
     explorationController,
     companionFollower,
     worldInteractions,
