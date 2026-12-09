@@ -99,13 +99,15 @@ function createInitialLogicalBoard() {
 }
 
 function createScene() {
-  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // Renderização em baixa resolução com ampliação por pixels: estética 3D pixel art.
+  renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false });
+  renderer.setPixelRatio(0.5);
   renderer.setSize(viewport.clientWidth || window.innerWidth, viewport.clientHeight || window.innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.domElement.setAttribute("aria-label", "Visualização 3D do Chess RPG");
+  renderer.domElement.setAttribute("aria-label", "Visualização 3D pixel art do Chess RPG");
+  renderer.domElement.style.imageRendering = "pixelated";
   viewport.replaceChildren(renderer.domElement);
 
   world = createWorld(THREE, {
