@@ -287,7 +287,9 @@ function animate() {
     }
   }
 
-  if (companionFollower) updateCompanionFollower(companionFollower, deltaTime);
+  if (companionFollower && explorationSession?.status === "active") {
+    updateCompanionFollower(companionFollower, deltaTime);
+  }
   updateWorldCamera(cameraController, deltaTime);
   renderer.render(world.scene, cameraController.camera);
 }
