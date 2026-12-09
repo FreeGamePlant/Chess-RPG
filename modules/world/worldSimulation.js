@@ -42,7 +42,10 @@ export function createWorldSimulation({ mapData, playerCoordinate, movableCoordi
   };
   for (const coordinate of movableCoordinates) {
     const parsed = parseKingdomCoordinate(coordinate, mapData.rows);
-    if (parsed) session.occupancy.set(coordinate, { ...parsed, coordinate });
+    if (parsed) {
+      const cell = mapData.cells[parsed.row * mapData.cols + parsed.column];
+      session.occupancy.set(coordinate, { ...parsed, coordinate, type: cell?.piece?.type ?? null, color: cell?.piece?.color ?? null });
+    }
   }
   sessions.add(session);
   return session;
@@ -66,7 +69,7 @@ function canMoveTo(session, coordinate, movingPiece) {
 
 function getCandidateMoves(session, piece) {
   const cell = getCell(session, piece.coordinate);
-  const type = cell?.piece?.type;
+  const type = piece.type ?? cell?.piece?.type;
   const deltas = type === "N" ? KNIGHT_MOVES : KING_MOVES;
   return deltas
     .map(([dc, dr]) => formatKingdomCoordinate(piece.column + dc, piece.row + dr, session.mapData.rows))
@@ -96,9 +99,9 @@ export function onPlayerMapStep(session, playerCoordinate) {
   const destination = destinations[Math.floor(session.random() * destinations.length)];
   session.occupancy.delete(selected.coordinate);
   const parsed = parseKingdomCoordinate(destination, session.mapData.rows);
-  const next = { ...parsed, coordinate: destination };
+  const next = { ...parsed, coordinate: destination, type: selected.type, color: selected.color };
   session.occupancy.set(destination, next);
-  const move = { from: selected.coordinate, to: destination, type: getCell(session, selected.coordinate)?.piece?.type };
+  const move = { from: selected.coordinate, to: destination, type: selected.type, color: selected.color };
   session.lastMoves.push(move);
   session.onPieceMove(move);
   return { triggered: true, moved: [move] };
