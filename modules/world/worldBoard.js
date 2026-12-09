@@ -300,6 +300,51 @@ export function updateWorldBoardSquare(board, squareName, piece, color = null) {
   return square;
 }
 
+
+/**
+ * Atualiza automaticamente a ocupação lógica de todas as casas a partir
+ * da lista oficial de peças. Peças capturadas/reservadas deixam a casa vazia.
+ */
+export function syncWorldBoardOccupancy(board, pieces) {
+  assertWorldBoard(board);
+
+  if (!Array.isArray(pieces)) {
+    throw new TypeError("pieces precisa ser uma lista de peças.");
+  }
+
+  const occupiedSquares = new Map();
+
+  for (const piece of pieces) {
+    if (!piece || typeof piece !== "object") {
+      throw new TypeError("A lista contém um registro de peça inválido.");
+    }
+    if (piece.status !== "active") continue;
+    if (typeof piece.position !== "string" || !/^[a-h][1-8]$/.test(piece.position)) {
+      throw new TypeError("Peças ativas precisam possuir uma casa válida.");
+    }
+    if (occupiedSquares.has(piece.position)) {
+      throw new Error(`Duas peças estão tentando ocupar ${piece.position}.`);
+    }
+    occupiedSquares.set(piece.position, piece);
+  }
+
+  for (const squareName of board.squares.keys()) {
+    const piece = occupiedSquares.get(squareName) ?? null;
+    const squareMesh = updateWorldBoardSquare(
+      board,
+      squareName,
+      piece?.type ?? null,
+      piece?.color ?? null
+    );
+    squareMesh.userData.pieceId = piece?.id ?? null;
+  }
+
+  return {
+    occupiedSquares: occupiedSquares.size,
+    emptySquares: board.squares.size - occupiedSquares.size,
+  };
+}
+
 /** Retorna informações do tabuleiro sem expor os objetos 3D. */
 export function getWorldBoardSnapshot(board) {
   assertWorldBoard(board);
