@@ -1,0 +1,222 @@
+/**
+ * Chess RPG — renderizador do mapa do Reino do Xadrez.
+ * Converte o JSON do FGP Chess Map Builder em cenário 3D low-poly/pixel art.
+ */
+
+import {
+  formatKingdomCoordinate,
+  parseKingdomCoordinate,
+} from "./kingdomMapConfig.js";
+
+const mapInstances = new WeakSet();
+
+function validate(THREE, world, data) {
+  if (!THREE?.Group || !THREE?.Mesh || !THREE?.BoxGeometry || !world?.layers?.environment) {
+    throw new TypeError("Three.js e mundo com camada environment são necessários.");
+  }
+  if (!data || !Number.isInteger(data.cols) || !Number.isInteger(data.rows) ||
+      !Array.isArray(data.cells) || data.cells.length !== data.cols * data.rows) {
+    throw new TypeError("JSON do mapa inválido: dimensões e células não correspondem.");
+  }
+}
+
+function material(THREE, color) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    roughness: 0.92,
+    flatShading: true,
+  });
+}
+
+function addMesh(THREE, group, geometry, mat, name, x, y, z, metadata = {}) {
+  const mesh = new THREE.Mesh(geometry, mat);
+  mesh.name = name;
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.userData = { ...mesh.userData, ...metadata };
+  group.add(mesh);
+  return mesh;
+}
+
+function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resources) {
+  const add = (geometry, mat, name, y, metadata = {}) =>
+    addMesh(THREE, group, geometry, mat, name, x, y, z, {
+      coordinate, decorType: type, ...metadata,
+    });
+
+  if (type === "mountain") {
+    const body = new THREE.ConeGeometry(tileSize * 0.48, tileSize * 0.9, 4);
+    body.rotateY(Math.PI / 4);
+    resources.geometries.add(body);
+    add(body, resources.materials.mountain, `Mountain-${coordinate}`, tileSize * 0.45, { blocking: true });
+    const snow = new THREE.ConeGeometry(tileSize * 0.18, tileSize * 0.34, 4);
+    snow.rotateY(Math.PI / 4);
+    resources.geometries.add(snow);
+    add(snow, resources.materials.snow, `MountainSnow-${coordinate}`, tileSize * 0.79, { blocking: true });
+    return;
+  }
+
+  if (type === "house") {
+    const body = new THREE.BoxGeometry(tileSize * 0.62, tileSize * 0.55, tileSize * 0.62);
+    const roof = new THREE.ConeGeometry(tileSize * 0.5, tileSize * 0.42, 4);
+    roof.rotateY(Math.PI / 4);
+    resources.geometries.add(body);
+    resources.geometries.add(roof);
+    add(body, resources.materials.house, `HouseBody-${coordinate}`, tileSize * 0.28, { blocking: true });
+    add(roof, resources.materials.roof, `HouseRoof-${coordinate}`, tileSize * 0.73, { blocking: true });
+    return;
+  }
+
+  if (type === "gateOpen" || type === "gateLocked") {
+    const gateMaterial = type === "gateLocked" ? resources.materials.lockedGate : resources.materials.gate;
+    const postGeometry = new THREE.BoxGeometry(tileSize * 0.12, tileSize * 0.78, tileSize * 0.12);
+    const barGeometry = new THREE.BoxGeometry(tileSize * 0.72, tileSize * 0.1, tileSize * 0.1);
+    resources.geometries.add(postGeometry);
+    resources.geometries.add(barGeometry);
+    for (const offset of [-tileSize * 0.3, tileSize * 0.3]) {
+      addMesh(THREE, group, postGeometry, gateMaterial, `GatePost-${coordinate}`, x + offset, tileSize * 0.39, z, {
+        coordinate, decorType: type, blocking: type === "gateLocked",
+      });
+    }
+    addMesh(THREE, group, barGeometry, gateMaterial, `GateBar-${coordinate}`, x, tileSize * 0.76, z, {
+      coordinate, decorType: type, blocking: type === "gateLocked",
+    });
+    return;
+  }
+
+  if (type === "chest") {
+    const base = new THREE.BoxGeometry(tileSize * 0.48, tileSize * 0.34, tileSize * 0.38);
+    const lid = new THREE.BoxGeometry(tileSize * 0.5, tileSize * 0.13, tileSize * 0.4);
+    resources.geometries.add(base);
+    resources.geometries.add(lid);
+    add(base, resources.materials.chest, `ChestBase-${coordinate}`, tileSize * 0.17, {
+      interactable: true, chestCoordinate: coordinate, blocking: true,
+    });
+    add(lid, resources.materials.chestGold, `ChestLid-${coordinate}`, tileSize * 0.4, {
+      interactable: true, chestCoordinate: coordinate, blocking: true,
+    });
+  }
+}
+
+export function createKingdomMap(THREE, world, mapData, options = {}) {
+  validate(THREE, world, mapData);
+  const tileSize = Number(options.tileSize ?? 2);
+  const tileHeight = Number(options.tileHeight ?? 0.16);
+  if (!Number.isFinite(tileSize) || tileSize <= 0 || !Number.isFinite(tileHeight) || tileHeight <= 0) {
+    throw new RangeError("tileSize e tileHeight precisam ser positivos.");
+  }
+
+  const group = new THREE.Group();
+  group.name = "KingdomOfChessMap";
+  const cells = new Map();
+  const pieces = [];
+  const decorations = new Map();
+  const resources = {
+    geometries: new Set(),
+    materials: {
+      light: material(THREE, 0xd9c18c),
+      dark: material(THREE, 0x8b6848),
+      ground: material(THREE, 0x9b7953),
+      lake: material(THREE, 0x1d315c),
+      mountainGround: material(THREE, 0x526f5e),
+      houseGround: material(THREE, 0x8c6948),
+      gateGround: material(THREE, 0x24385f),
+      mountain: material(THREE, 0x6e8b73),
+      snow: material(THREE, 0xf0ead7),
+      house: material(THREE, 0x9f452d),
+      roof: material(THREE, 0x5b3027),
+      gate: material(THREE, 0xc5a05c),
+      lockedGate: material(THREE, 0x8d3d35),
+      chest: material(THREE, 0x9a5c24),
+      chestGold: material(THREE, 0xe6b84e),
+    },
+  };
+
+  const tileGeometry = new THREE.BoxGeometry(tileSize * 0.98, tileHeight, tileSize * 0.98);
+  resources.geometries.add(tileGeometry);
+  const centerColumn = (mapData.cols - 1) / 2;
+  const centerRow = (mapData.rows - 1) / 2;
+
+  for (let row = 0; row < mapData.rows; row += 1) {
+    for (let column = 0; column < mapData.cols; column += 1) {
+      const index = row * mapData.cols + column;
+      const cell = mapData.cells[index];
+      const coordinate = formatKingdomCoordinate(column, row, mapData.rows);
+      const x = (column - centerColumn) * tileSize;
+      const z = (row - centerRow) * tileSize;
+      const decor = cell.decor ?? null;
+      const tileMaterial = decor === "lake" ? resources.materials.lake
+        : decor === "mountain" ? resources.materials.mountainGround
+        : decor === "house" ? resources.materials.houseGround
+        : decor === "gateOpen" || decor === "gateLocked" ? resources.materials.gateGround
+        : decor === "chest" ? resources.materials.ground
+        : (row + column) % 2 === 0 ? resources.materials.dark : resources.materials.light;
+
+      if (cell.base || decor) {
+        const tile = addMesh(THREE, group, tileGeometry, tileMaterial, `MapCell-${coordinate}`, x, decor === "lake" ? -tileHeight * 0.65 : tileHeight / 2, z, {
+          coordinate, base: Boolean(cell.base), decorType: decor,
+          walkable: Boolean(cell.base && !decor) || decor === "gateOpen",
+          blocking: !cell.base && decor !== "gateOpen",
+        });
+        cells.set(coordinate, tile);
+      }
+
+      if (decor && decor !== "lake") {
+        buildDecoration(THREE, group, decor, x, z, tileSize, coordinate, resources);
+        decorations.set(coordinate, decor);
+      }
+      if (cell.piece) {
+        pieces.push({
+          id: `map-piece-${coordinate}`,
+          coordinate,
+          type: cell.piece.type,
+          color: cell.piece.color === "w" ? "white" : "black",
+          movable: false,
+        });
+      }
+    }
+  }
+
+  group.position.set(
+    Number(options.position?.x ?? 0),
+    Number(options.position?.y ?? 0),
+    Number(options.position?.z ?? 0)
+  );
+  world.layers.environment.add(group);
+
+  const instance = {
+    THREE, world, group, mapData, tileSize, tileHeight,
+    cells, pieces, decorations, resources, status: "active",
+    getCell(coordinate) {
+      const parsed = parseKingdomCoordinate(coordinate, mapData.rows);
+      if (!parsed || parsed.column >= mapData.cols) return null;
+      return mapData.cells[parsed.row * mapData.cols + parsed.column] ?? null;
+    },
+    isWalkable(coordinate) {
+      const cell = this.getCell(coordinate);
+      return Boolean(cell && ((cell.base && !cell.decor) || cell.decor === "gateOpen"));
+    },
+    getWorldPosition(coordinate, height = tileHeight) {
+      const parsed = parseKingdomCoordinate(coordinate, mapData.rows);
+      if (!parsed || parsed.column >= mapData.cols) return null;
+      return new THREE.Vector3(
+        (parsed.column - centerColumn) * tileSize + group.position.x,
+        height + group.position.y,
+        (parsed.row - centerRow) * tileSize + group.position.z
+      );
+    },
+  };
+  mapInstances.add(instance);
+  return instance;
+}
+
+export function disposeKingdomMap(map) {
+  if (!map || !mapInstances.has(map) || map.status !== "active") return false;
+  map.world.layers.environment.remove(map.group);
+  for (const geometry of map.resources.geometries) geometry.dispose();
+  for (const mat of Object.values(map.resources.materials)) mat.dispose();
+  map.status = "disposed";
+  mapInstances.delete(map);
+  return true;
+}
