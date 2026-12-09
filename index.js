@@ -30,6 +30,7 @@ import { createExploration, updateExploration, pauseExploration, resumeExplorati
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem } from "./modules/world/worldInteractions.js";
+import { createWorldStatusDisplay, registerWorldPieceStatus, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, setWorldPieceBubbleVisible, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward } from "./modules/world/worldStatusDisplay.js";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
@@ -65,6 +66,7 @@ let tileOccupancy;
 let explorationSession = null;
 let speechBubbles = null;
 let worldInteractions = null;
+let worldStatusDisplay = null;
 let animationFrameId = 0;
 let unsubscribeGameState = null;
 let disposed = false;
@@ -177,11 +179,12 @@ function createScene() {
   });
   setCameraFollowTarget(cameraController, playerModel);
 
+  worldStatusDisplay = createWorldStatusDisplay({ THREE, root: app, camera: cameraController.camera, renderer, initialGCC: 0 });
+  registerWorldPieceStatus(worldStatusDisplay, { id: "joker-pawn-player", object: playerModel, name: "Joker Pawn", type: "JP" });
+  registerWorldPieceStatus(worldStatusDisplay, { id: "makemake", object: companionModel, name: "Makemake", type: "M" });
   speechBubbles = createWorldSpeechBubbles({
-    THREE,
-    root: app,
-    camera: cameraController.camera,
-    renderer,
+    THREE, root: app, camera: cameraController.camera, renderer,
+    onBubbleVisibilityChange: (id, visible) => setWorldPieceBubbleVisible(worldStatusDisplay, id, visible),
   });
   worldInteractions = createWorldInteractionSystem({
     THREE,
@@ -290,6 +293,12 @@ function handleKeyDown(event, ui) {
     return;
   }
 
+  if (event.code === "KeyE" && explorationSession?.status === "active") {
+    toggleWorldStatusDisplay(worldStatusDisplay);
+    event.preventDefault();
+    return;
+  }
+
   if (explorationSession?.status !== "active") return;
 
   if (pressWorldKey(explorationController, event.code)) {
@@ -330,6 +339,7 @@ function animate() {
   }
   updateWorldCamera(cameraController, deltaTime);
   if (speechBubbles) updateWorldSpeechBubbles(speechBubbles, deltaTime);
+  if (worldStatusDisplay) updateWorldStatusDisplay(worldStatusDisplay);
   renderer.render(world.scene, cameraController.camera);
 }
 
@@ -446,6 +456,7 @@ function cleanup() {
   if (companionFollower) stopCompanionFollower(companionFollower);
   if (worldInteractions) destroyWorldInteractionSystem(worldInteractions);
   if (speechBubbles) destroyWorldSpeechBubbles(speechBubbles);
+  if (worldStatusDisplay) destroyWorldStatusDisplay(worldStatusDisplay);
   audioEvents?.destroy();
   audioSystem?.destroyAudioSystem();
   disposeWorldCamera(cameraController);
@@ -481,6 +492,12 @@ try {
     companionFollower,
     worldInteractions,
     speechBubbles,
+    worldStatusDisplay,
+    getWorldStatus: () => getWorldStatusSnapshot(worldStatusDisplay),
+    addGCC: (amount) => addWorldGCC(worldStatusDisplay, amount),
+    addPieceXP: (id, amount) => addWorldPieceXP(worldStatusDisplay, id, amount),
+    rewardDefeatedPiece: (type) => grantWorldPieceDefeatReward(worldStatusDisplay, type),
+    rewardTreasureChest: () => grantWorldChestReward(worldStatusDisplay),
     tileOccupancy,
     audioSystem,
     audioEvents,
