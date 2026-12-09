@@ -200,6 +200,8 @@ function handleGameStateChange(state, ui) {
         camera: cameraController.camera,
         limitations,
         character: playerModel,
+        board,
+        options: { tileSize: board.tileSize },
       });
       notify(ui.notifications, "Joker Pawn e Makemake chegaram ao Reino do Xadrez.", {
         type: NOTIFICATION_TYPES.SUCCESS,
