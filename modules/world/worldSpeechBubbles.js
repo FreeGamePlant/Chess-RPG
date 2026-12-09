@@ -90,18 +90,6 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
   const duration = Number.isFinite(animationDurationMs)
     ? Math.max(80, animationDurationMs)
     : Math.max(80, text.length * 1.5);
-  if (typeof object.animate === "function") {
-    object.animate(
-      [
-        { transform: "scale(1, 1)" },
-        { transform: "scale(0.96, 0.96)", offset: 0.25 },
-        { transform: "scale(1.045, 1.045)", offset: 0.58 },
-        { transform: "scale(1, 1)" },
-      ],
-      { duration, iterations: 1, easing: "ease-out" }
-    );
-  }
-
   system.bubbles.set(String(id), { element: bubble, object, text });
   updateWorldSpeechBubbles(system);
   return bubble;
@@ -116,7 +104,7 @@ export function hideWorldSpeechBubble(system, id) {
   return true;
 }
 
-export function updateWorldSpeechBubbles(system) {
+export function updateWorldSpeechBubbles(system, deltaTime = 1 / 60) {
   assertSystem(system);
   const point = system.vector;
   const rect = system.renderer.domElement.getBoundingClientRect();
@@ -126,6 +114,16 @@ export function updateWorldSpeechBubbles(system) {
       entry.element.remove();
       system.bubbles.delete(id);
       continue;
+    }
+    if (entry.pulse?.baseScale && entry.object.scale) {
+      entry.pulse.elapsed = Math.min(entry.pulse.duration, entry.pulse.elapsed + Math.max(0, deltaTime) * 1000);
+      const progress = entry.pulse.elapsed / entry.pulse.duration;
+      const pulse = progress >= 1 ? 1 : 1 + 0.045 * Math.sin(progress * Math.PI * 4) * (1 - progress);
+      entry.object.scale.set(
+        entry.pulse.baseScale.x * pulse,
+        entry.pulse.baseScale.y * pulse,
+        entry.pulse.baseScale.z * pulse
+      );
     }
     entry.object.getWorldPosition(point);
     point.y += Number(entry.object.userData?.speechHeight ?? 2.2);
