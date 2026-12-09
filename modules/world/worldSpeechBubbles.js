@@ -90,7 +90,16 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
   const duration = Number.isFinite(animationDurationMs)
     ? Math.max(80, animationDurationMs)
     : Math.max(80, text.length * 1.5);
-  system.bubbles.set(String(id), { element: bubble, object, text });
+  system.bubbles.set(String(id), {
+    element: bubble,
+    object,
+    text,
+    pulse: {
+      elapsed: 0,
+      duration,
+      baseScale: object.scale?.clone?.() ?? null,
+    },
+  });
   updateWorldSpeechBubbles(system);
   return bubble;
 }
