@@ -1,12 +1,8 @@
 /**
  * Chess RPG - Exploration
  *
- * Responsabilidade:
- * Integrar o mundo ativo, o personagem controlado, os comandos,
- * a câmera e as colisões em um único ciclo de exploração.
- *
- * Este módulo não cria modelos 3D nem controla aliados. Ele coordena
- * os módulos especializados e aplica o resultado seguro do movimento.
+ * Movimentação por casas do tabuleiro: cada passo termina centralizado
+ * em uma casa e usa um pequeno salto visual entre a origem e o destino.
  */
 
 import { updateWorld } from "./world.js";
@@ -14,7 +10,7 @@ import {
   getWorldMovementDirection,
   setWorldControlsEnabled,
 } from "./controlWorld.js";
-import { resolveWorldPosition } from "./worldLimitationsBoxes.js";
+import { canOccupyPosition } from "./worldLimitationsBoxes.js";
 
 export const EXPLORATION_DEFAULTS = Object.freeze({
   characterRadius: 0.35,
@@ -23,6 +19,8 @@ export const EXPLORATION_DEFAULTS = Object.freeze({
   maxDeltaTime: 0.1,
   tileSize: 2,
   tileArrivalTolerance: 0.035,
+  jumpHeight: 0.42,
+  collisionSamples: 8,
 });
 
 const explorationSessions = new WeakSet();
@@ -34,14 +32,8 @@ function assertObject3D(object, label) {
 }
 
 function assertSession(session) {
-  if (
-    !session ||
-    typeof session !== "object" ||
-    !explorationSessions.has(session)
-  ) {
-    throw new TypeError(
-      "Sessão de exploração inválida. Use createExploration()."
-    );
+  if (!session || typeof session !== "object" || !explorationSessions.has(session)) {
+    throw new TypeError("Sessão de exploração inválida. Use createExploration().");
   }
 }
 
@@ -49,15 +41,69 @@ function validateDeltaTime(deltaTime, maxDeltaTime) {
   if (!Number.isFinite(deltaTime) || deltaTime < 0) {
     throw new RangeError("deltaTime precisa ser um número positivo ou zero.");
   }
-
   return Math.min(deltaTime, maxDeltaTime);
 }
 
-/**
- * Cria uma sessão que conecta os módulos do mundo.
- *
- * O mundo precisa ter sido criado por createWorld() e ativado por enterWorld().
- */
+function getBoardLocalPosition(THREE, board, worldPosition) {
+  board.group.updateWorldMatrix(true, false);
+  return board.group.worldToLocal(new THREE.Vector3(
+    worldPosition.x,
+    worldPosition.y,
+    worldPosition.z
+  ));
+}
+
+function getSquareWorldPosition(THREE, board, column, row, y) {
+  const local = new THREE.Vector3(
+    (column - 3.5) * board.tileSize,
+    board.tileHeight,
+    (row - 3.5) * board.tileSize
+  );
+  board.group.updateWorldMatrix(true, false);
+  const world = board.group.localToWorld(local);
+  return { x: world.x, y: y ?? world.y, z: world.z };
+}
+
+function findCurrentSquare(THREE, board, position) {
+  const local = getBoardLocalPosition(THREE, board, position);
+  const column = Math.round(local.x / board.tileSize + 3.5);
+  const row = Math.round(local.z / board.tileSize + 3.5);
+
+  if (column < 0 || column > 7 || row < 0 || row > 7) return null;
+
+  const centerX = (column - 3.5) * board.tileSize;
+  const centerZ = (row - 3.5) * board.tileSize;
+  const offset = Math.hypot(local.x - centerX, local.z - centerZ);
+
+  return offset <= board.tileSize * 0.45 ? { column, row } : null;
+}
+
+function getCardinalDirection(inputDirection) {
+  if (inputDirection.lengthSq() === 0) return null;
+  if (Math.abs(inputDirection.x) > Math.abs(inputDirection.z)) {
+    return { column: Math.sign(inputDirection.x), row: 0, x: Math.sign(inputDirection.x), z: 0 };
+  }
+  return { column: 0, row: Math.sign(inputDirection.z), x: 0, z: Math.sign(inputDirection.z) };
+}
+
+function canTravelToSquare(session, start, target) {
+  const { THREE, limitations, options } = session;
+  for (let sample = 1; sample <= options.collisionSamples; sample += 1) {
+    const amount = sample / options.collisionSamples;
+    const position = {
+      x: start.x + (target.x - start.x) * amount,
+      y: start.y,
+      z: start.z + (target.z - start.z) * amount,
+    };
+    const result = canOccupyPosition(THREE, limitations, position, {
+      radius: options.characterRadius,
+      height: options.characterHeight,
+    });
+    if (!result.allowed) return result;
+  }
+  return { allowed: true, reason: null, obstacleId: null };
+}
+
 export function createExploration({
   THREE,
   world,
@@ -65,192 +111,150 @@ export function createExploration({
   camera,
   limitations,
   character,
-  board = null,
+  board,
   options = {},
 }) {
   if (!THREE || typeof THREE.Vector3 !== "function") {
     throw new TypeError("A biblioteca Three.js é necessária.");
   }
-
   if (!world || world.status !== "active") {
     throw new Error("O mundo precisa estar ativo antes de iniciar a exploração.");
   }
-
   if (!controller || !controller.actions || !controller.keyBindings) {
     throw new TypeError("Um controlador de mundo válido é necessário.");
   }
-
   if (!camera || typeof camera.getWorldDirection !== "function") {
     throw new TypeError("Uma câmera 3D válida é necessária.");
   }
-
   if (!limitations || !(limitations.obstacles instanceof Map)) {
     throw new TypeError("As limitações do mundo precisam ser inicializadas.");
   }
-
+  if (!board || board.status !== "active" || !board.squares || board.squares.size !== 64) {
+    throw new TypeError("Um tabuleiro ativo de 8x8 é necessário para a exploração.");
+  }
   assertObject3D(character, "character");
 
-  const config = {
-    ...EXPLORATION_DEFAULTS,
-    ...options,
-    tileSize: Number(options.tileSize ?? board?.tileSize ?? EXPLORATION_DEFAULTS.tileSize),
-    gridOriginX: Number(options.gridOriginX ?? (board ? board.group.position.x + board.tileSize / 2 : 1)),
-    gridOriginZ: Number(options.gridOriginZ ?? (board ? board.group.position.z + board.tileSize / 2 : 1)),
-  };
-
-  for (const key of ["characterRadius", "characterHeight", "rotationSpeed", "maxDeltaTime", "tileSize", "tileArrivalTolerance"]) {
+  const config = { ...EXPLORATION_DEFAULTS, ...options, tileSize: board.tileSize };
+  for (const key of ["characterRadius", "characterHeight", "rotationSpeed", "maxDeltaTime", "tileSize", "tileArrivalTolerance", "jumpHeight", "collisionSamples"]) {
     if (!Number.isFinite(config[key]) || config[key] < 0) {
       throw new RangeError(`${key} precisa ser um número positivo ou zero.`);
     }
   }
-
-  if (config.characterHeight === 0 || config.maxDeltaTime === 0 || config.tileSize === 0) {
-    throw new RangeError("characterHeight e maxDeltaTime precisam ser maiores que zero.");
+  if (config.characterHeight === 0 || config.maxDeltaTime === 0 || config.tileSize === 0 || config.collisionSamples < 1) {
+    throw new RangeError("Altura, tempo, tamanho da casa e amostras de colisão precisam ser maiores que zero.");
   }
 
   const session = {
-    THREE,
-    world,
-    controller,
-    camera,
-    limitations,
-    character,
+    THREE, world, controller, camera, limitations, character, board,
     options: config,
     stepTarget: null,
     status: "active",
     elapsedTime: 0,
     lastResult: null,
   };
-
   explorationSessions.add(session);
   setWorldControlsEnabled(controller, true);
-
   return session;
 }
 
-/**
- * Atualiza um passo da exploração.
- * Deve ser chamada dentro do loop de animação do jogo.
- */
+/** Atualiza a exploração; passos são sempre de uma casa cardinal por vez. */
 export function updateExploration(session, deltaTime) {
   assertSession(session);
-
-  if (session.status !== "active") {
-    return { updated: false, reason: "session-inactive" };
-  }
-
-  if (session.world.status !== "active") {
-    return { updated: false, reason: "world-inactive" };
-  }
+  if (session.status !== "active") return { updated: false, reason: "session-inactive" };
+  if (session.world.status !== "active") return { updated: false, reason: "world-inactive" };
 
   const dt = validateDeltaTime(deltaTime, session.options.maxDeltaTime);
-
-  if (dt === 0) {
-    return { updated: false, reason: "zero-delta" };
-  }
-
+  if (dt === 0) return { updated: false, reason: "zero-delta" };
   updateWorld(session.world, dt);
 
-  const inputDirection = getWorldMovementDirection(
-    session.controller,
-    session.camera,
-    session.THREE
-  );
-
-  let movement = {
-    moved: false,
-    blocked: false,
-    running: false,
-    distance: 0,
-    direction: { x: 0, z: 0 },
-    collision: null,
-    stepCompleted: false,
+  const input = getWorldMovementDirection(session.controller, session.camera, session.THREE);
+  const movement = {
+    moved: false, blocked: false, running: false, distance: 0,
+    direction: { x: 0, z: 0 }, collision: null, stepCompleted: false,
+    jumping: Boolean(session.stepTarget),
   };
-
-  const { tileSize, gridOriginX, gridOriginZ, tileArrivalTolerance } = session.options;
+  const { options, character, board } = session;
   const running = session.controller.actions.has("run");
   const speed = session.controller.moveSpeed * (running ? session.controller.runMultiplier : 1);
 
-  // Cada comando escolhe uma direção cardinal da grade. A personagem nunca
-  // caminha em diagonal nem fica entre casas ao terminar um passo.
-  if (!session.stepTarget && inputDirection.lengthSq() > 0) {
-    const direction = Math.abs(inputDirection.x) > Math.abs(inputDirection.z)
-      ? { x: Math.sign(inputDirection.x), z: 0 }
-      : { x: 0, z: Math.sign(inputDirection.z) };
+  // Só inicia um novo passo quando o anterior terminou: pressionar duas
+  // direções simultaneamente nunca produz deslocamento diagonal.
+  if (!session.stepTarget && input.lengthSq() > 0) {
+    const direction = getCardinalDirection(input);
+    const currentSquare = findCurrentSquare(session.THREE, board, character.position);
 
-    const column = Math.round((session.character.position.x - gridOriginX) / tileSize);
-    const row = Math.round((session.character.position.z - gridOriginZ) / tileSize);
-    const target = {
-      x: gridOriginX + (column + direction.x) * tileSize,
-      y: session.character.position.y,
-      z: gridOriginZ + (row + direction.z) * tileSize,
-    };
-
-    const current = {
-      x: session.character.position.x,
-      y: session.character.position.y,
-      z: session.character.position.z,
-    };
-    const validation = resolveWorldPosition(
-      session.THREE,
-      session.limitations,
-      current,
-      target,
-      {
-        radius: session.options.characterRadius,
-        height: session.options.characterHeight,
-      }
-    );
-
-    const reachesRequestedSquare =
-      Math.hypot(validation.position.x - target.x, validation.position.z - target.z) <= 0.05;
-
-    if (reachesRequestedSquare) {
-      session.stepTarget = {
-        x: target.x,
-        y: target.y,
-        z: target.z,
-        direction,
-      };
-    } else {
+    if (!currentSquare) {
       movement.blocked = true;
-      movement.collision = validation.collision ?? null;
-      movement.direction = direction;
+      movement.collision = { reason: "character-not-centered-on-board-square" };
+    } else {
+      const nextColumn = currentSquare.column + direction.column;
+      const nextRow = currentSquare.row + direction.row;
+
+      if (nextColumn < 0 || nextColumn > 7 || nextRow < 0 || nextRow > 7) {
+        movement.blocked = true;
+        movement.direction = { x: direction.x, z: direction.z };
+        movement.collision = { reason: "board-boundary" };
+      } else {
+        const destination = getSquareWorldPosition(
+          session.THREE, board, nextColumn, nextRow, character.position.y
+        );
+        const start = {
+          x: character.position.x,
+          y: character.position.y,
+          z: character.position.z,
+        };
+        const collision = canTravelToSquare(session, start, destination);
+
+        if (!collision.allowed) {
+          movement.blocked = true;
+          movement.direction = { x: direction.x, z: direction.z };
+          movement.collision = collision;
+        } else {
+          const distance = Math.hypot(destination.x - start.x, destination.z - start.z);
+          session.stepTarget = {
+            start, destination, direction,
+            duration: distance / Math.max(speed, 0.01),
+            elapsed: 0,
+            distance,
+          };
+        }
+      }
     }
   }
 
   if (session.stepTarget) {
-    const target = session.stepTarget;
-    const dx = target.x - session.character.position.x;
-    const dz = target.z - session.character.position.z;
-    const remaining = Math.hypot(dx, dz);
-    const travel = Math.min(remaining, speed * dt);
-    const ratio = remaining > 0 ? travel / remaining : 1;
+    const step = session.stepTarget;
+    step.elapsed = Math.min(step.duration, step.elapsed + dt);
+    const progress = step.duration > 0 ? step.elapsed / step.duration : 1;
+    const eased = progress * progress * (3 - 2 * progress);
+    const jump = Math.sin(progress * Math.PI) * options.jumpHeight;
 
-    session.character.position.x += dx * ratio;
-    session.character.position.z += dz * ratio;
+    character.position.x = step.start.x + (step.destination.x - step.start.x) * eased;
+    character.position.z = step.start.z + (step.destination.z - step.start.z) * eased;
+    character.position.y = step.start.y + jump;
 
-    const targetAngle = Math.atan2(target.direction.x, target.direction.z);
-    let difference = targetAngle - session.character.rotation.y;
+    const targetAngle = Math.atan2(step.direction.x, step.direction.z);
+    let difference = targetAngle - character.rotation.y;
     while (difference > Math.PI) difference -= Math.PI * 2;
     while (difference < -Math.PI) difference += Math.PI * 2;
-    const maxRotation = session.options.rotationSpeed * dt;
-    session.character.rotation.y += Math.max(-maxRotation, Math.min(maxRotation, difference));
+    const maxRotation = options.rotationSpeed * dt;
+    character.rotation.y += Math.max(-maxRotation, Math.min(maxRotation, difference));
 
-    movement = {
-      moved: travel > 0,
-      blocked: false,
-      running,
-      distance: travel,
-      direction: { ...target.direction },
-      collision: null,
-      stepCompleted: false,
-    };
+    movement.moved = true;
+    movement.running = running;
+    movement.distance = step.distance * Math.max(0, progress);
+    movement.direction = { x: step.direction.x, z: step.direction.z };
+    movement.jumping = progress < 1;
 
-    if (remaining - travel <= tileArrivalTolerance) {
-      session.character.position.set(target.x, target.y, target.z);
+    if (progress >= 1 || step.duration - step.elapsed <= options.tileArrivalTolerance) {
+      character.position.set(
+        step.destination.x,
+        step.destination.y,
+        step.destination.z
+      );
       session.stepTarget = null;
       movement.stepCompleted = true;
+      movement.jumping = false;
     }
   }
 
@@ -261,61 +265,45 @@ export function updateExploration(session, deltaTime) {
     elapsedTime: session.elapsedTime,
     movement,
   };
-
   return session.lastResult;
 }
 
-/** Suspende a exploração e limpa teclas que poderiam ficar presas. */
 export function pauseExploration(session) {
   assertSession(session);
-
   if (session.status !== "active") return false;
-
   session.status = "paused";
   setWorldControlsEnabled(session.controller, false);
   return true;
 }
 
-/** Retoma uma sessão pausada. */
 export function resumeExploration(session) {
   assertSession(session);
-
-  if (session.status !== "paused" || session.world.status !== "active") {
-    return false;
-  }
-
+  if (session.status !== "paused" || session.world.status !== "active") return false;
   session.status = "active";
   setWorldControlsEnabled(session.controller, true);
   return true;
 }
 
-/** Encerra a sessão sem destruir o mundo nem o personagem. */
 export function stopExploration(session) {
   assertSession(session);
-
   if (session.status === "stopped") return false;
-
   session.status = "stopped";
   setWorldControlsEnabled(session.controller, false);
   return true;
 }
 
-/** Retorna informações da sessão sem expor referências 3D. */
 export function getExplorationSnapshot(session) {
   assertSession(session);
-
   return {
     status: session.status,
     worldId: session.world.id,
     characterName: session.character.name || null,
     elapsedTime: session.elapsedTime,
     lastResult: session.lastResult
-      ? {
-          ...session.lastResult,
-          movement: { ...session.lastResult.movement },
-        }
+      ? { ...session.lastResult, movement: { ...session.lastResult.movement } }
       : null,
     tileSize: session.options.tileSize,
     movingBetweenSquares: Boolean(session.stepTarget),
+    currentSquare: findCurrentSquare(session.THREE, session.board, session.character.position),
   };
 }
