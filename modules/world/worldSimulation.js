@@ -40,11 +40,17 @@ export function createWorldSimulation({ mapData, playerCoordinate, movableCoordi
     status: "active",
     movesTriggered: 0,
   };
-  for (const coordinate of movableCoordinates) {
-    const parsed = parseKingdomCoordinate(coordinate, mapData.rows);
-    if (parsed) {
-      const cell = mapData.cells[parsed.row * mapData.cols + parsed.column];
-      session.occupancy.set(coordinate, { ...parsed, coordinate, type: cell?.piece?.type ?? null, color: cell?.piece?.color ?? null });
+  for (let row = 0; row < mapData.rows; row += 1) {
+    for (let column = 0; column < mapData.cols; column += 1) {
+      const cell = mapData.cells[row * mapData.cols + column];
+      if (!cell?.piece) continue;
+      const coordinate = formatKingdomCoordinate(column, row, mapData.rows);
+      session.occupancy.set(coordinate, {
+        column, row, coordinate,
+        type: cell.piece.type,
+        color: cell.piece.color,
+        movable: session.movable.has(coordinate),
+      });
     }
   }
   sessions.add(session);
@@ -60,10 +66,7 @@ function getCell(session, coordinate) {
 function canMoveTo(session, coordinate, movingPiece) {
   const cell = getCell(session, coordinate);
   if (!cell || !cell.base || cell.decor) return false;
-  for (const [otherCoordinate] of session.occupancy) {
-    if (otherCoordinate === movingPiece.coordinate) continue;
-    if (otherCoordinate === coordinate) return false;
-  }
+  if (session.occupancy.has(coordinate)) return false;
   return true;
 }
 
@@ -87,9 +90,9 @@ export function onPlayerMapStep(session, playerCoordinate) {
     return { triggered: false, moved: [] };
   }
 
-  const candidates = [...session.occupancy.values()].filter((piece) =>
-    isInsideSimulationWindow(playerCoordinate, piece.coordinate)
-  );
+  const candidates = [...session.movable]
+    .map((coordinate) => session.occupancy.get(coordinate))
+    .filter((piece) => piece && isInsideSimulationWindow(playerCoordinate, piece.coordinate));
   if (!candidates.length) return { triggered: true, moved: [] };
 
   const selected = candidates[Math.floor(session.random() * candidates.length)];
@@ -101,7 +104,16 @@ export function onPlayerMapStep(session, playerCoordinate) {
   const parsed = parseKingdomCoordinate(destination, session.mapData.rows);
   const next = { ...parsed, coordinate: destination, type: selected.type, color: selected.color };
   session.occupancy.set(destination, next);
-  const move = { from: selected.coordinate, to: destination, type: selected.type, color: selected.color };
+  session.movable.delete(selected.coordinate);
+  session.movable.add(destination);
+  const move = {
+    from: selected.coordinate,
+    to: destination,
+    type: selected.type,
+    color: selected.color,
+    jump: selected.type === "N",
+    flip: selected.type === "N" && session.random() < 0.1,
+  };
   session.lastMoves.push(move);
   session.onPieceMove(move);
   return { triggered: true, moved: [move] };
@@ -112,6 +124,7 @@ export function getWorldSimulationSnapshot(session) {
   return {
     playerCoordinate: session.playerCoordinate,
     activePieceCoordinates: [...session.occupancy.keys()],
+    movablePieceCoordinates: [...session.movable],
     movesTriggered: session.movesTriggered,
     lastMoves: session.lastMoves.map((move) => ({ ...move })),
   };
