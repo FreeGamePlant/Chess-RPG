@@ -122,6 +122,15 @@ export function createMenuSystem(options = {}) {
 
   container.setAttribute("aria-label", "Menus do Chess RPG");
 
+  // A URL relativa ao próprio módulo funciona tanto no servidor local
+  // quanto no GitHub Pages, inclusive em repositórios publicados em subpastas.
+  const backgroundImage = createElement(document, "img", "chess-rpg-menu-background");
+  backgroundImage.src = new URL("../../assets/img/chessRPG.png", import.meta.url).href;
+  backgroundImage.alt = "";
+  backgroundImage.setAttribute("aria-hidden", "true");
+  backgroundImage.draggable = false;
+  container.appendChild(backgroundImage);
+
   const mainMenu = createPanel(
     document,
     MENU_TYPES.MAIN,
