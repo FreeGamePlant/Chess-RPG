@@ -6,6 +6,7 @@
 import {
   formatKingdomCoordinate,
   parseKingdomCoordinate,
+  isInsideSimulationWindow,
 } from "./kingdomMapConfig.js";
 import { createCharacterModel, hasCharacter } from "../characters/characters.js";
 
@@ -242,6 +243,39 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   };
   mapInstances.add(instance);
   return instance;
+}
+
+
+/**
+ * Mantém visíveis apenas os objetos pertencentes à janela local de 16x16.
+ * A janela contém no máximo 256 casas e acompanha a coordenada do jogador.
+ */
+export function updateKingdomMapActiveWindow(map, playerCoordinate) {
+  if (!map || !mapInstances.has(map) || map.status !== "active") {
+    throw new TypeError("Mapa do Reino inválido ou encerrado.");
+  }
+  const player = parseKingdomCoordinate(playerCoordinate, map.mapData.rows);
+  if (!player || player.column >= map.mapData.cols) {
+    throw new RangeError("Coordenada do jogador inválida para a janela de renderização.");
+  }
+
+  let visibleObjects = 0;
+  const updateObject = (object) => {
+    const coordinate = object.userData?.coordinate;
+    if (!coordinate) return;
+    const visible = isInsideSimulationWindow(player, coordinate);
+    object.visible = visible;
+    if (visible) visibleObjects += 1;
+  };
+
+  map.group.traverse(updateObject);
+  map.pieceGroup.traverse(updateObject);
+  return {
+    playerCoordinate,
+    activeWindow: "16x16",
+    maximumActiveCells: 256,
+    visibleObjects,
+  };
 }
 
 export function disposeKingdomMap(map) {
