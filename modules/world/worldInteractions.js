@@ -24,9 +24,8 @@ function getInteractableObject(object) {
 export function getInteractionContext(player, target, tileSize = 2) {
   const distance = player.position.distanceTo(target.position);
   const relative = target.position.clone().sub(player.position);
-  const playerForward = new player.constructor().getWorldDirection
-    ? new player.constructor().getWorldDirection(new player.position.constructor())
-    : null;
+  const playerForward = new player.position.constructor(0, 0, -1);
+  playerForward.applyQuaternion(player.quaternion);
   let side = "perto";
   if (distance > tileSize * 4) side = "longe";
   else if (distance > tileSize * 1.5) side = "distancia-media";
@@ -37,10 +36,8 @@ export function getInteractionContext(player, target, tileSize = 2) {
   } else {
     direction = relative.z > 0 ? "frente" : "atras";
   }
-  if (playerForward) {
-    const dot = relative.normalize().dot(playerForward.normalize());
-    direction = dot > 0.45 ? "frente" : dot < -0.45 ? "atras" : direction;
-  }
+  const dot = relative.normalize().dot(playerForward.normalize());
+  direction = dot > 0.45 ? "frente" : dot < -0.45 ? "atras" : direction;
   return { distance, distanceBand: side, relativeDirection: direction };
 }
 
