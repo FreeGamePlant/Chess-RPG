@@ -1,7 +1,111 @@
-// modules/world/companionFollow.js
-// Acompanhamento suave de um personagem por outro no mundo 3D.
+/**
+ * Chess RPG - Companion Follow
+ *
+ * IA de acompanhamento do Makemake: calcula um caminho por casas,
+ * desloca uma casa por vez e usa o mesmo salto visual do Joker Pawn.
+ */
 
 const sessions = new WeakSet();
+
+function getBoardLocalPosition(THREE, board, worldPosition) {
+  board.group.updateWorldMatrix(true, false);
+  return board.group.worldToLocal(new THREE.Vector3(
+    worldPosition.x,
+    worldPosition.y,
+    worldPosition.z
+  ));
+}
+
+function getSquareAtPosition(THREE, board, position) {
+  const local = getBoardLocalPosition(THREE, board, position);
+  const column = Math.round(local.x / board.tileSize + 3.5);
+  const row = Math.round(local.z / board.tileSize + 3.5);
+  if (column < 0 || column > 7 || row < 0 || row > 7) return null;
+
+  const centerX = (column - 3.5) * board.tileSize;
+  const centerZ = (row - 3.5) * board.tileSize;
+  if (Math.hypot(local.x - centerX, local.z - centerZ) > board.tileSize * 0.48) {
+    return null;
+  }
+  return { column, row };
+}
+
+function getSquareWorldPosition(THREE, board, square, y) {
+  const local = new THREE.Vector3(
+    (square.column - 3.5) * board.tileSize,
+    board.tileHeight,
+    (square.row - 3.5) * board.tileSize
+  );
+  board.group.updateWorldMatrix(true, false);
+  const world = board.group.localToWorld(local);
+  return { x: world.x, y: Number.isFinite(y) ? y : world.y, z: world.z };
+}
+
+function getLeaderForward(leader) {
+  const x = Math.sin(leader.rotation?.y ?? 0);
+  const z = Math.cos(leader.rotation?.y ?? 0);
+  return Math.abs(x) > Math.abs(z)
+    ? { column: Math.sign(x), row: 0 }
+    : { column: 0, row: Math.sign(z) };
+}
+
+function findPath(start, target, blocked) {
+  const key = (square) => `${square.column},${square.row}`;
+  const queue = [start];
+  const previous = new Map([[key(start), null]]);
+  const directions = [
+    { column: 1, row: 0 },
+    { column: -1, row: 0 },
+    { column: 0, row: 1 },
+    { column: 0, row: -1 },
+  ];
+
+  while (queue.length) {
+    const current = queue.shift();
+    if (current.column === target.column && current.row === target.row) {
+      const path = [];
+      let cursor = key(current);
+      while (cursor !== key(start)) {
+        const [column, row] = cursor.split(",").map(Number);
+        path.unshift({ column, row });
+        cursor = previous.get(cursor);
+      }
+      return path;
+    }
+
+    for (const direction of directions) {
+      const next = {
+        column: current.column + direction.column,
+        row: current.row + direction.row,
+      };
+      if (next.column < 0 || next.column > 7 || next.row < 0 || next.row > 7) continue;
+      const nextKey = key(next);
+      if (previous.has(nextKey) || blocked(next)) continue;
+      previous.set(nextKey, key(current));
+      queue.push(next);
+    }
+  }
+  return [];
+}
+
+function isBlocked(session, square) {
+  if (!session.limitations) return false;
+  const position = getSquareWorldPosition(
+    session.THREE,
+    session.board,
+    square,
+    session.follower.position.y
+  );
+  // Amostra o caminho no centro da casa; obstáculos não permitem que
+  // Makemake atravesse objetos sólidos durante o acompanhamento.
+  const result = session.canOccupyPosition(
+    session.THREE,
+    session.limitations,
+    position,
+    { radius: session.options.characterRadius, height: session.options.characterHeight }
+  );
+  return !result.allowed;
+}
 
 export function createCompanionFollower(THREE, leader, follower, options = {}) {
   if (!THREE?.Vector3 || !leader?.position || !follower?.position) {
@@ -9,54 +113,107 @@ export function createCompanionFollower(THREE, leader, follower, options = {}) {
   }
 
   const config = {
-    distance: options.distance ?? 2.1,
-    lateralOffset: options.lateralOffset ?? 0.85,
+    distance: options.distance ?? 2,
+    lateralOffset: options.lateralOffset ?? 0,
     smoothness: options.smoothness ?? 5,
     heightOffset: options.heightOffset ?? 0,
+    jumpHeight: options.jumpHeight ?? 0.42,
+    stepSpeed: options.stepSpeed ?? 4,
+    characterRadius: options.characterRadius ?? 0.35,
+    characterHeight: options.characterHeight ?? 1.8,
   };
 
   for (const [key, value] of Object.entries(config)) {
-    if (!Number.isFinite(value) || (key !== "lateralOffset" && value < 0)) {
+    if (!Number.isFinite(value) || value < 0) {
       throw new RangeError(`A opção ${key} possui um valor inválido.`);
     }
   }
 
-  const followerState = {
+  const session = {
     THREE,
     leader,
     follower,
+    board: options.board ?? null,
+    limitations: options.limitations ?? null,
+    canOccupyPosition: options.canOccupyPosition ?? null,
     options: config,
-    target: new THREE.Vector3(),
-    direction: new THREE.Vector3(),
-    side: new THREE.Vector3(),
+    stepTarget: null,
     status: "active",
+    lastLeaderSquare: null,
   };
 
-  sessions.add(followerState);
-  return followerState;
+  if (session.board && (!session.board.group || !Number.isFinite(session.board.tileSize))) {
+    throw new TypeError("O acompanhante precisa receber um tabuleiro válido.");
+  }
+  if (session.limitations && typeof session.canOccupyPosition !== "function") {
+    throw new TypeError("A verificação de obstáculos é necessária quando limitations é informado.");
+  }
+
+  sessions.add(session);
+  return session;
 }
 
+/** Atualiza a IA: Makemake procura a casa atrás de Joker Pawn e percorre o caminho em saltos. */
 export function updateCompanionFollower(session, deltaTime) {
-  if (!session || !sessions.has(session) || session.status !== "active") {
-    return false;
-  }
+  if (!session || !sessions.has(session) || session.status !== "active") return false;
   if (!Number.isFinite(deltaTime) || deltaTime < 0) {
     throw new RangeError("deltaTime precisa ser positivo ou zero.");
   }
+  if (!session.board) return false;
 
-  const { THREE, leader, follower, options } = session;
-  const forwardX = Math.sin(leader.rotation?.y ?? 0);
-  const forwardZ = Math.cos(leader.rotation?.y ?? 0);
+  const { THREE, leader, follower, board, options } = session;
+  const leaderSquare = getSquareAtPosition(THREE, board, leader.position);
+  const followerSquare = session.stepTarget?.from ?? getSquareAtPosition(THREE, board, follower.position);
+  if (!leaderSquare || !followerSquare) return false;
 
-  // O acompanhante fica atrás e ligeiramente ao lado do protagonista.
-  session.target.set(
-    leader.position.x - forwardX * options.distance + forwardZ * options.lateralOffset,
-    leader.position.y + options.heightOffset,
-    leader.position.z - forwardZ * options.distance - forwardX * options.lateralOffset
-  );
+  if (!session.stepTarget) {
+    const forward = getLeaderForward(leader);
+    const target = {
+      column: leaderSquare.column - forward.column,
+      row: leaderSquare.row - forward.row,
+    };
 
-  const alpha = 1 - Math.exp(-options.smoothness * Math.min(deltaTime, 0.1));
-  follower.position.lerp(session.target, alpha);
+    // Mantém o acompanhante dentro do tabuleiro e evita tentar ocupar
+    // a mesma casa do protagonista.
+    if (target.column < 0 || target.column > 7 || target.row < 0 || target.row > 7) {
+      return true;
+    }
+
+    const path = findPath(
+      followerSquare,
+      target,
+      (square) => isBlocked(session, square)
+    );
+    if (!path.length) return true;
+
+    const nextSquare = path[0];
+    const start = {
+      x: follower.position.x,
+      y: follower.position.y,
+      z: follower.position.z,
+    };
+    const destination = getSquareWorldPosition(THREE, board, nextSquare, start.y);
+    const distance = Math.hypot(destination.x - start.x, destination.z - start.z);
+    session.stepTarget = {
+      from: followerSquare,
+      destinationSquare: nextSquare,
+      start,
+      destination,
+      duration: distance / Math.max(options.stepSpeed, 0.01),
+      elapsed: 0,
+      distance,
+    };
+  }
+
+  const step = session.stepTarget;
+  step.elapsed = Math.min(step.duration, step.elapsed + Math.min(deltaTime, 0.1));
+  const progress = step.duration > 0 ? step.elapsed / step.duration : 1;
+  const eased = progress * progress * (3 - 2 * progress);
+  const jump = Math.sin(progress * Math.PI) * options.jumpHeight;
+
+  follower.position.x = step.start.x + (step.destination.x - step.start.x) * eased;
+  follower.position.z = step.start.z + (step.destination.z - step.start.z) * eased;
+  follower.position.y = step.start.y + jump;
 
   const dx = leader.position.x - follower.position.x;
   const dz = leader.position.z - follower.position.z;
@@ -65,16 +222,24 @@ export function updateCompanionFollower(session, deltaTime) {
     let difference = targetRotation - follower.rotation.y;
     while (difference > Math.PI) difference -= Math.PI * 2;
     while (difference < -Math.PI) difference += Math.PI * 2;
-    follower.rotation.y += difference * alpha;
+    const turn = Math.min(1, options.smoothness * Math.min(deltaTime, 0.1));
+    follower.rotation.y += difference * turn;
+  }
+
+  if (progress >= 1) {
+    follower.position.set(
+      step.destination.x,
+      step.destination.y,
+      step.destination.z
+    );
+    session.stepTarget = null;
   }
 
   return true;
 }
 
 export function stopCompanionFollower(session) {
-  if (!session || !sessions.has(session) || session.status !== "active") {
-    return false;
-  }
+  if (!session || !sessions.has(session) || session.status !== "active") return false;
   session.status = "stopped";
   sessions.delete(session);
   return true;
