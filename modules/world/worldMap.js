@@ -215,6 +215,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
     Number(options.position?.y ?? 0),
     Number(options.position?.z ?? 0)
   );
+  pieceGroup.position.copy(group.position);
   world.layers.environment.add(group);
 
   const instance = {
