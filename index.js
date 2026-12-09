@@ -50,7 +50,7 @@ let companionFollower;
 let cameraController;
 let audioSystem;
 let audioEvents;
-let logicalPieces = [];
+
 let lastFootstepTime = 0;
 let lastBlockedSoundTime = 0;
 let previousGameState = { current: GAME_STATES.MAIN_MENU, isPaused: false };
@@ -126,6 +126,9 @@ async function createScene() {
   tileOccupancy = createTileOccupancy(THREE, board);
   registerTileOccupant(tileOccupancy, "joker-pawn", playerModel.position);
   registerTileOccupant(tileOccupancy, "makemake", companionModel.position);
+  for (const mapPiece of board.pieces) {
+    if (mapPiece.model) registerTileOccupant(tileOccupancy, mapPiece.id, mapPiece.model.position);
+  }
   companionFollower = createCompanionFollower(THREE, playerModel, companionModel, {
     board, tileOccupancy, actorId: "makemake", limitations, canOccupyPosition,
     stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42, smoothness: 5,
@@ -320,10 +323,7 @@ function getCurrentCampaignData() {
       rotationY: playerModel.rotation?.y ?? 0,
     } : null,
     progression: getWorldStatusSnapshot(worldStatusDisplay),
-    pieces: logicalPieces.map((piece) => ({
-      ...piece,
-      attributes: { ...(piece.attributes ?? {}) },
-    })),
+    pieces: [],
   };
 }
 
@@ -388,14 +388,6 @@ function loadCurrentCampaign(notifications) {
     });
     return false;
   }
-}
-
-function syncLogicalPieces(nextPieces) {
-  if (!Array.isArray(nextPieces)) {
-    throw new TypeError("A sincronização precisa receber uma lista de peças.");
-  }
-  logicalPieces = nextPieces;
-  return syncWorldPieces(worldPieces, logicalPieces);
 }
 
 function handleResize() {
@@ -469,12 +461,10 @@ try {
     audioSystem,
     audioEvents,
     ui,
-    syncPieces: syncLogicalPieces,
     kingdomMap: board,
     saveCampaign: () => saveCurrentCampaign(ui.notifications),
     loadCampaign: () => loadCurrentCampaign(ui.notifications),
     onBattleAudioEvent: (eventName) => audioEvents?.play(eventName),
-    onPiecesChanged: syncLogicalPieces,
     getState: getGameState,
   });
 } catch (error) {
