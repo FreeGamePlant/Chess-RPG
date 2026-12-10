@@ -3,8 +3,15 @@
 
 export const BLACK_PAWN_COORDINATE = "r14";
 
+function normalizeBlackPawnDisplayName(value, fallback = "Peão Preto") {
+  const name = String(value ?? "").trim().replace(/\s+/g, " ");
+  return name && name.length <= 24 ? name : fallback;
+}
+
 export function createBlackPawnStoryState(snapshot = {}) {
   return {
+    displayName: normalizeBlackPawnDisplayName(snapshot.displayName),
+    pendingName: null,
     firstTopicCompleted: Boolean(snapshot.firstTopicCompleted),
     secondTopicCompleted: Boolean(snapshot.secondTopicCompleted),
     timedOut: Boolean(snapshot.timedOut),
@@ -141,8 +148,25 @@ function recruitmentOffer() {
         choice("accept", 'Joker Pawn: "SIM!"', "recruit-accept"),
         choice("decline", 'Joker Pawn: "agora não"', "recruit-decline"),
       ]),
-      node("recruit-accept", "Joker Pawn", "SIM!", "recruit-accept-end"),
-      node("recruit-accept-end", "Peão Preto", "..."),
+      node("recruit-accept", "Joker Pawn", "SIM!", "rename-entry"),
+      {
+        id: "rename-entry",
+        speaker: "Joker Pawn",
+        text: "Antes de entrar para o grupo, como devemos te chamar?",
+        input: {
+          id: "blackPawnName",
+          label: "Novo nome do Peão Preto",
+          placeholder: "Ex.: Peão Preto A",
+          maxLength: 24,
+          submitLabel: "Continuar",
+          nextId: "rename-confirm",
+        },
+      },
+      node("rename-confirm", "Makemake", 'Então será "{{blackPawnName}}". Confirmar esse nome?', null, [
+        choice("confirm-name", 'Confirmar "{{blackPawnName}}"', "recruit-accept-end"),
+        choice("edit-name", "Escolher outro nome", "rename-entry"),
+      ]),
+      node("recruit-accept-end", "Peão Preto", "Fechado! Podem me chamar assim."),
       node("recruit-decline", "Joker Pawn", "agora não", "recruit-decline-end"),
       node("recruit-decline-end", "Peão Preto", "Tudo bem. Continuarei por aqui."),
     ],
@@ -151,6 +175,14 @@ function recruitmentOffer() {
 
 export function getBlackPawnRecruitmentDialogue() {
   return recruitmentOffer();
+}
+
+export function setBlackPawnPendingName(state, value) {
+  if (!state || typeof state !== "object") {
+    throw new TypeError("O estado da história do Peão Preto é inválido.");
+  }
+  state.pendingName = normalizeBlackPawnDisplayName(value, "");
+  return state.pendingName;
 }
 
 export function noteBlackPawnDialogueNode(state, node, dialogueId) {
