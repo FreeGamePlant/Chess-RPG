@@ -154,7 +154,7 @@ function makeDroppedItem(system, coordinate, itemId, quantity, ownerId = null) {
   } else if (itemId === "gcc-coin") {
     const coin = new THREE.Mesh(new THREE.CylinderGeometry(system.board.tileSize * 0.13, system.board.tileSize * 0.13, system.board.tileSize * 0.045, 12), gold);
     coin.name = `GroundGCCCoin-${coordinate}`;
-    coin.position.y = system.board.tileSize * 0.025;
+    coin.position.y = system.board.tileSize * 0.0225;
     coin.rotation.y = Math.PI / 8;
     group.add(coin);
     const stamp = new THREE.Mesh(new THREE.CircleGeometry(system.board.tileSize * 0.065, 8), new THREE.MeshStandardMaterial({ color: 0xffe8a0, metalness: 0.6, roughness: 0.3 }));
