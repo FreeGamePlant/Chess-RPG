@@ -65,7 +65,7 @@ import {
 } from "./modules/narrative/pawnBlackAStory.js?v=a5ba8e0";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
-import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=2ac034a";
+import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=7e28591";
 
 const app = document.querySelector("#app");
 const viewport = document.querySelector("#game-viewport");
@@ -1335,8 +1335,10 @@ function getAmbientBanterContext(playerMoving) {
   const nearbyEnemyCount = activeEnemies.filter((piece) =>
     partyModels.some((member) => getBanterTileDistance(member, piece.model) <= 3)
   ).length;
-  const nearbyNobleKnight = activeEnemies.some((piece) =>
+  const nearbyNobleKnight = (board?.pieces ?? []).some((piece) =>
     piece.type === "N" &&
+    piece.model?.parent &&
+    piece.model.visible &&
     partyModels.some((member) => getBanterTileDistance(member, piece.model) <= 4)
   );
   const nearbyIsolatedPiece = (board?.pieces ?? []).some((piece) => {
