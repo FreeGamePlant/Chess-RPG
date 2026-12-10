@@ -1,3 +1,5 @@
+import { createCharacterProgression, addCharacterExperience, getCharacterProgressionSnapshot, restoreCharacterProgression } from "../progression/characterProgression.js";
+
 /**
  * Chess RPG — HUD de economia, nível e experiência das peças.
  * Os dados são vinculados aos modelos 3D e podem ser usados pelo mapa inteiro.
@@ -244,11 +246,10 @@ export function registerWorldPieceStatus(display, { id, object, name, type = "P"
   bar.appendChild(fill);
   element.append(title, levelLabel, bar);
   display.root.appendChild(element);
+  const progression = createCharacterProgression({ level, xp, xpToNext });
   const entry = {
     id: String(id), object, name: title.textContent, type,
-    level: Math.max(1, Math.floor(level)), xp: Math.max(0, Number(xp) || 0),
-    xpToNext: Math.max(1, Number(xpToNext) || 100),
-    upPoints: 0,
+    ...progression,
     element, levelLabel, fill, bubbleVisible: false,
   };
   display.entries.set(entry.id, entry);
@@ -376,18 +377,10 @@ export function addWorldPieceXP(display, id, amount) {
   validate(display);
   const entry = display.entries.get(String(id));
   if (!entry) throw new Error(`Status da peça não encontrado: ${id}`);
-  const value = Number(amount);
-  if (!Number.isFinite(value) || value < 0) throw new RangeError("XP precisa ser um valor positivo.");
-  entry.xp += value;
-  while (entry.xp >= entry.xpToNext) {
-    entry.xp -= entry.xpToNext;
-    entry.level += 1;
-    entry.xpToNext = Math.ceil(entry.xpToNext * 1.25);
-    entry.upPoints += 1;
-  }
+  const progress = addCharacterExperience(entry, amount);
   renderPieceStatus(entry);
   if (display.activeCharacterId === entry.id) renderCharacterPanel(display);
-  return { level: entry.level, xp: entry.xp, xpToNext: entry.xpToNext, upPoints: entry.upPoints };
+  return progress;
 }
 
 export function updateWorldStatusDisplay(display) {
@@ -422,10 +415,7 @@ export function restoreWorldStatusSnapshot(display, snapshot) {
     for (const saved of snapshot.pieces) {
       const entry = display.entries.get(String(saved.id));
       if (!entry) continue;
-      entry.level = Math.max(1, Math.floor(Number(saved.level) || 1));
-      entry.xp = Math.max(0, Number(saved.xp) || 0);
-      entry.xpToNext = Math.max(1, Number(saved.xpToNext) || 100);
-      entry.upPoints = Math.max(0, Math.floor(Number(saved.upPoints) || 0));
+      restoreCharacterProgression(entry, saved);
       renderPieceStatus(entry);
       if (display.activeCharacterId === entry.id) renderCharacterPanel(display);
     }
@@ -438,8 +428,11 @@ export function getWorldStatusSnapshot(display) {
   return {
     gcc: display.gcc,
     enabled: display.enabled,
-    pieces: [...display.entries.values()].map(({ id, name, type, level, xp, xpToNext, upPoints }) => ({
-      id, name, type, level, xp, xpToNext, upPoints,
+    pieces: [...display.entries.values()].map((entry) => ({
+      id: entry.id,
+      name: entry.name,
+      type: entry.type,
+      ...getCharacterProgressionSnapshot(entry),
     })),
   };
 }
