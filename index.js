@@ -435,8 +435,13 @@ function handleGameStateChange(state, ui) {
         character: activeCharacterModel,
         board,
         tileOccupancy,
-        actorId: "joker-pawn",
-        options: { tileSize: board.tileSize },
+        actorId: controllingMakemake ? "makemake" : "joker-pawn",
+        options: {
+          tileSize: board.tileSize,
+          getMovementSpeedMultiplier: () => getCharacterMovementMultiplier(
+            controllingMakemake ? "makemake" : "joker-pawn-player"
+          ),
+        },
       });
       notify(ui.notifications, "Joker Pawn e Makemake chegaram ao Reino do Xadrez.", {
         type: NOTIFICATION_TYPES.SUCCESS,
