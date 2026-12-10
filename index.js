@@ -65,6 +65,7 @@ import {
 } from "./modules/narrative/pawnBlackAStory.js?v=a5ba8e0";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
+import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=2ac034a";
 
 const app = document.querySelector("#app");
 const viewport = document.querySelector("#game-viewport");
@@ -101,6 +102,8 @@ let explorationSession = null;
 let speechBubbles = null;
 let dialogueNpcSpeakerModel = null;
 let activeNarrativeBubbleId = null;
+let ambientBanterBubbleId = null;
+let companionBanterState = createCompanionBanterState();
 let worldInteractions = null;
 let blackPawnStoryState = createBlackPawnStoryState();
 let blackPawnBattleState = null;
@@ -613,6 +616,10 @@ function createInterface() {
     onNode: (node, dialogueId) => {
       clearWorldInput(explorationController);
       setWorldControlsEnabled(explorationController, false);
+      if (ambientBanterBubbleId && speechBubbles) {
+        hideWorldSpeechBubble(speechBubbles, ambientBanterBubbleId);
+        ambientBanterBubbleId = null;
+      }
       const tenseLine = /ameaç|matar|bater|destruir|problema|grosseir|surra|grrr|vou ver/i.test(node.text)
         || dialogueId === "black-pawn-final-confrontation";
       if (tenseLine) {
@@ -1300,14 +1307,93 @@ function handleKeyUp(event) {
   releaseWorldKey(explorationController, event.code);
 }
 
+function getBanterTileDistance(first, second) {
+  if (!first?.position || !second?.position || !board?.tileSize) return Infinity;
+  return Math.max(
+    Math.abs(first.position.x - second.position.x),
+    Math.abs(first.position.z - second.position.z)
+  ) / board.tileSize;
+}
+
+function getAmbientBanterContext(playerMoving) {
+  const partyModels = [playerModel, companionModel];
+  if (blackPawnStoryState.recruited && blackPawnModel?.parent) partyModels.push(blackPawnModel);
+  const activeEnemies = (board?.pieces ?? []).filter((piece) =>
+    piece.color === "black" &&
+    piece.coordinate !== BLACK_PAWN_COORDINATE &&
+    piece.model?.parent &&
+    piece.model.visible
+  );
+  const nearbyEnemyCount = activeEnemies.filter((piece) =>
+    partyModels.some((member) => getBanterTileDistance(member, piece.model) <= 3)
+  ).length;
+  const nearbyNobleKnight = activeEnemies.some((piece) =>
+    piece.type === "N" &&
+    partyModels.some((member) => getBanterTileDistance(member, piece.model) <= 4)
+  );
+  const nearbyIsolatedPiece = (board?.pieces ?? []).some((piece) => {
+    if (!piece.model?.parent || !piece.model.visible) return false;
+    const nearParty = partyModels.some((member) => getBanterTileDistance(member, piece.model) <= 4);
+    if (!nearParty) return false;
+    const hasNearbyAlly = (board?.pieces ?? []).some((other) =>
+      other !== piece &&
+      other.color === piece.color &&
+      other.model?.parent &&
+      other.model.visible &&
+      getBanterTileDistance(piece.model, other.model) <= 1
+    );
+    return !hasNearbyAlly;
+  });
+  return {
+    playerMoving,
+    nearbyEnemyCount,
+    nearbyNobleKnight,
+    nearbyIsolatedPiece,
+    blackPawnAlive: Boolean(blackPawnStoryState.recruited && blackPawnModel?.parent && !blackPawnStoryState.defeated),
+    blackPawnName: blackPawnStoryState.displayName,
+    dialogueActive: Boolean(interfaceUI?.dialogs?.session),
+    battleActive: Boolean(blackPawnArenaView),
+    paused: Boolean(getGameState().isPaused),
+  };
+}
+
+function updateAmbientBanter(deltaTime, playerMoving) {
+  if (!speechBubbles || !explorationSession || explorationSession.status !== "active") return;
+  const line = updateCompanionBanter(
+    companionBanterState,
+    getAmbientBanterContext(playerMoving),
+    deltaTime
+  );
+  if (!line) return;
+  const speaker = String(line.speaker ?? "");
+  const normalized = speaker.toLocaleLowerCase("pt-BR");
+  const object = normalized === "makemake" ? companionModel
+    : normalized === "joker pawn" ? playerModel
+    : blackPawnModel;
+  if (!object?.parent) return;
+  if (ambientBanterBubbleId) hideWorldSpeechBubble(speechBubbles, ambientBanterBubbleId);
+  if (activeNarrativeBubbleId) return;
+  ambientBanterBubbleId = "ambient-party-banter";
+  showWorldSpeechBubble(speechBubbles, {
+    id: ambientBanterBubbleId,
+    speaker,
+    text: line.text,
+    object,
+    animationDurationMs: line.durationMs,
+    dismissible: false,
+  });
+}
+
 function animate() {
   if (disposed) return;
 
   animationFrameId = window.requestAnimationFrame(animate);
   const deltaTime = clock.getDelta();
+  let playerMoving = false;
 
   if (explorationSession?.status === "active" && !interfaceUI?.dialogs?.session) {
     const result = updateExploration(explorationSession, deltaTime);
+    playerMoving = Boolean(result?.movement?.moved);
     if (
       result?.movement?.moved &&
       explorationSession.elapsedTime - lastFootstepTime >= (result.movement.running ? 0.27 : 0.42)
@@ -1364,6 +1450,7 @@ function animate() {
 
   if (!blackPawnArenaView) updateWorldCamera(cameraController, deltaTime);
   updateSpaceSky(deltaTime);
+  if (!blackPawnArenaView) updateAmbientBanter(deltaTime, playerMoving);
   if (speechBubbles) updateWorldSpeechBubbles(speechBubbles, deltaTime);
   if (worldStatusDisplay) updateWorldStatusDisplay(worldStatusDisplay);
   renderer.render(world.scene, cameraController.camera);
