@@ -71,6 +71,19 @@ function installStyles(document) {
       margin: 0; padding: 12px; border: 2px dashed rgba(217,184,108,.45);
       color: #b9bdc8; line-height: 2;
     }
+    .chess-rpg-character-panel__identity {
+      margin: 0 0 12px; color: #f4d995; font-size: 9px; line-height: 2;
+    }
+    .chess-rpg-character-panel__stats {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px 14px; margin: 0; padding: 12px;
+      border: 2px solid rgba(217,184,108,.45); background: #202838;
+    }
+    .chess-rpg-character-panel__stats dt { color: #b9bdc8; }
+    .chess-rpg-character-panel__stats dd {
+      margin: 0; color: #fff0bd; text-align: right; overflow-wrap: anywhere;
+    }
+    .chess-rpg-character-panel__xp { color: #78d69d !important; }
     .chess-rpg-piece-status {
       position: fixed; z-index: 24; min-width: 112px; max-width: 190px;
       padding: 5px 7px; color: #fff5db; text-align: center;
@@ -144,10 +157,33 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   closeButton.setAttribute("aria-label", "Fechar painel da peça");
   panelHeader.append(panelTitle, closeButton);
 
-  const placeholder = document.createElement("p");
-  placeholder.className = "chess-rpg-character-panel__placeholder";
-  placeholder.textContent = "As informações do personagem controlado aparecerão aqui.";
-  characterPanel.append(panelHeader, placeholder);
+  const identity = document.createElement("p");
+  identity.className = "chess-rpg-character-panel__identity";
+  identity.textContent = "PERSONAGEM CONTROLADO";
+
+  const stats = document.createElement("dl");
+  stats.className = "chess-rpg-character-panel__stats";
+  const statNodes = {};
+  const statLabels = [
+    ["name", "Nome da peça:"],
+    ["type", "Tipo de peça:"],
+    ["level", "Nível:"],
+    ["xp", "XP:"],
+    ["upPoints", "UpPoints:"],
+  ];
+
+  for (const [key, label] of statLabels) {
+    const term = document.createElement("dt");
+    term.textContent = label;
+    const value = document.createElement("dd");
+    value.dataset.stat = key;
+    if (key === "xp") value.className = "chess-rpg-character-panel__xp";
+    value.textContent = key === "name" || key === "type" ? "—" : "0";
+    stats.append(term, value);
+    statNodes[key] = value;
+  }
+
+  characterPanel.append(panelHeader, identity, stats);
 
   const setPanelOpen = (open) => {
     characterPanel.hidden = !open;
@@ -160,6 +196,7 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
 
   characterButton.addEventListener("click", (event) => {
     event.stopPropagation();
+    renderCharacterPanel(display);
     setPanelOpen(characterPanel.hidden);
   });
   closeButton.addEventListener("click", (event) => {
@@ -173,7 +210,8 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
 
   const display = {
     THREE, root, camera, renderer, hud, currency, amount,
-    characterButton, characterPanel, setPanelOpen,
+    characterButton, characterPanel, setPanelOpen, statNodes,
+    activeCharacterId: null,
     entries: new Map(), vector: new THREE.Vector3(),
     gcc: Math.max(0, Math.floor(Number(initialGCC) || 0)),
     enabled: false, status: "active",
@@ -210,6 +248,7 @@ export function registerWorldPieceStatus(display, { id, object, name, type = "P"
     id: String(id), object, name: title.textContent, type,
     level: Math.max(1, Math.floor(level)), xp: Math.max(0, Number(xp) || 0),
     xpToNext: Math.max(1, Number(xpToNext) || 100),
+    upPoints: 0,
     element, levelLabel, fill, bubbleVisible: false,
   };
   display.entries.set(entry.id, entry);
@@ -221,6 +260,55 @@ function renderPieceStatus(entry) {
   entry.levelLabel.textContent = `NÍVEL ${entry.level}`;
   entry.fill.style.width = `${Math.min(100, entry.xp / entry.xpToNext * 100)}%`;
   entry.element.hidden = !entry.element.dataset.enabled || entry.bubbleVisible;
+}
+
+const PIECE_TYPE_LABELS = Object.freeze({
+  JP: "Peão Coringa",
+  M: "Mago",
+});
+
+function renderCharacterPanel(display) {
+  const entry = display.entries.get(display.activeCharacterId);
+  if (!entry) {
+    display.statNodes.name.textContent = "—";
+    display.statNodes.type.textContent = "—";
+    display.statNodes.level.textContent = "—";
+    display.statNodes.xp.textContent = "—";
+    display.statNodes.upPoints.textContent = "—";
+    return;
+  }
+
+  display.statNodes.name.textContent = entry.name;
+  display.statNodes.type.textContent = PIECE_TYPE_LABELS[entry.type] ?? String(entry.type);
+  display.statNodes.level.textContent = String(entry.level);
+  display.statNodes.xp.textContent = `${Math.floor(entry.xp)} / ${Math.floor(entry.xpToNext)}`;
+  display.statNodes.upPoints.textContent = String(entry.upPoints);
+}
+
+export function setWorldStatusActiveCharacter(display, id) {
+  validate(display);
+  const characterId = String(id);
+  if (!display.entries.has(characterId)) {
+    throw new Error(`Status da peça não encontrado: ${characterId}`);
+  }
+  display.activeCharacterId = characterId;
+  renderCharacterPanel(display);
+  return getWorldPieceStatus(display, characterId);
+}
+
+export function getWorldPieceStatus(display, id) {
+  validate(display);
+  const entry = display.entries.get(String(id));
+  if (!entry) throw new Error(`Status da peça não encontrado: ${id}`);
+  return {
+    id: entry.id,
+    name: entry.name,
+    type: entry.type,
+    level: entry.level,
+    xp: entry.xp,
+    xpToNext: entry.xpToNext,
+    upPoints: entry.upPoints,
+  };
 }
 
 export function setWorldStatusDisplayEnabled(display, enabled) {
@@ -295,9 +383,11 @@ export function addWorldPieceXP(display, id, amount) {
     entry.xp -= entry.xpToNext;
     entry.level += 1;
     entry.xpToNext = Math.ceil(entry.xpToNext * 1.25);
+    entry.upPoints += 1;
   }
   renderPieceStatus(entry);
-  return { level: entry.level, xp: entry.xp, xpToNext: entry.xpToNext };
+  if (display.activeCharacterId === entry.id) renderCharacterPanel(display);
+  return { level: entry.level, xp: entry.xp, xpToNext: entry.xpToNext, upPoints: entry.upPoints };
 }
 
 export function updateWorldStatusDisplay(display) {
@@ -335,7 +425,9 @@ export function restoreWorldStatusSnapshot(display, snapshot) {
       entry.level = Math.max(1, Math.floor(Number(saved.level) || 1));
       entry.xp = Math.max(0, Number(saved.xp) || 0);
       entry.xpToNext = Math.max(1, Number(saved.xpToNext) || 100);
+      entry.upPoints = Math.max(0, Math.floor(Number(saved.upPoints) || 0));
       renderPieceStatus(entry);
+      if (display.activeCharacterId === entry.id) renderCharacterPanel(display);
     }
   }
   return getWorldStatusSnapshot(display);
@@ -346,8 +438,8 @@ export function getWorldStatusSnapshot(display) {
   return {
     gcc: display.gcc,
     enabled: display.enabled,
-    pieces: [...display.entries.values()].map(({ id, name, type, level, xp, xpToNext }) => ({
-      id, name, type, level, xp, xpToNext,
+    pieces: [...display.entries.values()].map(({ id, name, type, level, xp, xpToNext, upPoints }) => ({
+      id, name, type, level, xp, xpToNext, upPoints,
     })),
   };
 }
