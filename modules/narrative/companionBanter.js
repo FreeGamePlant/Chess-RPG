@@ -47,6 +47,7 @@ export function createCompanionBanterState() {
   return {
     elapsed: 0,
     idleSeconds: 0,
+    pawnIdleSeconds: 0,
     nextCheck: 2.5,
     cooldown: 0,
     queue: [],
@@ -100,7 +101,7 @@ function buildCandidates(state, context) {
     sequence({ ...lines.pawn.pie, speaker: pawnName }));
   addCandidate(candidates, "pawn-sleep", 0.34,
     sequence({ ...lines.pawn.sleep, speaker: pawnName }),
-    recruited && state.idleSeconds >= 60 && !state.triggered.has("pawn-sleep"));
+    recruited && state.pawnIdleSeconds >= 60);
 
   addCandidate(candidates, "joker-snack", 0.16, sequence(lines.joker.snack));
   addCandidate(candidates, "joker-call-pawn", 0.10,
@@ -134,6 +135,9 @@ export function updateCompanionBanter(state, context, deltaTime, random = Math.r
 
   state.elapsed += dt;
   state.idleSeconds = context.playerMoving ? 0 : state.idleSeconds + dt;
+  state.pawnIdleSeconds = !context.blackPawnAlive || context.blackPawnMoving
+    ? 0
+    : state.pawnIdleSeconds + dt;
 
   if (state.lineRemainingMs > 0) {
     state.lineRemainingMs = Math.max(0, state.lineRemainingMs - dt * 1000);
@@ -160,9 +164,10 @@ export function updateCompanionBanter(state, context, deltaTime, random = Math.r
   if (!candidate) return null;
 
   state.lastEventId = candidate.id;
+  if (candidate.id === "pawn-sleep") state.pawnIdleSeconds = 0;
   state.queue = candidate.entries.map((entry, index) => ({
     ...entry,
-    onceId: index === 0 && ["makemake-warning", "makemake-pawn-care", "makemake-pawn-final", "pawn-sleep"].includes(candidate.id)
+    onceId: index === 0 && ["makemake-warning", "makemake-pawn-care", "makemake-pawn-final"].includes(candidate.id)
       ? candidate.id
       : null,
   }));
