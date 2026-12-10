@@ -48,7 +48,7 @@ export function upgradeCharacterStrength(character) {
 }
 
 // Peso zero (inventário vazio ou itens sem peso) mantém velocidade normal.
-// Para pesos positivos, força/peso define o multiplicador da velocidade base.
+// A força reduz a penalidade de velocidade causada pelo peso carregado.
 export function getMovementSpeedMultiplier(strength, totalWeight) {
   if (!Number.isFinite(strength) || strength <= 0) {
     throw new RangeError("A força precisa ser um número positivo.");
