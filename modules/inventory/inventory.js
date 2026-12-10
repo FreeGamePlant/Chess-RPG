@@ -1,3 +1,5 @@
+import { spendCharacterUpPoints } from "../progression/characterProgression.js";
+
 // modules/inventory/inventory.js
 // Cria e consulta inventários independentes para cada personagem.
 
@@ -217,3 +219,58 @@ export function setItemStackUpgradeLevel(inventories, characterId, itemId, level
 
 // Mantém a dependência do catálogo isolada sem acoplar definições ao inventário.
 import * as inventoryItemHelpers from "./items.js";
+
+
+// Custo para evoluir a capacidade atual: 2→3 custa 1, 3→4 custa 2,
+// 4→5 custa 3, seguindo 5, 8, 13, 21 e 34 até o limite de 10 slots.
+export const SLOT_UPGRADE_COSTS = Object.freeze([1, 2, 3, 5, 8, 13, 21, 34]);
+
+export function getInventorySlotUpgradeCost(currentCapacity) {
+  if (!Number.isInteger(currentCapacity) ||
+      currentCapacity < INVENTORY_LIMITS.minimumSlots ||
+      currentCapacity > INVENTORY_LIMITS.maximumSlots) {
+    throw new RangeError("A capacidade atual do inventário é inválida.");
+  }
+  if (currentCapacity >= INVENTORY_LIMITS.maximumSlots) return null;
+  return SLOT_UPGRADE_COSTS[currentCapacity - INVENTORY_LIMITS.minimumSlots];
+}
+
+export function upgradeInventorySlots(inventories, characterId, progression) {
+  const inventory = getCharacterInventory(inventories, characterId);
+  const cost = getInventorySlotUpgradeCost(inventory.capacity);
+
+  if (cost === null) {
+    return {
+      success: false,
+      reason: "maximum-capacity",
+      capacity: inventory.capacity,
+      maximumCapacity: inventory.maximumCapacity,
+      cost: null,
+    };
+  }
+
+  const payment = spendCharacterUpPoints(progression, cost);
+  if (!payment.success) {
+    return {
+      success: false,
+      reason: "insufficient-up-points",
+      capacity: inventory.capacity,
+      maximumCapacity: inventory.maximumCapacity,
+      cost,
+      availableUpPoints: payment.available,
+    };
+  }
+
+  inventory.capacity += 1;
+  inventory.slots.push(null);
+
+  return {
+    success: true,
+    characterId: inventory.characterId,
+    previousCapacity: inventory.capacity - 1,
+    capacity: inventory.capacity,
+    maximumCapacity: inventory.maximumCapacity,
+    cost,
+    remainingUpPoints: payment.remaining,
+  };
+}
