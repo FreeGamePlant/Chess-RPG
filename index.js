@@ -29,6 +29,8 @@ import { createWorldStatusDisplay, registerWorldPieceStatus, toggleWorldStatusDi
 
 import { createCharacterModel } from "./modules/characters/characters.js";
 import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots } from "./modules/inventory/inventory.js";
+import { createItemCatalog, createItemDefinition, getItemCatalogSnapshot, registerItemDefinition } from "./modules/inventory/items.js";
+import { addInventoryItem, countInventoryItem, getInventoryWeight, removeInventoryItem, setItemStackUpgradeLevel, getItemStackUpgradeLevel } from "./modules/inventory/inventory.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
 import { createGameAudioEvents } from "./modules/audio/audioEvents.js";
 import { createMenuSystem, openPauseMenu, closePauseMenu } from "./modules/interface/menus.js";
@@ -68,6 +70,7 @@ let speechBubbles = null;
 let worldInteractions = null;
 let worldStatusDisplay = null;
 let characterInventories = null;
+let itemCatalog = null;
 let lastRenderWindowCoordinate = null;
 let animationFrameId = 0;
 let unsubscribeGameState = null;
@@ -248,6 +251,7 @@ async function createScene() {
     "joker-pawn": 2,
     makemake: 3,
   });
+  itemCatalog = createItemCatalog();
 
   cameraController = createWorldCamera(THREE, {
     aspect: (viewport.clientWidth || window.innerWidth) / (viewport.clientHeight || window.innerHeight),
@@ -676,6 +680,14 @@ try {
     getInventory: (characterId) => getInventorySnapshot(characterInventories, characterId),
     getInventories: () => getInventorySnapshots(characterInventories),
     getActiveInventory: () => getInventorySnapshot(characterInventories, controllingMakemake ? "makemake" : "joker-pawn"),
+    registerItem: (definition) => registerItemDefinition(itemCatalog, createItemDefinition(definition)),
+    getItemCatalog: () => getItemCatalogSnapshot(itemCatalog),
+    addInventoryItem: (characterId, itemId, quantity = 1) => addInventoryItem(characterInventories, characterId, itemCatalog, itemId, quantity),
+    removeInventoryItem: (characterId, itemId, quantity = 1) => removeInventoryItem(characterInventories, characterId, itemCatalog, itemId, quantity),
+    countInventoryItem: (characterId, itemId) => countInventoryItem(characterInventories, characterId, itemId),
+    getInventoryWeight: (characterId) => getInventoryWeight(characterInventories, characterId, itemCatalog),
+    getItemStackUpgradeLevel: (characterId, itemId) => getItemStackUpgradeLevel(characterInventories, characterId, itemId),
+    setItemStackUpgradeLevel: (characterId, itemId, level) => setItemStackUpgradeLevel(characterInventories, characterId, itemId, level),
     addGCC: (amount) => addWorldGCC(worldStatusDisplay, amount),
     addPieceXP: (id, amount) => addWorldPieceXP(worldStatusDisplay, id, amount),
     rewardDefeatedPiece: (type) => grantWorldPieceDefeatReward(worldStatusDisplay, type),
