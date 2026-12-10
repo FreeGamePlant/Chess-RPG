@@ -161,7 +161,7 @@ export function createCompanionFollower(THREE, leader, follower, options = {}) {
 
   for (const [key, value] of Object.entries(config)) {
     if (key === "getMovementSpeedMultiplier") continue;
-    if (!Number.isFinite(value) || value < 0) {
+    if (!Number.isFinite(value) || (key !== "lateralOffset" && value < 0)) {
       throw new RangeError(`A opção ${key} possui um valor inválido.`);
     }
   }
@@ -211,9 +211,15 @@ export function updateCompanionFollower(session, deltaTime) {
 
   if (!session.stepTarget) {
     const forward = getLeaderForward(leader);
+    const distanceInTiles = Math.max(1, Math.round(options.distance / board.tileSize));
+    const lateralInTiles = Math.round(options.lateralOffset / board.tileSize);
+    const side = {
+      column: forward.row,
+      row: -forward.column,
+    };
     const target = {
-      column: leaderSquare.column - forward.column,
-      row: leaderSquare.row - forward.row,
+      column: leaderSquare.column - forward.column * distanceInTiles + side.column * lateralInTiles,
+      row: leaderSquare.row - forward.row * distanceInTiles + side.row * lateralInTiles,
     };
 
     // Mantém o acompanhante dentro do tabuleiro e evita tentar ocupar
