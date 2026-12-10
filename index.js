@@ -120,7 +120,7 @@ function createSpaceSky(THREE, world, camera) {
   nova.name = "RandomPurpleSupernova";
   nova.visible = false;
   world.layers.effects.add(nova);
-  const light = new THREE.PointLight(0xa94dff, 0, 100, 1.2);
+  const light = new THREE.PointLight(0xa94dff, 0, 1000, 12);
   light.name = "SupernovaPurpleLight";
   world.layers.effects.add(light);
   spaceSkyState = { THREE, world, camera, group, nova, light, timer: 0, activeTime: 0, nextCheck: 20, active: false };
@@ -132,7 +132,7 @@ function updateSpaceSky(deltaTime) {
   if (state.active) {
     state.activeTime += deltaTime;
     const fade = Math.min(1, state.activeTime / 0.45, (5 - state.activeTime) / 0.65);
-    state.light.intensity = Math.max(0, fade) * 7.5;
+    state.light.intensity = Math.max(0, fade) * 75;
     if (state.activeTime >= 5) {
       state.active = false;
       state.nova.visible = false;
