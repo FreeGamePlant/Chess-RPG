@@ -352,21 +352,39 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         side: THREE.DoubleSide, depthWrite: false,
       }),
       explorationFog: new THREE.ShaderMaterial({
-        uniforms: { fogColor: { value: new THREE.Color(0x172333) } },
+        uniforms: { fogColor: { value: new THREE.Color(0xc6cbd0) } },
         vertexShader: `
           attribute float fogOpacity;
           varying float vFogOpacity;
+          varying vec2 vFogWorld;
           void main() {
             vFogOpacity = fogOpacity;
+            vFogWorld = position.xz * 0.32;
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
           }
         `,
         fragmentShader: `
           uniform vec3 fogColor;
           varying float vFogOpacity;
+          varying vec2 vFogWorld;
+          float hash(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+          }
+          float noise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            float a = hash(i);
+            float b = hash(i + vec2(1.0, 0.0));
+            float c = hash(i + vec2(0.0, 1.0));
+            float d = hash(i + vec2(1.0, 1.0));
+            return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+          }
           void main() {
-            float alpha = clamp(vFogOpacity, 0.0, 1.0) * 0.78;
-            if (alpha < 0.008) discard;
+            float clouds = noise(vFogWorld * 2.2) * 0.72 + noise(vFogWorld * 5.1) * 0.28;
+            float density = 0.25 + smoothstep(0.24, 0.78, clouds) * 0.68;
+            float alpha = clamp(vFogOpacity, 0.0, 1.0) * density * 0.72;
+            if (alpha < 0.012) discard;
             gl_FragColor = vec4(fogColor, alpha);
           }
         `,
@@ -379,7 +397,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         polygonOffsetUnits: -1,
       }),
       permanentOceanFog: new THREE.ShaderMaterial({
-        uniforms: { fogColor: { value: new THREE.Color(0x172333) } },
+        uniforms: { fogColor: { value: new THREE.Color(0xc6cbd0) } },
         vertexShader: `
           varying vec2 vUv;
           void main() {
@@ -390,9 +408,25 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         fragmentShader: `
           uniform vec3 fogColor;
           varying vec2 vUv;
+          float hash(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+          }
+          float noise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            float a = hash(i);
+            float b = hash(i + vec2(1.0, 0.0));
+            float c = hash(i + vec2(0.0, 1.0));
+            float d = hash(i + vec2(1.0, 1.0));
+            return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+          }
           void main() {
             float edge = max(abs(vUv.x * 2.0 - 1.0), abs(vUv.y * 2.0 - 1.0));
-            float alpha = smoothstep(0.58, 0.98, edge) * 0.96;
+            float edgeDensity = smoothstep(0.56, 0.98, edge);
+            float clouds = noise(vUv * 17.0) * 0.7 + noise(vUv * 39.0) * 0.3;
+            float cloudDensity = 0.34 + smoothstep(0.2, 0.82, clouds) * 0.54;
+            float alpha = edgeDensity * cloudDensity * 0.9;
             if (alpha < 0.008) discard;
             gl_FragColor = vec4(fogColor, alpha);
           }
@@ -630,6 +664,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   // sua opacidade por atributo, evitando centenas de draw calls.
   const fogPositions = [];
   const fogOpacities = [];
+  const fogUvs = [];
   const fogIndices = [];
   instance.fogEntries = [];
   for (let row = 0; row < mapData.rows; row += 1) {
@@ -649,6 +684,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         x - half, y, z + half
       );
       fogOpacities.push(0, 0, 0, 0);
+      fogUvs.push(0, 0, 1, 0, 1, 1, 0, 1);
       fogIndices.push(
         vertexStart, vertexStart + 2, vertexStart + 1,
         vertexStart, vertexStart + 3, vertexStart + 2
@@ -665,6 +701,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   fogGeometry.setAttribute("position", new THREE.Float32BufferAttribute(fogPositions, 3));
   const fogOpacityAttribute = new THREE.Float32BufferAttribute(fogOpacities, 1);
   fogGeometry.setAttribute("fogOpacity", fogOpacityAttribute);
+  fogGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(fogUvs, 2));
   fogGeometry.setIndex(fogIndices);
   resources.geometries.add(fogGeometry);
   const fogMesh = new THREE.Mesh(fogGeometry, resources.materials.explorationFog);
@@ -767,7 +804,7 @@ export function updateKingdomMapOcclusion(THREE, map, originActor, actors = []) 
     if (blocked) hidden += 1;
   }
 
-  // Montanhas ocultam casas e portas. Casas também podem ocultar portas.
+  // Casas e montanhas podem ocultar casas e portas.
   // As próprias montanhas permanecem sempre visíveis.
   for (const [coordinate, objects] of map.occlusionDecorations) {
     const decorType = objects[0]?.userData?.decorType;
@@ -791,7 +828,7 @@ export function updateKingdomMapOcclusion(THREE, map, originActor, actors = []) 
     raycaster.far = Math.max(0, targetDistance - map.tileSize * 0.2);
     intersections.length = 0;
 
-    const blockers = isGate ? map.occlusionBlockers : map.occlusionMountainMeshes;
+    const blockers = map.occlusionBlockers;
     raycaster.intersectObjects(blockers, false, intersections);
     const blocked = intersections.length > 0;
 
