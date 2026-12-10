@@ -228,7 +228,6 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     ["xp", "XP:"],
     ["masteryPoints", "Maestria:"],
     ["strength", "Força:"],
-    ["weight", "Peso total do inventário:"],
   ];
 
   for (const [key, label] of statLabels) {
@@ -358,11 +357,18 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   const inventoryTitle = document.createElement("h3");
   inventoryTitle.className = "chess-rpg-character-panel__section-title";
   inventoryTitle.textContent = "INVENTÁRIO DE MÃO";
+  const inventoryWeightRow = document.createElement("div");
+  inventoryWeightRow.className = "chess-rpg-character-panel__upgrade-row";
+  const inventoryWeightLabel = document.createElement("span");
+  inventoryWeightLabel.textContent = "Peso total:";
+  const inventoryWeightValue = document.createElement("strong");
+  inventoryWeightValue.className = "chess-rpg-character-panel__upgrade-value";
+  inventoryWeightRow.append(inventoryWeightLabel, inventoryWeightValue);
   const inventorySlots = document.createElement("div");
   inventorySlots.className = "chess-rpg-inventory__slots";
   const inventoryMessage = document.createElement("p");
   inventoryMessage.className = "chess-rpg-character-panel__upgrade-message";
-  inventorySection.append(inventoryTitle, inventorySlots, inventoryMessage);
+  inventorySection.append(inventoryTitle, inventoryWeightRow, inventorySlots, inventoryMessage);
 
   const inventoryButton = document.createElement("button");
   inventoryButton.type = "button";
@@ -521,7 +527,7 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     onUpgradeTimeContribution: null,
     getItemCatalog: null, onUpgradeItemStack: null,
     getInventory: null, activeCharacterId: null,
-    inventorySlots, inventoryMessage, onDropInventoryItem: null,
+    inventorySlots, inventoryMessage, inventoryWeightValue, onDropInventoryItem: null,
     entries: new Map(), vector: new THREE.Vector3(),
     gcc: Math.max(0, Math.floor(Number(initialGCC) || 0)),
     enabled: false, status: "active",
@@ -586,7 +592,7 @@ function renderCharacterPanel(display) {
     display.statNodes.xp.textContent = "—";
     display.statNodes.masteryPoints.textContent = "—";
     display.statNodes.strength.textContent = "—";
-    display.statNodes.weight.textContent = "—";
+    display.inventoryWeightValue.textContent = "—";
     display.strengthValue.textContent = "—";
     display.strengthCostValue.textContent = "—";
     display.upgradeStrengthButton.disabled = true;
@@ -601,7 +607,7 @@ function renderCharacterPanel(display) {
   display.statNodes.strength.textContent = String(getCharacterStrength(entry.strengthLevel));
   const movementStats = display.getMovementStats?.(entry.id) ?? { weight: 0 };
   const totalWeight = Number.isFinite(movementStats.weight) ? movementStats.weight : 0;
-  display.statNodes.weight.textContent = new Intl.NumberFormat("pt-BR", {
+  display.inventoryWeightValue.textContent = new Intl.NumberFormat("pt-BR", {
     maximumFractionDigits: 2,
   }).format(totalWeight);
 
