@@ -248,8 +248,9 @@ export function createDialogSystem(options = {}) {
       system.autoAdvanceTimer = null;
     }
     system.speakerElement.textContent = node.speaker;
-    system.textElement.textContent = node.text.replace(/\{\{([\w-]+)\}\}/g, (_, key) => system.session?.inputValues?.[key] ?? "");
-    options.onNode?.(node, system.session?.dialogueId ?? null);
+    const displayText = node.text.replace(/\{\{([\w-]+)\}\}/g, (_, key) => system.session?.inputValues?.[key] ?? "");
+    system.textElement.textContent = displayText;
+    options.onNode?.({ ...node, text: displayText }, system.session?.dialogueId ?? null);
     system.choicesElement.replaceChildren();
 
     const hasChoices = (node.choices?.length ?? 0) > 0;
@@ -322,7 +323,7 @@ export function createDialogSystem(options = {}) {
     // Falas sem escolhas avançam sozinhas somente depois da animação do balão.
     // Nós com escolhas/entrada permanecem aguardando a decisão do jogador.
     if (options.autoAdvance && !hasChoices && !node.input) {
-      const letterCount = [...node.text].filter((character) => /\p{L}/u.test(character)).length;
+      const letterCount = [...displayText].filter((character) => /\p{L}/u.test(character)).length;
       const animationDuration = Math.max(150, letterCount * 150);
       const extraPause = Number.isFinite(options.speechPauseMs)
         ? Math.max(0, options.speechPauseMs)
