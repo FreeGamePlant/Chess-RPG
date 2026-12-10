@@ -25,10 +25,11 @@ import { createExploration, updateExploration, switchExplorationCharacter, pause
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem } from "./modules/world/worldInteractions.js";
-import { createWorldStatusDisplay, registerWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
+import { createWorldStatusDisplay, registerWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
 import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, getInventorySlotUpgradeCost } from "./modules/inventory/inventory.js";
+import { getMovementSpeedMultiplier } from "./modules/progression/characterAttributes.js";
 import { createItemCatalog, createItemDefinition, getItemCatalogSnapshot, registerItemDefinition } from "./modules/inventory/items.js";
 import { addInventoryItem, countInventoryItem, getInventoryWeight, removeInventoryItem, setItemStackUpgradeLevel, getItemStackUpgradeLevel } from "./modules/inventory/inventory.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
@@ -77,6 +78,14 @@ let unsubscribeGameState = null;
 let disposed = false;
 
 const clock = new THREE.Clock();
+
+function getCharacterMovementMultiplier(statusId) {
+  if (!worldStatusDisplay || !characterInventories || !itemCatalog) return 1;
+  const piece = getWorldPieceStatus(worldStatusDisplay, statusId);
+  const inventoryId = statusId === "joker-pawn-player" ? "joker-pawn" : statusId;
+  const weight = getInventoryWeight(characterInventories, inventoryId, itemCatalog);
+  return getMovementSpeedMultiplier(piece.strength, weight);
+}
 
 function showStartupError(error) {
   console.error("Chess RPG:", error);
@@ -240,10 +249,12 @@ async function createScene() {
   companionFollower = createCompanionFollower(THREE, playerModel, companionModel, {
     board, tileOccupancy, actorId: "makemake", limitations, canOccupyPosition,
     stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42, smoothness: 5,
+    getMovementSpeedMultiplier: () => getCharacterMovementMultiplier("makemake"),
   });
   jokerFollower = createCompanionFollower(THREE, companionModel, playerModel, {
     board, tileOccupancy, actorId: "joker-pawn", limitations, canOccupyPosition,
     stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42, smoothness: 5,
+    getMovementSpeedMultiplier: () => getCharacterMovementMultiplier("joker-pawn-player"),
   });
   activeCharacterModel = playerModel;
   controllingMakemake = false;
@@ -291,6 +302,13 @@ async function createScene() {
       statusId,
       characterInventories
     ),
+  });
+  setWorldStatusMovementUpgradeHandler(worldStatusDisplay, {
+    getMovementStats: (statusId) => ({
+      strength: getWorldPieceStatus(worldStatusDisplay, statusId).strength,
+      weight: getInventoryWeight(characterInventories, statusId === "joker-pawn-player" ? "joker-pawn" : statusId, itemCatalog),
+    }),
+    onUpgradeStrength: (statusId) => upgradeWorldPieceStrength(worldStatusDisplay, statusId),
   });
   speechBubbles = createWorldSpeechBubbles({
     THREE, root: app, camera: cameraController.camera, renderer,
