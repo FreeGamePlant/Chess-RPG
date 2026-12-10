@@ -25,10 +25,10 @@ import { createExploration, updateExploration, switchExplorationCharacter, pause
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem } from "./modules/world/worldInteractions.js";
-import { createWorldStatusDisplay, registerWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
+import { createWorldStatusDisplay, registerWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
-import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots } from "./modules/inventory/inventory.js";
+import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, getInventorySlotUpgradeCost, upgradeInventorySlots } from "./modules/inventory/inventory.js";
 import { createItemCatalog, createItemDefinition, getItemCatalogSnapshot, registerItemDefinition } from "./modules/inventory/items.js";
 import { addInventoryItem, countInventoryItem, getInventoryWeight, removeInventoryItem, setItemStackUpgradeLevel, getItemStackUpgradeLevel } from "./modules/inventory/inventory.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
@@ -281,6 +281,17 @@ async function createScene() {
   registerWorldPieceStatus(worldStatusDisplay, { id: "joker-pawn-player", object: playerModel, name: "Joker Pawn", type: "JP" });
   registerWorldPieceStatus(worldStatusDisplay, { id: "makemake", object: companionModel, name: "Makemake", type: "M" });
   setWorldStatusActiveCharacter(worldStatusDisplay, "joker-pawn-player");
+  setWorldStatusSlotUpgradeHandler(worldStatusDisplay, {
+    getInventory: (statusId) => getInventorySnapshot(
+      characterInventories,
+      statusId === "joker-pawn-player" ? "joker-pawn" : statusId
+    ),
+    onUpgradeSlots: (statusId) => upgradeWorldPieceInventorySlots(
+      worldStatusDisplay,
+      statusId,
+      characterInventories
+    ),
+  });
   speechBubbles = createWorldSpeechBubbles({
     THREE, root: app, camera: cameraController.camera, renderer,
     onBubbleVisibilityChange: (id, visible) => setWorldPieceBubbleVisible(worldStatusDisplay, id, visible),
@@ -682,6 +693,12 @@ try {
     getInventory: (characterId) => getInventorySnapshot(characterInventories, characterId),
     getInventories: () => getInventorySnapshots(characterInventories),
     getActiveInventory: () => getInventorySnapshot(characterInventories, controllingMakemake ? "makemake" : "joker-pawn"),
+    getInventorySlotUpgradeCost,
+    upgradeInventorySlots: (characterId) => upgradeWorldPieceInventorySlots(
+      worldStatusDisplay,
+      characterId === "joker-pawn" ? "joker-pawn-player" : characterId,
+      characterInventories
+    ),
     registerItem: (definition) => registerItemDefinition(itemCatalog, createItemDefinition(definition)),
     getItemCatalog: () => getItemCatalogSnapshot(itemCatalog),
     addInventoryItem: (characterId, itemId, quantity = 1) => addInventoryItem(characterInventories, characterId, itemCatalog, itemId, quantity),
