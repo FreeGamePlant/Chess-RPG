@@ -633,8 +633,8 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   // Várias fileiras sobrepostas criam profundidade real, sem aparência de aurora.
   const mapHalfWidth = mapData.cols * tileSize * 0.5;
   const mapHalfDepth = mapData.rows * tileSize * 0.5;
-  const lakeHalfWidth = mapHalfWidth * 5;
-  const lakeHalfDepth = mapHalfDepth * 5;
+  const lakeHalfWidth = mapHalfWidth * 2.5;
+  const lakeHalfDepth = mapHalfDepth * 2.5;
   const perimeterPositions = [];
   const perimeterOpacities = [];
   const perimeterUvs = [];
