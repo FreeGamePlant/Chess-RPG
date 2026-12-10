@@ -65,7 +65,7 @@ import {
 } from "./modules/narrative/pawnBlackAStory.js?v=a5ba8e0";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
-import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=af6f433";
+import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=ce91a62";
 
 const app = document.querySelector("#app");
 const viewport = document.querySelector("#game-viewport");
