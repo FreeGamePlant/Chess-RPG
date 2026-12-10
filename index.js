@@ -495,6 +495,21 @@ function createMobileControls() {
     button.addEventListener("lostpointercapture", release);
     pad.appendChild(button);
   }
+  const switchButton = document.createElement("button");
+  switchButton.type = "button";
+  switchButton.className = "chess-rpg-mobile-controls__button chess-rpg-mobile-controls__switch";
+  switchButton.textContent = "TROCAR";
+  switchButton.setAttribute("aria-label", "Trocar personagem controlado (Q)");
+  switchButton.title = "Trocar personagem controlado (Q)";
+  switchButton.addEventListener("click", (event) => {
+    event.preventDefault();
+    if (!switchControlledCharacter()) return;
+    showLootNotification(
+      controllingMakemake ? "Agora você controla Makemake." : "Agora você controla Joker Pawn.",
+      "success"
+    );
+  });
+  pad.appendChild(switchButton);
   app.appendChild(pad);
   return {
     setVisible(visible) {
@@ -587,6 +602,20 @@ function handleGameStateChange(state, ui) {
   previousGameState = { current: state.current, isPaused: state.isPaused };
 }
 
+function switchControlledCharacter() {
+  if (explorationSession?.status !== "active") return false;
+  clearWorldInput(explorationController);
+  resetCompanionFollower(controllingMakemake ? jokerFollower : companionFollower);
+  controllingMakemake = !controllingMakemake;
+  activeCharacterModel = controllingMakemake ? companionModel : playerModel;
+  const actorId = controllingMakemake ? "makemake" : "joker-pawn";
+  switchExplorationCharacter(explorationSession, activeCharacterModel, actorId);
+  setCameraFollowTarget(cameraController, activeCharacterModel);
+  if (worldInteractions) worldInteractions.player = activeCharacterModel;
+  setWorldStatusActiveCharacter(worldStatusDisplay, controllingMakemake ? "makemake" : "joker-pawn-player");
+  return true;
+}
+
 function handleKeyDown(event, ui) {
   if (event.code === "Escape") {
     const state = getGameState();
@@ -602,21 +631,14 @@ function handleKeyDown(event, ui) {
     event.preventDefault();
     event.stopPropagation();
     if (event.repeat) return;
-    clearWorldInput(explorationController);
-    resetCompanionFollower(controllingMakemake ? jokerFollower : companionFollower);
-    controllingMakemake = !controllingMakemake;
-    activeCharacterModel = controllingMakemake ? companionModel : playerModel;
-    const actorId = controllingMakemake ? "makemake" : "joker-pawn";
-    switchExplorationCharacter(explorationSession, activeCharacterModel, actorId);
-    setCameraFollowTarget(cameraController, activeCharacterModel);
-    if (worldInteractions) worldInteractions.player = activeCharacterModel;
-    setWorldStatusActiveCharacter(worldStatusDisplay, controllingMakemake ? "makemake" : "joker-pawn-player");
-    notify(ui.notifications, controllingMakemake
-      ? "Agora você controla Makemake. Joker Pawn está seguindo você."
-      : "Agora você controla Joker Pawn. Makemake está seguindo você.", {
-      type: NOTIFICATION_TYPES.SUCCESS,
-      title: controllingMakemake ? "Controle: Makemake" : "Controle: Joker Pawn",
-    });
+    if (switchControlledCharacter()) {
+      notify(ui.notifications, controllingMakemake
+        ? "Agora você controla Makemake. Joker Pawn está seguindo você."
+        : "Agora você controla Joker Pawn. Makemake está seguindo você.", {
+        type: NOTIFICATION_TYPES.SUCCESS,
+        title: controllingMakemake ? "Controle: Makemake" : "Controle: Joker Pawn",
+      });
+    }
     return;
   }
 
