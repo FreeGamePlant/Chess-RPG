@@ -63,6 +63,7 @@ import {
   setBlackPawnPendingName,
 } from "./modules/narrative/pawnBlackAStory.js?v=009a21f";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
+import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
 
 const app = document.querySelector("#app");
 const viewport = document.querySelector("#game-viewport");
@@ -108,6 +109,7 @@ let worldStatusDisplay = null;
 let characterInventories = null;
 let itemCatalog = null;
 let chestLootSystem = null;
+let dropItemDialog = null;
 let interfaceUI = null;
 let lastRenderWindowCoordinate = null;
 let animationFrameId = 0;
@@ -450,7 +452,8 @@ async function createScene() {
     board,
     getActiveCharacter: () => activeCharacterModel,
     getActiveCharacterId: () => getActiveCharacterId(),
-    getCharacterModel: (characterId) => characterId === "makemake" ? companionModel : playerModel,
+    getCharacterModel: (characterId) => characterId === "makemake" ? companionModel
+      : characterId === "black-pawn-a" ? blackPawnModel : playerModel,
     inventories: characterInventories,
     catalog: itemCatalog,
     getItemDefinition: (itemId) => getItemDefinition(itemCatalog, itemId),
@@ -663,6 +666,18 @@ function createInterface() {
     },
   });
   const notifications = createNotificationSystem({ root: app, maxVisible: 4 });
+  dropItemDialog = createDropItemDialog({
+    root: app,
+    onConfirm: ({ itemId, quantity }) => {
+      try {
+        const characterId = getActiveCharacterId();
+        dropInventoryItem(chestLootSystem, characterId, itemId, quantity);
+        refreshWorldStatusCharacterPanel(worldStatusDisplay);
+      } catch (error) {
+        showLootNotification(error.message, "warning");
+      }
+    },
+  });
   const menus = createMenuSystem({
     root: app,
     onMenuSound: () => audioEvents?.play("menuClick"),
@@ -785,8 +800,26 @@ function removeBlackPawnFromWorld() {
   blackPawnStoryState.timedOut = false;
 }
 
+function grantBlackPawnStartingGCC() {
+  if (!characterInventories || !itemCatalog) return false;
+  const remaining = Math.max(0, 25 - (blackPawnStoryState.gccGrantedAmount ?? 0));
+  if (remaining > 0) {
+    const grant = addInventoryItem(characterInventories, "black-pawn-a", itemCatalog, "gcc-coin", remaining);
+    blackPawnStoryState.gccGrantedAmount = (blackPawnStoryState.gccGrantedAmount ?? 0) + grant.added;
+    blackPawnStoryState.gccGranted = blackPawnStoryState.gccGrantedAmount >= 25;
+    refreshGlobalGCC();
+    if (!grant.complete) {
+      showLootNotification(`O inventário do PeãoPretoA comportou ${grant.added} de 25 GCC. Libere slots para receber o restante.`, "warning");
+    }
+  }
+  return blackPawnStoryState.gccGrantedAmount >= 25;
+}
+
 function recruitBlackPawn({ silent = false, name = blackPawnStoryState.displayName } = {}) {
-  if (blackPawnStoryState.recruited && blackPawnModel && blackPawnFollower) return true;
+  if (blackPawnStoryState.recruited && blackPawnModel && blackPawnFollower) {
+    grantBlackPawnStartingGCC();
+    return true;
+  }
   if (!characterInventories || !worldStatusDisplay || !board) {
     blackPawnStoryState.recruitmentAcceptedPending = true;
     return false;
@@ -801,6 +834,7 @@ function recruitBlackPawn({ silent = false, name = blackPawnStoryState.displayNa
   }
 
   ensureCharacterInventory(characterInventories, "black-pawn-a", 2);
+  grantBlackPawnStartingGCC();
   unregisterTileOccupant(tileOccupancy, mapPiece.id);
   unregisterTileOccupant(tileOccupancy, `map-piece-${BLACK_PAWN_COORDINATE}`);
   registerTileOccupant(tileOccupancy, "black-pawn-a", model.position);
@@ -1108,13 +1142,9 @@ function handleKeyDown(event, ui) {
     if (event.repeat) return;
     const characterId = getActiveCharacterId();
     const inventory = getInventorySnapshot(characterInventories, characterId);
-    const firstItem = inventory.slots.find(Boolean);
-    if (!firstItem) {
+    if (!dropItemDialog?.open(inventory.slots, (itemId) => getItemDefinition(itemCatalog, itemId))) {
       showLootNotification("O inventário está vazio; não há nada para descartar.", "warning");
-      return;
     }
-    dropInventoryItem(chestLootSystem, characterId, firstItem.itemId, firstItem.quantity);
-    refreshWorldStatusCharacterPanel(worldStatusDisplay);
     return;
   }
 
@@ -1247,7 +1277,7 @@ function restorePartyPositions(savedPositions) {
 
 function getCurrentCampaignData() {
   return {
-    version: 6,
+    version: 7,
     world: world?.name ?? "Chess RPG",
     savedAt: new Date().toISOString(),
     player: captureCharacterTransform(playerModel),
@@ -1271,6 +1301,8 @@ function getCurrentCampaignData() {
         defeated: blackPawnStoryState.defeated,
         checkmated: blackPawnStoryState.checkmated,
         recruited: blackPawnStoryState.recruited,
+        gccGranted: blackPawnStoryState.gccGranted,
+        gccGrantedAmount: blackPawnStoryState.gccGrantedAmount,
         displayName: blackPawnStoryState.displayName,
         recruitmentDeclined: blackPawnStoryState.recruitmentDeclined,
         recruitmentAcceptedPending: blackPawnStoryState.recruitmentAcceptedPending,
@@ -1458,6 +1490,8 @@ function cleanup() {
   if (blackPawnFollower) stopCompanionFollower(blackPawnFollower);
   if (worldInteractions) destroyWorldInteractionSystem(worldInteractions);
   if (chestLootSystem) destroyChestLootSystem(chestLootSystem);
+  dropItemDialog?.destroy();
+  dropItemDialog = null;
   if (speechBubbles) destroyWorldSpeechBubbles(speechBubbles);
   if (worldStatusDisplay) destroyWorldStatusDisplay(worldStatusDisplay);
   audioEvents?.destroy();
