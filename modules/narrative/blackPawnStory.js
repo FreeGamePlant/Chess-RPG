@@ -9,8 +9,10 @@ export function createBlackPawnStoryState(snapshot = {}) {
     secondTopicCompleted: Boolean(snapshot.secondTopicCompleted),
     timedOut: Boolean(snapshot.timedOut),
     defeated: Boolean(snapshot.defeated),
+    checkmated: Boolean(snapshot.checkmated),
     recruited: Boolean(snapshot.recruited),
     recruitmentDeclined: Boolean(snapshot.recruitmentDeclined),
+    recruitmentAcceptedPending: Boolean(snapshot.recruitmentAcceptedPending),
     battlePending: false,
     lastNodeId: null,
   };
@@ -129,14 +131,37 @@ function finalConfrontation() {
   };
 }
 
+function recruitmentOffer() {
+  return {
+    id: "black-pawn-recruitment-offer",
+    startId: "makemake-greeting",
+    nodes: [
+      node("makemake-greeting", "Makemake", "Então amigão?", "pawn-offer"),
+      node("pawn-offer", "Peão Preto", "Certo, vocês provaram o poder de vocês, me curvo de ante á vocês, posso ser aliado de vocês?", null, [
+        choice("accept", 'Joker Pawn: "SIM!"', "recruit-accept"),
+        choice("decline", 'Joker Pawn: "agora não"', "recruit-decline"),
+      ]),
+      node("recruit-accept", "Joker Pawn", "SIM!", "recruit-accept-end"),
+      node("recruit-accept-end", "Peão Preto", "..."),
+      node("recruit-decline", "Joker Pawn", "agora não", "recruit-decline-end"),
+      node("recruit-decline-end", "Peão Preto", "Tudo bem. Continuarei por aqui."),
+    ],
+  };
+}
+
+export function getBlackPawnRecruitmentDialogue() {
+  return recruitmentOffer();
+}
+
 export function noteBlackPawnDialogueNode(state, node, dialogueId) {
   if (dialogueId?.startsWith("black-pawn-") && node?.id) state.lastNodeId = node.id;
 }
 
 export function getBlackPawnInteraction(state, distanceBand) {
-  if (state.defeated || state.recruited) return { type: "inactive" };
+  if (state.defeated || state.recruited || state.recruitmentAcceptedPending) return { type: "inactive" };
   if (state.timedOut || state.battlePending) return { type: "battle" };
   if (distanceBand !== "perto") return { type: "silent", text: "..." };
+  if (state.checkmated) return { type: "dialogue", dialogue: recruitmentOffer() };
   if (state.secondTopicCompleted) return { type: "dialogue", dialogue: finalConfrontation() };
   if (state.firstTopicCompleted) return { type: "dialogue", dialogue: afterSunnyGreeting() };
   return { type: "dialogue", dialogue: firstGreeting() };
