@@ -300,6 +300,48 @@ button { font: inherit; }
 
 .chess-rpg-dialog::backdrop { background: transparent; }
 
+/* Durante as falas, somente o balão 3D fica visível.
+   O painel inferior aparece exclusivamente para escolhas ou entradas. */
+.chess-rpg-dialog[data-mode="speaking"],
+.chess-rpg-dialog[data-mode="closed"] {
+  display: none !important;
+}
+
+.chess-rpg-dialog[data-mode="choices"],
+.chess-rpg-dialog[data-mode="input"] {
+  padding: 14px 18px;
+  max-height: min(32vh, 260px);
+  overflow-y: auto;
+  background: rgba(24, 27, 35, 0.96);
+}
+
+.chess-rpg-dialog[data-mode="choices"] .chess-rpg-dialog__header,
+.chess-rpg-dialog[data-mode="choices"] .chess-rpg-dialog__text,
+.chess-rpg-dialog[data-mode="input"] .chess-rpg-dialog__header,
+.chess-rpg-dialog[data-mode="input"] .chess-rpg-dialog__text,
+.chess-rpg-dialog[data-mode="choices"] .chess-rpg-dialog__footer,
+.chess-rpg-dialog[data-mode="input"] .chess-rpg-dialog__footer {
+  display: none;
+}
+
+.chess-rpg-dialog[data-mode="choices"] .chess-rpg-dialog__choices,
+.chess-rpg-dialog[data-mode="input"] .chess-rpg-dialog__choices {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.chess-rpg-dialog[data-mode="choices"] .chess-rpg-dialog__choice {
+  flex: 1 1 240px;
+  max-width: 100%;
+  margin: 4px;
+}
+
+.chess-rpg-dialog[data-mode="input"] .chess-rpg-dialog__choices {
+  flex-wrap: wrap;
+}
+
 .chess-rpg-dialog__header,
 .chess-rpg-dialog__footer {
   display: flex;
