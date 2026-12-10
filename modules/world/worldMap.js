@@ -623,6 +623,10 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       const cell = this.getCell(coordinate);
       return Boolean(cell && ((cell.base && !cell.decor) || cell.decor === "gateOpen"));
     },
+    isSquareOccupiedByPiece(coordinate) {
+      const piece = this.pieces.find((entry) => entry.coordinate === coordinate);
+      return Boolean(piece?.model?.parent && piece.model.visible !== false);
+    },
     openLockedGate(coordinate) {
       const cell = this.getCell(coordinate);
       if (!cell || cell.decor !== "gateLocked") return false;
