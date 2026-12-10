@@ -25,12 +25,13 @@ import { createExploration, updateExploration, switchExplorationCharacter, pause
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem } from "./modules/world/worldInteractions.js";
-import { createWorldStatusDisplay, registerWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
+import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js";
+import { createWorldStatusDisplay, registerWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, addWorldGCC, setWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
 import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, restoreCharacterInventories, getInventorySlotUpgradeCost, getItemStackUpgradeCost, getInventoryItemStackLimit, upgradeItemStackCapacity } from "./modules/inventory/inventory.js";
 import { getMovementSpeedMultiplier } from "./modules/progression/characterAttributes.js";
-import { createItemCatalog, createItemDefinition, getItemCatalogSnapshot, registerItemDefinition } from "./modules/inventory/items.js";
+import { createItemCatalog, createItemDefinition, getItemCatalogSnapshot, getItemDefinition, registerItemDefinition } from "./modules/inventory/items.js";
 import { addInventoryItem, countInventoryItem, getInventoryWeight, removeInventoryItem, setItemStackUpgradeLevel, getItemStackUpgradeLevel } from "./modules/inventory/inventory.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
 import { createGameAudioEvents } from "./modules/audio/audioEvents.js";
@@ -74,6 +75,8 @@ let worldInteractions = null;
 let worldStatusDisplay = null;
 let characterInventories = null;
 let itemCatalog = null;
+let chestLootSystem = null;
+let interfaceUI = null;
 let lastRenderWindowCoordinate = null;
 let animationFrameId = 0;
 let unsubscribeGameState = null;
@@ -87,6 +90,58 @@ function getCharacterMovementMultiplier(statusId) {
   const inventoryId = statusId === "joker-pawn-player" ? "joker-pawn" : statusId;
   const weight = getInventoryWeight(characterInventories, inventoryId, itemCatalog);
   return getMovementSpeedMultiplier(piece.strength, weight);
+}
+
+function ensureCoreItemDefinitions(catalog) {
+  if (!catalog.has("kingdom-key")) {
+    registerItemDefinition(catalog, createItemDefinition({
+      id: "kingdom-key",
+      name: "Chave do Reino",
+      type: "key",
+      weight: 0.5,
+      baseStackLimit: 1,
+      description: "Abre o portão trancado do Reino do Xadrez.",
+    }));
+  }
+  if (!catalog.has("gcc-coin")) {
+    registerItemDefinition(catalog, createItemDefinition({
+      id: "gcc-coin",
+      name: "Moeda GCC",
+      type: "currency",
+      weight: 0.01,
+      baseStackLimit: 9999,
+      description: "Moeda do Reino do Xadrez. Cada unidade pesa 0,01.",
+    }));
+  }
+  return catalog;
+}
+
+function getTotalCarriedGCC() {
+  if (!characterInventories) return 0;
+  let total = 0;
+  for (const characterId of characterInventories.keys()) {
+    total += countInventoryItem(characterInventories, characterId, "gcc-coin");
+  }
+  return total;
+}
+
+function refreshGlobalGCC() {
+  if (!worldStatusDisplay) return 0;
+  return setWorldGCC(worldStatusDisplay, getTotalCarriedGCC());
+}
+
+function showLootNotification(message, type = "info") {
+  if (!interfaceUI?.notifications) {
+    console.info("[Chess RPG]", message);
+    return;
+  }
+  const notificationType = type === "success" ? NOTIFICATION_TYPES.SUCCESS
+    : type === "warning" || type === "error" ? NOTIFICATION_TYPES.WARNING
+    : NOTIFICATION_TYPES.INFO;
+  notify(interfaceUI.notifications, message, {
+    type: notificationType,
+    title: type === "success" ? "Exploração" : "Interação",
+  });
 }
 
 function showStartupError(error) {
@@ -264,7 +319,7 @@ async function createScene() {
     "joker-pawn": 2,
     makemake: 3,
   });
-  itemCatalog = createItemCatalog();
+  itemCatalog = ensureCoreItemDefinitions(createItemCatalog());
 
   cameraController = createWorldCamera(THREE, {
     aspect: (viewport.clientWidth || window.innerWidth) / (viewport.clientHeight || window.innerHeight),
@@ -314,6 +369,13 @@ async function createScene() {
   });
   setWorldStatusStackUpgradeHandler(worldStatusDisplay, {
     getItemCatalog: () => getItemCatalogSnapshot(itemCatalog),
+    getChestLoot: () => getChestLootSnapshot(chestLootSystem),
+    dropInventoryItem: (characterId, itemId, quantity = 1) => {
+      const result = dropInventoryItem(chestLootSystem, characterId, itemId, quantity);
+      refreshWorldStatusCharacterPanel(worldStatusDisplay);
+      return result;
+    },
+    getTotalCarriedGCC,
     onUpgradeItemStack: (statusId, itemId) => upgradeWorldPieceItemStack(
       worldStatusDisplay,
       statusId,
@@ -332,14 +394,36 @@ async function createScene() {
   });
   applyWorldPixelShader(world.scene);
   createSpaceSky(THREE, world, cameraController.camera);
+  chestLootSystem = createChestLootSystem({
+    THREE,
+    board,
+    getActiveCharacter: () => activeCharacterModel,
+    getActiveCharacterId: () => controllingMakemake ? "makemake" : "joker-pawn",
+    getCharacterModel: (characterId) => characterId === "makemake" ? companionModel : playerModel,
+    inventories: characterInventories,
+    catalog: itemCatalog,
+    getItemDefinition: (itemId) => getItemDefinition(itemCatalog, itemId),
+    notify: showLootNotification,
+    refreshCurrency: refreshGlobalGCC,
+  });
+  refreshGlobalGCC();
   worldInteractions = createWorldInteractionSystem({
     THREE,
     element: renderer.domElement,
     camera: cameraController.camera,
     player: playerModel,
     tileSize: board.tileSize,
-    getInteractables: () => [...board.pieces.map((piece) => piece.model).filter(Boolean), companionModel],
+    getInteractables: () => [
+      ...board.pieces.map((piece) => piece.model).filter(Boolean),
+      companionModel,
+      ...getChestLootInteractables(chestLootSystem),
+    ],
     onInteract: ({ target, text }) => {
+      const lootInteraction = interactWithChestLoot(chestLootSystem, target);
+      if (lootInteraction.handled) {
+        refreshWorldStatusCharacterPanel(worldStatusDisplay);
+        return;
+      }
       const id = target.userData.pieceId ?? target.userData.characterId ?? target.uuid;
       showWorldSpeechBubble(speechBubbles, {
         id,
@@ -517,6 +601,22 @@ function handleKeyDown(event, ui) {
     return;
   }
 
+  if (event.code === "KeyG" && explorationSession?.status === "active") {
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.repeat) return;
+    const characterId = controllingMakemake ? "makemake" : "joker-pawn";
+    const inventory = getInventorySnapshot(characterInventories, characterId);
+    const firstItem = inventory.slots.find(Boolean);
+    if (!firstItem) {
+      showLootNotification("O inventário está vazio; não há nada para descartar.", "warning");
+      return;
+    }
+    dropInventoryItem(chestLootSystem, characterId, firstItem.itemId, firstItem.quantity);
+    refreshWorldStatusCharacterPanel(worldStatusDisplay);
+    return;
+  }
+
   if (event.code === "KeyE" && explorationSession?.status === "active") {
     toggleWorldStatusDisplay(worldStatusDisplay);
     event.preventDefault();
@@ -575,6 +675,7 @@ function animate() {
     }
   }
   if (board?.status === "active") updateKingdomMapFog(board, deltaTime);
+  if (chestLootSystem) updateChestLootSystem(chestLootSystem, deltaTime);
   updateWorldCamera(cameraController, deltaTime);
   updateSpaceSky(deltaTime);
   if (speechBubbles) updateWorldSpeechBubbles(speechBubbles, deltaTime);
@@ -635,9 +736,9 @@ function loadCurrentCampaign(notifications) {
 
     // Prepara e valida catálogo e inventários antes de alterar o estado atual.
     // Saves antigos, anteriores ao inventário, recebem os valores iniciais.
-    const restoredCatalog = Array.isArray(data.itemCatalog)
+    const restoredCatalog = ensureCoreItemDefinitions(Array.isArray(data.itemCatalog)
       ? createItemCatalog(data.itemCatalog)
-      : createItemCatalog();
+      : createItemCatalog());
     const restoredInventories = data.inventories
       ? restoreCharacterInventories(data.inventories, restoredCatalog)
       : createCharacterInventories({ "joker-pawn": 2, makemake: 3 });
@@ -666,6 +767,11 @@ function loadCurrentCampaign(notifications) {
 
     itemCatalog = restoredCatalog;
     characterInventories = restoredInventories;
+    if (chestLootSystem) {
+      chestLootSystem.inventories = characterInventories;
+      chestLootSystem.catalog = itemCatalog;
+    }
+    refreshGlobalGCC();
     refreshWorldStatusCharacterPanel(worldStatusDisplay);
 
     if (data.activeCharacter === "makemake" || data.activeCharacter === "joker-pawn") {
@@ -732,6 +838,7 @@ function cleanup() {
   if (companionFollower) stopCompanionFollower(companionFollower);
   if (jokerFollower) stopCompanionFollower(jokerFollower);
   if (worldInteractions) destroyWorldInteractionSystem(worldInteractions);
+  if (chestLootSystem) destroyChestLootSystem(chestLootSystem);
   if (speechBubbles) destroyWorldSpeechBubbles(speechBubbles);
   if (worldStatusDisplay) destroyWorldStatusDisplay(worldStatusDisplay);
   audioEvents?.destroy();
@@ -745,6 +852,7 @@ function cleanup() {
 try {
   await createScene();
   const ui = createInterface();
+  interfaceUI = ui;
   mobileControls = createMobileControls();
 
   unsubscribeGameState = subscribeToGameState((state) => handleGameStateChange(state, ui));
