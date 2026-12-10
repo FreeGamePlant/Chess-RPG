@@ -113,9 +113,16 @@ function buildCandidates(state, context) {
 }
 
 function chooseCandidate(candidates, random) {
-  const eligible = candidates.filter((candidate) => random() < candidate.chance);
-  if (!eligible.length) return null;
-  return eligible[Math.floor(random() * eligible.length)];
+  // A aleatoriedade escolhe somente quem inicia a conversa.
+  // Todas as respostas posteriores já estão ordenadas em candidate.entries.
+  const totalWeight = candidates.reduce((total, candidate) => total + candidate.chance, 0);
+  if (totalWeight <= 0) return null;
+  let roll = random() * totalWeight;
+  for (const candidate of candidates) {
+    roll -= candidate.chance;
+    if (roll < 0) return candidate;
+  }
+  return candidates[candidates.length - 1] ?? null;
 }
 
 /**
