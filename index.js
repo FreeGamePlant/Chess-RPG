@@ -25,7 +25,7 @@ import { createExploration, updateExploration, switchExplorationCharacter, pause
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem } from "./modules/world/worldInteractions.js";
-import { createWorldStatusDisplay, registerWorldPieceStatus, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, setWorldPieceBubbleVisible, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
+import { createWorldStatusDisplay, registerWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, setWorldPieceBubbleVisible, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
 import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots } from "./modules/inventory/inventory.js";
@@ -280,6 +280,7 @@ async function createScene() {
   worldStatusDisplay = createWorldStatusDisplay({ THREE, root: app, camera: cameraController.camera, renderer, initialGCC: 0 });
   registerWorldPieceStatus(worldStatusDisplay, { id: "joker-pawn-player", object: playerModel, name: "Joker Pawn", type: "JP" });
   registerWorldPieceStatus(worldStatusDisplay, { id: "makemake", object: companionModel, name: "Makemake", type: "M" });
+  setWorldStatusActiveCharacter(worldStatusDisplay, "joker-pawn-player");
   speechBubbles = createWorldSpeechBubbles({
     THREE, root: app, camera: cameraController.camera, renderer,
     onBubbleVisibilityChange: (id, visible) => setWorldPieceBubbleVisible(worldStatusDisplay, id, visible),
@@ -456,6 +457,7 @@ function handleKeyDown(event, ui) {
     switchExplorationCharacter(explorationSession, activeCharacterModel, actorId);
     setCameraFollowTarget(cameraController, activeCharacterModel);
     if (worldInteractions) worldInteractions.player = activeCharacterModel;
+    setWorldStatusActiveCharacter(worldStatusDisplay, controllingMakemake ? "makemake" : "joker-pawn-player");
     notify(ui.notifications, controllingMakemake
       ? "Agora você controla Makemake. Joker Pawn está seguindo você."
       : "Agora você controla Joker Pawn. Makemake está seguindo você.", {
