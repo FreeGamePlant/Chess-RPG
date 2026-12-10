@@ -36,6 +36,8 @@ export function createInventory(characterId, initialSlots) {
     capacity,
     maximumCapacity: INVENTORY_LIMITS.maximumSlots,
     slots: Array.from({ length: capacity }, () => null),
+    // Níveis de acúmulo são individuais por personagem e por tipo de item.
+    itemStackUpgradeLevels: {},
   };
 }
 
@@ -87,6 +89,7 @@ export function getInventorySnapshot(inventories, characterId) {
     capacity: inventory.capacity,
     maximumCapacity: inventory.maximumCapacity,
     slots: inventory.slots.map((slot) => slot ? { ...slot } : null),
+    itemStackUpgradeLevels: { ...inventory.itemStackUpgradeLevels },
   };
 }
 
@@ -102,3 +105,115 @@ export function getInventorySnapshots(inventories) {
     ])
   );
 }
+
+
+// Adiciona itens primeiro às pilhas existentes e depois aos espaços vazios.
+// Retorna quanto entrou e quanto não coube, sem descartar itens silenciosamente.
+export function addInventoryItem(inventories, characterId, catalog, itemId, quantity = 1) {
+  const inventory = getCharacterInventory(inventories, characterId);
+  const { getItemDefinition } = inventoryItemHelpers;
+  const definition = getItemDefinition(catalog, itemId);
+
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    throw new RangeError("A quantidade adicionada precisa ser um inteiro positivo.");
+  }
+
+  let remaining = quantity;
+
+  for (const slot of inventory.slots) {
+    if (remaining === 0) break;
+    if (!slot || slot.itemId !== definition.id) continue;
+
+    const available = definition.baseStackLimit - slot.quantity;
+    if (available <= 0) continue;
+
+    const added = Math.min(available, remaining);
+    slot.quantity += added;
+    remaining -= added;
+  }
+
+  for (let index = 0; index < inventory.slots.length && remaining > 0; index += 1) {
+    if (inventory.slots[index] !== null) continue;
+
+    const added = Math.min(definition.baseStackLimit, remaining);
+    inventory.slots[index] = { itemId: definition.id, quantity: added };
+    remaining -= added;
+  }
+
+  return {
+    itemId: definition.id,
+    requested: quantity,
+    added: quantity - remaining,
+    remaining,
+    complete: remaining === 0,
+  };
+}
+
+export function removeInventoryItem(inventories, characterId, catalog, itemId, quantity = 1) {
+  const inventory = getCharacterInventory(inventories, characterId);
+  inventoryItemHelpers.getItemDefinition(catalog, itemId);
+
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    throw new RangeError("A quantidade removida precisa ser um inteiro positivo.");
+  }
+
+  let remaining = quantity;
+
+  for (let index = inventory.slots.length - 1; index >= 0 && remaining > 0; index -= 1) {
+    const slot = inventory.slots[index];
+    if (!slot || slot.itemId !== itemId) continue;
+
+    const removed = Math.min(slot.quantity, remaining);
+    slot.quantity -= removed;
+    remaining -= removed;
+
+    if (slot.quantity === 0) inventory.slots[index] = null;
+  }
+
+  return {
+    itemId,
+    requested: quantity,
+    removed: quantity - remaining,
+    remaining,
+    complete: remaining === 0,
+  };
+}
+
+export function countInventoryItem(inventories, characterId, itemId) {
+  const inventory = getCharacterInventory(inventories, characterId);
+  return inventory.slots.reduce(
+    (total, slot) => total + (slot?.itemId === itemId ? slot.quantity : 0),
+    0
+  );
+}
+
+export function getInventoryWeight(inventories, characterId, catalog) {
+  const inventory = getCharacterInventory(inventories, characterId);
+
+  return inventory.slots.reduce((total, slot) => {
+    if (!slot) return total;
+    const definition = inventoryItemHelpers.getItemDefinition(catalog, slot.itemId);
+    return total + definition.weight * slot.quantity;
+  }, 0);
+}
+
+export function getItemStackUpgradeLevel(inventories, characterId, itemId) {
+  const inventory = getCharacterInventory(inventories, characterId);
+  return inventory.itemStackUpgradeLevels[itemId] ?? 0;
+}
+
+// Permite registrar o nível individual por item; a regra de custo e o efeito
+// sobre o limite de acúmulo serão conectados na etapa de melhorias.
+export function setItemStackUpgradeLevel(inventories, characterId, itemId, level) {
+  const inventory = getCharacterInventory(inventories, characterId);
+
+  if (!Number.isInteger(level) || level < 0) {
+    throw new RangeError("O nível de melhoria de acúmulo precisa ser um inteiro não negativo.");
+  }
+
+  inventory.itemStackUpgradeLevels[itemId] = level;
+  return level;
+}
+
+// Mantém a dependência do catálogo isolada sem acoplar definições ao inventário.
+import * as inventoryItemHelpers from "./items.js";
