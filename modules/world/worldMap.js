@@ -611,6 +611,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       gate.traverse((object) => {
         if (object.name?.startsWith("GateIron") || object.name?.startsWith("GateKeyhole")) {
           object.visible = false;
+          object.userData.gateOpenedHidden = true;
         }
       });
       gate.userData.decorType = "gateOpen";
@@ -785,7 +786,7 @@ export function updateKingdomMapActiveWindow(map, playerCoordinate) {
   let visibleObjects = 0;
   const updateObject = (object) => {
     if (!object.userData?.coordinate) return;
-    object.visible = true;
+    object.visible = !object.userData?.gateOpenedHidden;
     object.frustumCulled = true;
     visibleObjects += 1;
   };
