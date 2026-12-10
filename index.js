@@ -972,10 +972,15 @@ function getActiveStatusId() {
 
 function configurePartyFollowers() {
   const sessions = [companionFollower, jokerFollower, blackPawnFollower].filter(Boolean);
-  for (const session of sessions) {
+  const following = sessions.filter((session) => session.follower !== activeCharacterModel);
+  following.forEach((session, index) => {
     session.leader = activeCharacterModel;
+    session.options.distance = board?.tileSize ?? 2;
+    session.options.lateralOffset = following.length > 1
+      ? (index === 0 ? -1 : 1) * (board?.tileSize ?? 2)
+      : 0;
     resetCompanionFollower(session);
-  }
+  });
 }
 
 function getActiveCharacterName() {
