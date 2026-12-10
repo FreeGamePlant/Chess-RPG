@@ -669,7 +669,34 @@ function createInterface() {
       }
       return animationDurationMs;
     },
-    onChoice: () => audioEvents?.play("menuClick"),
+    onChoice: (choice) => {
+      audioEvents?.play("menuClick");
+      const match = String(choice.label ?? "").match(/^\\s*(Joker Pawn|Makemake|Peão Preto)\\s*:\\s*["“](.*?)["”]\\s*$/i);
+      if (!match || !speechBubbles) return 0;
+      const speakerName = match[1].toLocaleLowerCase("pt-BR");
+      const speakerModel = speakerName === "joker pawn" ? playerModel
+        : speakerName === "makemake" ? companionModel
+        : dialogueNpcSpeakerModel ?? blackPawnModel;
+      if (!speakerModel) return 0;
+      if (activeNarrativeBubbleId) {
+        hideWorldSpeechBubble(speechBubbles, activeNarrativeBubbleId);
+      }
+      const bubbleId = speakerName === "joker pawn" ? "joker-pawn-player"
+        : speakerName === "makemake" ? "makemake" : "black-pawn-r14";
+      activeNarrativeBubbleId = bubbleId;
+      const spokenText = match[2];
+      const letterCount = [...spokenText].filter((character) => /\\p{L}/u.test(character)).length;
+      const animationDurationMs = Math.max(150, letterCount * 150);
+      showWorldSpeechBubble(speechBubbles, {
+        id: bubbleId,
+        speaker: match[1],
+        text: spokenText,
+        object: speakerModel,
+        animationDurationMs,
+        dismissible: false,
+      });
+      return animationDurationMs + 420;
+    },
     onInputSubmit: (value, dialogueId) => {
       if (dialogueId === "black-pawn-recruitment-offer") {
         setBlackPawnPendingName(blackPawnStoryState, value);
