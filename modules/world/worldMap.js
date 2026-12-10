@@ -593,7 +593,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   const instance = {
     THREE, world, group, mapData, tileSize, tileHeight,
     columns: mapData.cols, rows: mapData.rows, squares: cells,
-    cells, pieces, pieceGroup, decorations, resources, status: "active",
+    cells, pieces, pieceGroup, decorations, resources, gateAnimations: new Map(), status: "active",
     getCell(coordinate) {
       const parsed = parseKingdomCoordinate(coordinate, mapData.rows);
       if (!parsed || parsed.column >= mapData.cols) return null;
@@ -612,12 +612,14 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
             object.userData?.decorType === "gateLocked") gate = object;
       });
       if (!gate) return false;
-      gate.traverse((object) => {
-        if (object.name?.startsWith("GateIron") || object.name?.startsWith("GateKeyhole")) {
-          object.visible = false;
-          object.userData.gateOpenedHidden = true;
-        }
-      });
+      const bars = gate.userData.barsGroup;
+      if (bars) {
+        bars.visible = true;
+        bars.rotation.y = 0;
+        this.gateAnimations.set(coordinate, {
+          bars, elapsed: 0, duration: 0.9, from: 0, to: Math.PI / 2,
+        });
+      }
       gate.userData.decorType = "gateOpen";
       gate.userData.blocking = false;
       gate.userData.locked = false;
@@ -640,12 +642,12 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
             object.userData?.decorType === "gateOpen") gate = object;
       });
       if (!gate) return false;
-      gate.traverse((object) => {
-        if (object.userData?.gateOpenedHidden) {
-          object.visible = true;
-          delete object.userData.gateOpenedHidden;
-        }
-      });
+      const bars = gate.userData.barsGroup;
+      if (bars) {
+        bars.rotation.y = 0;
+        bars.visible = true;
+      }
+      this.gateAnimations.delete(coordinate);
       gate.userData.decorType = "gateLocked";
       gate.userData.blocking = true;
       gate.userData.locked = true;
@@ -658,6 +660,17 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       }
       decorations.set(coordinate, "gateLocked");
       return true;
+    },
+    updateAnimations(deltaTime = 1 / 60) {
+      const step = Math.max(0, Number(deltaTime) || 0);
+      for (const [coordinate, animation] of this.gateAnimations) {
+        animation.elapsed = Math.min(animation.duration, animation.elapsed + step);
+        const progress = animation.elapsed / animation.duration;
+        const eased = 1 - Math.pow(1 - progress, 3);
+        animation.bars.rotation.y = animation.from + (animation.to - animation.from) * eased;
+        if (progress >= 1) this.gateAnimations.delete(coordinate);
+      }
+      return this.gateAnimations.size;
     },
     getWorldPosition(coordinate, height = tileHeight) {
       const parsed = parseKingdomCoordinate(coordinate, mapData.rows);
