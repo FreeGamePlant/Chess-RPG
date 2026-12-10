@@ -281,6 +281,7 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   const stackSelect = document.createElement("select");
   stackSelect.className = "chess-rpg-character-panel__upgrade-button";
   stackSelect.setAttribute("aria-label", "Selecionar item para melhorar o acúmulo");
+  stackSelect.addEventListener("change", () => renderCharacterPanel(display));
   const stackValueRow = document.createElement("div");
   stackValueRow.className = "chess-rpg-character-panel__upgrade-row";
   const stackValueLabel = document.createElement("span");
@@ -480,7 +481,6 @@ function renderCharacterPanel(display) {
   const selectedItemId = display.stackSelect.value;
   const selectedItem = catalogItems.find((item) => item.id === selectedItemId);
   if (selectedItem) {
-    const inventoryId = entry.id === "joker-pawn-player" ? "joker-pawn" : entry.id;
     const inventoryState = display.getInventory?.(entry.id);
     const stackLevel = inventoryState?.itemStackUpgradeLevels?.[selectedItemId] ?? 0;
     const stackLimit = selectedItem.baseStackLimit + stackLevel;
