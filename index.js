@@ -678,20 +678,107 @@ function startBlackPawnBattle() {
   return true;
 }
 
+function getBlackPawnWorldStatusId(battlePieceId) {
+  if (battlePieceId === "joker-pawn-battle") return "joker-pawn-player";
+  if (battlePieceId === "makemake-battle") return "makemake";
+  return null;
+}
+
+function getBlackPawnInventoryId(battlePieceId) {
+  if (battlePieceId === "joker-pawn-battle") return "joker-pawn";
+  if (battlePieceId === "makemake-battle") return "makemake";
+  return null;
+}
+
+function removeBlackPawnFromWorld() {
+  const mapPiece = board?.pieces?.find((piece) => piece.coordinate === BLACK_PAWN_COORDINATE);
+  if (mapPiece?.model) {
+    mapPiece.model.visible = false;
+    mapPiece.model.parent?.remove(mapPiece.model);
+    mapPiece.model = null;
+  }
+  if (mapPiece) {
+    const parsed = parseKingdomCoordinate(BLACK_PAWN_COORDINATE, board.mapData.rows);
+    if (parsed) {
+      const cellIndex = parsed.row * board.mapData.cols + parsed.column;
+      if (board.mapData.cells[cellIndex]?.piece) {
+        board.mapData.cells[cellIndex].piece = null;
+      }
+    }
+  }
+  unregisterTileOccupant(tileOccupancy, `map-piece-${BLACK_PAWN_COORDINATE}`);
+  blackPawnStoryState.defeated = true;
+  blackPawnStoryState.battlePending = false;
+  blackPawnStoryState.timedOut = false;
+}
+
+function awardBlackPawnEliminationRewards(battle) {
+  const capture = [...(battle?.moveHistory ?? [])].reverse()
+    .find((entry) => entry.capturedPieceId === "black-pawn-r14");
+  const eliminatorBattleId = capture?.pieceId;
+  const eliminatorStatusId = getBlackPawnWorldStatusId(eliminatorBattleId);
+  const eliminatorInventoryId = getBlackPawnInventoryId(eliminatorBattleId);
+  if (!eliminatorStatusId || !eliminatorInventoryId) {
+    throw new Error("Não foi possível identificar quem eliminou o Peão Preto.");
+  }
+
+  const reward = calculateBlackPawnEliminationXP(
+    eliminatorStatusId,
+    ["joker-pawn-player", "makemake"]
+  );
+  for (const allocation of reward.allocations) {
+    addWorldPieceXP(worldStatusDisplay, allocation.characterId, allocation.xp);
+  }
+
+  const coins = addInventoryItem(
+    characterInventories,
+    eliminatorInventoryId,
+    itemCatalog,
+    "gcc-coin",
+    reward.gcc
+  );
+  refreshGlobalGCC();
+  removeBlackPawnFromWorld();
+
+  return { ...reward, coins, eliminatorStatusId };
+}
+
+function awardBlackPawnCheckmateRewards(battle) {
+  const battleToStatusId = new Map([
+    ["joker-pawn-battle", "joker-pawn-player"],
+    ["makemake-battle", "makemake"],
+  ]);
+  const contributors = [...new Set((battle?.moveHistory ?? [])
+    .filter((entry) => entry.playedBy === "white")
+    .map((entry) => battleToStatusId.get(entry.pieceId))
+    .filter(Boolean))];
+  const reward = calculateBlackPawnCheckmateXP(contributors);
+  for (const allocation of reward.allocations) {
+    addWorldPieceXP(worldStatusDisplay, allocation.characterId, allocation.xp);
+  }
+  return reward;
+}
+
 function finishBlackPawnBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState) return;
 
+  const completedBattle = blackPawnBattleState;
+  let postBattleMessage = null;
+
   if (result === "timeout") {
     markBlackPawnTimeout(blackPawnStoryState);
-    showLootNotification("Tempo esgotado! O confronto terminou em empate. Na próxima interação, a batalha recomeçará.", "warning");
-  } else {
-    blackPawnStoryState.battlePending = true;
-    showLootNotification(
-      result === "elimination"
-        ? "Vitória por captura! O sistema de recompensas será conectado na próxima etapa."
-        : "Vitória por xeque-mate! O sistema de recrutamento será conectado na próxima etapa.",
-      "success"
-    );
+    postBattleMessage = "Tempo esgotado! O confronto terminou em empate. Na próxima interação, a batalha recomeçará.";
+  } else if (result === "elimination") {
+    const reward = awardBlackPawnEliminationRewards(completedBattle);
+    blackPawnStoryState.battlePending = false;
+    postBattleMessage = `Vitória por captura! ${reward.gcc} GCC foram entregues a ${reward.eliminatorStatusId === "joker-pawn-player" ? "Joker Pawn" : "Makemake"}; XP distribuído: ${reward.allocations.map((entry) => `${entry.characterId}: ${entry.xp} XP`).join(", ")}.`;
+    if (!reward.coins.complete) {
+      postBattleMessage += ` Atenção: ${reward.coins.remaining} moedas não couberam no inventário do eliminador.`;
+    }
+  } else if (result === "checkmate") {
+    const reward = awardBlackPawnCheckmateRewards(completedBattle);
+    blackPawnStoryState.battlePending = false;
+    postBattleMessage = `Xeque-mate! Cada aliado que participou com jogadas recebeu 10% do XP do Peão Preto: ${reward.allocations.map((entry) => `${entry.characterId}: ${entry.xp} XP`).join(", ") || "nenhum XP distribuído"}.`;
   }
 
   blackPawnArenaView.destroy();
@@ -717,6 +804,9 @@ function finishBlackPawnBattle(result) {
   }
   setCameraFollowTarget(cameraController, activeCharacterModel);
   setGameState(GAME_STATES.EXPLORATION);
+  if (postBattleMessage) {
+    showLootNotification(postBattleMessage, result === "timeout" ? "warning" : "success");
+  }
 }
 
 function handleGameStateChange(state, ui) {
