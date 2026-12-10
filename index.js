@@ -113,6 +113,8 @@ let chestLootSystem = null;
 let dropItemDialog = null;
 let dropDialogCharacterId = null;
 let letterbox = null;
+let cinematicOriginalFov = null;
+let cinematicCameraTimer = null;
 let interfaceUI = null;
 let lastRenderWindowCoordinate = null;
 let animationFrameId = 0;
@@ -617,15 +619,18 @@ function createInterface() {
         letterbox?.showCinematic(2800);
         const cinematicCamera = cameraController?.camera;
         if (cinematicCamera?.isPerspectiveCamera) {
-          const originalFov = cinematicCamera.fov;
-          cinematicCamera.fov = Math.max(28, originalFov - 7);
+          if (cinematicOriginalFov === null) cinematicOriginalFov = cinematicCamera.fov;
+          cinematicCamera.fov = Math.max(28, cinematicOriginalFov - 7);
           cinematicCamera.updateProjectionMatrix();
-          globalThis.setTimeout(() => {
-            if (!blackPawnArenaView && cinematicCamera) {
-              cinematicCamera.fov = originalFov;
+          if (cinematicCameraTimer !== null) globalThis.clearTimeout(cinematicCameraTimer);
+          cinematicCameraTimer = globalThis.setTimeout(() => {
+            if (!blackPawnArenaView && cinematicCamera && cinematicOriginalFov !== null) {
+              cinematicCamera.fov = cinematicOriginalFov;
               cinematicCamera.updateProjectionMatrix();
             }
-          }, 2100);
+            cinematicOriginalFov = null;
+            cinematicCameraTimer = null;
+          }, 2400);
         }
       }
       audioEvents?.play("dialogue");
@@ -675,6 +680,15 @@ function createInterface() {
         hideWorldSpeechBubble(speechBubbles, activeNarrativeBubbleId);
       }
       activeNarrativeBubbleId = null;
+      if (cinematicCameraTimer !== null) {
+        globalThis.clearTimeout(cinematicCameraTimer);
+        cinematicCameraTimer = null;
+      }
+      if (cinematicOriginalFov !== null && cameraController?.camera?.isPerspectiveCamera && !blackPawnArenaView) {
+        cameraController.camera.fov = cinematicOriginalFov;
+        cameraController.camera.updateProjectionMatrix();
+      }
+      cinematicOriginalFov = null;
       if (dialogueId === "black-pawn-recruitment-offer" && result === "completed") {
         const lastNodeId = blackPawnStoryState.lastNodeId;
         blackPawnStoryState.lastNodeId = null;
