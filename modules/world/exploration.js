@@ -11,7 +11,7 @@ import {
   setWorldControlsEnabled,
 } from "./controlWorld.js";
 import { canOccupyPosition } from "./worldLimitationsBoxes.js";
-import { getTileKey, reserveTileMove, completeTileMove, isTileAvailable, teleportTileOccupant } from "./tileOccupancy.js";
+import { getTileKey, reserveTileMove, completeTileMove, isTileAvailable, teleportTileOccupant, cancelTileMove } from "./tileOccupancy.js";
 import { formatKingdomCoordinate, getPairedDoorExit } from "./kingdomMapConfig.js";
 
 export const EXPLORATION_DEFAULTS = Object.freeze({
@@ -162,6 +162,32 @@ export function createExploration({
   explorationSessions.add(session);
   setWorldControlsEnabled(controller, true);
   return session;
+}
+
+/**
+ * Troca o personagem controlado sem deixar reservas de movimento presas.
+ * Se a troca ocorrer durante um salto, o personagem retorna à casa de origem.
+ */
+export function switchExplorationCharacter(session, character, actorId) {
+  assertSession(session);
+  assertObject3D(character, "character");
+  if (session.status !== "active") return false;
+  if (session.stepTarget) {
+    character === session.character && session.tileOccupancy &&
+      cancelTileMove(session.tileOccupancy, session.actorId);
+    if (session.character.position) {
+      session.character.position.set(
+        session.stepTarget.start.x,
+        session.stepTarget.start.y,
+        session.stepTarget.start.z
+      );
+    }
+    if (session.tileOccupancy) cancelTileMove(session.tileOccupancy, session.actorId);
+    session.stepTarget = null;
+  }
+  session.character = character;
+  session.actorId = String(actorId);
+  return true;
 }
 
 /** Atualiza a exploração; passos são sempre de uma casa cardinal por vez. */
