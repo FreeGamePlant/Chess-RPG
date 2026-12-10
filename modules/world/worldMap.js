@@ -395,6 +395,27 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   group.traverse((object) => {
     if (object.isMesh && object.userData?.blocking) instance.occlusionObjects.push(object);
   });
+  instance.occlusionBlockers = instance.occlusionObjects.filter((object) =>
+    object.userData?.occlusionType === "house" ||
+    object.userData?.occlusionType === "mountain"
+  );
+  instance.occlusionMountainMeshes = instance.occlusionBlockers.filter((object) =>
+    object.userData?.occlusionType === "mountain"
+  );
+  instance.occlusionDecorations = new Map();
+  group.traverse((object) => {
+    const { coordinate, decorType } = object.userData ?? {};
+    if (!coordinate || !["house", "mountain"].includes(decorType)) return;
+    if (!instance.occlusionDecorations.has(coordinate)) {
+      instance.occlusionDecorations.set(coordinate, []);
+    }
+    instance.occlusionDecorations.get(coordinate).push(object);
+  });
+  instance.occlusionRaycaster = new THREE.Raycaster();
+  instance.occlusionOrigin = new THREE.Vector3();
+  instance.occlusionTarget = new THREE.Vector3();
+  instance.occlusionDirection = new THREE.Vector3();
+  instance.occlusionIntersections = [];
   mapInstances.add(instance);
   return instance;
 }
@@ -434,45 +455,26 @@ export function updateKingdomMapActiveWindow(map, playerCoordinate) {
   return snapshot;
 }
 
-export function updateKingdomMapOcclusion(THREE, map, camera, actors = []) {
-  if (!map || !mapInstances.has(map) || map.status !== "active") return 0;
+export function updateKingdomMapOcclusion(THREE, map, originActor, actors = []) {
+  if (!map || !mapInstances.has(map) || map.status !== "active" || !originActor) return 0;
 
-  const raycaster = new THREE.Raycaster();
-  const origin = new THREE.Vector3();
-  const target = new THREE.Vector3();
-  const direction = new THREE.Vector3();
+  const raycaster = map.occlusionRaycaster;
+  const origin = map.occlusionOrigin;
+  const target = map.occlusionTarget;
+  const direction = map.occlusionDirection;
+  const intersections = map.occlusionIntersections;
   let hidden = 0;
 
-  // Atualiza as matrizes antes dos raycasts. A oclusão roda antes do render,
-  // então não podemos depender da atualização automática do renderer.
+  // A referência é a posição do Joker Pawn, nunca a posição/orientação da câmera.
   map.group.updateWorldMatrix(true, true);
   map.pieceGroup.updateWorldMatrix(true, true);
-  camera.updateWorldMatrix(true, false);
-  camera.getWorldPosition(origin);
+  originActor.updateWorldMatrix(true, true);
+  originActor.getWorldPosition(origin);
+  origin.y += map.tileSize * 0.45;
 
-  // Somente volumes de casas e montanhas participam da oclusão visual.
-  // Terreno, água, baús e portões não devem esconder personagens.
-  const blockers = map.occlusionObjects.filter((object) =>
-    object.userData?.occlusionType === "house" ||
-    object.userData?.occlusionType === "mountain"
-  );
-  const mountainMeshes = blockers.filter((object) =>
-    object.userData?.occlusionType === "mountain"
-  );
-
-  // Agrupa todos os componentes visuais de cada construção.
-  const decorByCoordinate = new Map();
-  map.group.traverse((object) => {
-    const { coordinate, decorType } = object.userData ?? {};
-    if (!coordinate || !["house", "mountain"].includes(decorType)) return;
-    if (!decorByCoordinate.has(coordinate)) decorByCoordinate.set(coordinate, []);
-    decorByCoordinate.get(coordinate).push(object);
-  });
-
-  // Joker Pawn e Makemake nunca são ocultados. Todas as outras peças
-  // desaparecem somente quando uma casa ou montanha está entre elas e a câmera.
+  // Peças atrás de casas/montanhas em relação ao Joker Pawn são ocultadas.
   for (const actor of actors) {
-    if (!actor) continue;
+    if (!actor || actor === originActor) continue;
     const data = actor.userData ?? {};
     const isProtagonist =
       data.characterId === "joker-pawn" ||
@@ -487,7 +489,7 @@ export function updateKingdomMapOcclusion(THREE, map, camera, actors = []) {
 
     actor.updateWorldMatrix(true, true);
     actor.getWorldPosition(target);
-    target.y += data.occlusionTargetHeight ?? 0.85;
+    target.y += data.occlusionTargetHeight ?? map.tileSize * 0.42;
     direction.subVectors(target, origin);
     const targetDistance = direction.length();
 
@@ -498,20 +500,19 @@ export function updateKingdomMapOcclusion(THREE, map, camera, actors = []) {
 
     raycaster.set(origin, direction.normalize());
     raycaster.near = 0;
-    raycaster.far = Math.max(0, targetDistance - 0.2);
-    const blocked = raycaster.intersectObjects(blockers, false).length > 0;
+    raycaster.far = Math.max(0, targetDistance - 0.15);
+    intersections.length = 0;
+    raycaster.intersectObjects(map.occlusionBlockers, false, intersections);
+    const blocked = intersections.length > 0;
     actor.visible = !blocked;
     if (blocked) hidden += 1;
   }
 
-  // Montanhas permanecem sempre visíveis. Uma montanha pode ocultar uma casa
-  // que esteja atrás dela, mas casas nunca ocultam outras montanhas.
-  for (const [coordinate, objects] of decorByCoordinate) {
+  // Montanhas nunca desaparecem. Elas podem ocultar casas que estejam
+  // atrás delas, sempre usando a posição do Joker Pawn como referência.
+  for (const [coordinate, objects] of map.occlusionDecorations) {
     const decorType = objects[0]?.userData?.decorType;
-    if (decorType !== "house") {
-      for (const object of objects) object.visible = true;
-      continue;
-    }
+    if (decorType !== "house") continue;
 
     const center = map.getWorldPosition(
       coordinate,
@@ -527,7 +528,9 @@ export function updateKingdomMapOcclusion(THREE, map, camera, actors = []) {
     raycaster.set(origin, direction.normalize());
     raycaster.near = 0;
     raycaster.far = Math.max(0, targetDistance - map.tileSize * 0.2);
-    const mountainBlocks = raycaster.intersectObjects(mountainMeshes, false).length > 0;
+    intersections.length = 0;
+    raycaster.intersectObjects(map.occlusionMountainMeshes, false, intersections);
+    const mountainBlocks = intersections.length > 0;
 
     for (const object of objects) object.visible = !mountainBlocks;
     if (mountainBlocks) hidden += 1;
@@ -535,7 +538,6 @@ export function updateKingdomMapOcclusion(THREE, map, camera, actors = []) {
 
   return hidden;
 }
-
 export function disposeKingdomMap(map) {
   if (!map || !mapInstances.has(map) || map.status !== "active") return false;
   map.world.layers.environment.remove(map.group);
