@@ -67,6 +67,18 @@ export function createCharacterInventories(initialCapacities) {
   return inventories;
 }
 
+// Garante um inventário individual para um aliado recrutado sem recriar os demais.
+export function ensureCharacterInventory(inventories, characterId, initialSlots = 2) {
+  if (!(inventories instanceof Map)) {
+    throw new TypeError("A coleção de inventários é inválida.");
+  }
+  const id = validateCharacterId(characterId);
+  if (inventories.has(id)) return inventories.get(id);
+  const inventory = createInventory(id, initialSlots);
+  inventories.set(id, inventory);
+  return inventory;
+}
+
 export function getCharacterInventory(inventories, characterId) {
   if (!(inventories instanceof Map)) {
     throw new TypeError("A coleção de inventários é inválida.");
