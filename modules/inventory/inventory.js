@@ -1,4 +1,4 @@
-import { spendCharacterUpPoints } from "../progression/characterProgression.js";
+import { spendCharacterMasteryPoints } from "../progression/characterProgression.js";
 
 // modules/inventory/inventory.js
 // Cria e consulta inventários independentes para cada personagem.
@@ -299,17 +299,17 @@ export function upgradeItemStackCapacity(inventories, characterId, catalog, item
   const definition = inventoryItemHelpers.getItemDefinition(catalog, itemId);
   const currentLevel = inventory.itemStackUpgradeLevels[definition.id] ?? 0;
   const cost = getItemStackUpgradeCost(currentLevel);
-  const payment = spendCharacterUpPoints(progression, cost);
+  const payment = spendCharacterMasteryPoints(progression, cost);
 
   if (!payment.success) {
     return {
       success: false,
-      reason: "insufficient-up-points",
+      reason: "insufficient-mastery-points",
       itemId: definition.id,
       level: currentLevel,
       stackLimit: definition.baseStackLimit + currentLevel,
       cost,
-      availableUpPoints: payment.available,
+      availableMasteryPoints: payment.available,
     };
   }
 
@@ -325,7 +325,7 @@ export function upgradeItemStackCapacity(inventories, characterId, catalog, item
     previousStackLimit: definition.baseStackLimit + currentLevel,
     stackLimit: definition.baseStackLimit + nextLevel,
     cost,
-    remainingUpPoints: payment.remaining,
+    remainingMasteryPoints: payment.remaining,
   };
 }
 
@@ -361,15 +361,15 @@ export function upgradeInventorySlots(inventories, characterId, progression) {
     };
   }
 
-  const payment = spendCharacterUpPoints(progression, cost);
+  const payment = spendCharacterMasteryPoints(progression, cost);
   if (!payment.success) {
     return {
       success: false,
-      reason: "insufficient-up-points",
+      reason: "insufficient-mastery-points",
       capacity: inventory.capacity,
       maximumCapacity: inventory.maximumCapacity,
       cost,
-      availableUpPoints: payment.available,
+      availableMasteryPoints: payment.available,
     };
   }
 
@@ -383,6 +383,6 @@ export function upgradeInventorySlots(inventories, characterId, progression) {
     capacity: inventory.capacity,
     maximumCapacity: inventory.maximumCapacity,
     cost,
-    remainingUpPoints: payment.remaining,
+    remainingMasteryPoints: payment.remaining,
   };
 }
