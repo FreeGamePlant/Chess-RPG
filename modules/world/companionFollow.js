@@ -6,7 +6,7 @@
  */
 
 import { getTileKey, isTileAvailable, reserveTileMove, completeTileMove, cancelTileMove } from "./tileOccupancy.js";
-import { formatKingdomCoordinate } from "./kingdomMapConfig.js";
+import { formatKingdomCoordinate, getPairedDoorExit } from "./kingdomMapConfig.js";
 
 const sessions = new WeakSet();
 
@@ -102,6 +102,24 @@ function isBlocked(session, square) {
   );
   const coordinate = formatKingdomCoordinate(square.column, square.row, session.board.rows ?? 8);
   if (typeof session.board.isWalkable === "function" && !session.board.isWalkable(coordinate)) return true;
+  const cell = session.board.getCell?.(coordinate);
+  if (cell?.decor === "gateOpen") {
+    const exitCoordinate = getPairedDoorExit(coordinate, session.board.rows);
+    const exitCell = exitCoordinate && session.board.getCell?.(exitCoordinate);
+    const exitPosition = exitCoordinate && session.board.getWorldPosition?.(exitCoordinate, session.follower.position.y);
+    if (!exitCoordinate || !exitCell || !exitPosition || !session.board.isWalkable?.(exitCoordinate)) return true;
+    if (session.board.isSquareOccupiedByPiece?.(exitCoordinate)) return true;
+    if (session.tileOccupancy) {
+      const exitKey = getTileKey(session.tileOccupancy, exitPosition);
+      if (!exitKey || !isTileAvailable(session.tileOccupancy, session.actorId, exitKey)) return true;
+    }
+    if (session.limitations) {
+      const exitCollision = session.canOccupyPosition(session.THREE, session.limitations, exitPosition, {
+        radius: session.options.characterRadius, height: session.options.characterHeight,
+      });
+      if (!exitCollision.allowed) return true;
+    }
+  }
   if (session.tileOccupancy) {
     const tileKey = getTileKey(session.tileOccupancy, position);
     if (!tileKey || !isTileAvailable(session.tileOccupancy, session.actorId, tileKey)) return true;
@@ -260,7 +278,37 @@ export function updateCompanionFollower(session, deltaTime) {
       step.destination.y,
       step.destination.z
     );
-    if (session.tileOccupancy) completeTileMove(session.tileOccupancy, session.actorId);
+    const enteredCoordinate = formatKingdomCoordinate(
+      step.destinationSquare.column, step.destinationSquare.row, board.rows ?? 8
+    );
+    const enteredCell = board.getCell?.(enteredCoordinate);
+    if (enteredCell?.decor === "gateOpen") {
+      const exitCoordinate = getPairedDoorExit(enteredCoordinate, board.rows);
+      const exitCell = exitCoordinate && board.getCell?.(exitCoordinate);
+      const exitPosition = exitCoordinate && board.getWorldPosition?.(exitCoordinate, step.destination.y);
+      const exitKey = session.tileOccupancy && exitPosition ? getTileKey(session.tileOccupancy, exitPosition) : null;
+      const exitClear = Boolean(exitCoordinate && exitCell && exitPosition &&
+        board.isWalkable?.(exitCoordinate) &&
+        !board.isSquareOccupiedByPiece?.(exitCoordinate) &&
+        (!session.tileOccupancy || (exitKey && isTileAvailable(session.tileOccupancy, session.actorId, exitKey))));
+      if (exitClear) {
+        if (session.tileOccupancy) {
+          completeTileMove(session.tileOccupancy, session.actorId);
+          if (!teleportTileOccupant(session.tileOccupancy, session.actorId, exitKey)) {
+            follower.position.set(step.start.x, step.start.y, step.start.z);
+            cancelTileMove(session.tileOccupancy, session.actorId);
+            session.stepTarget = null;
+            return true;
+          }
+        }
+        follower.position.set(exitPosition.x, exitPosition.y, exitPosition.z);
+      } else {
+        follower.position.set(step.start.x, step.start.y, step.start.z);
+        if (session.tileOccupancy) cancelTileMove(session.tileOccupancy, session.actorId);
+      }
+    } else if (session.tileOccupancy) {
+      completeTileMove(session.tileOccupancy, session.actorId);
+    }
     session.stepTarget = null;
   }
 
