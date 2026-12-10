@@ -212,6 +212,7 @@ export function createDialogSystem(options = {}) {
     options,
     session: null,
     status: "active",
+    autoAdvanceTimer: null,
   };
 
   function finishDialogue(result = "closed", closeElement = true) {
@@ -219,6 +220,10 @@ export function createDialogSystem(options = {}) {
     if (!session || session.finished) return false;
 
     session.finished = true;
+    if (system.autoAdvanceTimer !== null) {
+      globalThis.clearTimeout(system.autoAdvanceTimer);
+      system.autoAdvanceTimer = null;
+    }
     system.session = null;
 
     if (closeElement && element.open) {
@@ -232,18 +237,24 @@ export function createDialogSystem(options = {}) {
     system.choicesElement.replaceChildren();
     system.nextButton.hidden = false;
 
+    system.element.dataset.mode = "closed";
     options.onComplete?.(session.dialogueId, result);
     return true;
   }
 
   function renderNode(node) {
+    if (system.autoAdvanceTimer !== null) {
+      globalThis.clearTimeout(system.autoAdvanceTimer);
+      system.autoAdvanceTimer = null;
+    }
     system.speakerElement.textContent = node.speaker;
     system.textElement.textContent = node.text.replace(/\{\{([\w-]+)\}\}/g, (_, key) => system.session?.inputValues?.[key] ?? "");
     options.onNode?.(node, system.session?.dialogueId ?? null);
     system.choicesElement.replaceChildren();
 
     const hasChoices = (node.choices?.length ?? 0) > 0;
-    system.nextButton.hidden = hasChoices || Boolean(node.input);
+    system.element.dataset.mode = node.input ? "input" : hasChoices ? "choices" : "speaking";
+    system.nextButton.hidden = true;
 
     for (const choice of node.choices ?? []) {
       const label = choice.label.replace(/\{\{([\w-]+)\}\}/g, (_, key) => system.session?.inputValues?.[key] ?? "");
@@ -307,6 +318,20 @@ export function createDialogSystem(options = {}) {
     system.nextButton.textContent = node.nextId
       ? "Continuar"
       : "Encerrar conversa";
+
+    // Falas sem escolhas avançam sozinhas somente depois da animação do balão.
+    // Nós com escolhas/entrada permanecem aguardando a decisão do jogador.
+    if (options.autoAdvance && !hasChoices && !node.input) {
+      const letterCount = [...node.text].filter((character) => /\p{L}/u.test(character)).length;
+      const animationDuration = Math.max(150, letterCount * 150);
+      const extraPause = Number.isFinite(options.speechPauseMs)
+        ? Math.max(0, options.speechPauseMs)
+        : 350;
+      system.autoAdvanceTimer = globalThis.setTimeout(() => {
+        system.autoAdvanceTimer = null;
+        handleNext();
+      }, animationDuration + extraPause);
+    }
   }
 
   function moveToNode(nodeId, selectedChoiceId = null) {
@@ -320,6 +345,10 @@ export function createDialogSystem(options = {}) {
       return false;
     }
 
+    if (system.autoAdvanceTimer !== null) {
+      globalThis.clearTimeout(system.autoAdvanceTimer);
+      system.autoAdvanceTimer = null;
+    }
     session.currentNodeId = node.id;
     session.selectedChoiceId = selectedChoiceId;
     renderNode(node);
@@ -343,7 +372,11 @@ export function createDialogSystem(options = {}) {
       return;
     }
 
-    if (node.choices?.length) return;
+    if (node.choices?.length || node.input) return;
+    if (system.autoAdvanceTimer !== null) {
+      globalThis.clearTimeout(system.autoAdvanceTimer);
+      system.autoAdvanceTimer = null;
+    }
 
     if (node.nextId) {
       moveToNode(node.nextId);
@@ -407,7 +440,7 @@ export function startDialogue(system, dialogue) {
   if (!system.element.open) {
     system.element.show();
   }
-  const initialFocus = system.element.querySelector(".chess-rpg-dialog__input, .chess-rpg-dialog__choice, .chess-rpg-dialog__footer button");
+  const initialFocus = system.element.querySelector(".chess-rpg-dialog__input, .chess-rpg-dialog__choice");
   initialFocus?.focus();
 
   return getDialogSnapshot(system);
