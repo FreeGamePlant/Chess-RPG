@@ -11,7 +11,7 @@ import {
   setWorldControlsEnabled,
 } from "./controlWorld.js";
 import { canOccupyPosition } from "./worldLimitationsBoxes.js";
-import { getTileKey, reserveTileMove, completeTileMove, isTileAvailable, teleportTileOccupant, cancelTileMove } from "./tileOccupancy.js";
+import { getTileKey, reserveTileMove, completeTileMove, isTileAvailable, teleportTileOccupant, cancelTileMove, unregisterTileOccupant } from "./tileOccupancy.js";
 import { formatKingdomCoordinate, getPairedDoorExit } from "./kingdomMapConfig.js";
 
 export const EXPLORATION_DEFAULTS = Object.freeze({
@@ -108,6 +108,15 @@ function canTravelToSquare(session, start, target) {
   return { allowed: true, reason: null, obstacleId: null };
 }
 
+function releaseDefeatedPieceOccupant(session, coordinate, tileKey) {
+  if (!session.tileOccupancy || !tileKey) return;
+  const occupantId = session.tileOccupancy.occupants.get(tileKey);
+  if (occupantId?.startsWith("map-piece-") &&
+      !session.board.isSquareOccupiedByPiece?.(coordinate)) {
+    unregisterTileOccupant(session.tileOccupancy, occupantId);
+  }
+}
+
 function canEnterPairedDoor(session, coordinate) {
   const cell = session.board.getCell?.(coordinate);
   if (cell?.decor !== "gateOpen") return { allowed: true, exitCoordinate: null, exitPosition: null, exitKey: null };
@@ -121,6 +130,7 @@ function canEnterPairedDoor(session, coordinate) {
     return { allowed: false, reason: "door-exit-occupied-by-piece", exitCoordinate };
   }
   const exitKey = session.tileOccupancy ? getTileKey(session.tileOccupancy, exitPosition) : null;
+  releaseDefeatedPieceOccupant(session, exitCoordinate, exitKey);
   if (session.tileOccupancy && (!exitKey || !isTileAvailable(session.tileOccupancy, session.actorId, exitKey))) {
     return { allowed: false, reason: "door-exit-occupied", exitCoordinate, exitKey };
   }
