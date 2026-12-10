@@ -228,7 +228,9 @@ export function completeBlackPawnDialogue(state, dialogueId, result) {
   }
 
   if (dialogueId === "black-pawn-after-sunny") {
-    if (lastNodeId === "problem" || lastNodeId === "silent-threat") {
+    // A opção "Qual é o seu problema?" termina em makemake-warning;
+    // a outra rota de confronto termina em silent-threat.
+    if (lastNodeId === "makemake-warning" || lastNodeId === "silent-threat") {
       state.battlePending = true;
       return { startBattle: true, state };
     }
