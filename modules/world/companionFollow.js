@@ -126,6 +126,7 @@ export function createCompanionFollower(THREE, leader, follower, options = {}) {
     heightOffset: options.heightOffset ?? 0,
     jumpHeight: options.jumpHeight ?? 0.42,
     stepSpeed: options.stepSpeed ?? 4,
+    getMovementSpeedMultiplier: options.getMovementSpeedMultiplier ?? null,
     characterRadius: options.characterRadius ?? 0.35,
     characterHeight: options.characterHeight ?? 1.8,
   };
@@ -151,6 +152,10 @@ export function createCompanionFollower(THREE, leader, follower, options = {}) {
     lastLeaderSquare: null,
   };
 
+  if (session.options.getMovementSpeedMultiplier !== null &&
+      typeof session.options.getMovementSpeedMultiplier !== "function") {
+    throw new TypeError("getMovementSpeedMultiplier precisa ser uma função.");
+  }
   if (session.board && (!session.board.group || !Number.isFinite(session.board.tileSize))) {
     throw new TypeError("O acompanhante precisa receber um tabuleiro válido.");
   }
@@ -213,12 +218,15 @@ export function updateCompanionFollower(session, deltaTime) {
     const destinationKey = session.tileOccupancy ? getTileKey(session.tileOccupancy, destination) : null;
     if (session.tileOccupancy && (!destinationKey || !reserveTileMove(session.tileOccupancy, session.actorId, destinationKey))) return true;
     const distance = Math.hypot(destination.x - start.x, destination.z - start.z);
+    const movementMultiplier = options.getMovementSpeedMultiplier
+      ? options.getMovementSpeedMultiplier()
+      : 1;
     session.stepTarget = {
       from: followerSquare,
       destinationSquare: nextSquare,
       start,
       destination,
-      duration: distance / Math.max(options.stepSpeed, 0.01),
+      duration: distance / Math.max(options.stepSpeed * movementMultiplier, 0.01),
       elapsed: 0,
       distance,
     };
