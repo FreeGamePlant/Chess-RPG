@@ -86,12 +86,25 @@ function animateChestLid(system, state, deltaTime) {
   }
 }
 
+function getCharacterBoardCoordinate(system, character) {
+  system.board.group.updateWorldMatrix(true, false);
+  const local = system.board.group.worldToLocal(character.position.clone());
+  const column = Math.round(local.x / system.board.tileSize + (system.board.columns - 1) / 2);
+  const row = Math.round(local.z / system.board.tileSize + (system.board.rows - 1) / 2);
+  const alphabet = "abcdefghijklmnopqrstuvwxyz{|}~[]";
+  if (column < 0 || column >= system.board.columns || row < 0 || row >= system.board.rows) return null;
+  return alphabet[column] + (system.board.rows - row);
+}
+
 function makeDroppedItem(system, coordinate, itemId, quantity, position, ownerId) {
   const { THREE } = system;
   const group = new THREE.Group();
   group.name = `DroppedItem-${itemId}-${coordinate}`;
   group.position.copy(position);
+  group.position.x += system.board.tileSize * 0.28;
+  group.position.z += system.board.tileSize * 0.28;
   group.position.y += system.board.tileSize * 0.12;
+  group.userData.baseY = group.position.y;
   group.userData = {
     interactable: true,
     lootItem: true,
@@ -294,7 +307,11 @@ export function dropInventoryItem(system, characterId, itemId, quantity = 1) {
   const inventory = getCharacterInventory(system.inventories, characterId);
   const result = removeInventoryItem(system.inventories, characterId, system.catalog, itemId, quantity);
   if (result.removed < 1) return { ...result, dropped: null };
-  const coordinate = character.userData?.coordinate ?? "ground";
+  const coordinate = getCharacterBoardCoordinate(system, character);
+  if (!coordinate) {
+    addInventoryItem(system.inventories, characterId, system.catalog, itemId, result.removed);
+    throw new Error("Não foi possível determinar a casa onde o item seria descartado.");
+  }
   const dropped = makeDroppedItem(system, coordinate, itemId, result.removed, character.position, characterId);
   dropped.userData.quantity = result.removed;
   system.refreshCurrency?.();
@@ -316,7 +333,7 @@ export function updateChestLootSystem(system, deltaTime) {
   for (const state of system.chests.values()) animateChestLid(system, state, deltaTime);
   for (const item of system.droppedItems) {
     item.rotation.y += deltaTime * 0.8;
-    item.position.y += Math.sin(performance.now() * 0.002 + item.id) * deltaTime * 0.025;
+    item.position.y = item.userData.baseY + Math.sin(performance.now() * 0.002 + item.id) * 0.035;
   }
   return system.droppedItems.size;
 }
