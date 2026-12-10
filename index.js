@@ -717,6 +717,7 @@ function animate() {
   }
   if (board?.status === "active") updateKingdomMapFog(board, deltaTime);
   if (chestLootSystem) updateChestLootSystem(chestLootSystem, deltaTime);
+  if (board?.status === "active") board.updateAnimations?.(deltaTime);
   updateWorldCamera(cameraController, deltaTime);
   updateSpaceSky(deltaTime);
   if (speechBubbles) updateWorldSpeechBubbles(speechBubbles, deltaTime);
