@@ -1,4 +1,4 @@
-import { spendCharacterPontos de Maestria } from "../progression/characterProgression.js";
+import { spendCharacterUpPoints } from "../progression/characterProgression.js";
 
 // modules/inventory/inventory.js
 // Cria e consulta inventários independentes para cada personagem.
@@ -309,7 +309,7 @@ export function upgradeItemStackCapacity(inventories, characterId, catalog, item
       level: currentLevel,
       stackLimit: definition.baseStackLimit + currentLevel,
       cost,
-      availablePontos de Maestria: payment.available,
+      availableUpPoints: payment.available,
     };
   }
 
@@ -325,7 +325,7 @@ export function upgradeItemStackCapacity(inventories, characterId, catalog, item
     previousStackLimit: definition.baseStackLimit + currentLevel,
     stackLimit: definition.baseStackLimit + nextLevel,
     cost,
-    remainingPontos de Maestria: payment.remaining,
+    remainingUpPoints: payment.remaining,
   };
 }
 
