@@ -5,7 +5,7 @@
  * desloca uma casa por vez e usa o mesmo salto visual do Joker Pawn.
  */
 
-import { getTileKey, isTileAvailable, reserveTileMove, completeTileMove, cancelTileMove } from "./tileOccupancy.js";
+import { getTileKey, isTileAvailable, reserveTileMove, completeTileMove, cancelTileMove, unregisterTileOccupant } from "./tileOccupancy.js";
 import { formatKingdomCoordinate, getPairedDoorExit } from "./kingdomMapConfig.js";
 
 const sessions = new WeakSet();
@@ -93,6 +93,15 @@ function findPath(start, target, blocked, columns = 8, rows = 8) {
   return [];
 }
 
+function releaseDefeatedPieceOccupant(session, coordinate, tileKey) {
+  if (!session.tileOccupancy || !tileKey) return;
+  const occupantId = session.tileOccupancy.occupants.get(tileKey);
+  if (occupantId?.startsWith("map-piece-") &&
+      !session.board.isSquareOccupiedByPiece?.(coordinate)) {
+    unregisterTileOccupant(session.tileOccupancy, occupantId);
+  }
+}
+
 function isBlocked(session, square) {
   const position = getSquareWorldPosition(
     session.THREE,
@@ -111,6 +120,7 @@ function isBlocked(session, square) {
     if (session.board.isSquareOccupiedByPiece?.(exitCoordinate)) return true;
     if (session.tileOccupancy) {
       const exitKey = getTileKey(session.tileOccupancy, exitPosition);
+      releaseDefeatedPieceOccupant(session, exitCoordinate, exitKey);
       if (!exitKey || !isTileAvailable(session.tileOccupancy, session.actorId, exitKey)) return true;
     }
     if (session.limitations) {
@@ -287,6 +297,7 @@ export function updateCompanionFollower(session, deltaTime) {
       const exitCell = exitCoordinate && board.getCell?.(exitCoordinate);
       const exitPosition = exitCoordinate && board.getWorldPosition?.(exitCoordinate, step.destination.y);
       const exitKey = session.tileOccupancy && exitPosition ? getTileKey(session.tileOccupancy, exitPosition) : null;
+      releaseDefeatedPieceOccupant(session, exitCoordinate, exitKey);
       const exitClear = Boolean(exitCoordinate && exitCell && exitPosition &&
         board.isWalkable?.(exitCoordinate) &&
         !board.isSquareOccupiedByPiece?.(exitCoordinate) &&
