@@ -1,4 +1,4 @@
-// modules/narrative/blackPawnStory.js
+// modules/narrative/pawnBlackAStory.js — história do primeiro peão preto (PeãoPretoA).
 // Lore e progressão de conversa do Peão Preto localizado em r14.
 
 export const BLACK_PAWN_COORDINATE = "r14";
