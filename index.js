@@ -727,7 +727,7 @@ function animate() {
 
 function getCurrentCampaignData() {
   return {
-    version: 2,
+    version: 3,
     world: world?.name ?? "Chess RPG",
     savedAt: new Date().toISOString(),
     player: playerModel ? {
