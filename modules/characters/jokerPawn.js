@@ -4,7 +4,8 @@
 export const JOKER_PAWN = Object.freeze({
   id: "joker-pawn",
   name: "Joker Pawn",
-  pieceType: "jokerPawn",
+  pieceType: "jester",
+  pieceTypeName: "Bobo da Corte",
   role: "protagonist",
   archetype: "jester-pawn",
   description: "O filho mais novo de Iales: brincalhão, inocente e desajeitado, determinado a explorar as dimensões do multiverso dos mortos.",
