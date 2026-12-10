@@ -828,7 +828,11 @@ export function updateKingdomMapOcclusion(THREE, map, originActor, actors = []) 
     raycaster.far = Math.max(0, targetDistance - map.tileSize * 0.2);
     intersections.length = 0;
 
-    const blockers = map.occlusionBlockers;
+    // Não permita que a própria casa seja interpretada como obstáculo
+    // ao testar sua visibilidade; outras casas e montanhas continuam bloqueando.
+    const blockers = map.occlusionBlockers.filter(
+      (object) => object.userData?.coordinate !== coordinate
+    );
     raycaster.intersectObjects(blockers, false, intersections);
     const blocked = intersections.length > 0;
 
