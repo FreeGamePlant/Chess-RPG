@@ -1069,14 +1069,17 @@ function finishBlackPawnBattle(result) {
   }
   setCameraFollowTarget(cameraController, activeCharacterModel);
   setGameState(GAME_STATES.EXPLORATION);
-  letterbox?.openAfter(1000);
-  if (explorationController && !getGameState().isPaused) setWorldControlsEnabled(explorationController, true);
+  setWorldControlsEnabled(explorationController, false);
   if (postBattleMessage) {
     showLootNotification(postBattleMessage, result === "timeout" ? "warning" : "success");
   }
-  if (result === "elimination" || result === "checkmate") {
-    startBlackPawnPostBattleDialogue(result);
-  }
+  letterbox?.openAfter(1000).then(() => {
+    if (result === "elimination" || result === "checkmate") {
+      startBlackPawnPostBattleDialogue(result);
+    } else if (explorationSession?.status === "active" && !getGameState().isPaused) {
+      setWorldControlsEnabled(explorationController, true);
+    }
+  });
 }
 
 function handleGameStateChange(state, ui) {
