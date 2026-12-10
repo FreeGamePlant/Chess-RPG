@@ -98,10 +98,11 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
     }
   });
 
-  // 1,5 segundo por caractere, mantendo o quique visível durante a fala.
+  // 1,5 décimos de segundo por letra; espaços e pontuação não contam.
+  const letterCount = [...text].filter((character) => /\\p{L}/u.test(character)).length;
   const duration = Number.isFinite(animationDurationMs)
     ? Math.max(150, animationDurationMs)
-    : Math.max(150, text.length * 1500);
+    : Math.max(150, letterCount * 150);
   system.bubbles.set(String(id), {
     element: bubble,
     object,
