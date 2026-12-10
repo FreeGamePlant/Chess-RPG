@@ -17,7 +17,7 @@ import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
 import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js";
-import { createWorldController, pressWorldKey, releaseWorldKey, clearWorldInput } from "./modules/world/controlWorld.js";
+import { createWorldController, pressWorldKey, releaseWorldKey, clearWorldInput, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
@@ -51,6 +51,7 @@ import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js
 import { calculateBlackPawnEliminationXP, calculateBlackPawnCheckmateXP } from "./modules/battle/blackPawnRewards.js";
 import { createMenuSystem, openPauseMenu, closePauseMenu } from "./modules/interface/menus.js";
 import { createDialogSystem } from "./modules/interface/dialogs.js";
+import { createLetterbox } from "./modules/interface/letterbox.js";
 import { startDialogue } from "./modules/interface/dialogs.js";
 import {
   BLACK_PAWN_COORDINATE,
@@ -111,6 +112,7 @@ let itemCatalog = null;
 let chestLootSystem = null;
 let dropItemDialog = null;
 let dropDialogCharacterId = null;
+let letterbox = null;
 let interfaceUI = null;
 let lastRenderWindowCoordinate = null;
 let animationFrameId = 0;
@@ -600,6 +602,7 @@ function createMobileControls() {
 
 function createInterface() {
   initializeGame();
+  letterbox = createLetterbox(app);
 
   const dialogs = createDialogSystem({
     root: app,
@@ -607,6 +610,24 @@ function createInterface() {
     speechPauseMs: 420,
     onNode: (node, dialogueId) => {
       clearWorldInput(explorationController);
+      setWorldControlsEnabled(explorationController, false);
+      const tenseLine = /ameaç|matar|bater|destruir|problema|grosseir|surra|grrr|vou ver/i.test(node.text)
+        || dialogueId === "black-pawn-final-confrontation";
+      if (tenseLine) {
+        letterbox?.showCinematic(2800);
+        const cinematicCamera = cameraController?.camera;
+        if (cinematicCamera?.isPerspectiveCamera) {
+          const originalFov = cinematicCamera.fov;
+          cinematicCamera.fov = Math.max(28, originalFov - 7);
+          cinematicCamera.updateProjectionMatrix();
+          globalThis.setTimeout(() => {
+            if (!blackPawnArenaView && cinematicCamera) {
+              cinematicCamera.fov = originalFov;
+              cinematicCamera.updateProjectionMatrix();
+            }
+          }, 2100);
+        }
+      }
       audioEvents?.play("dialogue");
       noteBlackPawnDialogueNode(blackPawnStoryState, node, dialogueId);
 
@@ -668,7 +689,11 @@ function createInterface() {
         return;
       }
       const outcome = completeBlackPawnDialogue(blackPawnStoryState, dialogueId, result);
-      if (outcome.startBattle) startBlackPawnBattle();
+      if (outcome.startBattle) {
+        startBlackPawnBattle();
+      } else if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) {
+        setWorldControlsEnabled(explorationController, true);
+      }
     },
   });
   const notifications = createNotificationSystem({ root: app, maxVisible: 4 });
@@ -712,6 +737,7 @@ function startBlackPawnBattle() {
     background: world.scene.background?.clone?.() ?? world.scene.background,
     cameraPosition: camera.position.clone(),
     cameraQuaternion: camera.quaternion.clone(),
+    cameraFov: camera.fov,
     cameraUp: camera.up.clone(),
     controlsEnabled: controls?.enabled ?? false,
     controlsTarget: controls?.target?.clone?.() ?? new THREE.Vector3(),
@@ -720,14 +746,21 @@ function startBlackPawnBattle() {
   };
 
   clearWorldInput(explorationController);
+  setWorldControlsEnabled(explorationController, false);
+  letterbox?.close();
   setGameState(GAME_STATES.BATTLE);
   world.root.visible = false;
   world.scene.background = new THREE.Color(0x000000);
   if (controls) controls.enabled = false;
 
   camera.up.set(0, 1, 0);
-  camera.position.set(0, 14, 6.5);
+  camera.position.set(0, 13.5, 10.5);
+  camera.fov = 43;
   camera.lookAt(0, 0, 0);
+  if (controls?.target) {
+    controls.target.set(0, 0, 0);
+    controls.update();
+  }
   camera.updateProjectionMatrix();
 
   blackPawnBattleState = createBlackPawnBattle();
@@ -788,6 +821,7 @@ function startBlackPawnBattle() {
     blackPawnBattleState,
     getBlackPawnBattleTimer(blackPawnBattleState)
   );
+  letterbox?.openAfter(950);
   return true;
 }
 
@@ -972,6 +1006,7 @@ function startBlackPawnPostBattleDialogue(result) {
 
 function finishBlackPawnBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState) return;
+  letterbox?.close();
 
   const completedBattle = blackPawnBattleState;
   let postBattleMessage = null;
@@ -1007,6 +1042,7 @@ function finishBlackPawnBattle(result) {
   camera.position.copy(saved.cameraPosition);
   camera.quaternion.copy(saved.cameraQuaternion);
   camera.up.copy(saved.cameraUp);
+  if (Number.isFinite(saved.cameraFov) && camera.isPerspectiveCamera) camera.fov = saved.cameraFov;
   camera.updateProjectionMatrix();
 
   if (cameraController.controls) {
@@ -1016,6 +1052,8 @@ function finishBlackPawnBattle(result) {
   }
   setCameraFollowTarget(cameraController, activeCharacterModel);
   setGameState(GAME_STATES.EXPLORATION);
+  letterbox?.openAfter(1000);
+  if (explorationController && !getGameState().isPaused) setWorldControlsEnabled(explorationController, true);
   if (postBattleMessage) {
     showLootNotification(postBattleMessage, result === "timeout" ? "warning" : "success");
   }
