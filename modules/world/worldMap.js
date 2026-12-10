@@ -642,7 +642,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         bars.rotation.y = 0;
         bars.position.y = 0;
         this.gateAnimations.set(coordinate, {
-          bars, elapsed: 0, duration: 0.9, from: 0, to: tileSize * 3,
+          bars, elapsed: 0, duration: 0.9, from: 0, to: frameHeight + tileSize * 0.12,
         });
       }
       gate.userData.decorType = "gateOpen";
