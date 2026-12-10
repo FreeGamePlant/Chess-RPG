@@ -56,6 +56,7 @@ import {
   BLACK_PAWN_COORDINATE,
   createBlackPawnStoryState,
   getBlackPawnInteraction,
+  getBlackPawnRecruitmentDialogue,
   completeBlackPawnDialogue,
   noteBlackPawnDialogueNode,
   markBlackPawnTimeout,
@@ -590,6 +591,18 @@ function createInterface() {
     },
     onChoice: () => audioEvents?.play("menuClick"),
     onComplete: (dialogueId, result) => {
+      if (dialogueId === "black-pawn-recruitment-offer" && result === "completed") {
+        const lastNodeId = blackPawnStoryState.lastNodeId;
+        blackPawnStoryState.lastNodeId = null;
+        if (lastNodeId === "recruit-accept-end") {
+          blackPawnStoryState.recruitmentAcceptedPending = true;
+          showLootNotification("Joker Pawn aceitou o convite! A integração do Peão Preto ao grupo será concluída na próxima etapa.", "success");
+        } else if (lastNodeId === "recruit-decline-end") {
+          blackPawnStoryState.recruitmentDeclined = true;
+          showLootNotification("O Peão Preto continuará no Reino. Vocês poderão conversar sobre o convite novamente.", "info");
+        }
+        return;
+      }
       const outcome = completeBlackPawnDialogue(blackPawnStoryState, dialogueId, result);
       if (outcome.startBattle) startBlackPawnBattle();
     },
@@ -759,6 +772,24 @@ function awardBlackPawnCheckmateRewards(battle) {
   return reward;
 }
 
+function startBlackPawnPostBattleDialogue(result) {
+  if (!interfaceUI?.dialogs) return;
+  if (result === "elimination") {
+    startDialogue(interfaceUI.dialogs, {
+      id: "black-pawn-elimination-result",
+      startId: "makemake-finally",
+      nodes: [
+        { id: "makemake-finally", speaker: "Makemake", text: "Finalmente...", nextId: "joker-brutal" },
+        { id: "joker-brutal", speaker: "Joker Pawn", text: "... ok, isso foi brutal" },
+      ],
+    });
+    return;
+  }
+  if (result === "checkmate") {
+    startDialogue(interfaceUI.dialogs, getBlackPawnRecruitmentDialogue());
+  }
+}
+
 function finishBlackPawnBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState) return;
 
@@ -778,6 +809,7 @@ function finishBlackPawnBattle(result) {
   } else if (result === "checkmate") {
     const reward = awardBlackPawnCheckmateRewards(completedBattle);
     blackPawnStoryState.battlePending = false;
+    blackPawnStoryState.checkmated = true;
     postBattleMessage = `Xeque-mate! Cada aliado que participou com jogadas recebeu 10% do XP do Peão Preto: ${reward.allocations.map((entry) => `${entry.characterId}: ${entry.xp} XP`).join(", ") || "nenhum XP distribuído"}.`;
   }
 
@@ -806,6 +838,9 @@ function finishBlackPawnBattle(result) {
   setGameState(GAME_STATES.EXPLORATION);
   if (postBattleMessage) {
     showLootNotification(postBattleMessage, result === "timeout" ? "warning" : "success");
+  }
+  if (result === "elimination" || result === "checkmate") {
+    startBlackPawnPostBattleDialogue(result);
   }
 }
 
@@ -1024,8 +1059,10 @@ function getCurrentCampaignData() {
         secondTopicCompleted: blackPawnStoryState.secondTopicCompleted,
         timedOut: blackPawnStoryState.timedOut,
         defeated: blackPawnStoryState.defeated,
+        checkmated: blackPawnStoryState.checkmated,
         recruited: blackPawnStoryState.recruited,
         recruitmentDeclined: blackPawnStoryState.recruitmentDeclined,
+        recruitmentAcceptedPending: blackPawnStoryState.recruitmentAcceptedPending,
         battlePending: blackPawnStoryState.battlePending,
       },
     },
