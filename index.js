@@ -110,6 +110,7 @@ let characterInventories = null;
 let itemCatalog = null;
 let chestLootSystem = null;
 let dropItemDialog = null;
+let dropDialogCharacterId = null;
 let interfaceUI = null;
 let lastRenderWindowCoordinate = null;
 let animationFrameId = 0;
@@ -409,15 +410,20 @@ async function createScene() {
       characterInventories
     ),
   });
-  setWorldStatusDropItemHandler(worldStatusDisplay, (statusId, itemId, quantity) => {
+  setWorldStatusDropItemHandler(worldStatusDisplay, (statusId, itemId, quantity, slotIndex) => {
     const characterId = statusId === "joker-pawn-player" ? "joker-pawn" : statusId;
-    const result = dropInventoryItem(chestLootSystem, characterId, itemId, quantity, slotIndex);
-    refreshWorldStatusCharacterPanel(worldStatusDisplay);
+    const inventory = getInventorySnapshot(characterInventories, characterId);
+    dropDialogCharacterId = characterId;
+    const opened = dropItemDialog?.open(
+      inventory.slots,
+      (id) => getItemDefinition(itemCatalog, id),
+      slotIndex
+    );
     return {
-      ...result,
-      message: result.removed > 0
-        ? `Você descartou ${result.removed}x ${getItemDefinition(itemCatalog, itemId).name} no chão.`
-        : "Não foi possível descartar este item.",
+      pending: Boolean(opened),
+      message: opened
+        ? "Escolha quantas unidades de " + getItemDefinition(itemCatalog, itemId).name + " deseja descartar."
+        : "Não foi possível abrir o seletor de descarte.",
     };
   });
   setWorldStatusMovementUpgradeHandler(worldStatusDisplay, {
@@ -670,12 +676,15 @@ function createInterface() {
     root: app,
     onConfirm: ({ itemId, quantity, slotIndex }) => {
       try {
-        const characterId = getActiveCharacterId();
+        const characterId = dropDialogCharacterId ?? getActiveCharacterId();
         dropInventoryItem(chestLootSystem, characterId, itemId, quantity, slotIndex);
         refreshWorldStatusCharacterPanel(worldStatusDisplay);
       } catch (error) {
         showLootNotification(error.message, "warning");
       }
+    },
+    onClose: () => {
+      dropDialogCharacterId = null;
     },
   });
   const menus = createMenuSystem({
@@ -1166,6 +1175,7 @@ function handleKeyDown(event, ui) {
     if (event.repeat) return;
     const characterId = getActiveCharacterId();
     const inventory = getInventorySnapshot(characterInventories, characterId);
+    dropDialogCharacterId = characterId;
     if (!dropItemDialog?.open(inventory.slots, (itemId) => getItemDefinition(itemCatalog, itemId))) {
       showLootNotification("O inventário está vazio; não há nada para descartar.", "warning");
     }
