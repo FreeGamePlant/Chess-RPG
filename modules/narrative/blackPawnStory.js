@@ -135,9 +135,8 @@ export function noteBlackPawnDialogueNode(state, node, dialogueId) {
 
 export function getBlackPawnInteraction(state, distanceBand) {
   if (state.defeated || state.recruited) return { type: "inactive" };
-  if (distanceBand !== "perto") return { type: "silent", text: "..." };
   if (state.timedOut || state.battlePending) return { type: "battle" };
-  if (state.recruited || state.defeated) return { type: "inactive" };
+  if (distanceBand !== "perto") return { type: "silent", text: "..." };
   if (state.secondTopicCompleted) return { type: "dialogue", dialogue: finalConfrontation() };
   if (state.firstTopicCompleted) return { type: "dialogue", dialogue: afterSunnyGreeting() };
   return { type: "dialogue", dialogue: firstGreeting() };
