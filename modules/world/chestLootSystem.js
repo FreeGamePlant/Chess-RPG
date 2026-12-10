@@ -1,5 +1,5 @@
 import { KINGDOM_MAP_CONFIG } from "./kingdomMapConfig.js";
-import { addInventoryItem, countInventoryItem, removeInventoryItem } from "../inventory/inventory.js";
+import { addInventoryItem, countInventoryItem, removeInventoryItem, removeInventoryItemFromSlot } from "../inventory/inventory.js";
 
 const systems = new WeakSet();
 
@@ -447,7 +447,7 @@ export function interactWithChestLoot(system, target) {
   return { handled: false };
 }
 
-export function dropInventoryItem(system, characterId, itemId, quantity = 1) {
+export function dropInventoryItem(system, characterId, itemId, quantity = 1, slotIndex = null) {
   assertSystem(system);
   if (!Number.isInteger(quantity) || quantity < 1) throw new RangeError("A quantidade descartada precisa ser positiva.");
   const character = system.getCharacterModel(characterId);
@@ -472,7 +472,9 @@ export function dropInventoryItem(system, characterId, itemId, quantity = 1) {
       reason: "square-occupied",
     };
   }
-  const result = removeInventoryItem(system.inventories, characterId, system.catalog, itemId, quantity);
+  const result = Number.isInteger(slotIndex)
+    ? removeInventoryItemFromSlot(system.inventories, characterId, system.catalog, slotIndex, quantity)
+    : removeInventoryItem(system.inventories, characterId, system.catalog, itemId, quantity);
   if (result.removed < 1) return { ...result, dropped: null };
   const dropped = makeDroppedItem(system, coordinate, itemId, result.removed, characterId);
   dropped.userData.quantity = result.removed;
