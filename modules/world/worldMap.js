@@ -382,16 +382,18 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
           void main() {
             vec2 centered = vUv * 2.0 - 1.0;
             vec2 drift = vec2(uTime * 0.012, -uTime * 0.008);
-            float broad = noise(vWorldPosition.xz * 0.19 + drift);
-            float detail = noise(vWorldPosition.xz * 0.58 - drift * 1.4);
-            float fine = noise(vWorldPosition.xz * 1.25 + drift * 2.0);
-            float cloudNoise = broad * 0.52 + detail * 0.32 + fine * 0.16;
-            float edgeWarp = (cloudNoise - 0.5) * 0.42;
-            float puffDistance = length(centered * vec2(0.92, 1.08));
-            float softShape = 1.0 - smoothstep(0.48 + edgeWarp, 1.02 + edgeWarp, puffDistance);
-            float verticalFade = smoothstep(0.0, 0.08, vUv.y) * (1.0 - smoothstep(0.88, 1.0, vUv.y));
-            float wisps = smoothstep(0.28, 0.76, cloudNoise);
-            float alpha = clamp(vFogOpacity, 0.0, 1.0) * softShape * verticalFade * (0.16 + wisps * 0.52) * 0.68;
+            // O ruído também varia com a altura para evitar listras verticais uniformes.
+            vec2 heightDrift = vec2(vWorldPosition.y * 0.041, vWorldPosition.y * -0.027);
+            float broad = noise(vWorldPosition.xz * 0.13 + drift + heightDrift);
+            float detail = noise(vWorldPosition.xz * 0.39 - drift * 1.4 + heightDrift * 1.8);
+            float fine = noise(vWorldPosition.xz * 0.92 + drift * 2.0 - heightDrift * 2.4);
+            float cloudNoise = broad * 0.48 + detail * 0.34 + fine * 0.18;
+            float edgeWarp = (cloudNoise - 0.5) * 0.5;
+            float puffDistance = length(centered * vec2(0.9, 1.0));
+            float softShape = 1.0 - smoothstep(0.42 + edgeWarp, 1.04 + edgeWarp, puffDistance);
+            float verticalFade = smoothstep(0.0, 0.025, vUv.y) * (1.0 - smoothstep(0.94, 1.0, vUv.y));
+            float wisps = smoothstep(0.24, 0.72, cloudNoise);
+            float alpha = clamp(vFogOpacity, 0.0, 1.0) * softShape * verticalFade * (0.28 + wisps * 0.58) * 0.82;
             if (alpha < 0.012) discard;
             gl_FragColor = vec4(fogColor, alpha);
           }
@@ -628,52 +630,59 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   group.add(oceanFog);
   resources.geometries.add(oceanFogGeometry);
 
-  // Círculo de fumaça permanente ao redor do reino.
-  // O raio considera os cantos do mapa para que a névoa envolva toda a área,
-  // em vez de formar quatro linhas retas como uma moldura retangular.
-  const mapHalfWidth = mapData.cols * tileSize * 0.5;
-  const mapHalfDepth = mapData.rows * tileSize * 0.5;
-  const ringRadius = Math.hypot(mapHalfWidth, mapHalfDepth) + tileSize * 7.0;
+  // Muralha de pilares de fumaça na borda externa do lago.
+  // O lago é uma plataforma retangular 3x maior que o mapa; a neblina acompanha
+  // seus quatro lados e sobe o bastante para esconder completamente o horizonte.
+  const lakeHalfWidth = mapHalfWidth * 3;
+  const lakeHalfDepth = mapHalfDepth * 3;
   const perimeterPositions = [];
   const perimeterOpacities = [];
   const perimeterUvs = [];
   const perimeterIndices = [];
-  const addPerimeterPuff = (angle, index, count) => {
-    const radiusVariation = Math.sin(index * 2.17) * tileSize * 0.38
-      + Math.cos(index * 0.73) * tileSize * 0.22;
-    const radius = ringRadius + radiusVariation;
-    const x = group.position.x + Math.cos(angle) * radius;
-    const z = group.position.z + Math.sin(angle) * radius;
-    const heightVariation = Math.sin(index * 1.61) * tileSize * 0.55;
-    const baseY = surroundingWater.position.y + tileSize * (5.35 + heightVariation / tileSize);
-    const puffScale = 0.88 + (0.5 + 0.5 * Math.sin(index * 2.43)) * 0.48;
-    const tangent = angle + Math.PI / 2;
-    // Silhuetas mais largas e baixas: nuvens arredondadas, não colunas verticais.
+  let pillarIndex = 0;
+  const addFogPillar = (x, z, tangentAngle) => {
+    const variation = Math.sin(pillarIndex * 1.73) * tileSize * 0.42
+      + Math.cos(pillarIndex * 0.61) * tileSize * 0.24;
+    const centerY = surroundingWater.position.y + tileSize * (8.8 + variation / tileSize);
+    const height = tileSize * (17.5 + 1.8 * Math.sin(pillarIndex * 0.87));
+    const width = tileSize * (4.6 + 0.8 * (0.5 + 0.5 * Math.sin(pillarIndex * 2.13)));
     const layers = [
-      { angle: tangent, width: tileSize * 5.0 * puffScale, height: tileSize * 1.85 * puffScale, y: baseY },
-      { angle: tangent + Math.PI / 3, width: tileSize * 4.35 * puffScale, height: tileSize * 1.7 * puffScale, y: baseY - tileSize * 0.34 },
-      { angle: tangent - Math.PI / 3, width: tileSize * 4.65 * puffScale, height: tileSize * 1.95 * puffScale, y: baseY + tileSize * 0.28 },
+      { angle: tangentAngle, width, depth: tileSize * 3.6 },
+      { angle: tangentAngle + Math.PI * 0.43, width: width * 0.88, depth: tileSize * 3.2 },
+      { angle: tangentAngle - Math.PI * 0.43, width: width * 0.76, depth: tileSize * 2.8 },
     ];
     for (const layer of layers) {
-      const hw = layer.width * 0.5, hh = layer.height * 0.5;
-      const cos = Math.cos(layer.angle), sin = Math.sin(layer.angle);
-      for (const [lx, ly] of [[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]]) {
-        perimeterPositions.push(x + lx * cos, layer.y + ly, z - lx * sin);
+      const halfWidth = layer.width * 0.5;
+      const halfHeight = height * 0.5;
+      const cos = Math.cos(layer.angle);
+      const sin = Math.sin(layer.angle);
+      const base = perimeterOpacities.length;
+      for (const [lx, ly] of [
+        [-halfWidth, -halfHeight], [halfWidth, -halfHeight],
+        [halfWidth, halfHeight], [-halfWidth, halfHeight],
+      ]) {
+        perimeterPositions.push(x + lx * cos, centerY + ly, z - lx * sin);
       }
-      const vertex = perimeterOpacities.length;
-      // Transparência suficiente para ver o oceano através da fumaça,
-      // mantendo o miolo das nuvens bem perceptível.
-      const opacity = 0.68 + 0.12 * (0.5 + 0.5 * Math.sin(index * 1.37));
+      const opacity = 0.84 + 0.1 * (0.5 + 0.5 * Math.sin(pillarIndex * 1.29));
       perimeterOpacities.push(opacity, opacity, opacity, opacity);
-      perimeterUvs.push(0,0, 1,0, 1,1, 0,1);
-      perimeterIndices.push(vertex, vertex+2, vertex+1, vertex, vertex+3, vertex+2);
+      perimeterUvs.push(0, 0, 1, 0, 1, 1, 0, 1);
+      perimeterIndices.push(base, base + 2, base + 1, base, base + 3, base + 2);
+    }
+    pillarIndex += 1;
+  };
+  const spacing = tileSize * 2.15;
+  const addSide = (length, positionAt, tangentAngle) => {
+    const count = Math.ceil(length / spacing);
+    for (let index = 0; index <= count; index += 1) {
+      const along = -length * 0.5 + (length * index) / count;
+      const point = positionAt(along);
+      addFogPillar(point.x, point.z, tangentAngle);
     }
   };
-  const puffCount = 104;
-  for (let index = 0; index < puffCount; index += 1) {
-    const angle = (index / puffCount) * Math.PI * 2;
-    addPerimeterPuff(angle, index, puffCount);
-  }
+  addSide(lakeHalfWidth * 2, (x) => ({ x: group.position.x + x, z: group.position.z - lakeHalfDepth }), 0);
+  addSide(lakeHalfWidth * 2, (x) => ({ x: group.position.x + x, z: group.position.z + lakeHalfDepth }), 0);
+  addSide(lakeHalfDepth * 2, (z) => ({ x: group.position.x - lakeHalfWidth, z: group.position.z + z }), Math.PI / 2);
+  addSide(lakeHalfDepth * 2, (z) => ({ x: group.position.x + lakeHalfWidth, z: group.position.z + z }), Math.PI / 2);
   const perimeterGeometry = new THREE.BufferGeometry();
   perimeterGeometry.setAttribute("position", new THREE.Float32BufferAttribute(perimeterPositions, 3));
   perimeterGeometry.setAttribute("fogOpacity", new THREE.Float32BufferAttribute(perimeterOpacities, 1));
@@ -683,7 +692,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   perimeterFog.name = "KingdomPermanentLakeFog";
   perimeterFog.frustumCulled = false;
   perimeterFog.renderOrder = 1;
-  perimeterFog.userData = { decorType: "permanentOceanFog", shape: "circular-smoke-ring" };
+  perimeterFog.userData = { decorType: "permanentOceanFog", shape: "dense-vertical-pillar-wall", pillarCount: pillarIndex };
   group.add(perimeterFog);
   resources.geometries.add(perimeterGeometry);
 
