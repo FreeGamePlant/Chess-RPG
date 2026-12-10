@@ -28,6 +28,7 @@ import { createWorldInteractionSystem, destroyWorldInteractionSystem } from "./m
 import { createWorldStatusDisplay, registerWorldPieceStatus, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, setWorldPieceBubbleVisible, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
+import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots } from "./modules/inventory/inventory.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
 import { createGameAudioEvents } from "./modules/audio/audioEvents.js";
 import { createMenuSystem, openPauseMenu, closePauseMenu } from "./modules/interface/menus.js";
@@ -66,6 +67,7 @@ let explorationSession = null;
 let speechBubbles = null;
 let worldInteractions = null;
 let worldStatusDisplay = null;
+let characterInventories = null;
 let lastRenderWindowCoordinate = null;
 let animationFrameId = 0;
 let unsubscribeGameState = null;
@@ -242,6 +244,10 @@ async function createScene() {
   });
   activeCharacterModel = playerModel;
   controllingMakemake = false;
+  characterInventories = createCharacterInventories({
+    "joker-pawn": 2,
+    makemake: 3,
+  });
 
   cameraController = createWorldCamera(THREE, {
     aspect: (viewport.clientWidth || window.innerWidth) / (viewport.clientHeight || window.innerHeight),
@@ -667,6 +673,9 @@ try {
     speechBubbles,
     worldStatusDisplay,
     getWorldStatus: () => getWorldStatusSnapshot(worldStatusDisplay),
+    getInventory: (characterId) => getInventorySnapshot(characterInventories, characterId),
+    getInventories: () => getInventorySnapshots(characterInventories),
+    getActiveInventory: () => getInventorySnapshot(characterInventories, controllingMakemake ? "makemake" : "joker-pawn"),
     addGCC: (amount) => addWorldGCC(worldStatusDisplay, amount),
     addPieceXP: (id, amount) => addWorldPieceXP(worldStatusDisplay, id, amount),
     rewardDefeatedPiece: (type) => grantWorldPieceDefeatReward(worldStatusDisplay, type),
