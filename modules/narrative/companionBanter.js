@@ -124,7 +124,13 @@ function chooseCandidate(candidates, random) {
 export function updateCompanionBanter(state, context, deltaTime, random = Math.random) {
   if (!state || !context) return null;
   const dt = Math.max(0, Math.min(0.1, Number(deltaTime) || 0));
-  if (context.dialogueActive || context.battleActive || context.paused) return null;
+  if (context.dialogueActive || context.battleActive) {
+    state.queue = [];
+    state.lineRemainingMs = 0;
+    state.cooldown = Math.max(state.cooldown, 4);
+    return null;
+  }
+  if (context.paused) return null;
 
   state.elapsed += dt;
   state.idleSeconds = context.playerMoving ? 0 : state.idleSeconds + dt;
