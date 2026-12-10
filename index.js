@@ -761,11 +761,12 @@ function recruitBlackPawn({ silent = false, name = blackPawnStoryState.displayNa
   unregisterTileOccupant(tileOccupancy, `map-piece-${BLACK_PAWN_COORDINATE}`);
   registerTileOccupant(tileOccupancy, "black-pawn-a", model.position);
 
-  model.name = "PeaoPretoA";
+  model.name = "PeãoPretoA";
   model.userData = {
     ...model.userData,
     pieceId: "black-pawn-a",
     characterId: "black-pawn-a",
+    characterKey: "PeãoPretoA",
     pieceType: "P",
     displayName: blackPawnStoryState.displayName,
     interactable: false,
@@ -1196,7 +1197,7 @@ function restorePartyPositions(savedPositions) {
 
 function getCurrentCampaignData() {
   return {
-    version: 5,
+    version: 6,
     world: world?.name ?? "Chess RPG",
     savedAt: new Date().toISOString(),
     player: captureCharacterTransform(playerModel),
