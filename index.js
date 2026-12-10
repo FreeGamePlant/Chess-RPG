@@ -483,11 +483,13 @@ async function createScene() {
     tileSize: board.tileSize,
     getInteractables: () => [
       ...board.pieces.map((piece) => piece.model).filter(Boolean),
-      companionModel,
       ...getChestLootInteractables(chestLootSystem),
     ],
     onInteract: ({ target, context, text }) => {
       if (interfaceUI?.dialogs?.session) return;
+      // Makemake é um companheiro: suas falas acontecem espontaneamente,
+      // nunca por clique direto do jogador.
+      if (target.userData?.characterId === "makemake" || target.userData?.pieceId === "makemake") return;
       if (blackPawnArenaView) return;
       const lootInteraction = interactWithChestLoot(chestLootSystem, target);
       if (lootInteraction.handled) {
@@ -1403,6 +1405,8 @@ function updateAmbientBanter(deltaTime, playerMoving) {
     text: line.text,
     object,
     animationDurationMs: line.durationMs,
+    // Balões de conversas espontâneas são apenas visuais: não recebem foco,
+    // não interceptam cliques e nunca exigem interação para desaparecer.
     dismissible: false,
   });
 }
