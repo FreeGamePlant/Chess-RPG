@@ -118,6 +118,9 @@ export function createDropItemDialog({ root = document.body, onConfirm, onClose 
       return true;
     },
     close,
+    isOpen() {
+      return !overlay.hidden;
+    },
     destroy() {
       overlay.remove();
       dialogs.delete(api);
