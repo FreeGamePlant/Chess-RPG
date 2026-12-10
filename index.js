@@ -25,10 +25,10 @@ import { createExploration, updateExploration, switchExplorationCharacter, pause
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem } from "./modules/world/worldInteractions.js";
-import { createWorldStatusDisplay, registerWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
+import { createWorldStatusDisplay, registerWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
-import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, getInventorySlotUpgradeCost } from "./modules/inventory/inventory.js";
+import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, getInventorySlotUpgradeCost, getItemStackUpgradeCost, getInventoryItemStackLimit, upgradeItemStackCapacity } from "./modules/inventory/inventory.js";
 import { getMovementSpeedMultiplier } from "./modules/progression/characterAttributes.js";
 import { createItemCatalog, createItemDefinition, getItemCatalogSnapshot, registerItemDefinition } from "./modules/inventory/items.js";
 import { addInventoryItem, countInventoryItem, getInventoryWeight, removeInventoryItem, setItemStackUpgradeLevel, getItemStackUpgradeLevel } from "./modules/inventory/inventory.js";
@@ -309,6 +309,16 @@ async function createScene() {
       weight: getInventoryWeight(characterInventories, statusId === "joker-pawn-player" ? "joker-pawn" : statusId, itemCatalog),
     }),
     onUpgradeStrength: (statusId) => upgradeWorldPieceStrength(worldStatusDisplay, statusId),
+  });
+  setWorldStatusStackUpgradeHandler(worldStatusDisplay, {
+    getItemCatalog: () => getItemCatalogSnapshot(itemCatalog),
+    onUpgradeItemStack: (statusId, itemId) => upgradeWorldPieceItemStack(
+      worldStatusDisplay,
+      statusId,
+      itemId,
+      characterInventories,
+      itemCatalog
+    ),
   });
   speechBubbles = createWorldSpeechBubbles({
     THREE, root: app, camera: cameraController.camera, renderer,
@@ -738,6 +748,16 @@ try {
     getInventoryWeight: (characterId) => getInventoryWeight(characterInventories, characterId, itemCatalog),
     getItemStackUpgradeLevel: (characterId, itemId) => getItemStackUpgradeLevel(characterInventories, characterId, itemId),
     setItemStackUpgradeLevel: (characterId, itemId, level) => setItemStackUpgradeLevel(characterInventories, characterId, itemId, level),
+    getItemStackUpgradeCost,
+    getInventoryItemStackLimit: (characterId, itemId) => getInventoryItemStackLimit(
+      characterInventories, characterId, itemCatalog, itemId
+    ),
+    upgradeItemStackCapacity: (characterId, itemId) => {
+      const statusId = characterId === "joker-pawn" ? "joker-pawn-player" : characterId;
+      return upgradeWorldPieceItemStack(
+        worldStatusDisplay, statusId, itemId, characterInventories, itemCatalog
+      );
+    },
     addGCC: (amount) => addWorldGCC(worldStatusDisplay, amount),
     getPieceProgression: (id) => getWorldPieceStatus(worldStatusDisplay, id),
     addPieceXP: (id, amount) => addWorldPieceXP(worldStatusDisplay, id, amount),
