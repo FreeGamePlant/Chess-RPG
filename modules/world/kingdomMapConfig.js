@@ -39,7 +39,8 @@ export const KINGDOM_MAP_CONFIG = Object.freeze({
     Object.freeze({ a: "u19", b: "w19" }),
     Object.freeze({ a: "y16", b: "y13" }),
     Object.freeze({ a: "{10", b: "}10" }),
-    Object.freeze({ a: "x8", b: "v7" }),
+    // A saída natural de x8 cairia em u6 (lago); use u7, a casa livre ao lado.
+    Object.freeze({ a: "x8", b: "v7", exitA: "u7", exitB: "y9" }),
   ]),
   knownMovablePieces: Object.freeze(["y18", "r14", "f20", "i23", "f23", "}23"]),
   movementEnabledByDefault: false,
@@ -106,6 +107,9 @@ export function getDoorExitCoordinate(enteredCoordinate, pair, rows = KINGDOM_MA
   } else {
     return null;
   }
+
+  const explicitExit = entered === pair.a.toLowerCase() ? pair.exitA : pair.exitB;
+  if (explicitExit && parseKingdomCoordinate(explicitExit, rows)) return explicitExit;
 
   const columnDirection = Math.sign(destination.column - source.column);
   const rowDirection = Math.sign(destination.row - source.row);
