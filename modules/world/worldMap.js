@@ -69,6 +69,14 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
       coordinate, decorType: type, ...metadata,
     });
 
+  if (type === "wineWall") {
+    const wallHeight = tileSize * 1.56;
+    const geometry = new THREE.BoxGeometry(tileSize * 0.985, wallHeight, tileSize * 0.985);
+    resources.geometries.add(geometry);
+    add(geometry, resources.materials.wineWall, `BurgundyWall-${coordinate}`, wallHeight / 2, { blocking: true, wall: true });
+    return;
+  }
+
   if (type === "mountain") {
     // Montanha com 3x a altura anterior e base preenchendo a casa.
     const mountainHeight = tileSize * 2.7;
@@ -178,19 +186,22 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
       return mesh;
     };
 
-    const postGeometry = new THREE.BoxGeometry(tileSize * 0.13, tileSize * 0.78, tileSize * 0.14);
-    const lintelGeometry = new THREE.BoxGeometry(tileSize * 0.9, tileSize * 0.13, tileSize * 0.18);
-    const baseGeometry = new THREE.BoxGeometry(tileSize * 0.98, tileSize * 0.12, tileSize * 0.28);
+    const gateWidth = isLocked ? tileSize * 3 : tileSize * 0.9;
+    const frameHeight = tileSize * (isLocked ? 2.34 : 1.56);
+    const postGeometry = new THREE.BoxGeometry(tileSize * 0.13, frameHeight, tileSize * 0.14);
+    const lintelGeometry = new THREE.BoxGeometry(gateWidth, tileSize * 0.13, tileSize * 0.18);
+    const baseGeometry = new THREE.BoxGeometry(gateWidth, tileSize * 0.12, tileSize * 0.28);
     resources.geometries.add(postGeometry);
     resources.geometries.add(lintelGeometry);
     resources.geometries.add(baseGeometry);
 
-    for (const offset of [-tileSize * 0.39, tileSize * 0.39]) {
-      addGatePart(postGeometry, resources.materials.gateStone, `GateStonePost-${coordinate}`, offset, tileSize * 0.39, 0, {
+    const postOffset = isLocked ? tileSize * 1.43 : tileSize * 0.39;
+    for (const offset of [-postOffset, postOffset]) {
+      addGatePart(postGeometry, resources.materials.gateStone, `GateStonePost-${coordinate}`, offset, frameHeight / 2, 0, {
         blocking: isLocked,
       });
     }
-    addGatePart(lintelGeometry, resources.materials.gateStone, `GateStoneLintel-${coordinate}`, 0, tileSize * 0.79, 0, {
+    addGatePart(lintelGeometry, resources.materials.gateStone, `GateStoneLintel-${coordinate}`, 0, frameHeight + tileSize * 0.065, 0, {
       blocking: isLocked,
     });
     addGatePart(baseGeometry, resources.materials.gateStone, `GateStoneThreshold-${coordinate}`, 0, tileSize * 0.06, 0, {
@@ -202,35 +213,36 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
       gateBars.name = `GateBars-${coordinate}`;
       gate.userData.barsGroup = gateBars;
       gate.add(gateBars);
-      const barGeometry = new THREE.BoxGeometry(tileSize * 0.055, tileSize * 0.59, tileSize * 0.075);
-      const crossbarGeometry = new THREE.BoxGeometry(tileSize * 0.69, tileSize * 0.055, tileSize * 0.075);
+      const barGeometry = new THREE.BoxGeometry(tileSize * 0.055, tileSize * 1.77, tileSize * 0.075);
+      const crossbarGeometry = new THREE.BoxGeometry(tileSize * 2.62, tileSize * 0.055, tileSize * 0.075);
       const keyholeGeometry = new THREE.CircleGeometry(tileSize * 0.055, 12);
       const keyholeStemGeometry = new THREE.BoxGeometry(tileSize * 0.045, tileSize * 0.12, tileSize * 0.035);
       for (const geometry of [barGeometry, crossbarGeometry, keyholeGeometry, keyholeStemGeometry]) {
         resources.geometries.add(geometry);
       }
-      for (const offset of [-0.29, -0.1, 0.1, 0.29]) {
-        addGatePart(barGeometry, resources.materials.gateIron, `GateIronBar-${coordinate}`, tileSize * offset, tileSize * 0.42, tileSize * 0.055, {
+      for (const offset of [-1.28, -0.43, 0.43, 1.28]) {
+        addGatePart(barGeometry, resources.materials.gateIron, `GateIronBar-${coordinate}`, tileSize * offset, tileSize * 1.0, tileSize * 0.055, {
           blocking: true,
         }, gateBars);
       }
-      addGatePart(crossbarGeometry, resources.materials.gateIron, `GateIronCrossbar-${coordinate}`, 0, tileSize * 0.4, tileSize * 0.055, {
+      addGatePart(crossbarGeometry, resources.materials.gateIron, `GateIronCrossbar-${coordinate}`, 0, tileSize * 1.0, tileSize * 0.055, {
         blocking: true,
       }, gateBars);
-      const keyhole = addGatePart(keyholeGeometry, resources.materials.keyhole, `GateKeyhole-${coordinate}`, 0, tileSize * 0.42, tileSize * 0.1, {
+      const keyhole = addGatePart(keyholeGeometry, resources.materials.keyhole, `GateKeyhole-${coordinate}`, 0, tileSize * 1.0, tileSize * 0.1, {
         blocking: true,
       }, gateBars);
       keyhole.rotation.y = 0;
-      addGatePart(keyholeStemGeometry, resources.materials.keyhole, `GateKeyholeStem-${coordinate}`, 0, tileSize * 0.32, tileSize * 0.105, {
+      addGatePart(keyholeStemGeometry, resources.materials.keyhole, `GateKeyholeStem-${coordinate}`, 0, tileSize * 0.9, tileSize * 0.105, {
         blocking: true,
       }, gateBars);
     } else {
-      const portalGeometry = new THREE.PlaneGeometry(tileSize * 0.62, tileSize * 0.62);
+      const portalGeometry = new THREE.PlaneGeometry(tileSize * 0.62, tileSize * 1.24);
       const portalRingGeometry = new THREE.TorusGeometry(tileSize * 0.3, tileSize * 0.035, 6, 16);
       resources.geometries.add(portalGeometry);
       resources.geometries.add(portalRingGeometry);
-      addGatePart(portalGeometry, resources.materials.gatePortal, `GatePortal-${coordinate}`, 0, tileSize * 0.42, -tileSize * 0.045);
-      addGatePart(portalRingGeometry, resources.materials.gatePortalGlow, `GatePortalRim-${coordinate}`, 0, tileSize * 0.42, tileSize * 0.025);
+      addGatePart(portalGeometry, resources.materials.gatePortal, `GatePortal-${coordinate}`, 0, tileSize * 0.78, -tileSize * 0.045);
+      const portalRing = addGatePart(portalRingGeometry, resources.materials.gatePortalGlow, `GatePortalRim-${coordinate}`, 0, tileSize * 0.78, tileSize * 0.025);
+      portalRing.scale.y = 2;
     }
     return;
   }
@@ -361,6 +373,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       roof: material(THREE, 0x5b3027),
       gate: material(THREE, 0xc5a05c),
       lockedGate: material(THREE, 0x8d3d35),
+      wineWall: material(THREE, 0x6b2038),
       gateStone: material(THREE, 0x756653),
       gateIron: material(THREE, 0x303943),
       keyhole: material(THREE, 0x161b22),
@@ -478,6 +491,12 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   resources.doorPairs = KINGDOM_MAP_CONFIG.doorPairs;
   resources.mapCols = mapData.cols;
   resources.mapRows = mapData.rows;
+  for (const coordinate of KINGDOM_MAP_CONFIG.wineWallCoordinates) {
+    const parsed = parseKingdomCoordinate(coordinate, mapData.rows);
+    if (!parsed || parsed.column >= mapData.cols) continue;
+    const cell = mapData.cells[parsed.row * mapData.cols + parsed.column];
+    if (cell) { cell.decor = "wineWall"; cell.base = false; }
+  }
 
   for (let row = 0; row < mapData.rows; row += 1) {
     for (let column = 0; column < mapData.cols; column += 1) {
@@ -493,6 +512,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         : visualDecor === "mountain" ? resources.materials.mountainGround
         : visualDecor === "house" ? resources.materials.houseGround
         : visualDecor === "gateOpen" || visualDecor === "gateLocked" ? resources.materials.gateGround
+      : visualDecor === "wineWall" ? resources.materials.gateGround
         : visualDecor === "chest" ? resources.materials.ground
         : (row + column) % 2 === 0 ? resources.materials.dark : resources.materials.light;
 
@@ -617,7 +637,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         bars.visible = true;
         bars.rotation.y = 0;
         this.gateAnimations.set(coordinate, {
-          bars, elapsed: 0, duration: 0.9, from: 0, to: Math.PI / 2,
+          bars, elapsed: 0, duration: 0.9, from: 0, to: tileSize * 3,
         });
       }
       gate.userData.decorType = "gateOpen";
@@ -644,7 +664,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       if (!gate) return false;
       const bars = gate.userData.barsGroup;
       if (bars) {
-        bars.rotation.y = 0;
+        bars.position.y = 0;
         bars.visible = true;
       }
       this.gateAnimations.delete(coordinate);
@@ -667,7 +687,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         animation.elapsed = Math.min(animation.duration, animation.elapsed + step);
         const progress = animation.elapsed / animation.duration;
         const eased = 1 - Math.pow(1 - progress, 3);
-        animation.bars.rotation.y = animation.from + (animation.to - animation.from) * eased;
+        animation.bars.position.y = animation.from + (animation.to - animation.from) * eased;
         if (progress >= 1) this.gateAnimations.delete(coordinate);
       }
       return this.gateAnimations.size;
