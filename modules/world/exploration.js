@@ -243,8 +243,13 @@ export function updateExploration(session, deltaTime) {
   };
   const { options, character, board } = session;
   const running = session.controller.actions.has("run");
-  const movementMultiplier = typeof options.getMovementSpeedMultiplier === "function"
+  const requestedMultiplier = typeof options.getMovementSpeedMultiplier === "function"
     ? options.getMovementSpeedMultiplier()
+    : 1;
+  // Segurança contra valores inválidos ou multiplicadores antigos acima de 1:
+  // carregar moedas/itens jamais pode acelerar o personagem além da velocidade base.
+  const movementMultiplier = Number.isFinite(requestedMultiplier)
+    ? Math.min(1, Math.max(0.25, requestedMultiplier))
     : 1;
   const speed = session.controller.moveSpeed *
     (running ? session.controller.runMultiplier : 1) *
