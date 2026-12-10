@@ -50,6 +50,7 @@ export function createBlackPawnArenaView(THREE, {
   onMove,
   getBattle,
   getLegalMoves,
+  onTipsDismiss = () => {},
 }) {
   if (!THREE?.Group || !scene || !camera || !renderer || !viewport) {
     throw new TypeError("A arena precisa de Three.js, cena, câmera, renderer e viewport.");
@@ -152,10 +153,10 @@ export function createBlackPawnArenaView(THREE, {
   `;
   const help = document.createElement("div");
   help.className = "black-pawn-arena-help";
-  help.hidden = true;
+  help.hidden = false;
   help.innerHTML = `
     <div class="black-pawn-arena-help__box" role="dialog" aria-modal="true" aria-label="Dicas da batalha">
-      <h2>COMO VENCER</h2>
+      <h2>ANTES DE COMEÇAR: COMO VENCER</h2>
       <p>1. Elimine o Peão Preto: capture a peça dele para vencer.</p>
       <p>2. Xeque-mate: deixe o Peão Preto sem movimentos legais enquanto ele estiver sob ameaça.</p>
       <p>Você tem 3 minutos. Se o tempo acabar, a batalha termina em empate.</p>
@@ -168,7 +169,14 @@ export function createBlackPawnArenaView(THREE, {
   const tipsButton = hud.querySelector("button");
   const closeHelp = help.querySelector("button");
   const openTips = () => { help.hidden = false; };
-  const closeTips = () => { help.hidden = true; };
+  let tipsAcknowledged = false;
+  const closeTips = () => {
+    help.hidden = true;
+    if (!tipsAcknowledged) {
+      tipsAcknowledged = true;
+      onTipsDismiss();
+    }
+  };
   tipsButton.addEventListener("click", openTips);
   closeHelp.addEventListener("click", closeTips);
 
