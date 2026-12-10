@@ -27,7 +27,8 @@ function installStyles(document) {
       box-shadow: 4px 4px 0 #17130f;
       font: 10px/1.65 "Press Start 2P", monospace;
       overflow-wrap: anywhere;
-      pointer-events: none;
+      pointer-events: auto;
+      cursor: pointer;
       transform: translate(-50%, -100%);
       image-rendering: pixelated;
       white-space: pre-wrap;
@@ -79,7 +80,9 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
   const document = system.root.ownerDocument;
   const bubble = document.createElement("div");
   bubble.className = "chess-rpg-world-bubble";
-  bubble.setAttribute("role", "status");
+  bubble.setAttribute("role", "button");
+  bubble.setAttribute("tabindex", "0");
+  bubble.setAttribute("aria-label", `Fechar fala de ${String(speaker ?? "personagem")}`);
   const name = document.createElement("span");
   name.className = "chess-rpg-world-bubble__speaker";
   name.textContent = String(speaker ?? "???");
@@ -87,10 +90,18 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
   content.textContent = text;
   bubble.append(name, content);
   system.root.appendChild(bubble);
+  bubble.addEventListener("click", () => hideWorldSpeechBubble(system, id));
+  bubble.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      hideWorldSpeechBubble(system, id);
+    }
+  });
 
+  // 1,5 segundo por caractere, mantendo o quique visível durante a fala.
   const duration = Number.isFinite(animationDurationMs)
-    ? Math.max(80, animationDurationMs)
-    : Math.max(80, text.length * 1.5);
+    ? Math.max(150, animationDurationMs)
+    : Math.max(150, text.length * 1500);
   system.bubbles.set(String(id), {
     element: bubble,
     object,
@@ -111,6 +122,9 @@ export function hideWorldSpeechBubble(system, id) {
   const entry = system.bubbles.get(String(id));
   if (!entry) return false;
   entry.element.remove();
+  if (entry.pulse?.baseScale && entry.object.scale) {
+    entry.object.scale.copy(entry.pulse.baseScale);
+  }
   system.bubbles.delete(String(id));
   system.onBubbleVisibilityChange(String(id), false, entry.object);
   return true;
@@ -130,11 +144,12 @@ export function updateWorldSpeechBubbles(system, deltaTime = 1 / 60) {
     if (entry.pulse?.baseScale && entry.object.scale) {
       entry.pulse.elapsed = Math.min(entry.pulse.duration, entry.pulse.elapsed + Math.max(0, deltaTime) * 1000);
       const progress = entry.pulse.elapsed / entry.pulse.duration;
-      const pulse = progress >= 1 ? 1 : 1 + 0.045 * Math.sin(progress * Math.PI * 4) * (1 - progress);
+      const active = progress >= 1 ? 0 : 1 - progress;
+      const bounce = Math.abs(Math.sin(entry.pulse.elapsed / 1000 * Math.PI * 4)) * active;
       entry.object.scale.set(
-        entry.pulse.baseScale.x * pulse,
-        entry.pulse.baseScale.y * pulse,
-        entry.pulse.baseScale.z * pulse
+        entry.pulse.baseScale.x * (1 - bounce * 0.055),
+        entry.pulse.baseScale.y * (1 + bounce * 0.16),
+        entry.pulse.baseScale.z * (1 - bounce * 0.055)
       );
     }
     entry.object.getWorldPosition(point);
