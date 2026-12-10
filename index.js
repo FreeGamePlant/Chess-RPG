@@ -771,7 +771,7 @@ function animate() {
 
 function getCurrentCampaignData() {
   return {
-    version: 3,
+    version: 4,
     world: world?.name ?? "Chess RPG",
     savedAt: new Date().toISOString(),
     player: playerModel ? {
@@ -787,6 +787,17 @@ function getCurrentCampaignData() {
     inventories: getInventorySnapshots(characterInventories),
     loot: getChestLootSnapshot(chestLootSystem),
     activeCharacter: controllingMakemake ? "makemake" : "joker-pawn",
+    story: {
+      blackPawn: {
+        firstTopicCompleted: blackPawnStoryState.firstTopicCompleted,
+        secondTopicCompleted: blackPawnStoryState.secondTopicCompleted,
+        timedOut: blackPawnStoryState.timedOut,
+        defeated: blackPawnStoryState.defeated,
+        recruited: blackPawnStoryState.recruited,
+        recruitmentDeclined: blackPawnStoryState.recruitmentDeclined,
+        battlePending: blackPawnStoryState.battlePending,
+      },
+    },
     pieces: [],
   };
 }
@@ -869,6 +880,7 @@ function loadCurrentCampaign(notifications) {
     }
 
     if (data.progression) restoreWorldStatusSnapshot(worldStatusDisplay, data.progression);
+    blackPawnStoryState = createBlackPawnStoryState(data.story?.blackPawn ?? {});
 
     itemCatalog = restoredCatalog;
     characterInventories = restoredInventories;
@@ -1110,6 +1122,7 @@ try {
     saveCampaign: () => saveCurrentCampaign(ui.notifications),
     loadCampaign: () => loadCurrentCampaign(ui.notifications),
     onBattleAudioEvent: (eventName) => audioEvents?.play(eventName),
+    getBlackPawnStory: () => ({ ...blackPawnStoryState }),
     getState: getGameState,
   });
 } catch (error) {
