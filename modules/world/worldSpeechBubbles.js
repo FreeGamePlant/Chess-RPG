@@ -99,7 +99,7 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
   });
 
   // 1,5 décimos de segundo por letra; espaços e pontuação não contam.
-  const letterCount = [...text].filter((character) => /\\p{L}/u.test(character)).length;
+  const letterCount = [...text].filter((character) => /\p{L}/u.test(character)).length;
   const duration = Number.isFinite(animationDurationMs)
     ? Math.max(150, animationDurationMs)
     : Math.max(150, letterCount * 150);
