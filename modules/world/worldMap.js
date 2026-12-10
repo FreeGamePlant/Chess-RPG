@@ -436,15 +436,31 @@ export function updateKingdomMapActiveWindow(map, playerCoordinate) {
 
 export function updateKingdomMapOcclusion(THREE, map, camera, actors = []) {
   if (!map || !mapInstances.has(map) || map.status !== "active") return 0;
+
   const raycaster = new THREE.Raycaster();
   const origin = new THREE.Vector3();
   const target = new THREE.Vector3();
   const direction = new THREE.Vector3();
   let hidden = 0;
-  camera.updateMatrixWorld(true);
+
+  // Atualiza as matrizes antes dos raycasts. A oclusão roda antes do render,
+  // então não podemos depender da atualização automática do renderer.
+  map.group.updateWorldMatrix(true, true);
+  map.pieceGroup.updateWorldMatrix(true, true);
+  camera.updateWorldMatrix(true, false);
   camera.getWorldPosition(origin);
 
-  // Agrupa os componentes visuais por casa para ocultar a construção inteira.
+  // Somente volumes de casas e montanhas participam da oclusão visual.
+  // Terreno, água, baús e portões não devem esconder personagens.
+  const blockers = map.occlusionObjects.filter((object) =>
+    object.userData?.occlusionType === "house" ||
+    object.userData?.occlusionType === "mountain"
+  );
+  const mountainMeshes = blockers.filter((object) =>
+    object.userData?.occlusionType === "mountain"
+  );
+
+  // Agrupa todos os componentes visuais de cada construção.
   const decorByCoordinate = new Map();
   map.group.traverse((object) => {
     const { coordinate, decorType } = object.userData ?? {};
@@ -453,53 +469,70 @@ export function updateKingdomMapOcclusion(THREE, map, camera, actors = []) {
     decorByCoordinate.get(coordinate).push(object);
   });
 
-  // Protagonistas são exceções permanentes: nunca desaparecem atrás do cenário.
+  // Joker Pawn e Makemake nunca são ocultados. Todas as outras peças
+  // desaparecem somente quando uma casa ou montanha está entre elas e a câmera.
   for (const actor of actors) {
     if (!actor) continue;
-    const characterId = actor.userData?.characterId;
-    const pieceId = actor.userData?.pieceId;
-    if (characterId === "joker-pawn" || characterId === "makemake" ||
-        pieceId === "joker-pawn-player" || pieceId === "makemake") {
+    const data = actor.userData ?? {};
+    const isProtagonist =
+      data.characterId === "joker-pawn" ||
+      data.characterId === "makemake" ||
+      data.pieceId === "joker-pawn-player" ||
+      data.pieceId === "makemake";
+
+    if (isProtagonist) {
       actor.visible = true;
       continue;
     }
-    actor.visible = true;
+
+    actor.updateWorldMatrix(true, true);
     actor.getWorldPosition(target);
-    target.y += actor.userData?.occlusionTargetHeight ?? 0.75;
+    target.y += data.occlusionTargetHeight ?? 0.85;
     direction.subVectors(target, origin);
     const targetDistance = direction.length();
-    if (targetDistance <= 0.001) continue;
+
+    if (targetDistance <= 0.001) {
+      actor.visible = true;
+      continue;
+    }
+
     raycaster.set(origin, direction.normalize());
-    const blocked = raycaster.intersectObjects(map.occlusionObjects, false)
-      .some((hit) => hit.distance < targetDistance - 0.25);
+    raycaster.near = 0;
+    raycaster.far = Math.max(0, targetDistance - 0.2);
+    const blocked = raycaster.intersectObjects(blockers, false).length > 0;
     actor.visible = !blocked;
     if (blocked) hidden += 1;
   }
 
-  // Montanhas têm prioridade visual sobre casas; casas nunca escondem montanhas.
+  // Montanhas permanecem sempre visíveis. Uma montanha pode ocultar uma casa
+  // que esteja atrás dela, mas casas nunca ocultam outras montanhas.
   for (const [coordinate, objects] of decorByCoordinate) {
     const decorType = objects[0]?.userData?.decorType;
     if (decorType !== "house") {
       for (const object of objects) object.visible = true;
       continue;
     }
-    const parsed = parseKingdomCoordinate(coordinate, map.rows);
-    if (!parsed) continue;
-    const center = map.getWorldPosition(coordinate, map.tileHeight + map.tileSize * 0.72);
+
+    const center = map.getWorldPosition(
+      coordinate,
+      map.tileHeight + map.tileSize * 0.72
+    );
+    if (!center) continue;
+
     target.copy(center);
     direction.subVectors(target, origin);
     const targetDistance = direction.length();
     if (targetDistance <= 0.001) continue;
+
     raycaster.set(origin, direction.normalize());
-    const mountainMeshes = map.occlusionObjects.filter((object) =>
-      object.userData?.occlusionType === "mountain" &&
-      object.userData?.coordinate !== coordinate
-    );
-    const mountainBlocks = raycaster.intersectObjects(mountainMeshes, false)
-      .some((hit) => hit.distance < targetDistance - map.tileSize * 0.25);
+    raycaster.near = 0;
+    raycaster.far = Math.max(0, targetDistance - map.tileSize * 0.2);
+    const mountainBlocks = raycaster.intersectObjects(mountainMeshes, false).length > 0;
+
     for (const object of objects) object.visible = !mountainBlocks;
     if (mountainBlocks) hidden += 1;
   }
+
   return hidden;
 }
 
