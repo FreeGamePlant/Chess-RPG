@@ -381,13 +381,17 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
           }
           void main() {
             vec2 centered = vUv * 2.0 - 1.0;
-            float softShape = 1.0 - smoothstep(0.48, 1.0, length(centered));
-            float verticalFade = smoothstep(0.0, 0.12, vUv.y) * (1.0 - smoothstep(0.78, 1.0, vUv.y));
-            vec2 drift = vec2(uTime * 0.018, -uTime * 0.011);
-            float broad = noise(vWorldPosition.xz * 0.42 + drift);
-            float detail = noise(vWorldPosition.xz * 1.35 - drift * 1.7);
-            float wisps = smoothstep(0.16, 0.82, broad * 0.72 + detail * 0.28);
-            float alpha = clamp(vFogOpacity, 0.0, 1.0) * softShape * verticalFade * (0.22 + wisps * 0.62) * 0.72;
+            vec2 drift = vec2(uTime * 0.012, -uTime * 0.008);
+            float broad = noise(vWorldPosition.xz * 0.19 + drift);
+            float detail = noise(vWorldPosition.xz * 0.58 - drift * 1.4);
+            float fine = noise(vWorldPosition.xz * 1.25 + drift * 2.0);
+            float cloudNoise = broad * 0.52 + detail * 0.32 + fine * 0.16;
+            float edgeWarp = (cloudNoise - 0.5) * 0.42;
+            float puffDistance = length(centered * vec2(0.92, 1.08));
+            float softShape = 1.0 - smoothstep(0.48 + edgeWarp, 1.02 + edgeWarp, puffDistance);
+            float verticalFade = smoothstep(0.0, 0.08, vUv.y) * (1.0 - smoothstep(0.88, 1.0, vUv.y));
+            float wisps = smoothstep(0.28, 0.76, cloudNoise);
+            float alpha = clamp(vFogOpacity, 0.0, 1.0) * softShape * verticalFade * (0.16 + wisps * 0.52) * 0.68;
             if (alpha < 0.012) discard;
             gl_FragColor = vec4(fogColor, alpha);
           }
@@ -629,7 +633,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   // em vez de formar quatro linhas retas como uma moldura retangular.
   const mapHalfWidth = mapData.cols * tileSize * 0.5;
   const mapHalfDepth = mapData.rows * tileSize * 0.5;
-  const ringRadius = Math.hypot(mapHalfWidth, mapHalfDepth) + tileSize * 4.5;
+  const ringRadius = Math.hypot(mapHalfWidth, mapHalfDepth) + tileSize * 7.0;
   const perimeterPositions = [];
   const perimeterOpacities = [];
   const perimeterUvs = [];
@@ -641,13 +645,14 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
     const x = group.position.x + Math.cos(angle) * radius;
     const z = group.position.z + Math.sin(angle) * radius;
     const heightVariation = Math.sin(index * 1.61) * tileSize * 0.55;
-    const baseY = surroundingWater.position.y + tileSize * (4.1 + heightVariation / tileSize);
-    const puffScale = 0.82 + (0.5 + 0.5 * Math.sin(index * 2.43)) * 0.52;
+    const baseY = surroundingWater.position.y + tileSize * (5.35 + heightVariation / tileSize);
+    const puffScale = 0.88 + (0.5 + 0.5 * Math.sin(index * 2.43)) * 0.48;
     const tangent = angle + Math.PI / 2;
+    // Silhuetas mais largas e baixas: nuvens arredondadas, não colunas verticais.
     const layers = [
-      { angle: tangent, width: tileSize * 4.1 * puffScale, height: tileSize * 3.35 * puffScale, y: baseY },
-      { angle: tangent + Math.PI / 3, width: tileSize * 3.55 * puffScale, height: tileSize * 3.0 * puffScale, y: baseY - tileSize * 0.42 },
-      { angle: tangent - Math.PI / 3, width: tileSize * 3.8 * puffScale, height: tileSize * 3.2 * puffScale, y: baseY + tileSize * 0.36 },
+      { angle: tangent, width: tileSize * 5.0 * puffScale, height: tileSize * 1.85 * puffScale, y: baseY },
+      { angle: tangent + Math.PI / 3, width: tileSize * 4.35 * puffScale, height: tileSize * 1.7 * puffScale, y: baseY - tileSize * 0.34 },
+      { angle: tangent - Math.PI / 3, width: tileSize * 4.65 * puffScale, height: tileSize * 1.95 * puffScale, y: baseY + tileSize * 0.28 },
     ];
     for (const layer of layers) {
       const hw = layer.width * 0.5, hh = layer.height * 0.5;
@@ -664,7 +669,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       perimeterIndices.push(vertex, vertex+2, vertex+1, vertex, vertex+3, vertex+2);
     }
   };
-  const puffCount = 76;
+  const puffCount = 104;
   for (let index = 0; index < puffCount; index += 1) {
     const angle = (index / puffCount) * Math.PI * 2;
     addPerimeterPuff(angle, index, puffCount);
