@@ -340,6 +340,9 @@ export function updateChestLootSystem(system, deltaTime) {
 
 export function getChestLootSnapshot(system) {
   assertSystem(system);
+  const openGates = Object.keys(KINGDOM_MAP_CONFIG.lockedDoors).filter(
+    (coordinate) => system.board.getCell(coordinate)?.decor === "gateOpen"
+  );
   return {
     chests: Object.fromEntries([...system.chests].map(([coordinate, state]) => [coordinate, {
       opened: state.opened, collected: state.collected,
@@ -352,7 +355,55 @@ export function getChestLootSnapshot(system) {
       position: item.position.toArray(),
       ownerId: item.userData.ownerId,
     })),
+    openGates,
   };
+}
+
+export function restoreChestLootSnapshot(system, snapshot) {
+  assertSystem(system);
+  if (!snapshot || typeof snapshot !== "object") {
+    throw new TypeError("O estado salvo dos baús e itens no chão é inválido.");
+  }
+
+  for (const [coordinate, saved] of Object.entries(snapshot.chests ?? {})) {
+    const state = system.chests.get(coordinate);
+    if (!state || !saved || typeof saved !== "object") continue;
+    state.opened = Boolean(saved.opened);
+    state.collected = Boolean(saved.collected);
+    state.rewardQuantity = Number.isInteger(saved.rewardQuantity) && saved.rewardQuantity >= 0
+      ? saved.rewardQuantity
+      : undefined;
+    if (state.opened && !state.collected) {
+      const itemId = state.config.reward.item === "GCC" ? "gcc-coin" : state.config.reward.item;
+      createChestReveal(system, state.chest, itemId);
+    }
+  }
+
+  for (const coordinate of snapshot.openGates ?? []) {
+    if (KINGDOM_MAP_CONFIG.lockedDoors[coordinate]) system.board.openLockedGate?.(coordinate);
+  }
+
+  for (const saved of snapshot.droppedItems ?? []) {
+    if (!saved || typeof saved.itemId !== "string" ||
+        !Number.isInteger(saved.quantity) || saved.quantity < 1 ||
+        !Array.isArray(saved.position) || saved.position.length !== 3 ||
+        !saved.position.every(Number.isFinite)) continue;
+    system.getItemDefinition(saved.itemId);
+    const groundPosition = new system.THREE.Vector3(
+      saved.position[0] - system.board.tileSize * 0.28,
+      saved.position[1] - system.board.tileSize * 0.12,
+      saved.position[2] - system.board.tileSize * 0.28
+    );
+    const item = makeDroppedItem(
+      system, saved.coordinate, saved.itemId, saved.quantity,
+      groundPosition, saved.ownerId ?? null
+    );
+    item.position.fromArray(saved.position);
+    item.userData.baseY = item.position.y;
+  }
+
+  system.refreshCurrency?.();
+  return getChestLootSnapshot(system);
 }
 
 export function destroyChestLootSystem(system) {
