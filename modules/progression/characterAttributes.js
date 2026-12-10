@@ -1,7 +1,7 @@
 // modules/progression/characterAttributes.js
 // Atributo individual de força e seu impacto na velocidade de movimento.
 
-import { spendCharacterUpPoints } from "./characterProgression.js";
+import { spendCharacterMasteryPoints } from "./characterProgression.js";
 
 export function getStrengthUpgradeCost(currentLevel) {
   if (!Number.isInteger(currentLevel) || currentLevel < 0) {
@@ -23,14 +23,14 @@ export function upgradeCharacterStrength(character) {
   }
   const currentLevel = character.strengthLevel ?? 0;
   const cost = getStrengthUpgradeCost(currentLevel);
-  const payment = spendCharacterUpPoints(character, cost);
+  const payment = spendCharacterMasteryPoints(character, cost);
 
   if (!payment.success) {
     return {
       success: false,
       reason: "insufficient-up-points",
       cost,
-      availableUpPoints: payment.available,
+      availableMasteryPoints: payment.available,
       strengthLevel: currentLevel,
       strength: getCharacterStrength(currentLevel),
     };
@@ -43,7 +43,7 @@ export function upgradeCharacterStrength(character) {
     strengthLevel: character.strengthLevel,
     strength: getCharacterStrength(character.strengthLevel),
     cost,
-    remainingUpPoints: payment.remaining,
+    remainingMasteryPoints: payment.remaining,
   };
 }
 
