@@ -116,12 +116,14 @@ export function createBlackPawnArenaView(THREE, {
   const battleCharacters = [
     { id: "joker-pawn-battle", characterId: "joker-pawn", baseColor: 0x3f9b70 },
     { id: "makemake-battle", characterId: "makemake", baseColor: 0x8e3434 },
-    { id: "black-pawn-r14", characterId: "pawn", baseColor: 0x202020 },
+    { id: "black-pawn-r14", characterId: "pawn", baseColor: 0x202020, primaryColor: 0x181818, accentColor: 0x050505 },
   ];
 
   for (const entry of battleCharacters) {
     const model = createCharacterModel(THREE, entry.characterId, "battle", {
       baseColor: entry.baseColor,
+      primaryColor: entry.primaryColor,
+      accentColor: entry.accentColor,
       scale: 0.9,
     });
     model.name = entry.id;
