@@ -937,7 +937,17 @@ try {
         worldStatusDisplay, statusId, itemId, characterInventories, itemCatalog
       );
     },
-    addGCC: (amount) => addWorldGCC(worldStatusDisplay, amount),
+    addGCC: (amount) => {
+      const quantity = Math.floor(Number(amount));
+      if (!Number.isFinite(quantity) || quantity < 1) {
+        throw new RangeError("A quantidade de GCC precisa ser um inteiro positivo.");
+      }
+      const characterId = controllingMakemake ? "makemake" : "joker-pawn";
+      const result = addInventoryItem(characterInventories, characterId, itemCatalog, "gcc-coin", quantity);
+      refreshGlobalGCC();
+      refreshWorldStatusCharacterPanel(worldStatusDisplay);
+      return result;
+    },
     getPieceProgression: (id) => getWorldPieceStatus(worldStatusDisplay, id),
     upgradeTimeContribution: (characterId) => upgradeWorldPieceTimeContribution(
       worldStatusDisplay,
@@ -970,8 +980,28 @@ try {
     getBattleTimer: (battle, now) => getBattleTimerSnapshot(battle, now),
     updateBattleTimer: (battle, now) => updateBattleTimer(battle, now),
     addPieceXP: (id, amount) => addWorldPieceXP(worldStatusDisplay, id, amount),
-    rewardDefeatedPiece: (type, recipientId = (controllingMakemake ? "makemake" : "joker-pawn-player")) => grantWorldPieceDefeatReward(worldStatusDisplay, type, recipientId),
-    rewardTreasureChest: () => grantWorldChestReward(worldStatusDisplay),
+    rewardDefeatedPiece: (type, recipientId = (controllingMakemake ? "makemake" : "joker-pawn-player")) => {
+      const reward = grantWorldPieceDefeatReward(worldStatusDisplay, type, recipientId);
+      const characterId = recipientId === "joker-pawn-player" || recipientId === "joker-pawn"
+        ? "joker-pawn"
+        : recipientId;
+      const currency = addInventoryItem(
+        characterInventories, characterId, itemCatalog, "gcc-coin", reward.gcc
+      );
+      refreshGlobalGCC();
+      refreshWorldStatusCharacterPanel(worldStatusDisplay);
+      return { ...reward, currency };
+    },
+    rewardTreasureChest: () => {
+      const reward = grantWorldChestReward(worldStatusDisplay);
+      const characterId = controllingMakemake ? "makemake" : "joker-pawn";
+      const currency = addInventoryItem(
+        characterInventories, characterId, itemCatalog, "gcc-coin", reward
+      );
+      refreshGlobalGCC();
+      refreshWorldStatusCharacterPanel(worldStatusDisplay);
+      return { reward, currency };
+    },
     restoreWorldStatus: (snapshot) => restoreWorldStatusSnapshot(worldStatusDisplay, snapshot),
     tileOccupancy,
     audioSystem,
