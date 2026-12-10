@@ -1,11 +1,11 @@
 // modules/progression/characterProgression.js
-// Progressão individual de XP, níveis e UpPoints para cada personagem.
+// Progressão individual de XP, níveis e Pontos de Maestria para cada personagem.
 
 export const PROGRESSION_CONFIG = Object.freeze({
   startingLevel: 1,
   startingXP: 0,
   startingXPToNext: 100,
-  startingUpPoints: 0,
+  startingPontos de Maestria: 0,
   xpGrowthRate: 1.25,
 });
 
@@ -23,7 +23,7 @@ function validateProgression(progression) {
     throw new RangeError("O XP necessário para o próximo nível precisa ser positivo.");
   }
   if (!Number.isInteger(progression.upPoints) || progression.upPoints < 0) {
-    throw new RangeError("Os UpPoints precisam ser um inteiro não negativo.");
+    throw new RangeError("Os Pontos de Maestria precisam ser um inteiro não negativo.");
   }
   if (!Number.isInteger(progression.timeContributionLevel) || progression.timeContributionLevel < 0) {
     throw new RangeError("O nível de Tempo Compartilhado precisa ser um inteiro não negativo.");
@@ -35,7 +35,7 @@ export function createCharacterProgression(values = {}) {
     level: values.level ?? PROGRESSION_CONFIG.startingLevel,
     xp: values.xp ?? PROGRESSION_CONFIG.startingXP,
     xpToNext: values.xpToNext ?? PROGRESSION_CONFIG.startingXPToNext,
-    upPoints: values.upPoints ?? PROGRESSION_CONFIG.startingUpPoints,
+    upPoints: values.upPoints ?? PROGRESSION_CONFIG.startingPontos de Maestria,
     timeContributionLevel: values.timeContributionLevel ?? 0,
   };
   validateProgression(progression);
@@ -95,11 +95,11 @@ export function restoreCharacterProgression(progression, savedValues = {}) {
 }
 
 
-// Deduz UpPoints somente quando o personagem possui saldo suficiente.
-export function spendCharacterUpPoints(progression, amount) {
+// Deduz Pontos de Maestria somente quando o personagem possui saldo suficiente.
+export function spendCharacterPontos de Maestria(progression, amount) {
   validateProgression(progression);
   if (!Number.isInteger(amount) || amount < 1) {
-    throw new RangeError("O custo em UpPoints precisa ser um inteiro positivo.");
+    throw new RangeError("O custo em Pontos de Maestria precisa ser um inteiro positivo.");
   }
   if (progression.upPoints < amount) {
     return {
@@ -118,11 +118,11 @@ export function spendCharacterUpPoints(progression, amount) {
 }
 
 
-// Cada nível de Tempo Compartilhado custa sempre 1 UpPoint e concede +5 segundos.
+// Cada nível de Tempo Compartilhado custa sempre 1 Ponto de Maestria e concede +5 segundos.
 export function upgradeCharacterTimeContribution(progression) {
   validateProgression(progression);
   const cost = 1;
-  const payment = spendCharacterUpPoints(progression, cost);
+  const payment = spendCharacterPontos de Maestria(progression, cost);
   if (!payment.success) {
     return {
       success: false,
@@ -130,7 +130,7 @@ export function upgradeCharacterTimeContribution(progression) {
       cost,
       level: progression.timeContributionLevel,
       contributionSeconds: progression.timeContributionLevel * 5,
-      availableUpPoints: payment.available,
+      availablePontos de Maestria: payment.available,
     };
   }
 
@@ -142,6 +142,6 @@ export function upgradeCharacterTimeContribution(progression) {
     cost,
     contributionSeconds: progression.timeContributionLevel * 5,
     addedSeconds: 5,
-    remainingUpPoints: payment.remaining,
+    remainingPontos de Maestria: payment.remaining,
   };
 }
