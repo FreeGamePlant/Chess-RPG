@@ -11,8 +11,8 @@ import {
   setWorldControlsEnabled,
 } from "./controlWorld.js";
 import { canOccupyPosition } from "./worldLimitationsBoxes.js";
-import { getTileKey, reserveTileMove, completeTileMove } from "./tileOccupancy.js";
-import { formatKingdomCoordinate } from "./kingdomMapConfig.js";
+import { getTileKey, reserveTileMove, completeTileMove, isTileAvailable, teleportTileOccupant } from "./tileOccupancy.js";
+import { formatKingdomCoordinate, getPairedDoorExit } from "./kingdomMapConfig.js";
 
 export const EXPLORATION_DEFAULTS = Object.freeze({
   characterRadius: 0.35,
@@ -178,6 +178,7 @@ export function updateExploration(session, deltaTime) {
   const movement = {
     moved: false, blocked: false, running: false, distance: 0,
     direction: { x: 0, z: 0 }, collision: null, stepCompleted: false,
+    teleported: false, teleportBlocked: false,
     jumping: Boolean(session.stepTarget),
   };
   const { options, character, board } = session;
@@ -230,6 +231,7 @@ export function updateExploration(session, deltaTime) {
           const distance = Math.hypot(destination.x - start.x, destination.z - start.z);
           session.stepTarget = {
             start, destination, direction,
+            destinationCoordinate: nextCoordinate,
             duration: distance / Math.max(speed, 0.01),
             elapsed: 0,
             distance,
@@ -270,6 +272,42 @@ export function updateExploration(session, deltaTime) {
         step.destination.z
       );
       if (session.tileOccupancy) completeTileMove(session.tileOccupancy, session.actorId);
+
+      const enteredCell = typeof board.getCell === "function"
+        ? board.getCell(step.destinationCoordinate)
+        : null;
+      if (enteredCell?.decor === "gateOpen") {
+        const exitCoordinate = getPairedDoorExit(step.destinationCoordinate, board.rows);
+        const exitCell = exitCoordinate && typeof board.getCell === "function"
+          ? board.getCell(exitCoordinate)
+          : null;
+        const exitPosition = exitCoordinate && typeof board.getWorldPosition === "function"
+          ? board.getWorldPosition(exitCoordinate, step.destination.y)
+          : null;
+        const exitKey = session.tileOccupancy && exitPosition
+          ? getTileKey(session.tileOccupancy, exitPosition)
+          : null;
+        const exitIsWalkable = Boolean(
+          exitCoordinate && exitCell && typeof board.isWalkable === "function" &&
+          board.isWalkable(exitCoordinate) && exitPosition
+        );
+        const exitIsAvailable = !session.tileOccupancy ||
+          Boolean(exitKey && isTileAvailable(session.tileOccupancy, session.actorId, exitKey));
+
+        if (exitIsWalkable && exitIsAvailable) {
+          const occupancyMoved = !session.tileOccupancy ||
+            teleportTileOccupant(session.tileOccupancy, session.actorId, exitKey);
+          if (occupancyMoved) {
+            character.position.set(exitPosition.x, exitPosition.y, exitPosition.z);
+            movement.teleported = true;
+          } else {
+            movement.teleportBlocked = true;
+          }
+        } else {
+          movement.teleportBlocked = true;
+        }
+      }
+
       session.stepTarget = null;
       movement.stepCompleted = true;
       movement.jumping = false;
