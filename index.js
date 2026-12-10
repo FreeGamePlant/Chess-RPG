@@ -609,13 +609,17 @@ function createInterface() {
         : speakerName === "makemake"
           ? companionModel
           : speakerName === "peão preto"
-            ? dialogueNpcSpeakerModel
+            ? dialogueNpcSpeakerModel ?? blackPawnModel
             : null;
       const letterCount = [...node.text].filter((character) => /\p{L}/u.test(character)).length;
       const animationDurationMs = Math.max(150, letterCount * 150);
 
       if (speechBubbles && speakerModel) {
-        activeNarrativeBubbleId = "black-pawn-narrative";
+        activeNarrativeBubbleId = speakerName === "joker pawn"
+          ? "joker-pawn-player"
+          : speakerName === "makemake"
+            ? "makemake"
+            : "black-pawn-r14";
         showWorldSpeechBubble(speechBubbles, {
           id: activeNarrativeBubbleId,
           speaker: node.speaker,
