@@ -12,6 +12,7 @@ export function createBlackPawnStoryState(snapshot = {}) {
     recruited: Boolean(snapshot.recruited),
     recruitmentDeclined: Boolean(snapshot.recruitmentDeclined),
     battlePending: false,
+    lastNodeId: null,
   };
 }
 
@@ -128,6 +129,10 @@ function finalConfrontation() {
   };
 }
 
+export function noteBlackPawnDialogueNode(state, node, dialogueId) {
+  if (dialogueId?.startsWith("black-pawn-") && node?.id) state.lastNodeId = node.id;
+}
+
 export function getBlackPawnInteraction(state, distanceBand) {
   if (state.defeated || state.recruited) return { type: "inactive" };
   if (distanceBand === "longe") return { type: "silent", text: "..." };
@@ -140,22 +145,38 @@ export function getBlackPawnInteraction(state, distanceBand) {
 
 export function completeBlackPawnDialogue(state, dialogueId, result) {
   if (result !== "completed") return { startBattle: false, state };
+
+  const lastNodeId = state.lastNodeId;
+  state.lastNodeId = null;
+
   if (dialogueId === "black-pawn-first-greeting") {
-    // A escolha do ramo fica registrada pelo ID do último nó visitado no callback de diálogo.
+    state.firstTopicCompleted = true;
+    if (lastNodeId === "silent-threat") {
+      state.battlePending = true;
+      return { startBattle: true, state };
+    }
+    if (lastNodeId === "leave-makemake-end") {
+      state.secondTopicCompleted = true;
+    }
     return { startBattle: false, state };
   }
+
   if (dialogueId === "black-pawn-after-sunny") {
+    if (lastNodeId === "problem" || lastNodeId === "silent-threat") {
+      state.battlePending = true;
+      return { startBattle: true, state };
+    }
+    if (lastNodeId === "leave-makemake-end") {
+      state.secondTopicCompleted = true;
+    }
     return { startBattle: false, state };
   }
+
   if (dialogueId === "black-pawn-final-confrontation") {
     state.battlePending = true;
     return { startBattle: true, state };
   }
+
   return { startBattle: false, state };
 }
 
-export function markBlackPawnTimeout(state) {
-  state.timedOut = true;
-  state.battlePending = false;
-  return state;
-}
