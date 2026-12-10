@@ -56,6 +56,7 @@ import {
   getBlackPawnInteraction,
   completeBlackPawnDialogue,
   noteBlackPawnDialogueNode,
+  markBlackPawnTimeout,
 } from "./modules/narrative/blackPawnStory.js";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
 
