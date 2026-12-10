@@ -1172,6 +1172,16 @@ function handleKeyDown(event, ui) {
 
   if (explorationSession?.status !== "active") return;
 
+  // Mantém o vínculo entre o personagem selecionado e a sessão de exploração.
+  // Isso também cobre o PeãoPretoA, que antes era tratado como um acompanhante.
+  if (activeCharacterId === "black-pawn-a" &&
+      blackPawnModel && explorationSession.character !== blackPawnModel) {
+    switchExplorationCharacter(explorationSession, blackPawnModel, "black-pawn-a");
+  }
+  if (!explorationController.enabled && !getGameState().isPaused) {
+    explorationController.enabled = true;
+  }
+
   if (pressWorldKey(explorationController, event.code)) {
     event.preventDefault();
   }
