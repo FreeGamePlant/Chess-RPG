@@ -762,6 +762,15 @@ export function addWorldGCC(display, amount) {
   return display.gcc;
 }
 
+export function setWorldGCC(display, amount) {
+  validate(display);
+  const value = Math.floor(Number(amount));
+  if (!Number.isFinite(value) || value < 0) throw new RangeError("A quantidade global de GCC deve ser positiva ou zero.");
+  display.gcc = value;
+  renderCurrency(display);
+  return display.gcc;
+}
+
 export function grantWorldChestReward(display, random = Math.random) {
   validate(display);
   if (typeof random !== "function") throw new TypeError("random precisa ser uma função.");
