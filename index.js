@@ -827,6 +827,14 @@ function startBlackPawnBattle() {
     viewport,
     getBattle: () => blackPawnBattleState,
     getLegalMoves: (battle, pieceId) => getBlackPawnBattleLegalMoves(battle, pieceId),
+    onTipsDismiss: () => {
+      if (!blackPawnBattleState?.metadata) return;
+      const now = globalThis.performance?.now?.() ?? Date.now();
+      const durationSeconds = blackPawnBattleState.metadata.durationSeconds ?? 180;
+      blackPawnBattleState.metadata.timerStartedAt = now;
+      blackPawnBattleState.metadata.timerDeadline = now + durationSeconds * 1000;
+      blackPawnArenaView?.update(blackPawnBattleState, getBlackPawnBattleTimer(blackPawnBattleState, now));
+    },
     onMove: (pieceId, destination) => {
       try {
         blackPawnBattleState = playBlackPawnBattleMove(
@@ -1365,6 +1373,11 @@ function updateAmbientBanter(deltaTime, playerMoving) {
     deltaTime
   );
   if (!line) return;
+  if (line.type === "hide") {
+    if (ambientBanterBubbleId) hideWorldSpeechBubble(speechBubbles, ambientBanterBubbleId);
+    ambientBanterBubbleId = null;
+    return;
+  }
   const speaker = String(line.speaker ?? "");
   const normalized = speaker.toLocaleLowerCase("pt-BR");
   const object = normalized === "makemake" ? companionModel
