@@ -91,6 +91,25 @@ export function completeTileMove(registry, actorId) {
   return true;
 }
 
+/**
+ * Reposiciona instantaneamente uma entidade em outra casa livre.
+ * Usado por portais e outros deslocamentos que não percorrem casas intermediárias.
+ */
+export function teleportTileOccupant(registry, actorId, destinationKey) {
+  assertRegistry(registry);
+  const id = String(actorId);
+  const actor = registry.actors.get(id);
+  if (!actor || actor.target || !isTileAvailable(registry, id, destinationKey)) return false;
+  if (actor.tile === destinationKey) return true;
+
+  if (registry.occupants.get(actor.tile) === id) {
+    registry.occupants.delete(actor.tile);
+  }
+  actor.tile = destinationKey;
+  registry.occupants.set(destinationKey, id);
+  return true;
+}
+
 export function cancelTileMove(registry, actorId) {
   assertRegistry(registry);
   const actor = registry.actors.get(String(actorId));
