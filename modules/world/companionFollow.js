@@ -132,6 +132,7 @@ export function createCompanionFollower(THREE, leader, follower, options = {}) {
   };
 
   for (const [key, value] of Object.entries(config)) {
+    if (key === "getMovementSpeedMultiplier") continue;
     if (!Number.isFinite(value) || value < 0) {
       throw new RangeError(`A opção ${key} possui um valor inválido.`);
     }
