@@ -70,7 +70,7 @@ export function createWorldSpeechBubbles({ THREE, root, camera, renderer, onBubb
   return system;
 }
 
-export function showWorldSpeechBubble(system, { id, speaker, text, object, animationDurationMs }) {
+export function showWorldSpeechBubble(system, { id, speaker, text, object, animationDurationMs, dismissible = true }) {
   assertSystem(system);
   if (!id || !object?.getWorldPosition || typeof text !== "string" || !text.trim()) {
     throw new TypeError("A fala precisa de id, texto e personagem 3D.");
@@ -80,9 +80,14 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
   const document = system.root.ownerDocument;
   const bubble = document.createElement("div");
   bubble.className = "chess-rpg-world-bubble";
-  bubble.setAttribute("role", "button");
-  bubble.setAttribute("tabindex", "0");
-  bubble.setAttribute("aria-label", `Fechar fala de ${String(speaker ?? "personagem")}`);
+  if (dismissible) {
+    bubble.setAttribute("role", "button");
+    bubble.setAttribute("tabindex", "0");
+    bubble.setAttribute("aria-label", `Fechar fala de ${String(speaker ?? "personagem")}`);
+  } else {
+    bubble.setAttribute("role", "status");
+    bubble.setAttribute("aria-live", "polite");
+  }
   const name = document.createElement("span");
   name.className = "chess-rpg-world-bubble__speaker";
   name.textContent = String(speaker ?? "???");
@@ -90,13 +95,15 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
   content.textContent = text;
   bubble.append(name, content);
   system.root.appendChild(bubble);
-  bubble.addEventListener("click", () => hideWorldSpeechBubble(system, id));
-  bubble.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      hideWorldSpeechBubble(system, id);
-    }
-  });
+  if (dismissible) {
+    bubble.addEventListener("click", () => hideWorldSpeechBubble(system, id));
+    bubble.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        hideWorldSpeechBubble(system, id);
+      }
+    });
+  }
 
   // 1,5 décimos de segundo por letra; espaços e pontuação não contam.
   const letterCount = [...text].filter((character) => /\p{L}/u.test(character)).length;
