@@ -57,5 +57,7 @@ export function getMovementSpeedMultiplier(strength, totalWeight) {
     throw new RangeError("O peso total precisa ser um número finito não negativo.");
   }
   if (totalWeight === 0) return 1;
-  return strength / totalWeight;
+  // Peso baixo nunca pode multiplicar a velocidade acima do normal.
+  // A força apenas reduz a penalidade causada pela carga transportada.
+  return strength / (strength + totalWeight);
 }
