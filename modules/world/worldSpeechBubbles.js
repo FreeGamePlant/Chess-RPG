@@ -45,6 +45,7 @@ function installStyles(document) {
       border-bottom: 3px solid #35291f;
       transform: rotate(45deg);
     }
+    .chess-rpg-world-bubble[data-dismissible="false"] { pointer-events: none; cursor: default; }
     .chess-rpg-world-bubble__speaker {
       display: block;
       margin-bottom: 6px;
@@ -80,6 +81,7 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
   const document = system.root.ownerDocument;
   const bubble = document.createElement("div");
   bubble.className = "chess-rpg-world-bubble";
+  bubble.dataset.dismissible = String(Boolean(dismissible));
   if (dismissible) {
     bubble.setAttribute("role", "button");
     bubble.setAttribute("tabindex", "0");
