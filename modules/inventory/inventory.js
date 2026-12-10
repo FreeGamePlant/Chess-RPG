@@ -1,0 +1,104 @@
+// modules/inventory/inventory.js
+// Cria e consulta inventários independentes para cada personagem.
+
+export const INVENTORY_LIMITS = Object.freeze({
+  minimumSlots: 2,
+  maximumSlots: 10,
+});
+
+function validateCharacterId(characterId) {
+  if (typeof characterId !== "string" || characterId.trim() === "") {
+    throw new TypeError("O inventário precisa de um identificador de personagem.");
+  }
+  return characterId.trim();
+}
+
+function validateCapacity(capacity) {
+  if (
+    !Number.isInteger(capacity) ||
+    capacity < INVENTORY_LIMITS.minimumSlots ||
+    capacity > INVENTORY_LIMITS.maximumSlots
+  ) {
+    throw new RangeError(
+      `A capacidade inicial precisa estar entre ${INVENTORY_LIMITS.minimumSlots} e ${INVENTORY_LIMITS.maximumSlots} slots.`
+    );
+  }
+  return capacity;
+}
+
+// Cada posição começa vazia (null) e pertence somente ao personagem informado.
+export function createInventory(characterId, initialSlots) {
+  const id = validateCharacterId(characterId);
+  const capacity = validateCapacity(initialSlots);
+
+  return {
+    characterId: id,
+    capacity,
+    maximumCapacity: INVENTORY_LIMITS.maximumSlots,
+    slots: Array.from({ length: capacity }, () => null),
+  };
+}
+
+// Recebe as capacidades iniciais e cria um inventário separado para cada personagem.
+export function createCharacterInventories(initialCapacities) {
+  if (
+    !initialCapacities ||
+    typeof initialCapacities !== "object" ||
+    Array.isArray(initialCapacities)
+  ) {
+    throw new TypeError("Informe as capacidades iniciais dos personagens.");
+  }
+
+  const inventories = new Map();
+
+  for (const [characterId, capacity] of Object.entries(initialCapacities)) {
+    const inventory = createInventory(characterId, capacity);
+    inventories.set(inventory.characterId, inventory);
+  }
+
+  if (inventories.size === 0) {
+    throw new Error("É necessário criar ao menos um inventário.");
+  }
+
+  return inventories;
+}
+
+export function getCharacterInventory(inventories, characterId) {
+  if (!(inventories instanceof Map)) {
+    throw new TypeError("A coleção de inventários é inválida.");
+  }
+
+  const id = validateCharacterId(characterId);
+  const inventory = inventories.get(id);
+
+  if (!inventory) {
+    throw new Error(`Nenhum inventário foi encontrado para "${id}".`);
+  }
+
+  return inventory;
+}
+
+// Retorna uma cópia segura para interface, depuração e futuras integrações.
+export function getInventorySnapshot(inventories, characterId) {
+  const inventory = getCharacterInventory(inventories, characterId);
+
+  return {
+    characterId: inventory.characterId,
+    capacity: inventory.capacity,
+    maximumCapacity: inventory.maximumCapacity,
+    slots: inventory.slots.map((slot) => slot ? { ...slot } : null),
+  };
+}
+
+export function getInventorySnapshots(inventories) {
+  if (!(inventories instanceof Map)) {
+    throw new TypeError("A coleção de inventários é inválida.");
+  }
+
+  return Object.fromEntries(
+    [...inventories.keys()].map((characterId) => [
+      characterId,
+      getInventorySnapshot(inventories, characterId),
+    ])
+  );
+}
