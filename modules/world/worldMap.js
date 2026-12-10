@@ -164,7 +164,7 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
     gate.name = `KingdomGate-${coordinate}`;
     gate.position.set(x, 0, z);
     gate.rotation.y = Math.atan2(forward.x, forward.z);
-    gate.userData = { coordinate, decorType: type, blocking: isLocked };
+    gate.userData = { coordinate, decorType: type, blocking: isLocked, interactable: true, locked: isLocked };
     group.add(gate);
 
     const addGatePart = (geometry, mat, name, px, py, pz, metadata = {}) => {
@@ -232,16 +232,37 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
   }
 
   if (type === "chest") {
+    const chest = new THREE.Group();
+    chest.name = `TreasureChest-${coordinate}`;
+    chest.position.set(x, 0, z);
+    chest.userData = {
+      coordinate, chestCoordinate: coordinate, decorType: "chest",
+      chestRoot: true, interactable: true, blocking: true,
+    };
+    group.add(chest);
+
     const base = new THREE.BoxGeometry(tileSize * 0.48, tileSize * 0.34, tileSize * 0.38);
-    const lid = new THREE.BoxGeometry(tileSize * 0.5, tileSize * 0.13, tileSize * 0.4);
+    const lidGeometry = new THREE.BoxGeometry(tileSize * 0.5, tileSize * 0.13, tileSize * 0.4);
     resources.geometries.add(base);
-    resources.geometries.add(lid);
-    add(base, resources.materials.chest, `ChestBase-${coordinate}`, tileSize * 0.17, {
-      interactable: true, chestCoordinate: coordinate, blocking: true,
-    });
-    add(lid, resources.materials.chestGold, `ChestLid-${coordinate}`, tileSize * 0.4, {
-      interactable: true, chestCoordinate: coordinate, blocking: true,
-    });
+    resources.geometries.add(lidGeometry);
+    const baseMesh = new THREE.Mesh(base, resources.materials.chest);
+    baseMesh.name = `ChestBase-${coordinate}`;
+    baseMesh.position.y = tileSize * 0.17;
+    baseMesh.castShadow = true;
+    baseMesh.receiveShadow = true;
+    chest.add(baseMesh);
+
+    const lidPivot = new THREE.Group();
+    lidPivot.name = `ChestLidPivot-${coordinate}`;
+    lidPivot.position.set(0, tileSize * 0.34, -tileSize * 0.18);
+    const lidMesh = new THREE.Mesh(lidGeometry, resources.materials.chestGold);
+    lidMesh.name = `ChestLid-${coordinate}`;
+    lidMesh.position.set(0, tileSize * 0.065, tileSize * 0.18);
+    lidMesh.castShadow = true;
+    lidMesh.receiveShadow = true;
+    lidPivot.add(lidMesh);
+    chest.add(lidPivot);
+    chest.userData.lidPivot = lidPivot;
   }
 }
 
@@ -577,6 +598,33 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
     isWalkable(coordinate) {
       const cell = this.getCell(coordinate);
       return Boolean(cell && ((cell.base && !cell.decor) || cell.decor === "gateOpen"));
+    },
+    openLockedGate(coordinate) {
+      const cell = this.getCell(coordinate);
+      if (!cell || cell.decor !== "gateLocked") return false;
+      let gate = null;
+      group.traverse((object) => {
+        if (!gate && object.isGroup && object.userData?.coordinate === coordinate &&
+            object.userData?.decorType === "gateLocked") gate = object;
+      });
+      if (!gate) return false;
+      gate.traverse((object) => {
+        if (object.name?.startsWith("GateIron") || object.name?.startsWith("GateKeyhole")) {
+          object.visible = false;
+        }
+      });
+      gate.userData.decorType = "gateOpen";
+      gate.userData.blocking = false;
+      gate.userData.locked = false;
+      cell.decor = "gateOpen";
+      const tile = cells.get(coordinate);
+      if (tile) {
+        tile.userData.decorType = "gateOpen";
+        tile.userData.walkable = true;
+        tile.userData.blocking = false;
+      }
+      decorations.set(coordinate, "gateOpen");
+      return true;
     },
     getWorldPosition(coordinate, height = tileHeight) {
       const parsed = parseKingdomCoordinate(coordinate, mapData.rows);
