@@ -1,4 +1,5 @@
 import { createCharacterProgression, addCharacterExperience, getCharacterProgressionSnapshot, restoreCharacterProgression } from "../progression/characterProgression.js";
+import { getInventorySnapshot, getInventorySlotUpgradeCost, upgradeInventorySlots } from "../inventory/inventory.js";
 
 /**
  * Chess RPG — HUD de economia, nível e experiência das peças.
@@ -86,6 +87,30 @@ function installStyles(document) {
       margin: 0; color: #fff0bd; text-align: right; overflow-wrap: anywhere;
     }
     .chess-rpg-character-panel__xp { color: #78d69d !important; }
+    .chess-rpg-character-panel__upgrades {
+      margin-top: 14px; padding-top: 12px;
+      border-top: 2px solid rgba(217,184,108,.45);
+    }
+    .chess-rpg-character-panel__section-title {
+      margin: 0 0 10px; color: #f4d995; font-size: 9px;
+    }
+    .chess-rpg-character-panel__upgrade-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 10px; color: #b9bdc8;
+    }
+    .chess-rpg-character-panel__upgrade-value { color: #fff0bd; text-align: right; }
+    .chess-rpg-character-panel__upgrade-button {
+      width: 100%; min-height: 38px; padding: 8px;
+      border: 2px solid #d9b86c; background: #343d50; color: #fff0bd;
+      font: 8px/1.6 "Press Start 2P", monospace; cursor: pointer;
+    }
+    .chess-rpg-character-panel__upgrade-button:disabled {
+      opacity: .45; cursor: not-allowed;
+    }
+    .chess-rpg-character-panel__upgrade-message {
+      min-height: 1.6em; margin: 8px 0 0; color: #b9bdc8;
+      font-size: 7px; overflow-wrap: anywhere;
+    }
     .chess-rpg-piece-status {
       position: fixed; z-index: 24; min-width: 112px; max-width: 190px;
       padding: 5px 7px; color: #fff5db; text-align: center;
@@ -185,7 +210,37 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     statNodes[key] = value;
   }
 
-  characterPanel.append(panelHeader, identity, stats);
+  const upgrades = document.createElement("section");
+  upgrades.className = "chess-rpg-character-panel__upgrades";
+  const upgradesTitle = document.createElement("h3");
+  upgradesTitle.className = "chess-rpg-character-panel__section-title";
+  upgradesTitle.textContent = "MELHORIAS";
+  const slotsRow = document.createElement("div");
+  slotsRow.className = "chess-rpg-character-panel__upgrade-row";
+  const slotsLabel = document.createElement("span");
+  slotsLabel.textContent = "Quantidade máx. de Slots:";
+  const slotsValue = document.createElement("strong");
+  slotsValue.className = "chess-rpg-character-panel__upgrade-value";
+  slotsRow.append(slotsLabel, slotsValue);
+
+  const slotsCostRow = document.createElement("div");
+  slotsCostRow.className = "chess-rpg-character-panel__upgrade-row";
+  const slotsCostLabel = document.createElement("span");
+  slotsCostLabel.textContent = "Custo:";
+  const slotsCostValue = document.createElement("strong");
+  slotsCostValue.className = "chess-rpg-character-panel__upgrade-value";
+  slotsCostRow.append(slotsCostLabel, slotsCostValue);
+
+  const upgradeSlotsButton = document.createElement("button");
+  upgradeSlotsButton.type = "button";
+  upgradeSlotsButton.className = "chess-rpg-character-panel__upgrade-button";
+  upgradeSlotsButton.textContent = "MELHORAR SLOTS";
+  const upgradeMessage = document.createElement("p");
+  upgradeMessage.className = "chess-rpg-character-panel__upgrade-message";
+  upgradeMessage.setAttribute("aria-live", "polite");
+  upgrades.append(upgradesTitle, slotsRow, slotsCostRow, upgradeSlotsButton, upgradeMessage);
+
+  characterPanel.append(panelHeader, identity, stats, upgrades);
 
   const setPanelOpen = (open) => {
     characterPanel.hidden = !open;
@@ -195,6 +250,16 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
       open ? "Fechar painel da peça controlada" : "Abrir painel da peça controlada"
     );
   };
+
+  upgradeSlotsButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (!display.activeCharacterId || typeof display.onUpgradeSlots !== "function") return;
+    const result = display.onUpgradeSlots(display.activeCharacterId);
+    display.upgradeMessage.textContent = result?.message ?? (
+      result?.success ? "Melhoria aplicada!" : "Não foi possível melhorar os slots."
+    );
+    renderCharacterPanel(display);
+  });
 
   characterButton.addEventListener("click", (event) => {
     event.stopPropagation();
@@ -213,7 +278,8 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   const display = {
     THREE, root, camera, renderer, hud, currency, amount,
     characterButton, characterPanel, setPanelOpen, statNodes,
-    activeCharacterId: null,
+    slotsValue, slotsCostValue, upgradeSlotsButton, upgradeMessage,
+    getInventory: null, activeCharacterId: null,
     entries: new Map(), vector: new THREE.Vector3(),
     gcc: Math.max(0, Math.floor(Number(initialGCC) || 0)),
     enabled: false, status: "active",
@@ -284,6 +350,53 @@ function renderCharacterPanel(display) {
   display.statNodes.level.textContent = String(entry.level);
   display.statNodes.xp.textContent = `${Math.floor(entry.xp)} / ${Math.floor(entry.xpToNext)}`;
   display.statNodes.upPoints.textContent = String(entry.upPoints);
+
+  const inventory = display.getInventory
+    ? display.getInventory(entry.id)
+    : null;
+  const capacity = inventory?.capacity ?? null;
+  const maximum = inventory?.maximumCapacity ?? 10;
+  const cost = capacity === null ? null : getInventorySlotUpgradeCost(capacity);
+  display.slotsValue.textContent = capacity === null ? "—" : `${capacity} / ${maximum}`;
+  display.slotsCostValue.textContent = cost === null ? "MÁXIMO" : `${cost} UpPoints`;
+  display.upgradeSlotsButton.disabled = !display.onUpgradeSlots ||
+    cost === null || entry.upPoints < cost;
+  if (cost === null) {
+    display.upgradeMessage.textContent = "Capacidade máxima alcançada.";
+  } else if (entry.upPoints < cost) {
+    display.upgradeMessage.textContent = `Faltam ${cost - entry.upPoints} UpPoints.`;
+  }
+}
+
+export function setWorldStatusSlotUpgradeHandler(display, { getInventory, onUpgradeSlots }) {
+  validate(display);
+  if (typeof getInventory !== "function" || typeof onUpgradeSlots !== "function") {
+    throw new TypeError("As funções de inventário e melhoria de slots são obrigatórias.");
+  }
+  display.getInventory = getInventory;
+  display.onUpgradeSlots = onUpgradeSlots;
+  renderCharacterPanel(display);
+}
+
+export function upgradeWorldPieceInventorySlots(display, id, inventories) {
+  validate(display);
+  const entry = display.entries.get(String(id));
+  if (!entry) throw new Error(`Status da peça não encontrado: ${id}`);
+
+  const result = upgradeInventorySlots(inventories, String(id) === "joker-pawn-player" ? "joker-pawn" : String(id), entry);
+  if (display.activeCharacterId === entry.id) renderCharacterPanel(display);
+
+  if (!result.success) {
+    const message = result.reason === "maximum-capacity"
+      ? "A peça já possui 10 slots."
+      : `UpPoints insuficientes: precisa de ${result.cost}.`;
+    return { ...result, message };
+  }
+
+  return {
+    ...result,
+    message: `Slots aumentados para ${result.capacity}. Foram gastos ${result.cost} UpPoints.`,
+  };
 }
 
 export function setWorldStatusActiveCharacter(display, id) {
