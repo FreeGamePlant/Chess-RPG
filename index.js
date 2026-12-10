@@ -39,6 +39,14 @@ import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattle
 import { BATTLE_TYPES } from "./modules/battle/combat.js";
 import { createMenuSystem, openPauseMenu, closePauseMenu } from "./modules/interface/menus.js";
 import { createDialogSystem } from "./modules/interface/dialogs.js";
+import { startDialogue } from "./modules/interface/dialogs.js";
+import {
+  BLACK_PAWN_COORDINATE,
+  createBlackPawnStoryState,
+  getBlackPawnInteraction,
+  completeBlackPawnDialogue,
+  noteBlackPawnDialogueNode,
+} from "./modules/narrative/blackPawnStory.js";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
 
 const app = document.querySelector("#app");
@@ -72,6 +80,7 @@ let tileOccupancy;
 let explorationSession = null;
 let speechBubbles = null;
 let worldInteractions = null;
+let blackPawnStoryState = createBlackPawnStoryState();
 let worldStatusDisplay = null;
 let characterInventories = null;
 let itemCatalog = null;
@@ -437,10 +446,36 @@ async function createScene() {
       companionModel,
       ...getChestLootInteractables(chestLootSystem),
     ],
-    onInteract: ({ target, text }) => {
+    onInteract: ({ target, context, text }) => {
       const lootInteraction = interactWithChestLoot(chestLootSystem, target);
       if (lootInteraction.handled) {
         refreshWorldStatusCharacterPanel(worldStatusDisplay);
+        return;
+      }
+
+      const isBlackPawnNpc = target.userData.coordinate === BLACK_PAWN_COORDINATE
+        && target.userData.pieceType === "P"
+        && target.userData.color === "black";
+      if (isBlackPawnNpc) {
+        const interaction = getBlackPawnInteraction(blackPawnStoryState, context.distanceBand);
+        if (interaction.type === "silent") {
+          showWorldSpeechBubble(speechBubbles, {
+            id: "black-pawn-r14",
+            speaker: "Peão Preto",
+            text: "...",
+            object: target,
+          });
+          return;
+        }
+        if (interaction.type === "dialogue" && interfaceUI?.dialogs) {
+          startDialogue(interfaceUI.dialogs, interaction.dialogue);
+          return;
+        }
+        if (interaction.type === "battle") {
+          blackPawnStoryState.battlePending = true;
+          showLootNotification("O confronto do Peão Preto foi solicitado. A arena de batalha será conectada na próxima etapa.", "warning");
+          return;
+        }
         return;
       }
       const id = target.userData.pieceId ?? target.userData.characterId ?? target.uuid;
@@ -532,8 +567,17 @@ function createInterface() {
 
   const dialogs = createDialogSystem({
     root: app,
-    onNode: () => audioEvents?.play("dialogue"),
+    onNode: (node, dialogueId) => {
+      audioEvents?.play("dialogue");
+      noteBlackPawnDialogueNode(blackPawnStoryState, node, dialogueId);
+    },
     onChoice: () => audioEvents?.play("menuClick"),
+    onComplete: (dialogueId, result) => {
+      const outcome = completeBlackPawnDialogue(blackPawnStoryState, dialogueId, result);
+      if (outcome.startBattle) {
+        showLootNotification("O Peão Preto iniciou um confronto. A arena de batalha será conectada na próxima etapa.", "warning");
+      }
+    },
   });
   const notifications = createNotificationSystem({ root: app, maxVisible: 4 });
   const menus = createMenuSystem({
