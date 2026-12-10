@@ -277,12 +277,14 @@ export function setItemStackUpgradeLevel(inventories, characterId, itemId, level
 }
 
 // Cada nível acrescenta uma unidade ao limite-base de acúmulo do item.
-// O custo do próximo nível é 1 + (nível atual²).
+// O custo usa o nível que será alcançado: nível 1 custa 2 UpPoints,
+// nível 2 custa 5, nível 3 custa 10 e assim por diante.
 export function getItemStackUpgradeCost(currentLevel) {
   if (!Number.isInteger(currentLevel) || currentLevel < 0) {
     throw new RangeError("O nível de acúmulo precisa ser um inteiro não negativo.");
   }
-  return 1 + currentLevel ** 2;
+  const nextLevel = currentLevel + 1;
+  return 1 + nextLevel ** 2;
 }
 
 export function getInventoryItemStackLimit(inventories, characterId, catalog, itemId) {
