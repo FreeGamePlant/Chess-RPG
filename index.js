@@ -26,7 +26,7 @@ import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorl
 import { createWorldSpeechBubbles, showWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem } from "./modules/world/worldInteractions.js";
 import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js";
-import { createWorldStatusDisplay, registerWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, addWorldGCC, setWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
+import { createWorldStatusDisplay, registerWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
 import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, restoreCharacterInventories, getInventorySlotUpgradeCost, getItemStackUpgradeCost, getInventoryItemStackLimit, upgradeItemStackCapacity } from "./modules/inventory/inventory.js";
@@ -748,6 +748,24 @@ function loadCurrentCampaign(notifications) {
     const restoredInventories = data.inventories
       ? restoreCharacterInventories(data.inventories, restoredCatalog)
       : createCharacterInventories({ "joker-pawn": 2, makemake: 3 });
+
+    // Migra GCCs de saves antigos, quando a moeda ainda era apenas um contador,
+    // para o inventário do Joker Pawn (ou Makemake, se não couber).
+    const savedGCC = Math.max(0, Math.floor(Number(data.progression?.gcc) || 0));
+    const savedCarriedCoins = [...restoredInventories.keys()].reduce(
+      (total, characterId) => total + countInventoryItem(restoredInventories, characterId, "gcc-coin"),
+      0
+    );
+    if (savedGCC > 0 && savedCarriedCoins === 0) {
+      let remainingCoins = savedGCC;
+      for (const characterId of ["joker-pawn", "makemake"]) {
+        if (!restoredInventories.has(characterId) || remainingCoins < 1) continue;
+        const result = addInventoryItem(
+          restoredInventories, characterId, restoredCatalog, "gcc-coin", remainingCoins
+        );
+        remainingCoins = result.remaining;
+      }
+    }
 
     let savedPlayerPosition = null;
     if (data.player?.position) {
