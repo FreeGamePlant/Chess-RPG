@@ -1460,14 +1460,17 @@ function animate() {
   if (board?.status === "active") board.updateAnimations?.(deltaTime);
   if (blackPawnArenaView && blackPawnBattleState?.result === "active") {
     blackPawnArenaView.updateAnimations(deltaTime);
-    blackPawnBattleState = updateBlackPawnBattleTimer(
-      blackPawnBattleState,
-      globalThis.performance?.now?.() ?? Date.now()
-    );
-    const timer = getBlackPawnBattleTimer(blackPawnBattleState);
-    blackPawnArenaView.update(blackPawnBattleState, timer);
-    if (blackPawnBattleState.result === "timeout") {
-      finishBlackPawnBattle("timeout");
+    // O relógio só começa depois que o jogador fecha as duas dicas iniciais.
+    if (!blackPawnArenaView.isTipsOpen()) {
+      blackPawnBattleState = updateBlackPawnBattleTimer(
+        blackPawnBattleState,
+        globalThis.performance?.now?.() ?? Date.now()
+      );
+      const timer = getBlackPawnBattleTimer(blackPawnBattleState);
+      blackPawnArenaView.update(blackPawnBattleState, timer);
+      if (blackPawnBattleState.result === "timeout") {
+        finishBlackPawnBattle("timeout");
+      }
     }
   }
 
