@@ -352,49 +352,47 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         side: THREE.DoubleSide, depthWrite: false,
       }),
       explorationFog: new THREE.ShaderMaterial({
-        uniforms: { fogColor: { value: new THREE.Color(0xc6cbd0) } },
+        uniforms: { fogColor: { value: new THREE.Color(0xcbd0d4) }, uTime: { value: 0 } },
         vertexShader: `
           attribute float fogOpacity;
           varying float vFogOpacity;
-          varying vec2 vFogWorld;
+          varying vec2 vUv;
+          varying vec3 vWorldPosition;
           void main() {
             vFogOpacity = fogOpacity;
-            vFogWorld = position.xz * 0.32;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            vUv = uv;
+            vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+            vWorldPosition = worldPosition.xyz;
+            gl_Position = projectionMatrix * viewMatrix * worldPosition;
           }
         `,
         fragmentShader: `
           uniform vec3 fogColor;
+          uniform float uTime;
           varying float vFogOpacity;
-          varying vec2 vFogWorld;
-          float hash(vec2 p) {
-            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-          }
+          varying vec2 vUv;
+          varying vec3 vWorldPosition;
+          float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
           float noise(vec2 p) {
-            vec2 i = floor(p);
-            vec2 f = fract(p);
-            f = f * f * (3.0 - 2.0 * f);
-            float a = hash(i);
-            float b = hash(i + vec2(1.0, 0.0));
-            float c = hash(i + vec2(0.0, 1.0));
-            float d = hash(i + vec2(1.0, 1.0));
+            vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+            float a = hash(i), b = hash(i + vec2(1.0, 0.0));
+            float c = hash(i + vec2(0.0, 1.0)), d = hash(i + vec2(1.0, 1.0));
             return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
           }
           void main() {
-            float clouds = noise(vFogWorld * 2.2) * 0.72 + noise(vFogWorld * 5.1) * 0.28;
-            float density = 0.25 + smoothstep(0.24, 0.78, clouds) * 0.68;
-            float alpha = clamp(vFogOpacity, 0.0, 1.0) * density * 0.82;
+            vec2 centered = vUv * 2.0 - 1.0;
+            float softShape = 1.0 - smoothstep(0.48, 1.0, length(centered));
+            float verticalFade = smoothstep(0.0, 0.12, vUv.y) * (1.0 - smoothstep(0.78, 1.0, vUv.y));
+            vec2 drift = vec2(uTime * 0.018, -uTime * 0.011);
+            float broad = noise(vWorldPosition.xz * 0.42 + drift);
+            float detail = noise(vWorldPosition.xz * 1.35 - drift * 1.7);
+            float wisps = smoothstep(0.16, 0.82, broad * 0.72 + detail * 0.28);
+            float alpha = clamp(vFogOpacity, 0.0, 1.0) * softShape * verticalFade * (0.28 + wisps * 0.55) * 0.78;
             if (alpha < 0.012) discard;
             gl_FragColor = vec4(fogColor, alpha);
           }
         `,
-        transparent: true,
-        depthTest: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        polygonOffset: true,
-        polygonOffsetFactor: -1,
-        polygonOffsetUnits: -1,
+        transparent: true, depthTest: true, depthWrite: false, side: THREE.DoubleSide,
       }),
       permanentOceanFog: new THREE.ShaderMaterial({
         uniforms: { fogColor: { value: new THREE.Color(0xc6cbd0) } },
@@ -626,53 +624,32 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   group.add(oceanFog);
   resources.geometries.add(oceanFogGeometry);
 
-  // Cortinas verticais de fumaça nas quatro bordas do oceano.
-  // Elas dão altura à neblina permanente e escondem a linha do horizonte.
-  const oceanHalfWidth = mapData.cols * tileSize * 1.5;
-  const oceanHalfDepth = mapData.rows * tileSize * 1.5;
-  const oceanFogWallHeight = tileSize * 7;
-  const createFogWall = (name, width, x, z, rotationY = 0) => {
-    const geometry = new THREE.PlaneGeometry(width, oceanFogWallHeight);
-    const uv = geometry.attributes.uv;
-    // U fixo na borda mantém a densidade da fumaça em toda a cortina.
-    for (let index = 0; index < uv.count; index += 1) uv.setX(index, 0);
-    uv.needsUpdate = true;
-    const wall = new THREE.Mesh(geometry, resources.materials.permanentOceanFog);
-    wall.name = name;
-    wall.position.set(x, surroundingWater.position.y + oceanFogWallHeight * 0.5, z);
-    wall.rotation.y = rotationY;
-    wall.renderOrder = 1;
-    wall.frustumCulled = false;
-    wall.userData = { decorType: "permanentOceanFog" };
-    group.add(wall);
+  // Faixa permanente de fumaça no lago, a quatro blocos do limite do mapa.
+  const fogOffset = tileSize * 4;
+  const mapHalfWidth = mapData.cols * tileSize * 0.5;
+  const mapHalfDepth = mapData.rows * tileSize * 0.5;
+  const band = tileSize * 2.4;
+  const fogY = surroundingWater.position.y + 0.035;
+  const addFogBand = (name, width, depth, x, z) => {
+    const geometry = new THREE.PlaneGeometry(width, depth);
+    const mesh = new THREE.Mesh(geometry, resources.materials.permanentOceanFog);
+    mesh.name = name;
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, fogY, z);
+    mesh.renderOrder = 1;
+    mesh.frustumCulled = false;
+    mesh.userData = { decorType: "permanentOceanFog" };
+    group.add(mesh);
     resources.geometries.add(geometry);
   };
-  createFogWall(
-    "KingdomPermanentOceanFogNorth",
-    oceanHalfWidth * 2,
-    group.position.x,
-    group.position.z - oceanHalfDepth
-  );
-  createFogWall(
-    "KingdomPermanentOceanFogSouth",
-    oceanHalfWidth * 2,
-    group.position.x,
-    group.position.z + oceanHalfDepth
-  );
-  createFogWall(
-    "KingdomPermanentOceanFogEast",
-    oceanHalfDepth * 2,
-    group.position.x + oceanHalfWidth,
-    group.position.z,
-    Math.PI / 2
-  );
-  createFogWall(
-    "KingdomPermanentOceanFogWest",
-    oceanHalfDepth * 2,
-    group.position.x - oceanHalfWidth,
-    group.position.z,
-    Math.PI / 2
-  );
+  const northZ = group.position.z - mapHalfDepth - fogOffset;
+  const southZ = group.position.z + mapHalfDepth + fogOffset;
+  const westX = group.position.x - mapHalfWidth - fogOffset;
+  const eastX = group.position.x + mapHalfWidth + fogOffset;
+  addFogBand("KingdomPermanentOceanFogNorth", mapData.cols * tileSize + band, band, group.position.x, northZ);
+  addFogBand("KingdomPermanentOceanFogSouth", mapData.cols * tileSize + band, band, group.position.x, southZ);
+  addFogBand("KingdomPermanentOceanFogWest", band, mapData.rows * tileSize + band, westX, group.position.z);
+  addFogBand("KingdomPermanentOceanFogEast", band, mapData.rows * tileSize + band, eastX, group.position.z);
 
   instance.occlusionObjects = [];
   group.traverse((object) => {
@@ -708,54 +685,33 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   instance.occlusionDirection = new THREE.Vector3();
   instance.occlusionIntersections = [];
 
-  // Uma única malha cobre as casas caminháveis; cada quadrado controla
-  // sua opacidade por atributo, evitando centenas de draw calls.
-  const fogPositions = [];
-  const fogOpacities = [];
-  const fogUvs = [];
-  const fogIndices = [];
+  // Fumaça em três camadas verticais cruzadas, com silhueta suave no shader.
+  const fogPositions = [], fogOpacities = [], fogUvs = [], fogIndices = [];
   instance.fogEntries = [];
   for (let row = 0; row < mapData.rows; row += 1) {
     for (let column = 0; column < mapData.cols; column += 1) {
       const cell = mapData.cells[row * mapData.cols + column];
       if (!cell?.base || cell.decor) continue;
-
       const x = (column - centerColumn) * tileSize;
       const z = (row - centerRow) * tileSize;
-      // Duas cortinas verticais cruzadas formam um volume de fumaça,
-      // em vez de uma película achatada sobre o chão.
-      const halfWidth = tileSize * 0.9;
-      const diagonal = halfWidth * Math.SQRT1_2;
-      const bottom = tileHeight + 0.02;
-      const top = bottom + tileSize * 2.8;
       const vertexStart = fogOpacities.length;
-      fogPositions.push(
-        x - diagonal, bottom, z - diagonal,
-        x + diagonal, bottom, z + diagonal,
-        x + diagonal, top, z + diagonal,
-        x - diagonal, top, z - diagonal,
-
-        x - diagonal, bottom, z + diagonal,
-        x + diagonal, bottom, z - diagonal,
-        x + diagonal, top, z - diagonal,
-        x - diagonal, top, z + diagonal
-      );
-      fogOpacities.push(0, 0, 0, 0, 0, 0, 0, 0);
-      fogUvs.push(
-        0, 0, 1, 0, 1, 1, 0, 1,
-        0, 0, 1, 0, 1, 1, 0, 1
-      );
-      fogIndices.push(
-        vertexStart, vertexStart + 2, vertexStart + 1,
-        vertexStart, vertexStart + 3, vertexStart + 2,
-        vertexStart + 4, vertexStart + 6, vertexStart + 5,
-        vertexStart + 4, vertexStart + 7, vertexStart + 6
-      );
-      instance.fogEntries.push({
-        coordinate: formatKingdomCoordinate(column, row, mapData.rows),
-        vertexStart,
-        targetOpacity: 0,
-      });
+      const layers = [
+        { angle: 0, width: tileSize * 2.25, height: tileSize * 3.25, y: tileHeight + tileSize * 1.62 },
+        { angle: Math.PI / 3, width: tileSize * 1.95, height: tileSize * 2.85, y: tileHeight + tileSize * 1.42 },
+        { angle: -Math.PI / 3, width: tileSize * 2.05, height: tileSize * 3.05, y: tileHeight + tileSize * 1.52 },
+      ];
+      for (const layer of layers) {
+        const hw = layer.width * 0.5, hh = layer.height * 0.5;
+        const cos = Math.cos(layer.angle), sin = Math.sin(layer.angle);
+        for (const [lx, ly] of [[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]]) {
+          fogPositions.push(x + lx * cos, layer.y + ly, z - lx * sin);
+        }
+        const base = fogOpacities.length;
+        fogOpacities.push(0, 0, 0, 0);
+        fogUvs.push(0,0, 1,0, 1,1, 0,1);
+        fogIndices.push(base, base+2, base+1, base, base+3, base+2);
+      }
+      instance.fogEntries.push({ coordinate: formatKingdomCoordinate(column, row, mapData.rows), vertexStart, targetOpacity: 0 });
     }
   }
 
@@ -934,13 +890,14 @@ export function updateKingdomMapOcclusion(THREE, map, originActor, actors = []) 
 export function updateKingdomMapFog(map, deltaTime = 1 / 60) {
   if (!map || !mapInstances.has(map) || map.status !== "active" || !map.fogOpacityAttribute) return;
   const dt = Math.max(0, Math.min(Number(deltaTime) || 0, 0.1));
+  map.resources.materials.explorationFog.uniforms.uTime.value += dt;
   const values = map.fogOpacityAttribute.array;
   const blend = 1 - Math.exp(-dt * 4.5);
   let changed = false;
 
   for (const entry of map.fogEntries) {
     const start = entry.vertexStart;
-    for (let vertex = 0; vertex < 8; vertex += 1) {
+    for (let vertex = 0; vertex < 12; vertex += 1) {
       const index = start + vertex;
       const current = values[index];
       const next = current + (entry.targetOpacity - current) * blend;
