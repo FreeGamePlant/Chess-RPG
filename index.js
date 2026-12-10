@@ -1324,6 +1324,7 @@ function cleanup() {
   unsubscribeGameState?.();
   if (companionFollower) stopCompanionFollower(companionFollower);
   if (jokerFollower) stopCompanionFollower(jokerFollower);
+  if (blackPawnFollower) stopCompanionFollower(blackPawnFollower);
   if (worldInteractions) destroyWorldInteractionSystem(worldInteractions);
   if (chestLootSystem) destroyChestLootSystem(chestLootSystem);
   if (speechBubbles) destroyWorldSpeechBubbles(speechBubbles);
