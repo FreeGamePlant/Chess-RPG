@@ -624,32 +624,60 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   group.add(oceanFog);
   resources.geometries.add(oceanFogGeometry);
 
-  // Faixa permanente de fumaça no lago, a quatro blocos do limite do mapa.
+  // Bancos de fumaça volumétrica no lago, a quatro blocos do mapa.
+  // Cada banco usa três planos cruzados com a mesma silhueta suave da neblina dinâmica.
   const fogOffset = tileSize * 4;
   const mapHalfWidth = mapData.cols * tileSize * 0.5;
   const mapHalfDepth = mapData.rows * tileSize * 0.5;
-  const band = tileSize * 2.4;
-  const fogY = surroundingWater.position.y + 0.035;
-  const addFogBand = (name, width, depth, x, z) => {
-    const geometry = new THREE.PlaneGeometry(width, depth);
-    const mesh = new THREE.Mesh(geometry, resources.materials.permanentOceanFog);
-    mesh.name = name;
-    mesh.rotation.x = -Math.PI / 2;
-    mesh.position.set(x, fogY, z);
-    mesh.renderOrder = 1;
-    mesh.frustumCulled = false;
-    mesh.userData = { decorType: "permanentOceanFog" };
-    group.add(mesh);
-    resources.geometries.add(geometry);
+  const perimeterPositions = [];
+  const perimeterOpacities = [];
+  const perimeterUvs = [];
+  const perimeterIndices = [];
+  const addPerimeterPuff = (x, z) => {
+    const base = perimeterOpacities.length;
+    const layers = [
+      { angle: 0, width: tileSize * 2.8, height: tileSize * 2.5, y: surroundingWater.position.y + tileSize * 1.25 },
+      { angle: Math.PI / 3, width: tileSize * 2.45, height: tileSize * 2.2, y: surroundingWater.position.y + tileSize * 1.12 },
+      { angle: -Math.PI / 3, width: tileSize * 2.6, height: tileSize * 2.35, y: surroundingWater.position.y + tileSize * 1.2 },
+    ];
+    for (const layer of layers) {
+      const hw = layer.width * 0.5, hh = layer.height * 0.5;
+      const cos = Math.cos(layer.angle), sin = Math.sin(layer.angle);
+      for (const [lx, ly] of [[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]]) {
+        perimeterPositions.push(x + lx * cos, layer.y + ly, z - lx * sin);
+      }
+      const vertex = perimeterOpacities.length;
+      perimeterOpacities.push(0.82, 0.82, 0.82, 0.82);
+      perimeterUvs.push(0,0, 1,0, 1,1, 0,1);
+      perimeterIndices.push(vertex, vertex+2, vertex+1, vertex, vertex+3, vertex+2);
+    }
   };
   const northZ = group.position.z - mapHalfDepth - fogOffset;
   const southZ = group.position.z + mapHalfDepth + fogOffset;
   const westX = group.position.x - mapHalfWidth - fogOffset;
   const eastX = group.position.x + mapHalfWidth + fogOffset;
-  addFogBand("KingdomPermanentOceanFogNorth", mapData.cols * tileSize + band, band, group.position.x, northZ);
-  addFogBand("KingdomPermanentOceanFogSouth", mapData.cols * tileSize + band, band, group.position.x, southZ);
-  addFogBand("KingdomPermanentOceanFogWest", band, mapData.rows * tileSize + band, westX, group.position.z);
-  addFogBand("KingdomPermanentOceanFogEast", band, mapData.rows * tileSize + band, eastX, group.position.z);
+  const step = tileSize * 1.15;
+  for (let x = -mapHalfWidth; x <= mapHalfWidth; x += step) {
+    addPerimeterPuff(group.position.x + x, northZ);
+    addPerimeterPuff(group.position.x + x, southZ);
+  }
+  for (let z = -mapHalfDepth; z <= mapHalfDepth; z += step) {
+    addPerimeterPuff(westX, group.position.z + z);
+    addPerimeterPuff(eastX, group.position.z + z);
+  }
+  const perimeterGeometry = new THREE.BufferGeometry();
+  perimeterGeometry.setAttribute("position", new THREE.Float32BufferAttribute(perimeterPositions, 3));
+  perimeterGeometry.setAttribute("fogOpacity", new THREE.Float32BufferAttribute(perimeterOpacities, 1));
+  perimeterGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(perimeterUvs, 2));
+  perimeterGeometry.setIndex(perimeterIndices);
+  const perimeterFog = new THREE.Mesh(perimeterGeometry, resources.materials.explorationFog);
+  perimeterFog.name = "KingdomPermanentLakeFog";
+  perimeterFog.frustumCulled = false;
+  perimeterFog.renderOrder = 1;
+  perimeterFog.userData = { decorType: "permanentOceanFog" };
+  group.add(perimeterFog);
+  resources.geometries.add(perimeterGeometry);
+
 
   instance.occlusionObjects = [];
   group.traverse((object) => {
