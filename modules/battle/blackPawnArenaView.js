@@ -74,6 +74,8 @@ export function createBlackPawnArenaView(THREE, {
   const tiles = new Map();
   const tileMaterials = new Map();
   const pieceModels = new Map();
+  const moveAnimations = new Map();
+  const animationCallbacks = [];
   const baseColors = [0x3b3030, 0x171719];
 
   for (let rank = 5; rank >= 1; rank -= 1) {
@@ -114,17 +116,17 @@ export function createBlackPawnArenaView(THREE, {
   group.add(overhead);
 
   const battleCharacters = [
-    { id: "joker-pawn-battle", characterId: "joker-pawn", baseColor: 0x3f9b70 },
-    { id: "makemake-battle", characterId: "makemake", baseColor: 0x8e3434 },
-    { id: "black-pawn-r14", characterId: "pawn", baseColor: 0x202020, primaryColor: 0x181818, accentColor: 0x050505 },
+    { id: "joker-pawn-battle", characterId: "joker-pawn" },
+    { id: "makemake-battle", characterId: "makemake" },
+    { id: "black-pawn-r14", characterId: "pawn", primaryColor: 0x181818, accentColor: 0x050505 },
   ];
 
   for (const entry of battleCharacters) {
-    const model = createCharacterModel(THREE, entry.characterId, "battle", {
-      baseColor: entry.baseColor,
+    // Usa o mesmo modelo visual do mapa, sem a base reduzida exclusiva do modo battle.
+    const model = createCharacterModel(THREE, entry.characterId, "world", {
       primaryColor: entry.primaryColor,
       accentColor: entry.accentColor,
-      scale: 0.9,
+      scale: 1,
     });
     model.name = entry.id;
     model.userData.battlePieceId = entry.id;
@@ -189,15 +191,60 @@ export function createBlackPawnArenaView(THREE, {
       const model = pieceModels.get(piece.id);
       if (!model) continue;
       model.visible = piece.status === "active";
-      if (piece.status !== "active") continue;
-      const { x, z } = squareToWorld(piece.position);
-      model.position.set(x, 0, z);
+      if (piece.status !== "active") {
+        moveAnimations.delete(piece.id);
+        continue;
+      }
+      const destination = squareToWorld(piece.position);
+      if (!model.userData.square) {
+        model.position.set(destination.x, 0, destination.z);
+      } else if (model.userData.square !== piece.position) {
+        moveAnimations.set(piece.id, {
+          from: model.position.clone(),
+          to: new THREE.Vector3(destination.x, 0, destination.z),
+          elapsed: 0,
+          duration: 0.28,
+        });
+      }
       model.userData.square = piece.position;
       model.userData.pieceColor = piece.color;
     }
     timerLabel.textContent = timerSnapshot?.formatted ?? "03:00";
     statusLabel.textContent = battle.turn === "white" ? "Turno: Joker Pawn / Makemake" : "Turno: Peão Preto";
     paintSelection();
+  }
+
+  function updateAnimations(deltaTime) {
+    const dt = Math.max(0, Math.min(0.05, Number(deltaTime) || 0));
+    for (const [pieceId, animation] of moveAnimations) {
+      const model = pieceModels.get(pieceId);
+      if (!model) {
+        moveAnimations.delete(pieceId);
+        continue;
+      }
+      animation.elapsed = Math.min(animation.duration, animation.elapsed + dt);
+      const progress = animation.elapsed / animation.duration;
+      const eased = progress * progress * (3 - 2 * progress);
+      model.position.lerpVectors(animation.from, animation.to, eased);
+      model.position.y = Math.sin(progress * Math.PI) * 0.34;
+      const dx = animation.to.x - animation.from.x;
+      const dz = animation.to.z - animation.from.z;
+      if (Math.hypot(dx, dz) > 0.001) {
+        const targetRotation = Math.atan2(dx, dz);
+        let difference = targetRotation - model.rotation.y;
+        while (difference > Math.PI) difference -= Math.PI * 2;
+        while (difference < -Math.PI) difference += Math.PI * 2;
+        model.rotation.y += difference * Math.min(1, dt * 12);
+      }
+      if (progress >= 1) {
+        model.position.copy(animation.to);
+        model.position.y = 0;
+        moveAnimations.delete(pieceId);
+      }
+    }
+    if (moveAnimations.size === 0) {
+      while (animationCallbacks.length) animationCallbacks.shift()();
+    }
   }
 
   function findBattlePiece(object) {
@@ -264,10 +311,19 @@ export function createBlackPawnArenaView(THREE, {
   return {
     group,
     update,
+    updateAnimations,
+    afterAnimations(callback) {
+      if (typeof callback !== "function") return false;
+      if (moveAnimations.size === 0) callback();
+      else animationCallbacks.push(callback);
+      return true;
+    },
     destroy,
     clearSelection() {
       selectedPieceId = null;
       legalSquares = [];
+      moveAnimations.clear();
+      animationCallbacks.length = 0;
       paintSelection();
     },
   };
