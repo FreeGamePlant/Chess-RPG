@@ -34,6 +34,15 @@ function isAdjacent(system, target) {
 
 function createChestReveal(system, chest, itemId) {
   const { THREE } = system;
+  if (chest.userData.revealObject) {
+    const previous = chest.userData.revealObject;
+    chest.remove(previous);
+    previous.traverse((object) => {
+      object.geometry?.dispose?.();
+      if (Array.isArray(object.material)) object.material.forEach((mat) => mat.dispose?.());
+      else object.material?.dispose?.();
+    });
+  }
   const reveal = new THREE.Group();
   reveal.name = `ChestReveal-${chest.userData.chestCoordinate}`;
   reveal.position.set(0, system.board.tileSize * 0.48, 0);
@@ -363,6 +372,40 @@ export function restoreChestLootSnapshot(system, snapshot) {
   assertSystem(system);
   if (!snapshot || typeof snapshot !== "object") {
     throw new TypeError("O estado salvo dos baús e itens no chão é inválido.");
+  }
+
+  for (const item of system.droppedItems) {
+    system.board.group.remove(item);
+    item.traverse((object) => {
+      object.geometry?.dispose?.();
+      if (Array.isArray(object.material)) object.material.forEach((mat) => mat.dispose?.());
+      else object.material?.dispose?.();
+    });
+  }
+  system.droppedItems.clear();
+
+  for (const state of system.chests.values()) {
+    state.opened = false;
+    state.collected = false;
+    state.clicks = 0;
+    state.recentClicks = [];
+    state.rewardQuantity = undefined;
+    state.pulse = 0;
+    state.chest.userData.lidPivot && (state.chest.userData.lidPivot.rotation.x = 0);
+    if (state.chest.userData.revealObject) {
+      const previous = state.chest.userData.revealObject;
+      state.chest.remove(previous);
+      previous.traverse((object) => {
+        object.geometry?.dispose?.();
+        if (Array.isArray(object.material)) object.material.forEach((mat) => mat.dispose?.());
+        else object.material?.dispose?.();
+      });
+      delete state.chest.userData.revealObject;
+    }
+  }
+
+  for (const coordinate of Object.keys(KINGDOM_MAP_CONFIG.lockedDoors)) {
+    system.board.closeLockedGate?.(coordinate);
   }
 
   for (const [coordinate, saved] of Object.entries(snapshot.chests ?? {})) {
