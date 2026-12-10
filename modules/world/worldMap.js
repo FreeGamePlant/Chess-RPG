@@ -167,14 +167,14 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
     gate.userData = { coordinate, decorType: type, blocking: isLocked, interactable: true, locked: isLocked };
     group.add(gate);
 
-    const addGatePart = (geometry, mat, name, px, py, pz, metadata = {}) => {
+    const addGatePart = (geometry, mat, name, px, py, pz, metadata = {}, parent = gate) => {
       const mesh = new THREE.Mesh(geometry, mat);
       mesh.name = name;
       mesh.position.set(px, py, pz);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.userData = { coordinate, decorType: type, ...metadata };
-      gate.add(mesh);
+      parent.add(mesh);
       return mesh;
     };
 
@@ -198,6 +198,10 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
     });
 
     if (isLocked) {
+      const gateBars = new THREE.Group();
+      gateBars.name = `GateBars-${coordinate}`;
+      gate.userData.barsGroup = gateBars;
+      gate.add(gateBars);
       const barGeometry = new THREE.BoxGeometry(tileSize * 0.055, tileSize * 0.59, tileSize * 0.075);
       const crossbarGeometry = new THREE.BoxGeometry(tileSize * 0.69, tileSize * 0.055, tileSize * 0.075);
       const keyholeGeometry = new THREE.CircleGeometry(tileSize * 0.055, 12);
@@ -208,18 +212,18 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
       for (const offset of [-0.29, -0.1, 0.1, 0.29]) {
         addGatePart(barGeometry, resources.materials.gateIron, `GateIronBar-${coordinate}`, tileSize * offset, tileSize * 0.42, tileSize * 0.055, {
           blocking: true,
-        });
+        }, gateBars);
       }
       addGatePart(crossbarGeometry, resources.materials.gateIron, `GateIronCrossbar-${coordinate}`, 0, tileSize * 0.4, tileSize * 0.055, {
         blocking: true,
-      });
+      }, gateBars);
       const keyhole = addGatePart(keyholeGeometry, resources.materials.keyhole, `GateKeyhole-${coordinate}`, 0, tileSize * 0.42, tileSize * 0.1, {
         blocking: true,
-      });
+      }, gateBars);
       keyhole.rotation.y = 0;
       addGatePart(keyholeStemGeometry, resources.materials.keyhole, `GateKeyholeStem-${coordinate}`, 0, tileSize * 0.32, tileSize * 0.105, {
         blocking: true,
-      });
+      }, gateBars);
     } else {
       const portalGeometry = new THREE.PlaneGeometry(tileSize * 0.62, tileSize * 0.62);
       const portalRingGeometry = new THREE.TorusGeometry(tileSize * 0.3, tileSize * 0.035, 6, 16);
