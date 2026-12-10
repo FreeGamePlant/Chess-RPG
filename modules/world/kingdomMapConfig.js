@@ -42,6 +42,8 @@ export const KINGDOM_MAP_CONFIG = Object.freeze({
     // A saída natural de x8 cairia em u6 (lago); use u7, a casa livre ao lado.
     Object.freeze({ a: "x8", b: "v7", exitA: "u7", exitB: "y9" }),
   ]),
+  wineWallCoordinates: Object.freeze(["v21","w21","x21","z21","{21","v20","w20","x20","z20","{20","v19","{19","v18","w18","w17","{17","x16","z16","{16","x15","y15","z15","x14","y14","z14","w13","x13","z13","{13","v12","{12","v11","{11","|11","}11","[11","v10","|10","[10","t9","u9","v9","{9","|9","}9","[9","s8","v8","w8","y8","z8","}8","[8","s7","w7","x7","y7","}7","[7","t6","u6","v6","w6","x6","}6","[6"]),
+  groundCoins: Object.freeze(["m20", "p12", "n5", "c10", "}15"]),
   knownMovablePieces: Object.freeze(["y18", "r14", "f20", "i23", "f23", "}23"]),
   movementEnabledByDefault: false,
   pieceMovementRules: Object.freeze({
