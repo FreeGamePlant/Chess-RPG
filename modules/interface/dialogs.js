@@ -58,6 +58,13 @@ function validateDialogue(dialogue) {
     if (node.choices !== undefined && !Array.isArray(node.choices)) {
       throw new TypeError(`As escolhas da fala "${node.id}" precisam ser uma lista.`);
     }
+    if (node.input !== undefined && (
+      !node.input || typeof node.input !== "object" ||
+      typeof node.input.id !== "string" || !node.input.id.trim() ||
+      typeof node.input.nextId !== "string" || !node.input.nextId.trim()
+    )) {
+      throw new TypeError(`A entrada da fala "${node.id}" é inválida.`);
+    }
 
     for (const choice of node.choices ?? []) {
       if (
@@ -76,6 +83,9 @@ function validateDialogue(dialogue) {
   for (const node of dialogue.nodes) {
     if (node.nextId && !nodeIds.has(node.nextId)) {
       throw new Error(`A fala "${node.id}" aponta para um nextId inexistente.`);
+    }
+    if (node.input && !nodeIds.has(node.input.nextId)) {
+      throw new Error(`A entrada da fala "${node.id}" aponta para uma próxima fala inexistente.`);
     }
 
     for (const choice of node.choices ?? []) {
@@ -129,7 +139,7 @@ export function createDialogSystem(options = {}) {
   const root = options.root ?? globalThis.document?.querySelector("#app");
   validateRoot(root);
 
-  for (const callbackName of ["onChoice", "onComplete", "onNode"]) {
+  for (const callbackName of ["onChoice", "onComplete", "onNode", "onInputSubmit"]) {
     if (
       options[callbackName] !== undefined &&
       typeof options[callbackName] !== "function"
@@ -228,19 +238,20 @@ export function createDialogSystem(options = {}) {
 
   function renderNode(node) {
     system.speakerElement.textContent = node.speaker;
-    system.textElement.textContent = node.text;
+    system.textElement.textContent = node.text.replace(/\{\{([\w-]+)\}\}/g, (_, key) => system.session?.inputValues?.[key] ?? "");
     options.onNode?.(node, system.session?.dialogueId ?? null);
     system.choicesElement.replaceChildren();
 
     const hasChoices = (node.choices?.length ?? 0) > 0;
-    system.nextButton.hidden = hasChoices;
+    system.nextButton.hidden = hasChoices || Boolean(node.input);
 
     for (const choice of node.choices ?? []) {
+      const label = choice.label.replace(/\{\{([\w-]+)\}\}/g, (_, key) => system.session?.inputValues?.[key] ?? "");
       const button = createElement(
         document,
         "button",
         "chess-rpg-button chess-rpg-dialog__choice",
-        choice.label
+        label
       );
 
       button.type = "button";
@@ -253,6 +264,44 @@ export function createDialogSystem(options = {}) {
       });
 
       system.choicesElement.appendChild(button);
+    }
+
+    if (node.input) {
+      const input = createElement(document, "input", "chess-rpg-dialog__input");
+      input.type = "text";
+      input.name = node.input.id;
+      input.placeholder = node.input.placeholder ?? "Digite um nome";
+      input.maxLength = Number.isInteger(node.input.maxLength) ? node.input.maxLength : 24;
+      input.autocomplete = "off";
+      input.required = true;
+      input.value = system.session?.inputValues?.[node.input.id] ?? "";
+      input.setAttribute("aria-label", node.input.label ?? "Texto");
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          submitInput();
+        }
+      });
+      const submitButton = createElement(
+        document, "button", "chess-rpg-button chess-rpg-button--primary",
+        node.input.submitLabel ?? "Confirmar"
+      );
+      submitButton.type = "button";
+      const submitInput = () => {
+        if (!system.session || system.session.finished) return;
+        const value = input.value.trim().replace(/\s+/g, " ");
+        if (!value) {
+          input.setCustomValidity("Digite um nome antes de continuar.");
+          input.reportValidity();
+          return;
+        }
+        input.setCustomValidity("");
+        system.session.inputValues[node.input.id] = value;
+        options.onInputSubmit?.(value, system.session.dialogueId, node.id);
+        moveToNode(node.input.nextId);
+      };
+      submitButton.addEventListener("click", submitInput);
+      system.choicesElement.append(input, submitButton);
     }
 
     system.nextButton.textContent = node.nextId
@@ -336,13 +385,9 @@ export function createDialogSystem(options = {}) {
 export function startDialogue(system, dialogue) {
   assertDialogSystem(system);
 
-  if (system.session) {
-    throw new Error("Já existe uma conversa ativa neste sistema.");
-  }
+  if (system.session) return getDialogSnapshot(system);
 
-  if (getGameState().activeDialog !== null) {
-    throw new Error("O jogo já possui outro diálogo ativo.");
-  }
+  if (getGameState().activeDialog !== null) return false;
 
   const firstNodeId = validateDialogue(dialogue);
   const nodes = new Map(dialogue.nodes.map((node) => [node.id, node]));
@@ -352,15 +397,18 @@ export function startDialogue(system, dialogue) {
     nodes,
     currentNodeId: firstNodeId,
     selectedChoiceId: null,
+    inputValues: {},
     finished: false,
   };
 
   system.session = session;
-  moveToNode(firstNodeId);
+  system.moveToNode(firstNodeId);
 
   if (!system.element.open) {
     system.element.show();
   }
+  const initialFocus = system.element.querySelector(".chess-rpg-dialog__input, .chess-rpg-dialog__choice, .chess-rpg-dialog__footer button");
+  initialFocus?.focus();
 
   return getDialogSnapshot(system);
 }
