@@ -314,6 +314,12 @@ export function createDialogSystem(options = {}) {
       };
       submitButton.addEventListener("click", submitInput);
       system.choicesElement.append(input, submitButton);
+      globalThis.requestAnimationFrame?.(() => {
+        if (system.session && !system.session.finished && input.isConnected) {
+          input.focus({ preventScroll: true });
+          input.select?.();
+        }
+      });
     }
 
     system.nextButton.textContent = node.nextId
