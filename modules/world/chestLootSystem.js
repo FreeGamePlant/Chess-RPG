@@ -213,6 +213,12 @@ function updateGroundBagLabel(item) {
 }
 
 function makeDroppedItem(system, coordinate, itemId, quantity, ownerId = null) {
+  const existingItem = [...system.droppedItems].find(
+    (item) => item.userData.coordinate === coordinate
+  );
+  if (existingItem) {
+    throw new Error(`A casa ${coordinate} já está ocupada por outro item.`);
+  }
   const { THREE } = system;
   const group = new THREE.Group();
   group.name = `GroundItem-${itemId}-${coordinate}`;
@@ -477,7 +483,13 @@ export function dropInventoryItem(system, characterId, itemId, quantity = 1, slo
     : removeInventoryItem(system.inventories, characterId, system.catalog, itemId, quantity);
   if (result.removed < 1) return { ...result, dropped: null };
   const droppedItemId = result.itemId ?? itemId;
-  const dropped = makeDroppedItem(system, coordinate, droppedItemId, result.removed, characterId);
+  let dropped;
+  try {
+    dropped = makeDroppedItem(system, coordinate, droppedItemId, result.removed, characterId);
+  } catch (error) {
+    addInventoryItem(system.inventories, characterId, system.catalog, droppedItemId, result.removed);
+    throw error;
+  }
   dropped.userData.quantity = result.removed;
   system.refreshCurrency?.();
   system.notify?.(`Você deixou ${result.removed}x ${system.getItemDefinition(droppedItemId).name} no chão.`, "success");
@@ -587,6 +599,10 @@ export function restoreChestLootSnapshot(system, snapshot) {
         !Number.isInteger(saved.quantity) || saved.quantity < 1 ||
         typeof saved.coordinate !== "string") continue;
     system.getItemDefinition(saved.itemId);
+    if ([...system.droppedItems].some((item) => item.userData.coordinate === saved.coordinate)) {
+      system.notify?.(`A casa ${saved.coordinate} tinha itens sobrepostos no save; o item duplicado foi ignorado.`, "warning");
+      continue;
+    }
     makeDroppedItem(system, saved.coordinate, saved.itemId, saved.quantity, saved.ownerId ?? null);
   }
 
