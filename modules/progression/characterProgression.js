@@ -1,0 +1,88 @@
+// modules/progression/characterProgression.js
+// Progressão individual de XP, níveis e UpPoints para cada personagem.
+
+export const PROGRESSION_CONFIG = Object.freeze({
+  startingLevel: 1,
+  startingXP: 0,
+  startingXPToNext: 100,
+  startingUpPoints: 0,
+  xpGrowthRate: 1.25,
+});
+
+function validateProgression(progression) {
+  if (!progression || typeof progression !== "object") {
+    throw new TypeError("Estado de progressão inválido.");
+  }
+  if (!Number.isInteger(progression.level) || progression.level < 1) {
+    throw new RangeError("O nível precisa ser um inteiro maior ou igual a 1.");
+  }
+  if (!Number.isFinite(progression.xp) || progression.xp < 0) {
+    throw new RangeError("O XP atual precisa ser um número finito não negativo.");
+  }
+  if (!Number.isFinite(progression.xpToNext) || progression.xpToNext < 1) {
+    throw new RangeError("O XP necessário para o próximo nível precisa ser positivo.");
+  }
+  if (!Number.isInteger(progression.upPoints) || progression.upPoints < 0) {
+    throw new RangeError("Os UpPoints precisam ser um inteiro não negativo.");
+  }
+}
+
+export function createCharacterProgression(values = {}) {
+  const progression = {
+    level: values.level ?? PROGRESSION_CONFIG.startingLevel,
+    xp: values.xp ?? PROGRESSION_CONFIG.startingXP,
+    xpToNext: values.xpToNext ?? PROGRESSION_CONFIG.startingXPToNext,
+    upPoints: values.upPoints ?? PROGRESSION_CONFIG.startingUpPoints,
+  };
+  validateProgression(progression);
+  return progression;
+}
+
+// Adiciona XP ao personagem e processa todos os níveis conquistados.
+// A sobra de XP é preservada, mesmo quando uma recompensa concede vários níveis.
+export function addCharacterExperience(progression, amount) {
+  validateProgression(progression);
+
+  const value = Number(amount);
+  if (!Number.isFinite(value) || value < 0) {
+    throw new RangeError("A quantidade de XP precisa ser finita e não negativa.");
+  }
+
+  progression.xp += value;
+  let levelsGained = 0;
+
+  while (progression.xp >= progression.xpToNext) {
+    progression.xp -= progression.xpToNext;
+    progression.level += 1;
+    progression.xpToNext = Math.ceil(
+      progression.xpToNext * PROGRESSION_CONFIG.xpGrowthRate
+    );
+    progression.upPoints += 1;
+    levelsGained += 1;
+  }
+
+  return {
+    ...getCharacterProgressionSnapshot(progression),
+    levelsGained,
+    xpAdded: value,
+  };
+}
+
+export function getCharacterProgressionSnapshot(progression) {
+  validateProgression(progression);
+  return {
+    level: progression.level,
+    xp: progression.xp,
+    xpToNext: progression.xpToNext,
+    upPoints: progression.upPoints,
+  };
+}
+
+export function restoreCharacterProgression(progression, savedValues = {}) {
+  const restored = createCharacterProgression(savedValues);
+  progression.level = restored.level;
+  progression.xp = restored.xp;
+  progression.xpToNext = restored.xpToNext;
+  progression.upPoints = restored.upPoints;
+  return getCharacterProgressionSnapshot(progression);
+}
