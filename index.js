@@ -34,6 +34,8 @@ import { createItemCatalog, createItemDefinition, getItemCatalogSnapshot, regist
 import { addInventoryItem, countInventoryItem, getInventoryWeight, removeInventoryItem, setItemStackUpgradeLevel, getItemStackUpgradeLevel } from "./modules/inventory/inventory.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
 import { createGameAudioEvents } from "./modules/audio/audioEvents.js";
+import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattleTimer } from "./modules/battle/battleSystem.js";
+import { BATTLE_TYPES } from "./modules/battle/combat.js";
 import { createMenuSystem, openPauseMenu, closePauseMenu } from "./modules/interface/menus.js";
 import { createDialogSystem } from "./modules/interface/dialogs.js";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
@@ -779,6 +781,25 @@ try {
         return total + (getWorldPieceStatus(worldStatusDisplay, statusId).timeContributionSeconds ?? 0);
       }, 0);
     },
+    createCommonBattle: ({ id, pieces, firstTurn, participantCharacterIds = [], castlingRights = null, metadata = {} }) => {
+      if (!Array.isArray(participantCharacterIds)) {
+        throw new TypeError("participantCharacterIds precisa ser uma lista.");
+      }
+      const timeContributionSeconds = participantCharacterIds.reduce((total, characterId) => {
+        const statusId = characterId === "joker-pawn" ? "joker-pawn-player" : characterId;
+        return total + (getWorldPieceStatus(worldStatusDisplay, statusId).timeContributionSeconds ?? 0);
+      }, 0);
+      return createBattleState({
+        id,
+        type: BATTLE_TYPES.COMMON,
+        pieces,
+        firstTurn,
+        castlingRights,
+        metadata: { ...metadata, participantCharacterIds, timeContributionSeconds },
+      });
+    },
+    getBattleTimer: (battle, now) => getBattleTimerSnapshot(battle, now),
+    updateBattleTimer: (battle, now) => updateBattleTimer(battle, now),
     addPieceXP: (id, amount) => addWorldPieceXP(worldStatusDisplay, id, amount),
     rewardDefeatedPiece: (type, recipientId = (controllingMakemake ? "makemake" : "joker-pawn-player")) => grantWorldPieceDefeatReward(worldStatusDisplay, type, recipientId),
     rewardTreasureChest: () => grantWorldChestReward(worldStatusDisplay),
