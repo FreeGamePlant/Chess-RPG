@@ -127,7 +127,7 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
       hatch.userData = { coordinate, decorType: type };
       group.add(hatch);
     }
-    const warmLight = new THREE.PointLight(0xffb84d, 10, tileSize * 2.7, 2);
+    const warmLight = new THREE.PointLight(0xffb84d, 20, tileSize * 2.7, 2);
     warmLight.name = `HouseWarmLight-${coordinate}`;
     warmLight.position.set(x, bodyHeight * 0.55, z);
     // PointLight shadows use a cubemap (six shadow faces) per light.
