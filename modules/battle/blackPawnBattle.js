@@ -126,7 +126,7 @@ export function playBlackPawnBattleMove(battle, pieceId, destination, options = 
   const blackPawn = getPieceById(next.pieces, "black-pawn-r14");
   const result = blackPawn?.status === "captured"
     ? BLACK_PAWN_BATTLE_RESULT.ELIMINATION
-    : next.turn === PIECE_COLORS.WHITE && isBlackPawnCheckmated(next.pieces, blackPawn)
+    : isBlackPawnCheckmated(next.pieces, blackPawn)
       ? BLACK_PAWN_BATTLE_RESULT.CHECKMATE
       : BLACK_PAWN_BATTLE_RESULT.ACTIVE;
 
