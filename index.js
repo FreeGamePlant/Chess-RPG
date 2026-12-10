@@ -621,6 +621,11 @@ function createInterface() {
 function startBlackPawnBattle() {
   if (blackPawnArenaView || !world || !cameraController || !renderer) return false;
 
+  // Cada nova tentativa começa limpa: um empate anterior não pode bloquear
+  // a oferta de recrutamento caso a próxima batalha termine em xeque-mate.
+  blackPawnStoryState.timedOut = false;
+  blackPawnStoryState.battlePending = false;
+
   const camera = cameraController.camera;
   const controls = cameraController.controls;
   blackPawnBattleRestoreState = {
