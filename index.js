@@ -700,6 +700,9 @@ function createInterface() {
           blackPawnStoryState.recruitmentDeclined = true;
           showLootNotification("O Peão Preto continuará no Reino. Vocês poderão conversar sobre o convite novamente.", "info");
         }
+        if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) {
+          setWorldControlsEnabled(explorationController, true);
+        }
         return;
       }
       const outcome = completeBlackPawnDialogue(blackPawnStoryState, dialogueId, result);
@@ -1204,7 +1207,8 @@ function handleKeyDown(event, ui) {
 
   if (interfaceUI?.dialogs?.session) {
     clearWorldInput(explorationController);
-    event.preventDefault();
+    const typingTarget = event.target?.matches?.("input, textarea, [contenteditable='true']");
+    if (!typingTarget) event.preventDefault();
     return;
   }
 
