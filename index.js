@@ -690,7 +690,7 @@ function createInterface() {
       const bubbleId = speakerName === "joker pawn" ? "joker-pawn-player"
         : speakerName === "makemake" ? "makemake" : "black-pawn-r14";
       activeNarrativeBubbleId = bubbleId;
-      const letterCount = [...spokenText].filter((character) => /\\p{L}/u.test(character)).length;
+      const letterCount = [...spokenText].filter((character) => character.trim().length > 0).length;
       const animationDurationMs = Math.max(150, letterCount * 150);
       showWorldSpeechBubble(speechBubbles, {
         id: bubbleId,
