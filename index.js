@@ -21,7 +21,7 @@ import { createCompanionFollower, updateCompanionFollower, stopCompanionFollower
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { createTileOccupancy, registerTileOccupant } from "./modules/world/tileOccupancy.js";
-import { createExploration, updateExploration, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js";
+import { createExploration, updateExploration, switchExplorationCharacter, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem } from "./modules/world/worldInteractions.js";
@@ -48,6 +48,9 @@ let worldPieces;
 let playerModel;
 let companionModel;
 let companionFollower;
+let jokerFollower;
+let activeCharacterModel = null;
+let controllingMakemake = false;
 let cameraController;
 let audioSystem;
 let audioEvents;
@@ -233,6 +236,12 @@ async function createScene() {
     board, tileOccupancy, actorId: "makemake", limitations, canOccupyPosition,
     stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42, smoothness: 5,
   });
+  jokerFollower = createCompanionFollower(THREE, companionModel, playerModel, {
+    board, tileOccupancy, actorId: "joker-pawn", limitations, canOccupyPosition,
+    stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42, smoothness: 5,
+  });
+  activeCharacterModel = playerModel;
+  controllingMakemake = false;
 
   cameraController = createWorldCamera(THREE, {
     aspect: (viewport.clientWidth || window.innerWidth) / (viewport.clientHeight || window.innerHeight),
@@ -383,7 +392,7 @@ function handleGameStateChange(state, ui) {
         controller: explorationController,
         camera: cameraController.camera,
         limitations,
-        character: playerModel,
+        character: activeCharacterModel,
         board,
         tileOccupancy,
         actorId: "joker-pawn",
@@ -422,6 +431,25 @@ function handleKeyDown(event, ui) {
       if (state.isPaused) closePauseMenu(ui.menus);
       else openPauseMenu(ui.menus);
     }
+    return;
+  }
+
+  if (event.code === "KeyQ" && explorationSession?.status === "active") {
+    event.preventDefault();
+    event.stopPropagation();
+    clearWorldInput(explorationController);
+    controllingMakemake = !controllingMakemake;
+    activeCharacterModel = controllingMakemake ? companionModel : playerModel;
+    const actorId = controllingMakemake ? "makemake" : "joker-pawn";
+    switchExplorationCharacter(explorationSession, activeCharacterModel, actorId);
+    setCameraFollowTarget(cameraController, activeCharacterModel);
+    if (worldInteractions) worldInteractions.player = activeCharacterModel;
+    notify(ui.notifications, controllingMakemake
+      ? "Agora você controla Makemake. Joker Pawn está seguindo você."
+      : "Agora você controla Joker Pawn. Makemake está seguindo você.", {
+      type: NOTIFICATION_TYPES.SUCCESS,
+      title: controllingMakemake ? "Controle: Makemake" : "Controle: Joker Pawn",
+    });
     return;
   }
 
@@ -466,10 +494,13 @@ function animate() {
     }
   }
 
-  if (companionFollower && explorationSession?.status === "active") updateCompanionFollower(companionFollower, deltaTime);
-  if (board?.status === "active" && playerModel) {
+  if (explorationSession?.status === "active") {
+    const activeFollower = controllingMakemake ? jokerFollower : companionFollower;
+    if (activeFollower) updateCompanionFollower(activeFollower, deltaTime);
+  }
+  if (board?.status === "active" && activeCharacterModel) {
     board.group.updateWorldMatrix(true, false);
-    const local = board.group.worldToLocal(playerModel.position.clone());
+    const local = board.group.worldToLocal(activeCharacterModel.position.clone());
     const column = Math.round(local.x / board.tileSize + (board.columns - 1) / 2);
     const row = Math.round(local.z / board.tileSize + (board.rows - 1) / 2);
     const alphabet = "abcdefghijklmnopqrstuvwxyz{|}~[]";
