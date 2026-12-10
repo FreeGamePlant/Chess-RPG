@@ -232,10 +232,21 @@ export function createMenuSystem(options = {}) {
           ? MENU_TYPES.PAUSE
           : null;
 
+    const previousVisibleMenu = system.visibleMenu;
     for (const [type, panel] of Object.entries(system.panels)) {
       const visible = type === visibleMenu;
+      if (!visible && panel.contains(panel.ownerDocument.activeElement)) {
+        panel.ownerDocument.activeElement.blur();
+      }
       panel.hidden = !visible;
-      panel.setAttribute("aria-hidden", String(!visible));
+      // O atributo hidden já remove o painel da árvore de acessibilidade.
+      // Evitamos aria-hidden em ancestrais que ainda possam manter foco.
+      panel.removeAttribute("aria-hidden");
+    }
+
+    if (visibleMenu && previousVisibleMenu !== visibleMenu) {
+      const visiblePanel = system.panels[visibleMenu];
+      visiblePanel?.querySelector('button:not([disabled]), [href], input:not([disabled])')?.focus();
     }
 
     system.visibleMenu = visibleMenu;
