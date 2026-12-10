@@ -461,6 +461,7 @@ async function createScene() {
       ...getChestLootInteractables(chestLootSystem),
     ],
     onInteract: ({ target, context, text }) => {
+      if (blackPawnArenaView) return;
       const lootInteraction = interactWithChestLoot(chestLootSystem, target);
       if (lootInteraction.handled) {
         refreshWorldStatusCharacterPanel(worldStatusDisplay);
