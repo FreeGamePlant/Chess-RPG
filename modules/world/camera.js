@@ -26,7 +26,7 @@ export const CAMERA_DEFAULTS = Object.freeze({
   followSmoothness: 8,
   lookAtHeight: 1.1,
   minDistance: 2,
-  maxDistance: 35,
+  maxDistance: 10,
   minPolarAngle: 0.15,
   maxPolarAngle: Math.PI / 2.05,
 });
