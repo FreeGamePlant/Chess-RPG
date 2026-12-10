@@ -17,7 +17,7 @@ import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
 import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js";
 import { createWorldController, pressWorldKey, releaseWorldKey, clearWorldInput } from "./modules/world/controlWorld.js";
-import { createCompanionFollower, updateCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js";
+import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { createTileOccupancy, registerTileOccupant } from "./modules/world/tileOccupancy.js";
@@ -437,7 +437,9 @@ function handleKeyDown(event, ui) {
   if (event.code === "KeyQ" && explorationSession?.status === "active") {
     event.preventDefault();
     event.stopPropagation();
+    if (event.repeat) return;
     clearWorldInput(explorationController);
+    resetCompanionFollower(controllingMakemake ? jokerFollower : companionFollower);
     controllingMakemake = !controllingMakemake;
     activeCharacterModel = controllingMakemake ? companionModel : playerModel;
     const actorId = controllingMakemake ? "makemake" : "joker-pawn";
