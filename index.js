@@ -78,7 +78,10 @@ let playerModel;
 let companionModel;
 let companionFollower;
 let jokerFollower;
+let blackPawnFollower;
+let blackPawnModel = null;
 let activeCharacterModel = null;
+let activeCharacterId = "joker-pawn";
 let controllingMakemake = false;
 let cameraController;
 let audioSystem;
@@ -443,7 +446,7 @@ async function createScene() {
     THREE,
     board,
     getActiveCharacter: () => activeCharacterModel,
-    getActiveCharacterId: () => controllingMakemake ? "makemake" : "joker-pawn",
+    getActiveCharacterId: () => getActiveCharacterId(),
     getCharacterModel: (characterId) => characterId === "makemake" ? companionModel : playerModel,
     inventories: characterInventories,
     catalog: itemCatalog,
@@ -766,6 +769,12 @@ function recruitBlackPawn({ silent = false } = {}) {
     type: "P",
   });
 
+  blackPawnModel = model;
+  blackPawnFollower = createCompanionFollower(THREE, activeCharacterModel ?? playerModel, blackPawnModel, {
+    board, tileOccupancy, actorId: "black-pawn", limitations, canOccupyPosition,
+    stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42, smoothness: 5,
+    getMovementSpeedMultiplier: () => getCharacterMovementMultiplier("black-pawn"),
+  });
   blackPawnStoryState.recruited = true;
   blackPawnStoryState.defeated = false;
   blackPawnStoryState.recruitmentAcceptedPending = false;
@@ -920,7 +929,7 @@ function handleGameStateChange(state, ui) {
         character: activeCharacterModel,
         board,
         tileOccupancy,
-        actorId: controllingMakemake ? "makemake" : "joker-pawn",
+        actorId: getActiveCharacterId(),
         options: {
           tileSize: board.tileSize,
           getMovementSpeedMultiplier: () => getCharacterMovementMultiplier(
@@ -953,17 +962,49 @@ function handleGameStateChange(state, ui) {
   previousGameState = { current: state.current, isPaused: state.isPaused };
 }
 
+function getActiveCharacterId() {
+  return activeCharacterId;
+}
+
+function getActiveStatusId() {
+  return activeCharacterId === "joker-pawn" ? "joker-pawn-player" : activeCharacterId;
+}
+
+function configurePartyFollowers() {
+  const sessions = [companionFollower, jokerFollower, blackPawnFollower].filter(Boolean);
+  for (const session of sessions) {
+    session.leader = activeCharacterModel;
+    resetCompanionFollower(session);
+  }
+}
+
+function getActiveCharacterName() {
+  return activeCharacterId === "black-pawn" ? "Peão Preto"
+    : activeCharacterId === "makemake" ? "Makemake" : "Joker Pawn";
+}
+
 function switchControlledCharacter() {
   if (explorationSession?.status !== "active") return false;
+  const party = [
+    { id: "joker-pawn", model: playerModel },
+    { id: "makemake", model: companionModel },
+    ...(blackPawnStoryState.recruited && blackPawnModel
+      ? [{ id: "black-pawn", model: blackPawnModel }]
+      : []),
+  ];
+  const currentIndex = party.findIndex((member) => member.id === activeCharacterId);
+  const next = party[(currentIndex + 1) % party.length];
+  if (!next?.model) return false;
+
   clearWorldInput(explorationController);
-  resetCompanionFollower(controllingMakemake ? jokerFollower : companionFollower);
-  controllingMakemake = !controllingMakemake;
-  activeCharacterModel = controllingMakemake ? companionModel : playerModel;
-  const actorId = controllingMakemake ? "makemake" : "joker-pawn";
-  switchExplorationCharacter(explorationSession, activeCharacterModel, actorId);
+  activeCharacterId = next.id;
+  controllingMakemake = activeCharacterId === "makemake";
+  activeCharacterModel = next.model;
+  configurePartyFollowers();
+  switchExplorationCharacter(explorationSession, activeCharacterModel, activeCharacterId);
   setCameraFollowTarget(cameraController, activeCharacterModel);
   if (worldInteractions) worldInteractions.player = activeCharacterModel;
-  setWorldStatusActiveCharacter(worldStatusDisplay, controllingMakemake ? "makemake" : "joker-pawn-player");
+  setWorldStatusActiveCharacter(worldStatusDisplay, getActiveStatusId());
   return true;
 }
 
@@ -983,11 +1024,9 @@ function handleKeyDown(event, ui) {
     event.stopPropagation();
     if (event.repeat) return;
     if (switchControlledCharacter()) {
-      notify(ui.notifications, controllingMakemake
-        ? "Agora você controla Makemake. Joker Pawn está seguindo você."
-        : "Agora você controla Joker Pawn. Makemake está seguindo você.", {
+      notify(ui.notifications, `Agora você controla ${getActiveCharacterName()}. Os outros aliados estão seguindo você.`, {
         type: NOTIFICATION_TYPES.SUCCESS,
-        title: controllingMakemake ? "Controle: Makemake" : "Controle: Joker Pawn",
+        title: `Controle: ${getActiveCharacterName()}`,
       });
     }
     return;
@@ -997,7 +1036,7 @@ function handleKeyDown(event, ui) {
     event.preventDefault();
     event.stopPropagation();
     if (event.repeat) return;
-    const characterId = controllingMakemake ? "makemake" : "joker-pawn";
+    const characterId = getActiveCharacterId();
     const inventory = getInventorySnapshot(characterInventories, characterId);
     const firstItem = inventory.slots.find(Boolean);
     if (!firstItem) {
@@ -1051,8 +1090,14 @@ function animate() {
   }
 
   if (explorationSession?.status === "active") {
-    const activeFollower = controllingMakemake ? jokerFollower : companionFollower;
-    if (activeFollower) updateCompanionFollower(activeFollower, deltaTime);
+    const followers = activeCharacterId === "joker-pawn"
+      ? [companionFollower, blackPawnFollower]
+      : activeCharacterId === "makemake"
+        ? [jokerFollower, blackPawnFollower]
+        : [companionFollower, jokerFollower];
+    for (const follower of followers) {
+      if (follower) updateCompanionFollower(follower, deltaTime);
+    }
   }
   if (board?.status === "active" && activeCharacterModel) {
     board.group.updateWorldMatrix(true, false);
@@ -1105,7 +1150,7 @@ function getCurrentCampaignData() {
     itemCatalog: getItemCatalogSnapshot(itemCatalog),
     inventories: getInventorySnapshots(characterInventories),
     loot: getChestLootSnapshot(chestLootSystem),
-    activeCharacter: controllingMakemake ? "makemake" : "joker-pawn",
+    activeCharacter: getActiveCharacterId(),
     story: {
       blackPawn: {
         firstTopicCompleted: blackPawnStoryState.firstTopicCompleted,
@@ -1217,23 +1262,22 @@ function loadCurrentCampaign(notifications) {
     if (data.loot && chestLootSystem) restoreChestLootSnapshot(chestLootSystem, data.loot);
     refreshWorldStatusCharacterPanel(worldStatusDisplay);
 
-    if (data.activeCharacter === "makemake" || data.activeCharacter === "joker-pawn") {
-      controllingMakemake = data.activeCharacter === "makemake";
-      activeCharacterModel = controllingMakemake ? companionModel : playerModel;
+    if (["makemake", "joker-pawn", "black-pawn"].includes(data.activeCharacter) &&
+        (data.activeCharacter !== "black-pawn" || blackPawnStoryState.recruited)) {
+      activeCharacterId = data.activeCharacter;
+      controllingMakemake = activeCharacterId === "makemake";
+      activeCharacterModel = activeCharacterId === "makemake" ? companionModel
+        : activeCharacterId === "black-pawn" ? blackPawnModel : playerModel;
       if (explorationSession?.status === "active") {
         clearWorldInput(explorationController);
-        resetCompanionFollower(controllingMakemake ? jokerFollower : companionFollower);
-        switchExplorationCharacter(
-          explorationSession,
-          activeCharacterModel,
-          controllingMakemake ? "makemake" : "joker-pawn"
-        );
+        configurePartyFollowers();
+        switchExplorationCharacter(explorationSession, activeCharacterModel, activeCharacterId);
       }
       setCameraFollowTarget(cameraController, activeCharacterModel);
       if (worldInteractions) worldInteractions.player = activeCharacterModel;
       setWorldStatusActiveCharacter(
         worldStatusDisplay,
-        controllingMakemake ? "makemake" : "joker-pawn-player"
+        getActiveStatusId()
       );
     }
 
@@ -1327,7 +1371,7 @@ try {
     getWorldStatus: () => getWorldStatusSnapshot(worldStatusDisplay),
     getInventory: (characterId) => getInventorySnapshot(characterInventories, characterId),
     getInventories: () => getInventorySnapshots(characterInventories),
-    getActiveInventory: () => getInventorySnapshot(characterInventories, controllingMakemake ? "makemake" : "joker-pawn"),
+    getActiveInventory: () => getInventorySnapshot(characterInventories, getActiveCharacterId()),
     getInventorySlotUpgradeCost,
     upgradeInventorySlots: (characterId) => upgradeWorldPieceInventorySlots(
       worldStatusDisplay,
@@ -1378,7 +1422,7 @@ try {
       if (!Number.isFinite(quantity) || quantity < 1) {
         throw new RangeError("A quantidade de GCC precisa ser um inteiro positivo.");
       }
-      const characterId = controllingMakemake ? "makemake" : "joker-pawn";
+      const characterId = getActiveCharacterId();
       const result = addInventoryItem(characterInventories, characterId, itemCatalog, "gcc-coin", quantity);
       refreshGlobalGCC();
       refreshWorldStatusCharacterPanel(worldStatusDisplay);
@@ -1416,7 +1460,7 @@ try {
     getBattleTimer: (battle, now) => getBattleTimerSnapshot(battle, now),
     updateBattleTimer: (battle, now) => updateBattleTimer(battle, now),
     addPieceXP: (id, amount) => addWorldPieceXP(worldStatusDisplay, id, amount),
-    rewardDefeatedPiece: (type, recipientId = (controllingMakemake ? "makemake" : "joker-pawn-player")) => {
+    rewardDefeatedPiece: (type, recipientId = (activeCharacterId === "makemake" ? "makemake" : activeCharacterId === "black-pawn" ? "black-pawn" : "joker-pawn-player")) => {
       const reward = grantWorldPieceDefeatReward(worldStatusDisplay, type, recipientId);
       const characterId = recipientId === "joker-pawn-player" || recipientId === "joker-pawn"
         ? "joker-pawn"
@@ -1430,7 +1474,7 @@ try {
     },
     rewardTreasureChest: () => {
       const reward = grantWorldChestReward(worldStatusDisplay);
-      const characterId = controllingMakemake ? "makemake" : "joker-pawn";
+      const characterId = getActiveCharacterId();
       const currency = addInventoryItem(
         characterInventories, characterId, itemCatalog, "gcc-coin", reward
       );
