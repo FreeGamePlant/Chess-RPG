@@ -671,9 +671,15 @@ function createInterface() {
     },
     onChoice: (choice) => {
       audioEvents?.play("menuClick");
-      const match = String(choice.label ?? "").match(/^\\s*(Joker Pawn|Makemake|Peão Preto)\\s*:\\s*["“](.*?)["”]\\s*$/i);
-      if (!match || !speechBubbles) return 0;
-      const speakerName = match[1].toLocaleLowerCase("pt-BR");
+      // A opção escolhida é a fala do protagonista, não apenas um rótulo de botão.
+      const rawLabel = String(choice.label ?? "").trim();
+      const separator = rawLabel.indexOf(":");
+      if (separator < 0 || !speechBubbles) return 0;
+      const speakerLabel = rawLabel.slice(0, separator).trim();
+      const quotedText = rawLabel.slice(separator + 1).trim();
+      const spokenText = quotedText.replace(/^["“]/, "").replace(/["”]$/, "");
+      const speakerName = speakerLabel.toLocaleLowerCase("pt-BR");
+      if (!["joker pawn", "makemake", "peão preto"].includes(speakerName)) return 0;
       const speakerModel = speakerName === "joker pawn" ? playerModel
         : speakerName === "makemake" ? companionModel
         : dialogueNpcSpeakerModel ?? blackPawnModel;
@@ -684,12 +690,11 @@ function createInterface() {
       const bubbleId = speakerName === "joker pawn" ? "joker-pawn-player"
         : speakerName === "makemake" ? "makemake" : "black-pawn-r14";
       activeNarrativeBubbleId = bubbleId;
-      const spokenText = match[2];
       const letterCount = [...spokenText].filter((character) => /\\p{L}/u.test(character)).length;
       const animationDurationMs = Math.max(150, letterCount * 150);
       showWorldSpeechBubble(speechBubbles, {
         id: bubbleId,
-        speaker: match[1],
+        speaker: speakerLabel,
         text: spokenText,
         object: speakerModel,
         animationDurationMs,
