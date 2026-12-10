@@ -778,6 +778,7 @@ function recruitBlackPawn({ silent = false } = {}) {
   blackPawnStoryState.recruited = true;
   blackPawnStoryState.defeated = false;
   blackPawnStoryState.recruitmentAcceptedPending = false;
+  configurePartyFollowers();
   blackPawnStoryState.battlePending = false;
   refreshWorldStatusCharacterPanel(worldStatusDisplay);
 
