@@ -23,6 +23,7 @@ export const BATTLE_STATUS = Object.freeze({
   CHECKMATE: "checkmate",
   STALEMATE: "stalemate",
   ABANDONED: "abandoned",
+  TIME_EXPIRED: "timeExpired",
 });
 
 function validateBattleConfig({ id, type, pieces, firstTurn }) {
@@ -131,6 +132,17 @@ export function createBattle({
     throw new TypeError("Os metadados da batalha precisam ser um objeto.");
   }
 
+  const participantCharacterIds = Array.isArray(metadata.participantCharacterIds)
+    ? [...new Set(metadata.participantCharacterIds.map(String))]
+    : [];
+  const timeContributionSeconds = type === BATTLE_TYPES.COMMON
+    ? Math.max(0, Number(metadata.timeContributionSeconds) || 0)
+    : 0;
+  const durationSeconds = type === BATTLE_TYPES.COMMON
+    ? 180 + timeContributionSeconds
+    : null;
+  const timerStartedAt = type === BATTLE_TYPES.COMMON ? getMonotonicNow() : null;
+
   return {
     id: id.trim(),
     type,
@@ -141,7 +153,14 @@ export function createBattle({
     pieces: clonePieces(pieces),
     moveHistory: [],
     castlingRights: castlingRights ? structuredClone(castlingRights) : null,
-    metadata: { ...metadata },
+    metadata: {
+      ...metadata,
+      participantCharacterIds,
+      timeContributionSeconds,
+      durationSeconds,
+      timerStartedAt,
+      timerDeadline: durationSeconds === null ? null : timerStartedAt + durationSeconds * 1000,
+    },
     createdAt: Date.now(),
     updatedAt: Date.now(),
   };
@@ -160,6 +179,13 @@ export function performBattleMove(
 
   if (battle.status !== BATTLE_STATUS.ACTIVE) {
     throw new Error("Esta batalha não está ativa.");
+  }
+
+  const timerState = getBattleTimerSnapshot(battle);
+  if (timerState.expired) {
+    battle.status = BATTLE_STATUS.TIME_EXPIRED;
+    battle.updatedAt = Date.now();
+    throw new Error("O tempo da batalha comum acabou. Inicie uma nova batalha.");
   }
 
   const piece = battle.pieces.find((current) => current.id === pieceId);
@@ -240,7 +266,7 @@ export function endBattle(battle, reason = BATTLE_STATUS.ABANDONED) {
     throw new Error("Somente uma batalha ativa pode ser encerrada.");
   }
 
-  if (![BATTLE_STATUS.ABANDONED].includes(reason)) {
+  if (![BATTLE_STATUS.ABANDONED, BATTLE_STATUS.TIME_EXPIRED].includes(reason)) {
     throw new TypeError("Motivo de encerramento não suportado.");
   }
 
@@ -268,5 +294,59 @@ export function getBattleSnapshot(battle) {
       ? structuredClone(battle.castlingRights)
       : null,
     metadata: { ...battle.metadata },
+  };
+}
+
+
+// Usa relógio monotônico para evitar que ajustes no relógio do sistema alterem o timer.
+function getMonotonicNow() {
+  return globalThis.performance?.now?.() ?? Date.now();
+}
+
+// Retorna o tempo restante de uma batalha comum sem depender da frequência dos frames.
+export function getBattleTimerSnapshot(battle, now = getMonotonicNow()) {
+  if (!battle || typeof battle !== "object") {
+    throw new TypeError("Batalha inválida.");
+  }
+  if (battle.type !== BATTLE_TYPES.COMMON || !Number.isFinite(battle.metadata?.timerDeadline)) {
+    return {
+      enabled: false,
+      expired: false,
+      remainingMilliseconds: null,
+      remainingSeconds: null,
+      formatted: null,
+      participantCharacterIds: [...(battle.metadata?.participantCharacterIds ?? [])],
+      contributedSeconds: battle.metadata?.timeContributionSeconds ?? 0,
+    };
+  }
+
+  const remainingMilliseconds = Math.max(0, battle.metadata.timerDeadline - now);
+  const remainingSeconds = Math.ceil(remainingMilliseconds / 1000);
+  const minutes = Math.floor(remainingSeconds / 60);
+  const seconds = remainingSeconds % 60;
+
+  return {
+    enabled: true,
+    expired: remainingMilliseconds <= 0,
+    remainingMilliseconds,
+    remainingSeconds,
+    formatted: `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`,
+    durationSeconds: battle.metadata.durationSeconds,
+    contributedSeconds: battle.metadata.timeContributionSeconds ?? 0,
+    participantCharacterIds: [...(battle.metadata.participantCharacterIds ?? [])],
+  };
+}
+
+// Atualiza o estado da batalha quando o tempo chega a zero.
+export function updateBattleTimer(battle, now = getMonotonicNow()) {
+  const timer = getBattleTimerSnapshot(battle, now);
+  if (!timer.enabled || !timer.expired || battle.status !== BATTLE_STATUS.ACTIVE) {
+    return battle;
+  }
+  return {
+    ...battle,
+    status: BATTLE_STATUS.TIME_EXPIRED,
+    updatedAt: Date.now(),
+    timerResult: timer,
   };
 }
