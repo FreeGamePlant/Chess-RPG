@@ -125,6 +125,22 @@ function installStyles(document) {
       min-height: 1.6em; margin: 8px 0 0; color: #b9bdc8;
       font-size: 7px; overflow-wrap: anywhere;
     }
+    .chess-rpg-inventory {
+      margin-top: 14px; padding-top: 12px;
+      border-top: 2px solid rgba(217,184,108,.45);
+    }
+    .chess-rpg-inventory__slot {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin: 7px 0; padding: 7px;
+      background: #202838; border: 1px solid rgba(217,184,108,.35);
+      color: #fff0bd; font-size: 7px;
+    }
+    .chess-rpg-inventory__drop {
+      padding: 6px 8px; border: 2px solid #d9b86c;
+      background: #343d50; color: #fff0bd; cursor: pointer;
+      font: 7px/1.4 "Press Start 2P", monospace;
+    }
+    .chess-rpg-inventory__drop:disabled { opacity: .45; cursor: not-allowed; }
     .chess-rpg-piece-status {
       position: fixed; z-index: 24; min-width: 112px; max-width: 190px;
       padding: 5px 7px; color: #fff5db; text-align: center;
@@ -337,7 +353,18 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   stackMessage.setAttribute("aria-live", "polite");
   upgrades.append(stackTitle, stackSelect, stackValueRow, stackCostRow, upgradeStackButton, stackMessage);
 
-  characterPanel.append(panelHeader, identity, stats, upgrades);
+  const inventorySection = document.createElement("section");
+  inventorySection.className = "chess-rpg-inventory";
+  const inventoryTitle = document.createElement("h3");
+  inventoryTitle.className = "chess-rpg-character-panel__section-title";
+  inventoryTitle.textContent = "INVENTÁRIO DE MÃO";
+  const inventorySlots = document.createElement("div");
+  inventorySlots.className = "chess-rpg-inventory__slots";
+  const inventoryMessage = document.createElement("p");
+  inventoryMessage.className = "chess-rpg-character-panel__upgrade-message";
+  inventorySection.append(inventoryTitle, inventorySlots, inventoryMessage);
+
+  characterPanel.append(panelHeader, identity, stats, upgrades, inventorySection);
 
   const setPanelOpen = (open) => {
     characterPanel.hidden = !open;
@@ -347,6 +374,21 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
       open ? "Fechar painel da peça controlada" : "Abrir painel da peça controlada"
     );
   };
+
+  inventorySlots.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-drop-slot]");
+    if (!button || !display.activeCharacterId || typeof display.onDropInventoryItem !== "function") return;
+    event.stopPropagation();
+    const slotIndex = Number(button.dataset.dropSlot);
+    const inventory = display.getInventory?.(display.activeCharacterId);
+    const slot = inventory?.slots?.[slotIndex];
+    if (!slot) return;
+    const result = display.onDropInventoryItem(display.activeCharacterId, slot.itemId, slot.quantity);
+    display.inventoryMessage.textContent = result?.message ?? (
+      result?.removed > 0 ? "Item descartado no chão." : "Não foi possível descartar o item."
+    );
+    renderCharacterPanel(display);
+  });
 
   upgradeStrengthButton.addEventListener("click", (event) => {
     event.stopPropagation();
@@ -415,6 +457,7 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     onUpgradeTimeContribution: null,
     getItemCatalog: null, onUpgradeItemStack: null,
     getInventory: null, activeCharacterId: null,
+    inventorySlots, inventoryMessage, onDropInventoryItem: null,
     entries: new Map(), vector: new THREE.Vector3(),
     gcc: Math.max(0, Math.floor(Number(initialGCC) || 0)),
     enabled: false, status: "active",
@@ -558,6 +601,32 @@ function renderCharacterPanel(display) {
   const inventory = display.getInventory
     ? display.getInventory(entry.id)
     : null;
+  const catalogById = new Map(catalogItems.map((item) => [item.id, item]));
+  display.inventorySlots.replaceChildren();
+  if (inventory?.slots?.length) {
+    inventory.slots.forEach((slot, index) => {
+      const row = display.root.ownerDocument.createElement("div");
+      row.className = "chess-rpg-inventory__slot";
+      const label = display.root.ownerDocument.createElement("span");
+      const item = slot ? catalogById.get(slot.itemId) : null;
+      label.textContent = slot
+        ? `Slot ${index + 1}: ${item?.name ?? slot.itemId} x${slot.quantity}`
+        : `Slot ${index + 1}: vazio`;
+      const button = display.root.ownerDocument.createElement("button");
+      button.type = "button";
+      button.className = "chess-rpg-inventory__drop";
+      button.textContent = "DESCARTAR";
+      button.dataset.dropSlot = String(index);
+      button.disabled = !slot || typeof display.onDropInventoryItem !== "function";
+      row.append(label, button);
+      display.inventorySlots.appendChild(row);
+    });
+    if (!display.inventoryMessage.textContent) {
+      display.inventoryMessage.textContent = "Use DESCARTAR para deixar um item no chão. O outro personagem poderá coletá-lo.";
+    }
+  } else {
+    display.inventoryMessage.textContent = "Inventário indisponível.";
+  }
   const capacity = inventory?.capacity ?? null;
   const maximum = inventory?.maximumCapacity ?? 10;
   const cost = capacity === null ? null : getInventorySlotUpgradeCost(capacity);
@@ -592,6 +661,15 @@ export function upgradeWorldPieceStrength(display, id) {
     return { ...result, message: `UpPoints insuficientes: precisa de ${result.cost}.` };
   }
   return { ...result, message: `Força aumentada para ${result.strength}. Foram gastos ${result.cost} UpPoints.` };
+}
+
+export function setWorldStatusDropItemHandler(display, onDropInventoryItem) {
+  validate(display);
+  if (typeof onDropInventoryItem !== "function") {
+    throw new TypeError("A função para descartar itens é obrigatória.");
+  }
+  display.onDropInventoryItem = onDropInventoryItem;
+  renderCharacterPanel(display);
 }
 
 export function setWorldStatusSlotUpgradeHandler(display, { getInventory, onUpgradeSlots }) {
