@@ -28,7 +28,7 @@ import { createWorldInteractionSystem, destroyWorldInteractionSystem } from "./m
 import { createWorldStatusDisplay, registerWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
-import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, getInventorySlotUpgradeCost, getItemStackUpgradeCost, getInventoryItemStackLimit, upgradeItemStackCapacity } from "./modules/inventory/inventory.js";
+import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, restoreCharacterInventories, getInventorySlotUpgradeCost, getItemStackUpgradeCost, getInventoryItemStackLimit, upgradeItemStackCapacity } from "./modules/inventory/inventory.js";
 import { getMovementSpeedMultiplier } from "./modules/progression/characterAttributes.js";
 import { createItemCatalog, createItemDefinition, getItemCatalogSnapshot, registerItemDefinition } from "./modules/inventory/items.js";
 import { addInventoryItem, countInventoryItem, getInventoryWeight, removeInventoryItem, setItemStackUpgradeLevel, getItemStackUpgradeLevel } from "./modules/inventory/inventory.js";
@@ -584,7 +584,7 @@ function animate() {
 
 function getCurrentCampaignData() {
   return {
-    version: 1,
+    version: 2,
     world: world?.name ?? "Chess RPG",
     savedAt: new Date().toISOString(),
     player: playerModel ? {
@@ -596,6 +596,9 @@ function getCurrentCampaignData() {
       rotationY: playerModel.rotation?.y ?? 0,
     } : null,
     progression: getWorldStatusSnapshot(worldStatusDisplay),
+    itemCatalog: getItemCatalogSnapshot(itemCatalog),
+    inventories: getInventorySnapshots(characterInventories),
+    activeCharacter: controllingMakemake ? "makemake" : "joker-pawn",
     pieces: [],
   };
 }
@@ -643,8 +646,38 @@ function loadCurrentCampaign(notifications) {
 
     if (data.progression) restoreWorldStatusSnapshot(worldStatusDisplay, data.progression);
 
-    if (Array.isArray(data.pieces)) {
+    // Restaura primeiro o catálogo e depois os inventários, pois cada slot
+    // depende da definição do item para validar peso e limite de acúmulo.
+    if (Array.isArray(data.itemCatalog) && data.inventories) {
+      const restoredCatalog = createItemCatalog(data.itemCatalog);
+      const restoredInventories = restoreCharacterInventories(data.inventories, restoredCatalog);
+      itemCatalog = restoredCatalog;
+      characterInventories = restoredInventories;
+      refreshWorldStatusCharacterPanel(worldStatusDisplay);
+    }
 
+    if (data.activeCharacter === "makemake" || data.activeCharacter === "joker-pawn") {
+      controllingMakemake = data.activeCharacter === "makemake";
+      activeCharacterModel = controllingMakemake ? companionModel : playerModel;
+      if (explorationSession?.status === "active") {
+        clearWorldInput(explorationController);
+        resetCompanionFollower(controllingMakemake ? jokerFollower : companionFollower);
+        switchExplorationCharacter(
+          explorationSession,
+          activeCharacterModel,
+          controllingMakemake ? "makemake" : "joker-pawn"
+        );
+      }
+      setCameraFollowTarget(cameraController, activeCharacterModel);
+      if (worldInteractions) worldInteractions.player = activeCharacterModel;
+      setWorldStatusActiveCharacter(
+        worldStatusDisplay,
+        controllingMakemake ? "makemake" : "joker-pawn-player"
+      );
+    }
+
+    if (Array.isArray(data.pieces)) {
+      // Reservado para o estado das demais peças do tabuleiro.
     }
 
     audioEvents?.play("load");
