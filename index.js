@@ -93,26 +93,40 @@ function getCharacterMovementMultiplier(statusId) {
 }
 
 function ensureCoreItemDefinitions(catalog) {
-  if (!catalog.has("kingdom-key")) {
-    registerItemDefinition(catalog, createItemDefinition({
+  const coreItems = [
+    {
       id: "kingdom-key",
       name: "Chave do Reino",
       type: "key",
       weight: 0.5,
-      baseStackLimit: 1,
+      baseStackLimit: 4,
       description: "Abre o portão trancado do Reino do Xadrez.",
-    }));
-  }
-  if (!catalog.has("gcc-coin")) {
-    registerItemDefinition(catalog, createItemDefinition({
+    },
+    {
       id: "gcc-coin",
       name: "Moeda GCC",
       type: "currency",
       weight: 0.01,
-      baseStackLimit: 9999,
+      baseStackLimit: 256,
       description: "Moeda do Reino do Xadrez. Cada unidade pesa 0,01.",
+    },
+  ];
+
+  for (const definition of coreItems) {
+    const existing = catalog.get(definition.id);
+    if (!existing) {
+      registerItemDefinition(catalog, createItemDefinition(definition));
+      continue;
+    }
+
+    // Mantém os demais dados do item, mas aplica os limites padrão atuais,
+    // inclusive ao carregar catálogos salvos com os valores antigos.
+    catalog.set(definition.id, createItemDefinition({
+      ...existing,
+      baseStackLimit: definition.baseStackLimit,
     }));
   }
+
   return catalog;
 }
 
