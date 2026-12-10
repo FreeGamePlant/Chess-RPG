@@ -673,7 +673,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   };
   const alongSpacing = tileSize * 1.25;
   const rowSpacing = tileSize * 1.65;
-  const wallThickness = tileSize * 10.0;
+  const wallThickness = tileSize * 8.0;
   const addSide = (length, positionAt, tangentAngle, inwardX, inwardZ) => {
     const alongCount = Math.ceil(length / alongSpacing);
     const rowCount = Math.ceil(wallThickness / rowSpacing);
