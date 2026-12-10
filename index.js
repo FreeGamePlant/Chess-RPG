@@ -597,6 +597,7 @@ function createInterface() {
     autoAdvance: true,
     speechPauseMs: 420,
     onNode: (node, dialogueId) => {
+      clearWorldInput(explorationController);
       audioEvents?.play("dialogue");
       noteBlackPawnDialogueNode(blackPawnStoryState, node, dialogueId);
 
@@ -1079,6 +1080,12 @@ function handleKeyDown(event, ui) {
       if (state.isPaused) closePauseMenu(ui.menus);
       else openPauseMenu(ui.menus);
     }
+    return;
+  }
+
+  if (interfaceUI?.dialogs?.session) {
+    clearWorldInput(explorationController);
+    event.preventDefault();
     return;
   }
 
