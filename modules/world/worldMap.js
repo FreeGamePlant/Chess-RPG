@@ -633,8 +633,10 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   // Muralha de pilares de fumaça na borda externa do lago.
   // O lago é uma plataforma retangular 3x maior que o mapa; a neblina acompanha
   // seus quatro lados e sobe o bastante para esconder completamente o horizonte.
-  const lakeHalfWidth = mapHalfWidth * 3;
-  const lakeHalfDepth = mapHalfDepth * 3;
+  const mapHalfWidth = mapData.cols * tileSize * 0.5;
+  const mapHalfDepth = mapData.rows * tileSize * 0.5;
+  const lakeHalfWidth = mapHalfWidth * 1.5;
+  const lakeHalfDepth = mapHalfDepth * 1.5;
   const perimeterPositions = [];
   const perimeterOpacities = [];
   const perimeterUvs = [];
