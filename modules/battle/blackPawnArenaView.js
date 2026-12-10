@@ -359,6 +359,9 @@ export function createBlackPawnArenaView(THREE, {
     group,
     update,
     updateAnimations,
+    isTipsOpen() {
+      return help.hidden === false;
+    },
     afterAnimations(callback) {
       if (typeof callback !== "function") return false;
       if (moveAnimations.size === 0) callback();
