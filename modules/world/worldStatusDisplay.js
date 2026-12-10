@@ -199,6 +199,7 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     ["xp", "XP:"],
     ["upPoints", "UpPoints:"],
     ["strength", "Força:"],
+    ["weight", "Peso total do inventário:"],
   ];
 
   for (const [key, label] of statLabels) {
@@ -383,6 +384,7 @@ function renderCharacterPanel(display) {
     display.statNodes.xp.textContent = "—";
     display.statNodes.upPoints.textContent = "—";
     display.statNodes.strength.textContent = "—";
+    display.statNodes.weight.textContent = "—";
     display.strengthValue.textContent = "—";
     display.strengthCostValue.textContent = "—";
     display.upgradeStrengthButton.disabled = true;
@@ -395,6 +397,11 @@ function renderCharacterPanel(display) {
   display.statNodes.xp.textContent = `${Math.floor(entry.xp)} / ${Math.floor(entry.xpToNext)}`;
   display.statNodes.upPoints.textContent = String(entry.upPoints);
   display.statNodes.strength.textContent = String(getCharacterStrength(entry.strengthLevel));
+  const movementStats = display.getMovementStats?.(entry.id) ?? { weight: 0 };
+  const totalWeight = Number.isFinite(movementStats.weight) ? movementStats.weight : 0;
+  display.statNodes.weight.textContent = new Intl.NumberFormat("pt-BR", {
+    maximumFractionDigits: 2,
+  }).format(totalWeight);
 
   const strengthCost = getStrengthUpgradeCost(entry.strengthLevel);
   display.strengthValue.textContent = String(getCharacterStrength(entry.strengthLevel));
@@ -474,6 +481,12 @@ export function upgradeWorldPieceInventorySlots(display, id, inventories) {
     ...result,
     message: `Slots aumentados para ${result.capacity}. Foram gastos ${result.cost} UpPoints.`,
   };
+}
+
+export function refreshWorldStatusCharacterPanel(display) {
+  validate(display);
+  renderCharacterPanel(display);
+  return display.activeCharacterId;
 }
 
 export function setWorldStatusActiveCharacter(display, id) {
