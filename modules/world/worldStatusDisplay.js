@@ -364,10 +364,61 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   inventoryMessage.className = "chess-rpg-character-panel__upgrade-message";
   inventorySection.append(inventoryTitle, inventorySlots, inventoryMessage);
 
-  characterPanel.append(panelHeader, identity, stats, upgrades, inventorySection);
+  const inventoryButton = document.createElement("button");
+  inventoryButton.type = "button";
+  inventoryButton.className = "chess-rpg-character-button";
+  inventoryButton.textContent = "INVENTÁRIO";
+  inventoryButton.setAttribute("aria-label", "Abrir inventário da peça controlada");
+  inventoryButton.setAttribute("aria-controls", "chess-rpg-inventory-panel");
+  inventoryButton.setAttribute("aria-expanded", "false");
+
+  const inventoryPanel = document.createElement("section");
+  inventoryPanel.id = "chess-rpg-inventory-panel";
+  inventoryPanel.className = "chess-rpg-character-panel";
+  inventoryPanel.hidden = true;
+  inventoryPanel.setAttribute("role", "region");
+  inventoryPanel.setAttribute("aria-labelledby", "chess-rpg-inventory-panel-title");
+
+  const inventoryHeader = document.createElement("div");
+  inventoryHeader.className = "chess-rpg-character-panel__header";
+  const inventoryPanelTitle = document.createElement("h2");
+  inventoryPanelTitle.id = "chess-rpg-inventory-panel-title";
+  inventoryPanelTitle.className = "chess-rpg-character-panel__title";
+  inventoryPanelTitle.textContent = "INVENTÁRIO DA PEÇA";
+  const inventoryCloseButton = document.createElement("button");
+  inventoryCloseButton.type = "button";
+  inventoryCloseButton.className = "chess-rpg-character-panel__close";
+  inventoryCloseButton.textContent = "X";
+  inventoryCloseButton.setAttribute("aria-label", "Fechar inventário");
+  inventoryHeader.append(inventoryPanelTitle, inventoryCloseButton);
+
+  const inventoryUpgrades = document.createElement("section");
+  inventoryUpgrades.className = "chess-rpg-character-panel__upgrades";
+  inventoryUpgrades.append(
+    slotsRow, slotsCostRow, upgradeSlotsButton, upgradeMessage,
+    stackTitle, stackSelect, stackValueRow, stackCostRow, upgradeStackButton, stackMessage
+  );
+
+  // Melhorias de força e tempo pertencem à peça; slots e acúmulo pertencem ao inventário.
+  upgrades.replaceChildren(
+    upgradesTitle,
+    strengthRow, strengthCostRow, upgradeStrengthButton, strengthMessage,
+    timeTitle, timeValueRow, timeCostRow, upgradeTimeButton, timeMessage
+  );
+  characterPanel.append(panelHeader, identity, stats, upgrades);
+  inventoryPanel.append(inventoryHeader, inventoryUpgrades, inventorySection);
+
+  const setInventoryPanelOpen = (open) => {
+    inventoryPanel.hidden = !open;
+    inventoryButton.setAttribute("aria-expanded", String(open));
+    inventoryButton.setAttribute("aria-label", open
+      ? "Fechar inventário da peça controlada"
+      : "Abrir inventário da peça controlada");
+  };
 
   const setPanelOpen = (open) => {
     characterPanel.hidden = !open;
+    if (open) setInventoryPanelOpen(false);
     characterButton.setAttribute("aria-expanded", String(open));
     characterButton.setAttribute(
       "aria-label",
@@ -432,6 +483,19 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     renderCharacterPanel(display);
   });
 
+  inventoryButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    renderCharacterPanel(display);
+    const open = inventoryPanel.hidden;
+    if (open) setPanelOpen(false);
+    setInventoryPanelOpen(open);
+  });
+  inventoryCloseButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    setInventoryPanelOpen(false);
+    inventoryButton.focus();
+  });
+
   characterButton.addEventListener("click", (event) => {
     event.stopPropagation();
     renderCharacterPanel(display);
@@ -443,12 +507,12 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     characterButton.focus();
   });
 
-  hud.append(currency, characterButton);
-  root.append(hud, characterPanel);
+  hud.append(currency, characterButton, inventoryButton);
+  root.append(hud, characterPanel, inventoryPanel);
 
   const display = {
     THREE, root, camera, renderer, hud, currency, amount,
-    characterButton, characterPanel, setPanelOpen, statNodes,
+    characterButton, characterPanel, setPanelOpen, inventoryButton, inventoryPanel, setInventoryPanelOpen, statNodes,
     slotsValue, slotsCostValue, upgradeSlotsButton, upgradeMessage,
     strengthValue, strengthCostValue, upgradeStrengthButton,
     strengthMessage, getMovementStats: null, onUpgradeStrength: null,
@@ -943,6 +1007,7 @@ export function destroyWorldStatusDisplay(display) {
   display.entries.clear();
   display.hud.remove();
   display.characterPanel.remove();
+  display.inventoryPanel.remove();
   display.status = "disposed";
   displays.delete(display);
   return true;
