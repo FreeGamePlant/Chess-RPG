@@ -411,7 +411,7 @@ async function createScene() {
   });
   setWorldStatusDropItemHandler(worldStatusDisplay, (statusId, itemId, quantity) => {
     const characterId = statusId === "joker-pawn-player" ? "joker-pawn" : statusId;
-    const result = dropInventoryItem(chestLootSystem, characterId, itemId, quantity, arguments[0]?.slotIndex ?? null);
+    const result = dropInventoryItem(chestLootSystem, characterId, itemId, quantity, slotIndex);
     refreshWorldStatusCharacterPanel(worldStatusDisplay);
     return {
       ...result,
@@ -668,7 +668,7 @@ function createInterface() {
   const notifications = createNotificationSystem({ root: app, maxVisible: 4 });
   dropItemDialog = createDropItemDialog({
     root: app,
-    onConfirm: ({ itemId, quantity }) => {
+    onConfirm: ({ itemId, quantity, slotIndex }) => {
       try {
         const characterId = getActiveCharacterId();
         dropInventoryItem(chestLootSystem, characterId, itemId, quantity);
