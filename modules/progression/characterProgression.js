@@ -25,6 +25,9 @@ function validateProgression(progression) {
   if (!Number.isInteger(progression.upPoints) || progression.upPoints < 0) {
     throw new RangeError("Os UpPoints precisam ser um inteiro não negativo.");
   }
+  if (!Number.isInteger(progression.timeContributionLevel) || progression.timeContributionLevel < 0) {
+    throw new RangeError("O nível de Tempo Compartilhado precisa ser um inteiro não negativo.");
+  }
 }
 
 export function createCharacterProgression(values = {}) {
@@ -33,6 +36,7 @@ export function createCharacterProgression(values = {}) {
     xp: values.xp ?? PROGRESSION_CONFIG.startingXP,
     xpToNext: values.xpToNext ?? PROGRESSION_CONFIG.startingXPToNext,
     upPoints: values.upPoints ?? PROGRESSION_CONFIG.startingUpPoints,
+    timeContributionLevel: values.timeContributionLevel ?? 0,
   };
   validateProgression(progression);
   return progression;
@@ -75,6 +79,8 @@ export function getCharacterProgressionSnapshot(progression) {
     xp: progression.xp,
     xpToNext: progression.xpToNext,
     upPoints: progression.upPoints,
+    timeContributionLevel: progression.timeContributionLevel,
+    timeContributionSeconds: progression.timeContributionLevel * 5,
   };
 }
 
@@ -84,6 +90,7 @@ export function restoreCharacterProgression(progression, savedValues = {}) {
   progression.xp = restored.xp;
   progression.xpToNext = restored.xpToNext;
   progression.upPoints = restored.upPoints;
+  progression.timeContributionLevel = restored.timeContributionLevel;
   return getCharacterProgressionSnapshot(progression);
 }
 
@@ -107,5 +114,34 @@ export function spendCharacterUpPoints(progression, amount) {
     success: true,
     spent: amount,
     remaining: progression.upPoints,
+  };
+}
+
+
+// Cada nível de Tempo Compartilhado custa sempre 1 UpPoint e concede +5 segundos.
+export function upgradeCharacterTimeContribution(progression) {
+  validateProgression(progression);
+  const cost = 1;
+  const payment = spendCharacterUpPoints(progression, cost);
+  if (!payment.success) {
+    return {
+      success: false,
+      reason: "insufficient-up-points",
+      cost,
+      level: progression.timeContributionLevel,
+      contributionSeconds: progression.timeContributionLevel * 5,
+      availableUpPoints: payment.available,
+    };
+  }
+
+  progression.timeContributionLevel += 1;
+  return {
+    success: true,
+    previousLevel: progression.timeContributionLevel - 1,
+    level: progression.timeContributionLevel,
+    cost,
+    contributionSeconds: progression.timeContributionLevel * 5,
+    addedSeconds: 5,
+    remainingUpPoints: payment.remaining,
   };
 }
