@@ -86,3 +86,26 @@ export function restoreCharacterProgression(progression, savedValues = {}) {
   progression.upPoints = restored.upPoints;
   return getCharacterProgressionSnapshot(progression);
 }
+
+
+// Deduz UpPoints somente quando o personagem possui saldo suficiente.
+export function spendCharacterUpPoints(progression, amount) {
+  validateProgression(progression);
+  if (!Number.isInteger(amount) || amount < 1) {
+    throw new RangeError("O custo em UpPoints precisa ser um inteiro positivo.");
+  }
+  if (progression.upPoints < amount) {
+    return {
+      success: false,
+      required: amount,
+      available: progression.upPoints,
+      remaining: progression.upPoints,
+    };
+  }
+  progression.upPoints -= amount;
+  return {
+    success: true,
+    spent: amount,
+    remaining: progression.upPoints,
+  };
+}
