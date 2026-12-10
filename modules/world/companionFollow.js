@@ -5,7 +5,7 @@
  * desloca uma casa por vez e usa o mesmo salto visual do Joker Pawn.
  */
 
-import { getTileKey, isTileAvailable, reserveTileMove, completeTileMove } from "./tileOccupancy.js";
+import { getTileKey, isTileAvailable, reserveTileMove, completeTileMove, cancelTileMove } from "./tileOccupancy.js";
 import { formatKingdomCoordinate } from "./kingdomMapConfig.js";
 
 const sessions = new WeakSet();
@@ -255,6 +255,21 @@ export function updateCompanionFollower(session, deltaTime) {
     session.stepTarget = null;
   }
 
+  return true;
+}
+
+/** Cancela um passo incompleto do acompanhante e libera sua casa reservada. */
+export function resetCompanionFollower(session) {
+  if (!session || !sessions.has(session) || session.status !== "active") return false;
+  if (session.stepTarget) {
+    session.follower.position.set(
+      session.stepTarget.start.x,
+      session.stepTarget.start.y,
+      session.stepTarget.start.z
+    );
+    if (session.tileOccupancy) cancelTileMove(session.tileOccupancy, session.actorId);
+    session.stepTarget = null;
+  }
   return true;
 }
 
