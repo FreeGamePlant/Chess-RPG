@@ -31,10 +31,19 @@ export function createLetterbox(root) {
         timer = null;
       }, Math.max(0, duration));
     },
-    async transition({ closeMs = 650, holdMs = 700, openMs = 650 } = {}) {
+    close() {
+      element.classList.remove("is-cinematic");
+      element.classList.add("is-closed");
+    },
+    async openAfter(delay = 700) {
+      await wait(delay);
+      element.classList.remove("is-closed");
+    },
+    async transition({ closeMs = 650, holdMs = 700, openMs = 650, onBlackout } = {}) {
       element.classList.remove("is-cinematic");
       element.classList.add("is-closed");
       await wait(closeMs);
+      await onBlackout?.();
       await wait(holdMs);
       element.classList.remove("is-closed");
       await wait(openMs);
