@@ -1149,6 +1149,7 @@ function loadCurrentCampaign(notifications) {
 
     if (data.progression) restoreWorldStatusSnapshot(worldStatusDisplay, data.progression);
     blackPawnStoryState = createBlackPawnStoryState(data.story?.blackPawn ?? {});
+    if (blackPawnStoryState.defeated) removeBlackPawnFromWorld();
 
     itemCatalog = restoredCatalog;
     characterInventories = restoredInventories;
