@@ -34,7 +34,7 @@ import { createCharacterModel } from "./modules/characters/characters.js";
 import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, restoreCharacterInventories, getInventorySlotUpgradeCost, getItemStackUpgradeCost, getInventoryItemStackLimit, upgradeItemStackCapacity } from "./modules/inventory/inventory.js";
 import { getMovementSpeedMultiplier } from "./modules/progression/characterAttributes.js";
 import { createItemCatalog, createItemDefinition, getItemCatalogSnapshot, getItemDefinition, registerItemDefinition } from "./modules/inventory/items.js";
-import { addInventoryItem, countInventoryItem, getInventoryWeight, removeInventoryItem, setItemStackUpgradeLevel, getItemStackUpgradeLevel } from "./modules/inventory/inventory.js";
+import { addInventoryItem, countInventoryItem, getInventoryWeight, removeInventoryItem, setItemStackUpgradeLevel, getItemStackUpgradeLevel, ensureCharacterInventory } from "./modules/inventory/inventory.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
 import { createGameAudioEvents } from "./modules/audio/audioEvents.js";
 import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattleTimer } from "./modules/battle/battleSystem.js";
@@ -595,8 +595,7 @@ function createInterface() {
         const lastNodeId = blackPawnStoryState.lastNodeId;
         blackPawnStoryState.lastNodeId = null;
         if (lastNodeId === "recruit-accept-end") {
-          blackPawnStoryState.recruitmentAcceptedPending = true;
-          showLootNotification("Joker Pawn aceitou o convite! A integração do Peão Preto ao grupo será concluída na próxima etapa.", "success");
+          recruitBlackPawn();
         } else if (lastNodeId === "recruit-decline-end") {
           blackPawnStoryState.recruitmentDeclined = true;
           showLootNotification("O Peão Preto continuará no Reino. Vocês poderão conversar sobre o convite novamente.", "info");
@@ -728,6 +727,55 @@ function removeBlackPawnFromWorld() {
   blackPawnStoryState.defeated = true;
   blackPawnStoryState.battlePending = false;
   blackPawnStoryState.timedOut = false;
+}
+
+function recruitBlackPawn({ silent = false } = {}) {
+  if (blackPawnStoryState.recruited) return true;
+  if (!characterInventories || !worldStatusDisplay || !board) {
+    blackPawnStoryState.recruitmentAcceptedPending = true;
+    return false;
+  }
+
+  const mapPiece = board.pieces?.find((piece) => piece.coordinate === BLACK_PAWN_COORDINATE);
+  const model = mapPiece?.model;
+  if (!model) {
+    blackPawnStoryState.recruitmentAcceptedPending = true;
+    if (!silent) showLootNotification("Não foi possível localizar o modelo do Peão Preto para recrutá-lo.", "warning");
+    return false;
+  }
+
+  ensureCharacterInventory(characterInventories, "black-pawn", 2);
+  unregisterTileOccupant(tileOccupancy, mapPiece.id);
+  unregisterTileOccupant(tileOccupancy, `map-piece-${BLACK_PAWN_COORDINATE}`);
+  registerTileOccupant(tileOccupancy, "black-pawn", model.position);
+
+  model.name = "BlackPawnAlly";
+  model.userData = {
+    ...model.userData,
+    pieceId: "black-pawn",
+    characterId: "black-pawn",
+    pieceType: "P",
+    interactable: false,
+    recruited: true,
+    speechHeight: 2.4,
+  };
+  registerWorldPieceStatus(worldStatusDisplay, {
+    id: "black-pawn",
+    object: model,
+    name: "Peão Preto",
+    type: "P",
+  });
+
+  blackPawnStoryState.recruited = true;
+  blackPawnStoryState.defeated = false;
+  blackPawnStoryState.recruitmentAcceptedPending = false;
+  blackPawnStoryState.battlePending = false;
+  refreshWorldStatusCharacterPanel(worldStatusDisplay);
+
+  if (!silent) {
+    showLootNotification("Peão Preto entrou para o grupo! Seu inventário individual já está disponível no sistema.", "success");
+  }
+  return true;
 }
 
 function awardBlackPawnEliminationRewards(battle) {
@@ -1158,6 +1206,9 @@ function loadCurrentCampaign(notifications) {
 
     itemCatalog = restoredCatalog;
     characterInventories = restoredInventories;
+    if (blackPawnStoryState.recruited || blackPawnStoryState.recruitmentAcceptedPending) {
+      recruitBlackPawn({ silent: true });
+    }
     if (chestLootSystem) {
       chestLootSystem.inventories = characterInventories;
       chestLootSystem.catalog = itemCatalog;
