@@ -5,7 +5,7 @@
  * desloca uma casa por vez e usa o mesmo salto visual do Joker Pawn.
  */
 
-import { getTileKey, isTileAvailable, reserveTileMove, completeTileMove, cancelTileMove, unregisterTileOccupant } from "./tileOccupancy.js";
+import { getTileKey, isTileAvailable, reserveTileMove, completeTileMove, cancelTileMove, unregisterTileOccupant, teleportTileOccupant } from "./tileOccupancy.js";
 import { formatKingdomCoordinate, getPairedDoorExit } from "./kingdomMapConfig.js";
 
 const sessions = new WeakSet();
