@@ -127,6 +127,8 @@ function makeDroppedItem(system, coordinate, itemId, quantity, ownerId = null) {
   system.board.group.updateWorldMatrix(true, false);
   const localPosition = system.board.group.worldToLocal(worldPosition.clone());
   group.position.copy(localPosition);
+  group.position.x += system.board.tileSize * 0.18;
+  group.position.z += system.board.tileSize * 0.18;
   group.position.y = system.board.tileHeight + 0.01;
   group.userData = { interactable: true, lootItem: true, blocking: false, itemId, quantity, coordinate, ownerId };
 
