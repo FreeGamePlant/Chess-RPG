@@ -35,7 +35,7 @@ export function createCharacterProgression(values = {}) {
     level: values.level ?? PROGRESSION_CONFIG.startingLevel,
     xp: values.xp ?? PROGRESSION_CONFIG.startingXP,
     xpToNext: values.xpToNext ?? PROGRESSION_CONFIG.startingXPToNext,
-    upPoints: values.upPoints ?? PROGRESSION_CONFIG.startingPontos de Maestria,
+    upPoints: values.upPoints ?? PROGRESSION_CONFIG.startingUpPoints,
     timeContributionLevel: values.timeContributionLevel ?? 0,
   };
   validateProgression(progression);
@@ -122,7 +122,7 @@ export function spendCharacterUpPoints(progression, amount) {
 export function upgradeCharacterTimeContribution(progression) {
   validateProgression(progression);
   const cost = 1;
-  const payment = spendCharacterPontos de Maestria(progression, cost);
+  const payment = spendCharacterUpPoints(progression, cost);
   if (!payment.success) {
     return {
       success: false,
