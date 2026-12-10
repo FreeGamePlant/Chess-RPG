@@ -25,7 +25,7 @@ import { createExploration, updateExploration, switchExplorationCharacter, pause
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem } from "./modules/world/worldInteractions.js";
-import { createWorldStatusDisplay, registerWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, setWorldPieceBubbleVisible, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
+import { createWorldStatusDisplay, registerWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
 import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots } from "./modules/inventory/inventory.js";
@@ -691,8 +691,9 @@ try {
     getItemStackUpgradeLevel: (characterId, itemId) => getItemStackUpgradeLevel(characterInventories, characterId, itemId),
     setItemStackUpgradeLevel: (characterId, itemId, level) => setItemStackUpgradeLevel(characterInventories, characterId, itemId, level),
     addGCC: (amount) => addWorldGCC(worldStatusDisplay, amount),
+    getPieceProgression: (id) => getWorldPieceStatus(worldStatusDisplay, id),
     addPieceXP: (id, amount) => addWorldPieceXP(worldStatusDisplay, id, amount),
-    rewardDefeatedPiece: (type) => grantWorldPieceDefeatReward(worldStatusDisplay, type),
+    rewardDefeatedPiece: (type, recipientId = (controllingMakemake ? "makemake" : "joker-pawn-player")) => grantWorldPieceDefeatReward(worldStatusDisplay, type, recipientId),
     rewardTreasureChest: () => grantWorldChestReward(worldStatusDisplay),
     restoreWorldStatus: (snapshot) => restoreWorldStatusSnapshot(worldStatusDisplay, snapshot),
     tileOccupancy,
