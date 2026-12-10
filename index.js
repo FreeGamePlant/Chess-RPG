@@ -61,7 +61,7 @@ import {
   noteBlackPawnDialogueNode,
   markBlackPawnTimeout,
   setBlackPawnPendingName,
-} from "./modules/narrative/pawnBlackAStory.js?v=009a21f";
+} from "./modules/narrative/pawnBlackAStory.js?v=a5ba8e0";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
 
@@ -1123,6 +1123,14 @@ function switchControlledCharacter() {
 }
 
 function handleKeyDown(event, ui) {
+  if (dropItemDialog?.isOpen()) {
+    if (event.code === "Escape") {
+      dropItemDialog.close();
+      event.preventDefault();
+    }
+    return;
+  }
+
   if (event.code === "Escape") {
     const state = getGameState();
 
