@@ -28,7 +28,7 @@ import { createWorldInteractionSystem, destroyWorldInteractionSystem } from "./m
 import { createWorldStatusDisplay, registerWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
-import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, getInventorySlotUpgradeCost, upgradeInventorySlots } from "./modules/inventory/inventory.js";
+import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, getInventorySlotUpgradeCost } from "./modules/inventory/inventory.js";
 import { createItemCatalog, createItemDefinition, getItemCatalogSnapshot, registerItemDefinition } from "./modules/inventory/items.js";
 import { addInventoryItem, countInventoryItem, getInventoryWeight, removeInventoryItem, setItemStackUpgradeLevel, getItemStackUpgradeLevel } from "./modules/inventory/inventory.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
