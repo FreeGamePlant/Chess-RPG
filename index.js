@@ -9,6 +9,7 @@ import { initializeGame } from "./modules/core/game.js";
 import {
   GAME_STATES,
   getGameState,
+  setGameState,
   subscribeToGameState,
 } from "./modules/core/gameState.js";
 
@@ -37,6 +38,15 @@ import { createAudioSystem } from "./modules/audio/audioSystem.js";
 import { createGameAudioEvents } from "./modules/audio/audioEvents.js";
 import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattleTimer } from "./modules/battle/battleSystem.js";
 import { BATTLE_TYPES } from "./modules/battle/combat.js";
+import {
+  createBlackPawnBattle,
+  getBlackPawnBattleLegalMoves,
+  playBlackPawnBattleMove,
+  chooseBlackPawnBotMove,
+  updateBlackPawnBattleTimer,
+  getBlackPawnBattleTimer,
+} from "./modules/battle/blackPawnBattle.js";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js";
 import { createMenuSystem, openPauseMenu, closePauseMenu } from "./modules/interface/menus.js";
 import { createDialogSystem } from "./modules/interface/dialogs.js";
 import { startDialogue } from "./modules/interface/dialogs.js";
@@ -81,6 +91,9 @@ let explorationSession = null;
 let speechBubbles = null;
 let worldInteractions = null;
 let blackPawnStoryState = createBlackPawnStoryState();
+let blackPawnBattleState = null;
+let blackPawnArenaView = null;
+let blackPawnBattleRestoreState = null;
 let worldStatusDisplay = null;
 let characterInventories = null;
 let itemCatalog = null;
@@ -473,7 +486,7 @@ async function createScene() {
         }
         if (interaction.type === "battle") {
           blackPawnStoryState.battlePending = true;
-          showLootNotification("O confronto do Peão Preto foi solicitado. A arena de batalha será conectada na próxima etapa.", "warning");
+          startBlackPawnBattle();
           return;
         }
         return;
@@ -574,9 +587,7 @@ function createInterface() {
     onChoice: () => audioEvents?.play("menuClick"),
     onComplete: (dialogueId, result) => {
       const outcome = completeBlackPawnDialogue(blackPawnStoryState, dialogueId, result);
-      if (outcome.startBattle) {
-        showLootNotification("O Peão Preto iniciou um confronto. A arena de batalha será conectada na próxima etapa.", "warning");
-      }
+      if (outcome.startBattle) startBlackPawnBattle();
     },
   });
   const notifications = createNotificationSystem({ root: app, maxVisible: 4 });
@@ -588,6 +599,120 @@ function createInterface() {
   });
 
   return { menus, dialogs, notifications };
+}
+
+function startBlackPawnBattle() {
+  if (blackPawnArenaView || !world || !cameraController || !renderer) return false;
+
+  const camera = cameraController.camera;
+  const controls = cameraController.controls;
+  blackPawnBattleRestoreState = {
+    worldVisible: world.root.visible,
+    background: world.scene.background?.clone?.() ?? world.scene.background,
+    cameraPosition: camera.position.clone(),
+    cameraQuaternion: camera.quaternion.clone(),
+    cameraUp: camera.up.clone(),
+    controlsEnabled: controls?.enabled ?? false,
+    controlsTarget: controls?.target?.clone?.() ?? new THREE.Vector3(),
+    playerPosition: playerModel.position.clone(),
+    companionPosition: companionModel.position.clone(),
+  };
+
+  clearWorldInput(explorationController);
+  setGameState(GAME_STATES.BATTLE);
+  world.root.visible = false;
+  world.scene.background = new THREE.Color(0x000000);
+  if (controls) controls.enabled = false;
+
+  camera.up.set(0, 0, -1);
+  camera.position.set(0, 15, 0.001);
+  camera.lookAt(0, 0, 0);
+  camera.updateProjectionMatrix();
+
+  blackPawnBattleState = createBlackPawnBattle();
+  blackPawnArenaView = createBlackPawnArenaView(THREE, {
+    scene: world.scene,
+    camera,
+    renderer,
+    viewport,
+    getBattle: () => blackPawnBattleState,
+    getLegalMoves: (battle, pieceId) => getBlackPawnBattleLegalMoves(battle, pieceId),
+    onMove: (pieceId, destination) => {
+      try {
+        blackPawnBattleState = playBlackPawnBattleMove(
+          blackPawnBattleState,
+          pieceId,
+          destination
+        );
+
+        if (blackPawnBattleState.result === "active" && blackPawnBattleState.turn === "black") {
+          const botDestination = chooseBlackPawnBotMove(blackPawnBattleState);
+          if (botDestination) {
+            blackPawnBattleState = playBlackPawnBattleMove(
+              blackPawnBattleState,
+              "black-pawn-r14",
+              botDestination
+            );
+          }
+        }
+
+        const timer = getBlackPawnBattleTimer(blackPawnBattleState);
+        blackPawnArenaView?.update(blackPawnBattleState, timer);
+
+        if (blackPawnBattleState.result !== "active") {
+          finishBlackPawnBattle(blackPawnBattleState.result);
+        }
+      } catch (error) {
+        showLootNotification(error.message, "warning");
+      }
+    },
+  });
+  blackPawnArenaView.update(
+    blackPawnBattleState,
+    getBlackPawnBattleTimer(blackPawnBattleState)
+  );
+  return true;
+}
+
+function finishBlackPawnBattle(result) {
+  if (!blackPawnArenaView || !blackPawnBattleRestoreState) return;
+
+  if (result === "timeout") {
+    markBlackPawnTimeout(blackPawnStoryState);
+    showLootNotification("Tempo esgotado! O confronto terminou em empate. Na próxima interação, a batalha recomeçará.", "warning");
+  } else {
+    blackPawnStoryState.battlePending = true;
+    showLootNotification(
+      result === "elimination"
+        ? "Vitória por captura! O sistema de recompensas será conectado na próxima etapa."
+        : "Vitória por xeque-mate! O sistema de recrutamento será conectado na próxima etapa.",
+      "success"
+    );
+  }
+
+  blackPawnArenaView.destroy();
+  blackPawnArenaView = null;
+  blackPawnBattleState = null;
+
+  const saved = blackPawnBattleRestoreState;
+  blackPawnBattleRestoreState = null;
+  playerModel.position.copy(saved.playerPosition);
+  companionModel.position.copy(saved.companionPosition);
+  world.root.visible = saved.worldVisible;
+  world.scene.background = saved.background;
+  const camera = cameraController.camera;
+  camera.position.copy(saved.cameraPosition);
+  camera.quaternion.copy(saved.cameraQuaternion);
+  camera.up.copy(saved.cameraUp);
+  camera.updateProjectionMatrix();
+
+  if (cameraController.controls) {
+    cameraController.controls.enabled = saved.controlsEnabled;
+    cameraController.controls.target.copy(saved.controlsTarget);
+    cameraController.controls.update();
+  }
+  setCameraFollowTarget(cameraController, activeCharacterModel);
+  setGameState(GAME_STATES.EXPLORATION);
 }
 
 function handleGameStateChange(state, ui) {
@@ -762,7 +887,19 @@ function animate() {
   if (board?.status === "active") updateKingdomMapFog(board, deltaTime);
   if (chestLootSystem) updateChestLootSystem(chestLootSystem, deltaTime);
   if (board?.status === "active") board.updateAnimations?.(deltaTime);
-  updateWorldCamera(cameraController, deltaTime);
+  if (blackPawnArenaView && blackPawnBattleState?.result === "active") {
+    blackPawnBattleState = updateBlackPawnBattleTimer(
+      blackPawnBattleState,
+      globalThis.performance?.now?.() ?? Date.now()
+    );
+    const timer = getBlackPawnBattleTimer(blackPawnBattleState);
+    blackPawnArenaView.update(blackPawnBattleState, timer);
+    if (blackPawnBattleState.result === "timeout") {
+      finishBlackPawnBattle("timeout");
+    }
+  }
+
+  if (!blackPawnArenaView) updateWorldCamera(cameraController, deltaTime);
   updateSpaceSky(deltaTime);
   if (speechBubbles) updateWorldSpeechBubbles(speechBubbles, deltaTime);
   if (worldStatusDisplay) updateWorldStatusDisplay(worldStatusDisplay);
