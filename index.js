@@ -15,7 +15,7 @@ import {
 import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
-import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapOcclusion, disposeKingdomMap } from "./modules/world/worldMap.js";
+import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapOcclusion, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js";
 import { createWorldController, pressWorldKey, releaseWorldKey, clearWorldInput } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
@@ -482,6 +482,7 @@ function animate() {
       lastRenderWindowCoordinate = coordinate;
     }
   }
+  if (board?.status === "active") updateKingdomMapFog(board, deltaTime);
   updateWorldCamera(cameraController, deltaTime);
   updateSpaceSky(deltaTime);
   if (speechBubbles) updateWorldSpeechBubbles(speechBubbles, deltaTime);
