@@ -25,7 +25,7 @@ import { createExploration, updateExploration, switchExplorationCharacter, pause
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem } from "./modules/world/worldInteractions.js";
-import { createWorldStatusDisplay, registerWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
+import { createWorldStatusDisplay, registerWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
 import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, getInventorySlotUpgradeCost } from "./modules/inventory/inventory.js";
@@ -724,8 +724,16 @@ try {
     ),
     registerItem: (definition) => registerItemDefinition(itemCatalog, createItemDefinition(definition)),
     getItemCatalog: () => getItemCatalogSnapshot(itemCatalog),
-    addInventoryItem: (characterId, itemId, quantity = 1) => addInventoryItem(characterInventories, characterId, itemCatalog, itemId, quantity),
-    removeInventoryItem: (characterId, itemId, quantity = 1) => removeInventoryItem(characterInventories, characterId, itemCatalog, itemId, quantity),
+    addInventoryItem: (characterId, itemId, quantity = 1) => {
+      const result = addInventoryItem(characterInventories, characterId, itemCatalog, itemId, quantity);
+      refreshWorldStatusCharacterPanel(worldStatusDisplay);
+      return result;
+    },
+    removeInventoryItem: (characterId, itemId, quantity = 1) => {
+      const result = removeInventoryItem(characterInventories, characterId, itemCatalog, itemId, quantity);
+      refreshWorldStatusCharacterPanel(worldStatusDisplay);
+      return result;
+    },
     countInventoryItem: (characterId, itemId) => countInventoryItem(characterInventories, characterId, itemId),
     getInventoryWeight: (characterId) => getInventoryWeight(characterInventories, characterId, itemCatalog),
     getItemStackUpgradeLevel: (characterId, itemId) => getItemStackUpgradeLevel(characterInventories, characterId, itemId),
