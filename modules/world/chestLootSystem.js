@@ -476,11 +476,12 @@ export function dropInventoryItem(system, characterId, itemId, quantity = 1, slo
     ? removeInventoryItemFromSlot(system.inventories, characterId, system.catalog, slotIndex, quantity)
     : removeInventoryItem(system.inventories, characterId, system.catalog, itemId, quantity);
   if (result.removed < 1) return { ...result, dropped: null };
-  const dropped = makeDroppedItem(system, coordinate, itemId, result.removed, characterId);
+  const droppedItemId = result.itemId ?? itemId;
+  const dropped = makeDroppedItem(system, coordinate, droppedItemId, result.removed, characterId);
   dropped.userData.quantity = result.removed;
   system.refreshCurrency?.();
-  system.notify?.(`Você deixou ${result.removed}x ${system.getItemDefinition(itemId).name} no chão.`, "success");
-  return { ...result, dropped };
+  system.notify?.(`Você deixou ${result.removed}x ${system.getItemDefinition(droppedItemId).name} no chão.`, "success");
+  return { ...result, itemId: droppedItemId, dropped };
 }
 
 export function getChestLootInteractables(system) {
