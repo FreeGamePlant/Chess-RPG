@@ -563,7 +563,7 @@ export function registerWorldPieceStatus(display, { id, object, name, type = "P"
   display.root.appendChild(element);
   const progression = createCharacterProgression({ level, xp, xpToNext });
   const entry = {
-    id: String(id), object, name: title.textContent, type,
+    id: String(id), object, name: title.textContent, titleElement: title, type,
     ...progression,
     strengthLevel: 0,
     element, levelLabel, fill, bubbleVisible: false,
@@ -839,6 +839,20 @@ export function refreshWorldStatusCharacterPanel(display) {
   validate(display);
   renderCharacterPanel(display);
   return display.activeCharacterId;
+}
+
+export function renameWorldPieceStatus(display, id, newName) {
+  validate(display);
+  const entry = display.entries.get(String(id));
+  if (!entry) throw new Error(`Status da peça não encontrado: ${id}`);
+  const normalizedName = String(newName ?? "").trim().replace(/\s+/g, " ");
+  if (!normalizedName || normalizedName.length > 24) {
+    throw new RangeError("O nome deve conter entre 1 e 24 caracteres.");
+  }
+  entry.name = normalizedName;
+  if (entry.titleElement) entry.titleElement.textContent = normalizedName;
+  if (display.activeCharacterId === entry.id) renderCharacterPanel(display);
+  return getWorldPieceStatus(display, entry.id);
 }
 
 export function setWorldStatusActiveCharacter(display, id) {
