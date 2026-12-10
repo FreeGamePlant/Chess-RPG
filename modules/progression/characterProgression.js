@@ -5,7 +5,7 @@ export const PROGRESSION_CONFIG = Object.freeze({
   startingLevel: 1,
   startingXP: 0,
   startingXPToNext: 100,
-  startingUpPoints: 0,
+  startingMasteryPoints: 0,
   xpGrowthRate: 1.25,
 });
 
@@ -22,7 +22,7 @@ function validateProgression(progression) {
   if (!Number.isFinite(progression.xpToNext) || progression.xpToNext < 1) {
     throw new RangeError("O XP necessário para o próximo nível precisa ser positivo.");
   }
-  if (!Number.isInteger(progression.upPoints) || progression.upPoints < 0) {
+  if (!Number.isInteger(progression.masteryPoints) || progression.masteryPoints < 0) {
     throw new RangeError("Os Pontos de Maestria precisam ser um inteiro não negativo.");
   }
   if (!Number.isInteger(progression.timeContributionLevel) || progression.timeContributionLevel < 0) {
@@ -35,7 +35,7 @@ export function createCharacterProgression(values = {}) {
     level: values.level ?? PROGRESSION_CONFIG.startingLevel,
     xp: values.xp ?? PROGRESSION_CONFIG.startingXP,
     xpToNext: values.xpToNext ?? PROGRESSION_CONFIG.startingXPToNext,
-    upPoints: values.upPoints ?? PROGRESSION_CONFIG.startingUpPoints,
+    masteryPoints: values.masteryPoints ?? values.upPoints ?? PROGRESSION_CONFIG.startingMasteryPoints,
     timeContributionLevel: values.timeContributionLevel ?? 0,
   };
   validateProgression(progression);
@@ -61,7 +61,7 @@ export function addCharacterExperience(progression, amount) {
     progression.xpToNext = Math.ceil(
       progression.xpToNext * PROGRESSION_CONFIG.xpGrowthRate
     );
-    progression.upPoints += 1;
+    progression.masteryPoints += 1;
     levelsGained += 1;
   }
 
@@ -78,7 +78,7 @@ export function getCharacterProgressionSnapshot(progression) {
     level: progression.level,
     xp: progression.xp,
     xpToNext: progression.xpToNext,
-    upPoints: progression.upPoints,
+    masteryPoints: progression.masteryPoints,
     timeContributionLevel: progression.timeContributionLevel,
     timeContributionSeconds: progression.timeContributionLevel * 5,
   };
@@ -89,31 +89,31 @@ export function restoreCharacterProgression(progression, savedValues = {}) {
   progression.level = restored.level;
   progression.xp = restored.xp;
   progression.xpToNext = restored.xpToNext;
-  progression.upPoints = restored.upPoints;
+  progression.masteryPoints = restored.masteryPoints;
   progression.timeContributionLevel = restored.timeContributionLevel;
   return getCharacterProgressionSnapshot(progression);
 }
 
 
 // Deduz Pontos de Maestria somente quando o personagem possui saldo suficiente.
-export function spendCharacterUpPoints(progression, amount) {
+export function spendCharacterMasteryPoints(progression, amount) {
   validateProgression(progression);
   if (!Number.isInteger(amount) || amount < 1) {
     throw new RangeError("O custo em Pontos de Maestria precisa ser um inteiro positivo.");
   }
-  if (progression.upPoints < amount) {
+  if (progression.masteryPoints < amount) {
     return {
       success: false,
       required: amount,
-      available: progression.upPoints,
-      remaining: progression.upPoints,
+      available: progression.masteryPoints,
+      remaining: progression.masteryPoints,
     };
   }
-  progression.upPoints -= amount;
+  progression.masteryPoints -= amount;
   return {
     success: true,
     spent: amount,
-    remaining: progression.upPoints,
+    remaining: progression.masteryPoints,
   };
 }
 
@@ -122,15 +122,15 @@ export function spendCharacterUpPoints(progression, amount) {
 export function upgradeCharacterTimeContribution(progression) {
   validateProgression(progression);
   const cost = 1;
-  const payment = spendCharacterUpPoints(progression, cost);
+  const payment = spendCharacterMasteryPoints(progression, cost);
   if (!payment.success) {
     return {
       success: false,
-      reason: "insufficient-up-points",
+      reason: "insufficient-mastery-points",
       cost,
       level: progression.timeContributionLevel,
       contributionSeconds: progression.timeContributionLevel * 5,
-      availableUpPoints: payment.available,
+      availableMasteryPoints: payment.available,
     };
   }
 
@@ -142,6 +142,6 @@ export function upgradeCharacterTimeContribution(progression) {
     cost,
     contributionSeconds: progression.timeContributionLevel * 5,
     addedSeconds: 5,
-    remainingUpPoints: payment.remaining,
+    remainingMasteryPoints: payment.remaining,
   };
 }
