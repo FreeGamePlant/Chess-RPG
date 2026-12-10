@@ -36,7 +36,7 @@ const lines = {
 
 function durationOf(text) {
   const count = [...text].filter((character) => character.trim().length > 0).length;
-  return Math.max(650, count * LETTER_MS) + GAP_MS;
+  return Math.max(650, count * LETTER_MS);
 }
 
 function sequence(...entries) {
@@ -52,6 +52,7 @@ export function createCompanionBanterState() {
     cooldown: 0,
     queue: [],
     lineRemainingMs: 0,
+    gapRemainingMs: 0,
     triggered: new Set(),
     lastEventId: null,
   };
@@ -135,6 +136,7 @@ export function updateCompanionBanter(state, context, deltaTime, random = Math.r
   if (context.dialogueActive || context.battleActive) {
     state.queue = [];
     state.lineRemainingMs = 0;
+    state.gapRemainingMs = 0;
     state.cooldown = Math.max(state.cooldown, 4);
     return null;
   }
@@ -148,7 +150,17 @@ export function updateCompanionBanter(state, context, deltaTime, random = Math.r
 
   if (state.lineRemainingMs > 0) {
     state.lineRemainingMs = Math.max(0, state.lineRemainingMs - dt * 1000);
-    if (state.lineRemainingMs === 0 && state.queue.length === 0) return { type: "hide" };
+    if (state.lineRemainingMs === 0) {
+      state.gapRemainingMs = GAP_MS;
+      return { type: "hide" };
+    }
+    return null;
+  }
+
+  // O balão some ao terminar a animação. A pausa acontece sem balão
+  // antes de o próximo personagem iniciar sua resposta.
+  if (state.gapRemainingMs > 0) {
+    state.gapRemainingMs = Math.max(0, state.gapRemainingMs - dt * 1000);
     return null;
   }
 
@@ -157,7 +169,7 @@ export function updateCompanionBanter(state, context, deltaTime, random = Math.r
     const speaker = next.speaker ?? context.blackPawnName ?? "Peão Preto A";
     state.lineRemainingMs = durationOf(next.text);
     if (next.onceId) state.triggered.add(next.onceId);
-    return { ...next, speaker, durationMs: state.lineRemainingMs - GAP_MS };
+    return { ...next, speaker, durationMs: state.lineRemainingMs };
   }
 
   if (state.cooldown > 0) {
@@ -186,6 +198,6 @@ export function updateCompanionBanter(state, context, deltaTime, random = Math.r
   return {
     ...first,
     speaker: first.speaker ?? context.blackPawnName ?? "Peão Preto A",
-    durationMs: state.lineRemainingMs - GAP_MS,
+    durationMs: state.lineRemainingMs,
   };
 }
