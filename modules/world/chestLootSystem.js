@@ -167,22 +167,11 @@ function createGroundBag(system, definition, quantity) {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 96;
-  const context = canvas.getContext("2d");
-  if (context) {
-    context.fillStyle = "rgba(18, 13, 9, 0.9)";
-    context.fillRect(4, 4, 504, 88);
-    context.strokeStyle = "#d8bd8b";
-    context.lineWidth = 5;
-    context.strokeRect(6, 6, 500, 84);
-    context.fillStyle = "#fff0cf";
-    context.font = "bold 30px Arial, sans-serif";
-    context.textAlign = "center";
-    context.textBaseline = "middle";
-    const label = `${definition.name} x${quantity}`;
-    context.fillText(label, 256, 49, 470);
-  }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  updateGroundBagLabel({
+    userData: { labelCanvas: canvas, labelTexture: texture, itemName: definition.name, quantity },
+  });
   const label = new THREE.Sprite(new THREE.SpriteMaterial({
     map: texture,
     transparent: true,
@@ -194,9 +183,33 @@ function createGroundBag(system, definition, quantity) {
   label.renderOrder = 20;
   label.userData.groundItemLabel = true;
   bag.add(label);
+  bag.userData.labelCanvas = canvas;
   bag.userData.labelTexture = texture;
+  bag.userData.itemName = definition.name;
   bag.userData.ownedMaterials = [fabric, shadow, rope, label.material];
   return bag;
+}
+
+function updateGroundBagLabel(item) {
+  const canvas = item?.userData?.labelCanvas;
+  const texture = item?.userData?.labelTexture;
+  const definition = item?.userData?.itemName;
+  const quantity = item?.userData?.quantity;
+  const context = canvas?.getContext?.("2d");
+  if (!context || !texture || !definition || !Number.isInteger(quantity)) return false;
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = "rgba(18, 13, 9, 0.9)";
+  context.fillRect(4, 4, 504, 88);
+  context.strokeStyle = "#d8bd8b";
+  context.lineWidth = 5;
+  context.strokeRect(6, 6, 500, 84);
+  context.fillStyle = "#fff0cf";
+  context.font = "bold 30px Arial, sans-serif";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(definition + " x" + quantity, 256, 49, 470);
+  texture.needsUpdate = true;
+  return true;
 }
 
 function makeDroppedItem(system, coordinate, itemId, quantity, ownerId = null) {
@@ -398,6 +411,7 @@ function handleDroppedItemClick(system, target) {
   const result = addInventoryItem(system.inventories, characterId, system.catalog, itemId, quantity);
   if (result.added > 0) {
     target.userData.quantity = result.remaining;
+    updateGroundBagLabel(target);
     if (result.remaining === 0) {
       system.board.group.remove(target);
       target.traverse((object) => {
