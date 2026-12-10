@@ -118,42 +118,63 @@ function getCharacterBoardCoordinate(system, character) {
   return alphabet[column] + (system.board.rows - row);
 }
 
-function makeDroppedItem(system, coordinate, itemId, quantity, position, ownerId) {
+function makeDroppedItem(system, coordinate, itemId, quantity, ownerId = null) {
   const { THREE } = system;
   const group = new THREE.Group();
-  group.name = `DroppedItem-${itemId}-${coordinate}`;
-  group.position.copy(position);
-  group.position.x += system.board.tileSize * 0.28;
-  group.position.z += system.board.tileSize * 0.28;
-  group.position.y += system.board.tileSize * 0.12;
-  group.userData.baseY = group.position.y;
-  group.userData = {
-    interactable: true,
-    lootItem: true,
-    itemId,
-    quantity,
-    coordinate,
-    ownerId,
-  };
+  group.name = `GroundItem-${itemId}-${coordinate}`;
+  const worldPosition = system.board.getWorldPosition(coordinate, system.board.tileHeight + 0.025);
+  if (!worldPosition) throw new Error(`Coordenada inválida para item no chão: ${coordinate}`);
+  system.board.group.updateWorldMatrix(true, false);
+  const localPosition = system.board.group.worldToLocal(worldPosition.clone());
+  group.position.copy(localPosition);
+  group.position.y = system.board.tileHeight + 0.025;
+  group.userData = { interactable: true, lootItem: true, itemId, quantity, coordinate, ownerId };
+
   const definition = system.getItemDefinition(itemId);
-  const color = itemId === "kingdom-key" ? 0xffd45e : itemId === "gcc-coin" ? 0xf2c34d : 0x8bd1b5;
-  const geometry = itemId === "kingdom-key"
-    ? new THREE.TorusGeometry(system.board.tileSize * 0.12, system.board.tileSize * 0.035, 6, 12)
-    : new THREE.CylinderGeometry(system.board.tileSize * 0.13, system.board.tileSize * 0.13, system.board.tileSize * 0.045, 8);
-  const material = new THREE.MeshStandardMaterial({ color, metalness: 0.58, roughness: 0.35, emissive: color, emissiveIntensity: 0.12 });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.name = `Dropped-${definition.id}`;
-  mesh.rotation.x = itemId === "kingdom-key" ? Math.PI / 2 : 0;
-  mesh.castShadow = true;
-  mesh.userData = { lootItem: true };
-  group.add(mesh);
-  const marker = new THREE.Mesh(
-    new THREE.CircleGeometry(system.board.tileSize * 0.2, 12),
-    new THREE.MeshBasicMaterial({ color: 0xf4d995, transparent: true, opacity: 0.42, depthWrite: false })
-  );
-  marker.rotation.x = -Math.PI / 2;
-  marker.position.y = -system.board.tileSize * 0.08;
-  group.add(marker);
+  const isGold = itemId === "kingdom-key" || itemId === "gcc-coin";
+  const gold = new THREE.MeshStandardMaterial({
+    color: isGold ? 0xffd45e : 0x8bd1b5, metalness: 0.78, roughness: 0.24,
+    emissive: isGold ? 0x805000 : 0x164b3c, emissiveIntensity: 0.08,
+  });
+
+  if (itemId === "kingdom-key") {
+    const key = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(system.board.tileSize * 0.105, system.board.tileSize * 0.025, 8, 16), gold);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(-system.board.tileSize * 0.12, system.board.tileSize * 0.035, 0);
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(system.board.tileSize * 0.31, system.board.tileSize * 0.035, system.board.tileSize * 0.045), gold);
+    shaft.position.set(system.board.tileSize * 0.105, system.board.tileSize * 0.035, 0);
+    const toothA = new THREE.Mesh(new THREE.BoxGeometry(system.board.tileSize * 0.045, system.board.tileSize * 0.085, system.board.tileSize * 0.045), gold);
+    toothA.position.set(system.board.tileSize * 0.19, system.board.tileSize * 0.01, 0);
+    const toothB = new THREE.Mesh(new THREE.BoxGeometry(system.board.tileSize * 0.045, system.board.tileSize * 0.065, system.board.tileSize * 0.045), gold);
+    toothB.position.set(system.board.tileSize * 0.055, system.board.tileSize * 0.02, 0);
+    key.add(ring, shaft, toothA, toothB);
+    key.name = `GroundKingdomKey-${coordinate}`;
+    group.add(key);
+  } else if (itemId === "gcc-coin") {
+    const coin = new THREE.Mesh(new THREE.CylinderGeometry(system.board.tileSize * 0.13, system.board.tileSize * 0.13, system.board.tileSize * 0.045, 12), gold);
+    coin.name = `GroundGCCCoin-${coordinate}`;
+    coin.position.y = system.board.tileSize * 0.025;
+    coin.rotation.y = Math.PI / 8;
+    group.add(coin);
+    const stamp = new THREE.Mesh(new THREE.CircleGeometry(system.board.tileSize * 0.065, 8), new THREE.MeshStandardMaterial({ color: 0xffe8a0, metalness: 0.6, roughness: 0.3 }));
+    stamp.rotation.x = -Math.PI / 2;
+    stamp.position.y = system.board.tileSize * 0.049;
+    group.add(stamp);
+  } else {
+    const token = new THREE.Mesh(new THREE.BoxGeometry(system.board.tileSize * 0.2, system.board.tileSize * 0.08, system.board.tileSize * 0.2), gold);
+    token.name = `GroundItemModel-${definition.id}`;
+    token.position.y = system.board.tileSize * 0.04;
+    group.add(token);
+  }
+
+  group.traverse((object) => {
+    if (object.isMesh) {
+      object.castShadow = true;
+      object.receiveShadow = true;
+      object.userData.lootItem = true;
+    }
+  });
   system.board.group.add(group);
   system.droppedItems.add(group);
   return group;
@@ -198,6 +219,7 @@ export function createChestLootSystem({
   }
 
   systems.add(system);
+  for (const coordinate of KINGDOM_MAP_CONFIG.groundCoins) makeDroppedItem(system, coordinate, "gcc-coin", 1, null);
   return system;
 }
 
@@ -335,7 +357,7 @@ export function dropInventoryItem(system, characterId, itemId, quantity = 1) {
     addInventoryItem(system.inventories, characterId, system.catalog, itemId, result.removed);
     throw new Error("Não foi possível determinar a casa onde o item seria descartado.");
   }
-  const dropped = makeDroppedItem(system, coordinate, itemId, result.removed, character.position, characterId);
+  const dropped = makeDroppedItem(system, coordinate, itemId, result.removed, characterId);
   dropped.userData.quantity = result.removed;
   system.refreshCurrency?.();
   system.notify?.(`Você deixou ${result.removed}x ${system.getItemDefinition(itemId).name} no chão.`, "success");
@@ -354,10 +376,6 @@ export function getChestLootInteractables(system) {
 export function updateChestLootSystem(system, deltaTime) {
   assertSystem(system);
   for (const state of system.chests.values()) animateChestLid(system, state, deltaTime);
-  for (const item of system.droppedItems) {
-    item.rotation.y += deltaTime * 0.8;
-    item.position.y = item.userData.baseY + Math.sin(performance.now() * 0.002 + item.id) * 0.035;
-  }
   return system.droppedItems.size;
 }
 
@@ -375,7 +393,6 @@ export function getChestLootSnapshot(system) {
       coordinate: item.userData.coordinate,
       itemId: item.userData.itemId,
       quantity: item.userData.quantity,
-      position: item.position.toArray(),
       ownerId: item.userData.ownerId,
     })),
     openGates,
@@ -440,23 +457,16 @@ export function restoreChestLootSnapshot(system, snapshot) {
     if (KINGDOM_MAP_CONFIG.lockedDoors[coordinate]) system.board.openLockedGate?.(coordinate);
   }
 
+  if (!Array.isArray(snapshot.droppedItems)) {
+    for (const coordinate of KINGDOM_MAP_CONFIG.groundCoins) makeDroppedItem(system, coordinate, "gcc-coin", 1, null);
+  }
+
   for (const saved of snapshot.droppedItems ?? []) {
     if (!saved || typeof saved.itemId !== "string" ||
         !Number.isInteger(saved.quantity) || saved.quantity < 1 ||
-        !Array.isArray(saved.position) || saved.position.length !== 3 ||
-        !saved.position.every(Number.isFinite)) continue;
+        typeof saved.coordinate !== "string") continue;
     system.getItemDefinition(saved.itemId);
-    const groundPosition = new system.THREE.Vector3(
-      saved.position[0] - system.board.tileSize * 0.28,
-      saved.position[1] - system.board.tileSize * 0.12,
-      saved.position[2] - system.board.tileSize * 0.28
-    );
-    const item = makeDroppedItem(
-      system, saved.coordinate, saved.itemId, saved.quantity,
-      groundPosition, saved.ownerId ?? null
-    );
-    item.position.fromArray(saved.position);
-    item.userData.baseY = item.position.y;
+    makeDroppedItem(system, saved.coordinate, saved.itemId, saved.quantity, saved.ownerId ?? null);
   }
 
   system.refreshCurrency?.();
