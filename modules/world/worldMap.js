@@ -362,6 +362,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   const centerColumn = (mapData.cols - 1) / 2;
   const centerRow = (mapData.rows - 1) / 2;
   resources.mapData = mapData;
+  resources.doorPairs = KINGDOM_MAP_CONFIG.doorPairs;
   resources.mapCols = mapData.cols;
   resources.mapRows = mapData.rows;
 
