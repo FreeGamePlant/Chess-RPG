@@ -5,7 +5,7 @@ export const PROGRESSION_CONFIG = Object.freeze({
   startingLevel: 1,
   startingXP: 0,
   startingXPToNext: 100,
-  startingPontos de Maestria: 0,
+  startingUpPoints: 0,
   xpGrowthRate: 1.25,
 });
 
@@ -96,7 +96,7 @@ export function restoreCharacterProgression(progression, savedValues = {}) {
 
 
 // Deduz Pontos de Maestria somente quando o personagem possui saldo suficiente.
-export function spendCharacterPontos de Maestria(progression, amount) {
+export function spendCharacterUpPoints(progression, amount) {
   validateProgression(progression);
   if (!Number.isInteger(amount) || amount < 1) {
     throw new RangeError("O custo em Pontos de Maestria precisa ser um inteiro positivo.");
@@ -130,7 +130,7 @@ export function upgradeCharacterTimeContribution(progression) {
       cost,
       level: progression.timeContributionLevel,
       contributionSeconds: progression.timeContributionLevel * 5,
-      availablePontos de Maestria: payment.available,
+      availableUpPoints: payment.available,
     };
   }
 
@@ -142,6 +142,6 @@ export function upgradeCharacterTimeContribution(progression) {
     cost,
     contributionSeconds: progression.timeContributionLevel * 5,
     addedSeconds: 5,
-    remainingPontos de Maestria: payment.remaining,
+    remainingUpPoints: payment.remaining,
   };
 }
