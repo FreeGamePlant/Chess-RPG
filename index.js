@@ -136,7 +136,8 @@ function showLootNotification(message, type = "info") {
     return;
   }
   const notificationType = type === "success" ? NOTIFICATION_TYPES.SUCCESS
-    : type === "warning" || type === "error" ? NOTIFICATION_TYPES.WARNING
+    : type === "warning" ? NOTIFICATION_TYPES.WARNING
+    : type === "error" ? NOTIFICATION_TYPES.ERROR
     : NOTIFICATION_TYPES.INFO;
   notify(interfaceUI.notifications, message, {
     type: notificationType,
