@@ -398,6 +398,7 @@ export function getChestLootSnapshot(system) {
       ownerId: item.userData.ownerId,
     })),
     openGates,
+    groundCoinSpawnsInitialized: true,
   };
 }
 
@@ -459,7 +460,7 @@ export function restoreChestLootSnapshot(system, snapshot) {
     if (KINGDOM_MAP_CONFIG.lockedDoors[coordinate]) system.board.openLockedGate?.(coordinate);
   }
 
-  if (!Array.isArray(snapshot.droppedItems)) {
+  if (snapshot.groundCoinSpawnsInitialized !== true) {
     for (const coordinate of KINGDOM_MAP_CONFIG.groundCoins) makeDroppedItem(system, coordinate, "gcc-coin", 1, null);
   }
 
