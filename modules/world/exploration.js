@@ -209,7 +209,12 @@ export function updateExploration(session, deltaTime) {
   };
   const { options, character, board } = session;
   const running = session.controller.actions.has("run");
-  const speed = session.controller.moveSpeed * (running ? session.controller.runMultiplier : 1);
+  const movementMultiplier = typeof options.getMovementSpeedMultiplier === "function"
+    ? options.getMovementSpeedMultiplier()
+    : 1;
+  const speed = session.controller.moveSpeed *
+    (running ? session.controller.runMultiplier : 1) *
+    movementMultiplier;
 
   // Só inicia um novo passo quando o anterior terminou: pressionar duas
   // direções simultaneamente nunca produz deslocamento diagonal.
