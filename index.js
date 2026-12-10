@@ -21,7 +21,8 @@ import { createWorldController, pressWorldKey, releaseWorldKey, clearWorldInput 
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
-import { createTileOccupancy, registerTileOccupant } from "./modules/world/tileOccupancy.js";
+import { parseKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
+import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } from "./modules/world/tileOccupancy.js";
 import { createExploration, updateExploration, switchExplorationCharacter, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
@@ -47,6 +48,7 @@ import {
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js";
 import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js";
+import { calculateBlackPawnEliminationXP, calculateBlackPawnCheckmateXP } from "./modules/battle/blackPawnRewards.js";
 import { createMenuSystem, openPauseMenu, closePauseMenu } from "./modules/interface/menus.js";
 import { createDialogSystem } from "./modules/interface/dialogs.js";
 import { startDialogue } from "./modules/interface/dialogs.js";
