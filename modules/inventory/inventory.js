@@ -1,4 +1,4 @@
-import { spendCharacterUpPoints } from "../progression/characterProgression.js";
+import { spendCharacterPontos de Maestria } from "../progression/characterProgression.js";
 
 // modules/inventory/inventory.js
 // Cria e consulta inventários independentes para cada personagem.
@@ -277,7 +277,7 @@ export function setItemStackUpgradeLevel(inventories, characterId, itemId, level
 }
 
 // Cada nível acrescenta uma unidade ao limite-base de acúmulo do item.
-// O custo usa o nível que será alcançado: nível 1 custa 2 UpPoints,
+// O custo usa o nível que será alcançado: nível 1 custa 2 Pontos de Maestria,
 // nível 2 custa 5, nível 3 custa 10 e assim por diante.
 export function getItemStackUpgradeCost(currentLevel) {
   if (!Number.isInteger(currentLevel) || currentLevel < 0) {
@@ -299,7 +299,7 @@ export function upgradeItemStackCapacity(inventories, characterId, catalog, item
   const definition = inventoryItemHelpers.getItemDefinition(catalog, itemId);
   const currentLevel = inventory.itemStackUpgradeLevels[definition.id] ?? 0;
   const cost = getItemStackUpgradeCost(currentLevel);
-  const payment = spendCharacterUpPoints(progression, cost);
+  const payment = spendCharacterPontos de Maestria(progression, cost);
 
   if (!payment.success) {
     return {
@@ -309,7 +309,7 @@ export function upgradeItemStackCapacity(inventories, characterId, catalog, item
       level: currentLevel,
       stackLimit: definition.baseStackLimit + currentLevel,
       cost,
-      availableUpPoints: payment.available,
+      availablePontos de Maestria: payment.available,
     };
   }
 
@@ -325,7 +325,7 @@ export function upgradeItemStackCapacity(inventories, characterId, catalog, item
     previousStackLimit: definition.baseStackLimit + currentLevel,
     stackLimit: definition.baseStackLimit + nextLevel,
     cost,
-    remainingUpPoints: payment.remaining,
+    remainingPontos de Maestria: payment.remaining,
   };
 }
 
@@ -361,7 +361,7 @@ export function upgradeInventorySlots(inventories, characterId, progression) {
     };
   }
 
-  const payment = spendCharacterUpPoints(progression, cost);
+  const payment = spendCharacterPontos de Maestria(progression, cost);
   if (!payment.success) {
     return {
       success: false,
@@ -369,7 +369,7 @@ export function upgradeInventorySlots(inventories, characterId, progression) {
       capacity: inventory.capacity,
       maximumCapacity: inventory.maximumCapacity,
       cost,
-      availableUpPoints: payment.available,
+      availablePontos de Maestria: payment.available,
     };
   }
 
@@ -383,6 +383,6 @@ export function upgradeInventorySlots(inventories, characterId, progression) {
     capacity: inventory.capacity,
     maximumCapacity: inventory.maximumCapacity,
     cost,
-    remainingUpPoints: payment.remaining,
+    remainingPontos de Maestria: payment.remaining,
   };
 }
