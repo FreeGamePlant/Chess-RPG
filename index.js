@@ -25,7 +25,7 @@ import { createExploration, updateExploration, switchExplorationCharacter, pause
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem } from "./modules/world/worldInteractions.js";
-import { createWorldStatusDisplay, registerWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
+import { createWorldStatusDisplay, registerWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, addWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
 import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, getInventorySlotUpgradeCost, getItemStackUpgradeCost, getInventoryItemStackLimit, upgradeItemStackCapacity } from "./modules/inventory/inventory.js";
@@ -319,6 +319,10 @@ async function createScene() {
       characterInventories,
       itemCatalog
     ),
+  });
+  setWorldStatusTimeContributionHandler(worldStatusDisplay, {
+    onUpgradeTimeContribution: (statusId) =>
+      upgradeWorldPieceTimeContribution(worldStatusDisplay, statusId),
   });
   speechBubbles = createWorldSpeechBubbles({
     THREE, root: app, camera: cameraController.camera, renderer,
@@ -764,6 +768,17 @@ try {
     },
     addGCC: (amount) => addWorldGCC(worldStatusDisplay, amount),
     getPieceProgression: (id) => getWorldPieceStatus(worldStatusDisplay, id),
+    upgradeTimeContribution: (characterId) => upgradeWorldPieceTimeContribution(
+      worldStatusDisplay,
+      characterId === "joker-pawn" ? "joker-pawn-player" : characterId
+    ),
+    getSharedTimeContribution: (characterIds) => {
+      if (!Array.isArray(characterIds)) throw new TypeError("Informe as peças participantes da batalha.");
+      return characterIds.reduce((total, characterId) => {
+        const statusId = characterId === "joker-pawn" ? "joker-pawn-player" : characterId;
+        return total + (getWorldPieceStatus(worldStatusDisplay, statusId).timeContributionSeconds ?? 0);
+      }, 0);
+    },
     addPieceXP: (id, amount) => addWorldPieceXP(worldStatusDisplay, id, amount),
     rewardDefeatedPiece: (type, recipientId = (controllingMakemake ? "makemake" : "joker-pawn-player")) => grantWorldPieceDefeatReward(worldStatusDisplay, type, recipientId),
     rewardTreasureChest: () => grantWorldChestReward(worldStatusDisplay),
