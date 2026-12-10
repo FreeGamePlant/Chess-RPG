@@ -226,7 +226,7 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     ["type", "Tipo de peça:"],
     ["level", "Nível:"],
     ["xp", "XP:"],
-    ["upPoints", "UpPoints:"],
+    ["upPoints", "Maestria:"],
     ["strength", "Força:"],
     ["weight", "Peso total do inventário:"],
   ];
@@ -543,10 +543,10 @@ function renderCharacterPanel(display) {
 
   const strengthCost = getStrengthUpgradeCost(entry.strengthLevel);
   display.strengthValue.textContent = String(getCharacterStrength(entry.strengthLevel));
-  display.strengthCostValue.textContent = `${strengthCost} UpPoints`;
+  display.strengthCostValue.textContent = `${strengthCost} Pontos de Maestria`;
   display.upgradeStrengthButton.disabled = !display.onUpgradeStrength || entry.upPoints < strengthCost;
   if (entry.upPoints < strengthCost) {
-    display.strengthMessage.textContent = `Faltam ${strengthCost - entry.upPoints} UpPoints.`;
+    display.strengthMessage.textContent = `Faltam ${strengthCost - entry.upPoints} Pontos de Maestria.`;
   } else if (!display.strengthMessage.textContent) {
     display.strengthMessage.textContent = "Aumenta a força e a velocidade ao carregar peso.";
   }
@@ -554,10 +554,10 @@ function renderCharacterPanel(display) {
   const timeLevel = entry.timeContributionLevel ?? 0;
   const timeContribution = timeLevel * 5;
   display.timeValue.textContent = `+${timeContribution}s`;
-  display.timeCostValue.textContent = "1 UpPoint";
+  display.timeCostValue.textContent = "1 Ponto de Maestria";
   display.upgradeTimeButton.disabled = !display.onUpgradeTimeContribution || entry.upPoints < 1;
   if (entry.upPoints < 1) {
-    display.timeMessage.textContent = "Falta 1 UpPoint.";
+    display.timeMessage.textContent = "Falta 1 Ponto de Maestria.";
   } else if (!display.timeMessage.textContent) {
     display.timeMessage.textContent = "Cada melhoria acrescenta +5 segundos à batalha comum.";
   }
@@ -584,10 +584,10 @@ function renderCharacterPanel(display) {
     const stackLimit = selectedItem.baseStackLimit + stackLevel;
     const stackCost = getItemStackUpgradeCost(stackLevel);
     display.stackValue.textContent = String(stackLimit);
-    display.stackCostValue.textContent = `${stackCost} UpPoints`;
+    display.stackCostValue.textContent = `${stackCost} Pontos de Maestria`;
     display.upgradeStackButton.disabled = !display.onUpgradeItemStack || entry.upPoints < stackCost;
     if (entry.upPoints < stackCost) {
-      display.stackMessage.textContent = `Faltam ${stackCost - entry.upPoints} UpPoints.`;
+      display.stackMessage.textContent = `Faltam ${stackCost - entry.upPoints} Pontos de Maestria.`;
     } else if (!display.stackMessage.textContent) {
       display.stackMessage.textContent = "Cada melhoria acrescenta +1 unidade por slot.";
     }
@@ -631,13 +631,13 @@ function renderCharacterPanel(display) {
   const maximum = inventory?.maximumCapacity ?? 10;
   const cost = capacity === null ? null : getInventorySlotUpgradeCost(capacity);
   display.slotsValue.textContent = capacity === null ? "—" : `${capacity} / ${maximum}`;
-  display.slotsCostValue.textContent = cost === null ? "MÁXIMO" : `${cost} UpPoints`;
+  display.slotsCostValue.textContent = cost === null ? "MÁXIMO" : `${cost} Pontos de Maestria`;
   display.upgradeSlotsButton.disabled = !display.onUpgradeSlots ||
     cost === null || entry.upPoints < cost;
   if (cost === null) {
     display.upgradeMessage.textContent = "Capacidade máxima alcançada.";
   } else if (entry.upPoints < cost) {
-    display.upgradeMessage.textContent = `Faltam ${cost - entry.upPoints} UpPoints.`;
+    display.upgradeMessage.textContent = `Faltam ${cost - entry.upPoints} Pontos de Maestria.`;
   }
 }
 
@@ -658,9 +658,9 @@ export function upgradeWorldPieceStrength(display, id) {
   const result = upgradeCharacterStrength(entry);
   if (display.activeCharacterId === entry.id) renderCharacterPanel(display);
   if (!result.success) {
-    return { ...result, message: `UpPoints insuficientes: precisa de ${result.cost}.` };
+    return { ...result, message: `Pontos de Maestria insuficientes: precisa de ${result.cost}.` };
   }
-  return { ...result, message: `Força aumentada para ${result.strength}. Foram gastos ${result.cost} UpPoints.` };
+  return { ...result, message: `Força aumentada para ${result.strength}. Foram gastos ${result.cost} Pontos de Maestria.` };
 }
 
 export function setWorldStatusDropItemHandler(display, onDropInventoryItem) {
@@ -698,11 +698,11 @@ export function upgradeWorldPieceTimeContribution(display, id) {
   const result = upgradeCharacterTimeContribution(entry);
   if (display.activeCharacterId === entry.id) renderCharacterPanel(display);
   if (!result.success) {
-    return { ...result, message: "É necessário possuir 1 UpPoint." };
+    return { ...result, message: "É necessário possuir 1 Ponto de Maestria." };
   }
   return {
     ...result,
-    message: `Contribuição aumentada para +${result.contributionSeconds}s. Foi gasto 1 UpPoint.`,
+    message: `Contribuição aumentada para +${result.contributionSeconds}s. Foi gasto 1 Ponto de Maestria.`,
   };
 }
 
@@ -732,12 +732,12 @@ export function upgradeWorldPieceItemStack(display, id, itemId, inventories, cat
   if (display.activeCharacterId === entry.id) renderCharacterPanel(display);
 
   if (!result.success) {
-    return { ...result, message: `UpPoints insuficientes: precisa de ${result.cost}.` };
+    return { ...result, message: `Pontos de Maestria insuficientes: precisa de ${result.cost}.` };
   }
 
   return {
     ...result,
-    message: `Acúmulo de ${itemId} aumentado para ${result.stackLimit} por slot. Foram gastos ${result.cost} UpPoints.`,
+    message: `Acúmulo de ${itemId} aumentado para ${result.stackLimit} por slot. Foram gastos ${result.cost} Pontos de Maestria.`,
   };
 }
 
@@ -752,13 +752,13 @@ export function upgradeWorldPieceInventorySlots(display, id, inventories) {
   if (!result.success) {
     const message = result.reason === "maximum-capacity"
       ? "A peça já possui 10 slots."
-      : `UpPoints insuficientes: precisa de ${result.cost}.`;
+      : `Pontos de Maestria insuficientes: precisa de ${result.cost}.`;
     return { ...result, message };
   }
 
   return {
     ...result,
-    message: `Slots aumentados para ${result.capacity}. Foram gastos ${result.cost} UpPoints.`,
+    message: `Slots aumentados para ${result.capacity}. Foram gastos ${result.cost} Pontos de Maestria.`,
   };
 }
 
