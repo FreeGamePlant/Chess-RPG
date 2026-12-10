@@ -733,7 +733,7 @@ function removeBlackPawnFromWorld() {
 }
 
 function recruitBlackPawn({ silent = false } = {}) {
-  if (blackPawnStoryState.recruited) return true;
+  if (blackPawnStoryState.recruited && blackPawnModel && blackPawnFollower) return true;
   if (!characterInventories || !worldStatusDisplay || !board) {
     blackPawnStoryState.recruitmentAcceptedPending = true;
     return false;
