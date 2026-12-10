@@ -226,7 +226,7 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     ["type", "Tipo de peça:"],
     ["level", "Nível:"],
     ["xp", "XP:"],
-    ["upPoints", "Maestria:"],
+    ["masteryPoints", "Maestria:"],
     ["strength", "Força:"],
     ["weight", "Peso total do inventário:"],
   ];
@@ -584,7 +584,7 @@ function renderCharacterPanel(display) {
     display.statNodes.type.textContent = "—";
     display.statNodes.level.textContent = "—";
     display.statNodes.xp.textContent = "—";
-    display.statNodes.upPoints.textContent = "—";
+    display.statNodes.masteryPoints.textContent = "—";
     display.statNodes.strength.textContent = "—";
     display.statNodes.weight.textContent = "—";
     display.strengthValue.textContent = "—";
@@ -597,7 +597,7 @@ function renderCharacterPanel(display) {
   display.statNodes.type.textContent = PIECE_TYPE_LABELS[entry.type] ?? String(entry.type);
   display.statNodes.level.textContent = String(entry.level);
   display.statNodes.xp.textContent = `${Math.floor(entry.xp)} / ${Math.floor(entry.xpToNext)}`;
-  display.statNodes.upPoints.textContent = String(entry.upPoints);
+  display.statNodes.masteryPoints.textContent = String(entry.masteryPoints);
   display.statNodes.strength.textContent = String(getCharacterStrength(entry.strengthLevel));
   const movementStats = display.getMovementStats?.(entry.id) ?? { weight: 0 };
   const totalWeight = Number.isFinite(movementStats.weight) ? movementStats.weight : 0;
@@ -608,9 +608,9 @@ function renderCharacterPanel(display) {
   const strengthCost = getStrengthUpgradeCost(entry.strengthLevel);
   display.strengthValue.textContent = String(getCharacterStrength(entry.strengthLevel));
   display.strengthCostValue.textContent = `${strengthCost} Pontos de Maestria`;
-  display.upgradeStrengthButton.disabled = !display.onUpgradeStrength || entry.upPoints < strengthCost;
-  if (entry.upPoints < strengthCost) {
-    display.strengthMessage.textContent = `Faltam ${strengthCost - entry.upPoints} Pontos de Maestria.`;
+  display.upgradeStrengthButton.disabled = !display.onUpgradeStrength || entry.masteryPoints < strengthCost;
+  if (entry.masteryPoints < strengthCost) {
+    display.strengthMessage.textContent = `Faltam ${strengthCost - entry.masteryPoints} Pontos de Maestria.`;
   } else if (!display.strengthMessage.textContent) {
     display.strengthMessage.textContent = "Aumenta a força e a velocidade ao carregar peso.";
   }
@@ -619,8 +619,8 @@ function renderCharacterPanel(display) {
   const timeContribution = timeLevel * 5;
   display.timeValue.textContent = `+${timeContribution}s`;
   display.timeCostValue.textContent = "1 Ponto de Maestria";
-  display.upgradeTimeButton.disabled = !display.onUpgradeTimeContribution || entry.upPoints < 1;
-  if (entry.upPoints < 1) {
+  display.upgradeTimeButton.disabled = !display.onUpgradeTimeContribution || entry.masteryPoints < 1;
+  if (entry.masteryPoints < 1) {
     display.timeMessage.textContent = "Falta 1 Ponto de Maestria.";
   } else if (!display.timeMessage.textContent) {
     display.timeMessage.textContent = "Cada melhoria acrescenta +5 segundos à batalha comum.";
@@ -649,9 +649,9 @@ function renderCharacterPanel(display) {
     const stackCost = getItemStackUpgradeCost(stackLevel);
     display.stackValue.textContent = String(stackLimit);
     display.stackCostValue.textContent = `${stackCost} Pontos de Maestria`;
-    display.upgradeStackButton.disabled = !display.onUpgradeItemStack || entry.upPoints < stackCost;
-    if (entry.upPoints < stackCost) {
-      display.stackMessage.textContent = `Faltam ${stackCost - entry.upPoints} Pontos de Maestria.`;
+    display.upgradeStackButton.disabled = !display.onUpgradeItemStack || entry.masteryPoints < stackCost;
+    if (entry.masteryPoints < stackCost) {
+      display.stackMessage.textContent = `Faltam ${stackCost - entry.masteryPoints} Pontos de Maestria.`;
     } else if (!display.stackMessage.textContent) {
       display.stackMessage.textContent = "Cada melhoria acrescenta +1 unidade por slot.";
     }
@@ -697,11 +697,11 @@ function renderCharacterPanel(display) {
   display.slotsValue.textContent = capacity === null ? "—" : `${capacity} / ${maximum}`;
   display.slotsCostValue.textContent = cost === null ? "MÁXIMO" : `${cost} Pontos de Maestria`;
   display.upgradeSlotsButton.disabled = !display.onUpgradeSlots ||
-    cost === null || entry.upPoints < cost;
+    cost === null || entry.masteryPoints < cost;
   if (cost === null) {
     display.upgradeMessage.textContent = "Capacidade máxima alcançada.";
-  } else if (entry.upPoints < cost) {
-    display.upgradeMessage.textContent = `Faltam ${cost - entry.upPoints} Pontos de Maestria.`;
+  } else if (entry.masteryPoints < cost) {
+    display.upgradeMessage.textContent = `Faltam ${cost - entry.masteryPoints} Pontos de Maestria.`;
   }
 }
 
@@ -854,7 +854,7 @@ export function getWorldPieceStatus(display, id) {
     level: entry.level,
     xp: entry.xp,
     xpToNext: entry.xpToNext,
-    upPoints: entry.upPoints,
+    masteryPoints: entry.masteryPoints,
     strengthLevel: entry.strengthLevel ?? 0,
     strength: getCharacterStrength(entry.strengthLevel ?? 0),
     timeContributionLevel: entry.timeContributionLevel ?? 0,
