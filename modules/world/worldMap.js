@@ -439,21 +439,66 @@ export function updateKingdomMapOcclusion(THREE, map, camera, actors = []) {
   const raycaster = new THREE.Raycaster();
   const origin = new THREE.Vector3();
   const target = new THREE.Vector3();
+  const direction = new THREE.Vector3();
   let hidden = 0;
   camera.updateMatrixWorld(true);
+  camera.getWorldPosition(origin);
+
+  // Agrupa os componentes visuais por casa para ocultar a construção inteira.
+  const decorByCoordinate = new Map();
+  map.group.traverse((object) => {
+    const { coordinate, decorType } = object.userData ?? {};
+    if (!coordinate || !["house", "mountain"].includes(decorType)) return;
+    if (!decorByCoordinate.has(coordinate)) decorByCoordinate.set(coordinate, []);
+    decorByCoordinate.get(coordinate).push(object);
+  });
+
+  // Protagonistas são exceções permanentes: nunca desaparecem atrás do cenário.
   for (const actor of actors) {
     if (!actor) continue;
+    const characterId = actor.userData?.characterId;
+    const pieceId = actor.userData?.pieceId;
+    if (characterId === "joker-pawn" || characterId === "makemake" ||
+        pieceId === "joker-pawn-player" || pieceId === "makemake") {
+      actor.visible = true;
+      continue;
+    }
+    actor.visible = true;
     actor.getWorldPosition(target);
     target.y += actor.userData?.occlusionTargetHeight ?? 0.75;
-    camera.getWorldPosition(origin);
-    const direction = target.clone().sub(origin);
+    direction.subVectors(target, origin);
     const targetDistance = direction.length();
     if (targetDistance <= 0.001) continue;
     raycaster.set(origin, direction.normalize());
-    const hits = raycaster.intersectObjects(map.occlusionObjects, false);
-    const blocked = hits.some((hit) => hit.distance < targetDistance - 0.25);
+    const blocked = raycaster.intersectObjects(map.occlusionObjects, false)
+      .some((hit) => hit.distance < targetDistance - 0.25);
     actor.visible = !blocked;
     if (blocked) hidden += 1;
+  }
+
+  // Montanhas têm prioridade visual sobre casas; casas nunca escondem montanhas.
+  for (const [coordinate, objects] of decorByCoordinate) {
+    const decorType = objects[0]?.userData?.decorType;
+    if (decorType !== "house") {
+      for (const object of objects) object.visible = true;
+      continue;
+    }
+    const parsed = parseKingdomCoordinate(coordinate, map.rows);
+    if (!parsed) continue;
+    const center = map.getWorldPosition(coordinate, map.tileHeight + map.tileSize * 0.72);
+    target.copy(center);
+    direction.subVectors(target, origin);
+    const targetDistance = direction.length();
+    if (targetDistance <= 0.001) continue;
+    raycaster.set(origin, direction.normalize());
+    const mountainMeshes = map.occlusionObjects.filter((object) =>
+      object.userData?.occlusionType === "mountain" &&
+      object.userData?.coordinate !== coordinate
+    );
+    const mountainBlocks = raycaster.intersectObjects(mountainMeshes, false)
+      .some((hit) => hit.distance < targetDistance - map.tileSize * 0.25);
+    for (const object of objects) object.visible = !mountainBlocks;
+    if (mountainBlocks) hidden += 1;
   }
   return hidden;
 }
