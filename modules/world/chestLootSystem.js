@@ -1,0 +1,348 @@
+import { KINGDOM_MAP_CONFIG } from "./kingdomMapConfig.js";
+import { addInventoryItem, countInventoryItem, getCharacterInventory, removeInventoryItem } from "../inventory/inventory.js";
+
+const systems = new WeakSet();
+
+function assertSystem(system) {
+  if (!system || !systems.has(system) || system.status !== "active") {
+    throw new TypeError("Sistema de baús e itens no chão inválido ou encerrado.");
+  }
+}
+
+function getActorCoordinate(system) {
+  const actor = system.getActiveCharacter();
+  if (!actor?.position) return null;
+  system.board.group.updateWorldMatrix(true, false);
+  const local = system.board.group.worldToLocal(actor.position.clone());
+  const column = Math.round(local.x / system.board.tileSize + (system.board.columns - 1) / 2);
+  const row = Math.round(local.z / system.board.tileSize + (system.board.rows - 1) / 2);
+  if (column < 0 || column >= system.board.columns || row < 0 || row >= system.board.rows) return null;
+  return { column, row };
+}
+
+function isAdjacent(system, target) {
+  const actor = getActorCoordinate(system);
+  const coordinate = target?.userData?.coordinate ?? target?.userData?.chestCoordinate;
+  if (!actor || !coordinate) return false;
+  const cell = system.board.getCell(coordinate);
+  if (!cell) return false;
+  const file = "abcdefghijklmnopqrstuvwxyz{|}~[]";
+  const column = file.indexOf(coordinate[0]);
+  const row = system.board.rows - Number(coordinate.slice(1));
+  return Math.abs(actor.column - column) + Math.abs(actor.row - row) <= 1;
+}
+
+function createChestReveal(system, chest, itemId) {
+  const { THREE } = system;
+  const reveal = new THREE.Group();
+  reveal.name = `ChestReveal-${chest.userData.chestCoordinate}`;
+  reveal.position.set(0, system.board.tileSize * 0.48, 0);
+  reveal.userData = { chestReveal: true };
+  if (itemId === "kingdom-key") {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(system.board.tileSize * 0.095, system.board.tileSize * 0.025, 6, 12),
+      new THREE.MeshStandardMaterial({ color: 0xffd45e, metalness: 0.75, roughness: 0.28, emissive: 0x6b4300 })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(-system.board.tileSize * 0.06, system.board.tileSize * 0.12, 0);
+    const shaft = new THREE.Mesh(
+      new THREE.BoxGeometry(system.board.tileSize * 0.22, system.board.tileSize * 0.035, system.board.tileSize * 0.035),
+      ring.material
+    );
+    shaft.position.set(system.board.tileSize * 0.08, system.board.tileSize * 0.12, 0);
+    const tooth = new THREE.Mesh(
+      new THREE.BoxGeometry(system.board.tileSize * 0.035, system.board.tileSize * 0.09, system.board.tileSize * 0.035),
+      ring.material
+    );
+    tooth.position.set(system.board.tileSize * 0.15, system.board.tileSize * 0.08, 0);
+    reveal.add(ring, shaft, tooth);
+  } else {
+    const coins = new THREE.Group();
+    for (let i = 0; i < 5; i += 1) {
+      const coin = new THREE.Mesh(
+        new THREE.CylinderGeometry(system.board.tileSize * 0.075, system.board.tileSize * 0.075, system.board.tileSize * 0.035, 8),
+        new THREE.MeshStandardMaterial({ color: 0xf2c34d, metalness: 0.7, roughness: 0.3 })
+      );
+      coin.rotation.x = Math.PI / 2;
+      coin.position.set((i - 2) * system.board.tileSize * 0.075, system.board.tileSize * (0.1 + (i % 2) * 0.035), 0);
+      coins.add(coin);
+    }
+    reveal.add(coins);
+  }
+  chest.add(reveal);
+  chest.userData.revealObject = reveal;
+}
+
+function animateChestLid(system, state, deltaTime) {
+  const target = state.opened ? -Math.PI * 0.48 : 0;
+  const lid = state.chest.userData.lidPivot;
+  if (lid) lid.rotation.x += (target - lid.rotation.x) * Math.min(1, deltaTime * 9);
+  if (state.pulse > 0) {
+    state.pulse = Math.max(0, state.pulse - deltaTime);
+    const amount = Math.sin((state.pulse / 0.13) * Math.PI) * 0.035;
+    state.chest.scale.set(1 + amount, 1 - amount * 0.4, 1 + amount);
+  } else {
+    state.chest.scale.set(1, 1, 1);
+  }
+}
+
+function makeDroppedItem(system, coordinate, itemId, quantity, position, ownerId) {
+  const { THREE } = system;
+  const group = new THREE.Group();
+  group.name = `DroppedItem-${itemId}-${coordinate}`;
+  group.position.copy(position);
+  group.position.y += system.board.tileSize * 0.12;
+  group.userData = {
+    interactable: true,
+    lootItem: true,
+    itemId,
+    quantity,
+    coordinate,
+    ownerId,
+  };
+  const definition = system.getItemDefinition(itemId);
+  const color = itemId === "kingdom-key" ? 0xffd45e : itemId === "gcc-coin" ? 0xf2c34d : 0x8bd1b5;
+  const geometry = itemId === "kingdom-key"
+    ? new THREE.TorusGeometry(system.board.tileSize * 0.12, system.board.tileSize * 0.035, 6, 12)
+    : new THREE.CylinderGeometry(system.board.tileSize * 0.13, system.board.tileSize * 0.13, system.board.tileSize * 0.045, 8);
+  const material = new THREE.MeshStandardMaterial({ color, metalness: 0.58, roughness: 0.35, emissive: color, emissiveIntensity: 0.12 });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = `Dropped-${definition.id}`;
+  mesh.rotation.x = itemId === "kingdom-key" ? Math.PI / 2 : 0;
+  mesh.castShadow = true;
+  mesh.userData = { lootItem: true };
+  group.add(mesh);
+  const marker = new THREE.Mesh(
+    new THREE.CircleGeometry(system.board.tileSize * 0.2, 12),
+    new THREE.MeshBasicMaterial({ color: 0xf4d995, transparent: true, opacity: 0.42, depthWrite: false })
+  );
+  marker.rotation.x = -Math.PI / 2;
+  marker.position.y = -system.board.tileSize * 0.08;
+  group.add(marker);
+  system.board.group.add(group);
+  system.droppedItems.add(group);
+  return group;
+}
+
+export function createChestLootSystem({
+  THREE,
+  board,
+  getActiveCharacter,
+  getActiveCharacterId,
+  getCharacterModel,
+  inventories,
+  catalog,
+  getItemDefinition,
+  notify,
+  refreshCurrency,
+  random = Math.random,
+}) {
+  if (!THREE?.Group || !board?.group || typeof getActiveCharacter !== "function" ||
+      typeof getActiveCharacterId !== "function" || typeof getCharacterModel !== "function" ||
+      typeof getItemDefinition !== "function") {
+    throw new TypeError("Configuração do sistema de baús e itens inválida.");
+  }
+
+  const system = {
+    THREE, board, inventories, catalog, getActiveCharacter, getActiveCharacterId,
+    getCharacterModel, getItemDefinition, notify, refreshCurrency, random,
+    chests: new Map(), droppedItems: new Set(), status: "active",
+  };
+
+  for (const [coordinate, config] of Object.entries(KINGDOM_MAP_CONFIG.chests)) {
+    let chest = null;
+    board.group.traverse((object) => {
+      if (!chest && object.userData?.chestCoordinate === coordinate && object.userData?.chestRoot) chest = object;
+    });
+    if (chest) {
+      system.chests.set(coordinate, {
+        coordinate, config, chest, clicks: 0, recentClicks: [],
+        opened: false, collected: false, pulse: 0,
+      });
+    }
+  }
+
+  systems.add(system);
+  return system;
+}
+
+function handleChestClick(system, state) {
+  if (!isAdjacent(system, state.chest)) {
+    system.notify?.("Chegue a uma casa ao lado do baú para interagir.", "warning");
+    return { handled: true, success: false, reason: "too-far" };
+  }
+  state.pulse = 0.13;
+  state.chest.userData.clickCount = (state.chest.userData.clickCount ?? 0) + 1;
+  if (state.opened) {
+    if (state.collected) {
+      system.notify?.("Este baú já foi esvaziado.", "info");
+      return { handled: true, success: false, reason: "empty" };
+    }
+    const characterId = system.getActiveCharacterId();
+    const itemId = state.config.reward.item === "GCC" ? "gcc-coin" : state.config.reward.item;
+    const quantity = state.config.reward.item === "GCC"
+      ? state.rewardQuantity
+      : state.config.reward.quantity;
+    const result = addInventoryItem(system.inventories, characterId, system.catalog, itemId, quantity);
+    if (result.added > 0) {
+      state.collected = result.remaining === 0;
+      if (state.config.reward.item === "GCC") state.rewardQuantity = result.remaining;
+      system.refreshCurrency?.();
+    }
+    if (result.complete) {
+      system.notify?.(itemId === "kingdom-key"
+        ? "Você coletou a Chave do Reino!"
+        : `Você coletou ${quantity} moedas GCC!`, "success");
+    } else {
+      system.notify?.(`O inventário não comportou tudo. ${result.added} coletado(s); ${result.remaining} ficaram no baú.`, "warning");
+    }
+    return { handled: true, success: result.added > 0, result };
+  }
+
+  const now = performance.now();
+  state.recentClicks = state.recentClicks.filter((time) => now - time <= 1000);
+  state.recentClicks.push(now);
+  state.clicks += 1;
+  if (state.clicks >= 10 || state.recentClicks.length >= 5) {
+    state.opened = true;
+    state.clicks = 0;
+    state.rewardQuantity = state.config.reward.item === "GCC"
+      ? state.config.reward.min + Math.floor(Math.min(0.999999, Math.max(0, system.random())) * (state.config.reward.max - state.config.reward.min + 1))
+      : state.config.reward.quantity;
+    const itemId = state.config.reward.item === "GCC" ? "gcc-coin" : state.config.reward.item;
+    createChestReveal(system, state.chest, itemId);
+    system.notify?.(itemId === "kingdom-key"
+      ? "CLAC! O baú abriu... tem uma chave dentro! Clique novamente para pegá-la."
+      : `CLAC! O baú abriu... ${state.rewardQuantity} moedas GCC estão dentro! Clique novamente para coletá-las.`, "success");
+  } else {
+    system.notify?.(`O baú balançou! ${10 - state.clicks} clique(s) restantes para abrir.`, "info");
+  }
+  return { handled: true, success: true, clicks: state.clicks, opened: state.opened };
+}
+
+function handleGateClick(system, target) {
+  const coordinate = target.userData.coordinate;
+  if (!isAdjacent(system, target)) {
+    system.notify?.("Chegue a uma casa ao lado do portão.", "warning");
+    return { handled: true, success: false, reason: "too-far" };
+  }
+  if (target.userData.decorType !== "gateLocked") {
+    system.notify?.("Este portão já está aberto.", "info");
+    return { handled: true, success: false, reason: "already-open" };
+  }
+  const characterId = system.getActiveCharacterId();
+  if (countInventoryItem(system.inventories, characterId, "kingdom-key") < 1) {
+    system.notify?.("Este portão precisa da Chave do Reino.", "warning");
+    return { handled: true, success: false, reason: "missing-key" };
+  }
+  const opened = system.board.openLockedGate?.(coordinate);
+  if (!opened) {
+    system.notify?.("Não foi possível abrir este portão.", "error");
+    return { handled: true, success: false, reason: "gate-open-failed" };
+  }
+  system.notify?.("O portão foi aberto! A chave continua no seu inventário.", "success");
+  return { handled: true, success: true, opened: true };
+}
+
+function handleDroppedItemClick(system, target) {
+  if (!isAdjacent(system, target)) {
+    system.notify?.("Chegue a uma casa ao lado do item para coletá-lo.", "warning");
+    return { handled: true, success: false, reason: "too-far" };
+  }
+  const itemId = target.userData.itemId;
+  const quantity = target.userData.quantity;
+  const characterId = system.getActiveCharacterId();
+  const result = addInventoryItem(system.inventories, characterId, system.catalog, itemId, quantity);
+  if (result.added > 0) {
+    target.userData.quantity = result.remaining;
+    if (result.remaining === 0) {
+      system.board.group.remove(target);
+      target.traverse((object) => {
+        object.geometry?.dispose?.();
+        if (Array.isArray(object.material)) object.material.forEach((mat) => mat.dispose?.());
+        else object.material?.dispose?.();
+      });
+      system.droppedItems.delete(target);
+    }
+    system.refreshCurrency?.();
+    system.notify?.(`Coletado: ${result.added}x ${system.getItemDefinition(itemId).name}.`, result.complete ? "success" : "warning");
+  } else {
+    system.notify?.("Não há espaço disponível no inventário.", "warning");
+  }
+  return { handled: true, success: result.added > 0, result };
+}
+
+export function interactWithChestLoot(system, target) {
+  assertSystem(system);
+  const data = target?.userData ?? {};
+  if (data.chestRoot) {
+    const state = system.chests.get(data.chestCoordinate);
+    return state ? handleChestClick(system, state) : { handled: false };
+  }
+  if (data.lootItem) return handleDroppedItemClick(system, target);
+  if (data.decorType === "gateLocked" || data.decorType === "gateOpen") {
+    return handleGateClick(system, target);
+  }
+  return { handled: false };
+}
+
+export function dropInventoryItem(system, characterId, itemId, quantity = 1) {
+  assertSystem(system);
+  if (!Number.isInteger(quantity) || quantity < 1) throw new RangeError("A quantidade descartada precisa ser positiva.");
+  const character = system.getCharacterModel(characterId);
+  if (!character?.position) throw new Error("Personagem não encontrado para descartar o item.");
+  const inventory = getCharacterInventory(system.inventories, characterId);
+  const result = removeInventoryItem(system.inventories, characterId, system.catalog, itemId, quantity);
+  if (result.removed < 1) return { ...result, dropped: null };
+  const coordinate = character.userData?.coordinate ?? "ground";
+  const dropped = makeDroppedItem(system, coordinate, itemId, result.removed, character.position, characterId);
+  dropped.userData.quantity = result.removed;
+  system.refreshCurrency?.();
+  system.notify?.(`Você deixou ${result.removed}x ${system.getItemDefinition(itemId).name} no chão.`, "success");
+  return { ...result, dropped };
+}
+
+export function getChestLootInteractables(system) {
+  assertSystem(system);
+  return [
+    ...[...system.chests.values()].map((state) => state.chest),
+    ...system.droppedItems,
+    ...system.board.group.children.filter((object) => object.userData?.decorType === "gateLocked" || object.userData?.decorType === "gateOpen"),
+  ];
+}
+
+export function updateChestLootSystem(system, deltaTime) {
+  assertSystem(system);
+  for (const state of system.chests.values()) animateChestLid(system, state, deltaTime);
+  for (const item of system.droppedItems) {
+    item.rotation.y += deltaTime * 0.8;
+    item.position.y += Math.sin(performance.now() * 0.002 + item.id) * deltaTime * 0.025;
+  }
+  return system.droppedItems.size;
+}
+
+export function getChestLootSnapshot(system) {
+  assertSystem(system);
+  return {
+    chests: Object.fromEntries([...system.chests].map(([coordinate, state]) => [coordinate, {
+      opened: state.opened, collected: state.collected,
+      rewardQuantity: state.rewardQuantity ?? null,
+    }])),
+    droppedItems: [...system.droppedItems].map((item) => ({
+      coordinate: item.userData.coordinate,
+      itemId: item.userData.itemId,
+      quantity: item.userData.quantity,
+      position: item.position.toArray(),
+      ownerId: item.userData.ownerId,
+    })),
+  };
+}
+
+export function destroyChestLootSystem(system) {
+  assertSystem(system);
+  for (const item of system.droppedItems) system.board.group.remove(item);
+  system.droppedItems.clear();
+  system.status = "disposed";
+  systems.delete(system);
+  return true;
+}
