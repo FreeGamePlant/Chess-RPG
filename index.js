@@ -60,7 +60,7 @@ import {
   completeBlackPawnDialogue,
   noteBlackPawnDialogueNode,
   markBlackPawnTimeout,
-} from "./modules/narrative/blackPawnStory.js";
+} from "./modules/narrative/blackPawnStory.js?v=1063d9e";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
 
 const app = document.querySelector("#app");
