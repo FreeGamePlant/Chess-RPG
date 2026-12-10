@@ -1,0 +1,189 @@
+// modules/battle/blackPawnBattle.js
+// Regras específicas da arena 5x5 do Peão Preto.
+// A arena usa coordenadas locais a1-e5 e não altera o mapa principal.
+
+import {
+  PIECE_TYPES,
+  PIECE_COLORS,
+  createPiece,
+  getPieceById,
+  getActivePieces,
+} from "../chess/pieces.js";
+import { getPseudoLegalMoves } from "../chess/movement.js";
+import {
+  createBattle,
+  performBattleMove,
+  updateBattleTimer,
+  getBattleTimerSnapshot,
+  BATTLE_STATUS,
+} from "./battleSystem.js";
+
+const FILES = "abcde";
+const RANKS = "12345";
+const BOARD_SIZE = 5;
+
+export const BLACK_PAWN_BATTLE_RESULT = Object.freeze({
+  ACTIVE: "active",
+  ELIMINATION: "elimination",
+  CHECKMATE: "checkmate",
+  TIMEOUT: "timeout",
+});
+
+function isArenaSquare(square) {
+  return typeof square === "string" && /^[a-e][1-5]$/.test(square);
+}
+
+function getArenaMoves(pieces, pieceId) {
+  return getPseudoLegalMoves(pieces, pieceId).filter(isArenaSquare);
+}
+
+function isBlackPawnThreatened(pieces, pawn) {
+  return pieces.some((piece) => {
+    if (piece.color !== PIECE_COLORS.WHITE || piece.status !== "active") return false;
+    return getArenaMoves(pieces, piece.id).includes(pawn.position);
+  });
+}
+
+function isBlackPawnCheckmated(pieces, pawn) {
+  return getArenaMoves(pieces, pawn.id).length === 0 &&
+    isBlackPawnThreatened(pieces, pawn);
+}
+
+function createInitialPieces() {
+  return [
+    createPiece({
+      id: "black-pawn-r14",
+      type: PIECE_TYPES.PAWN,
+      color: PIECE_COLORS.BLACK,
+      position: "c5",
+      name: "Peão Preto",
+      attributes: { movementDirection: -1, hasReversedDirection: false, arenaId: "black-pawn-r14-arena" },
+    }),
+    createPiece({
+      id: "joker-pawn-battle",
+      type: PIECE_TYPES.JESTER,
+      color: PIECE_COLORS.WHITE,
+      position: "b1",
+      name: "Joker Pawn",
+      attributes: { characterId: "joker-pawn", arenaId: "black-pawn-r14-arena" },
+    }),
+    createPiece({
+      id: "makemake-battle",
+      type: PIECE_TYPES.MAGICIAN,
+      color: PIECE_COLORS.WHITE,
+      position: "d1",
+      name: "Makemake",
+      attributes: { characterId: "makemake", arenaId: "black-pawn-r14-arena" },
+    }),
+  ];
+}
+
+export function createBlackPawnBattle({ now } = {}) {
+  const pieces = createInitialPieces();
+  const battle = createBattle({
+    id: "black-pawn-r14",
+    pieces,
+    firstTurn: PIECE_COLORS.WHITE,
+    metadata: {
+      participantCharacterIds: ["joker-pawn", "makemake"],
+      durationSeconds: 180,
+      arenaId: "black-pawn-r14-arena",
+      boardSize: BOARD_SIZE,
+    },
+  });
+
+  if (Number.isFinite(now)) {
+    battle.metadata.timerStartedAt = now;
+    battle.metadata.timerDeadline = now + 180_000;
+  }
+
+  return {
+    ...battle,
+    result: BLACK_PAWN_BATTLE_RESULT.ACTIVE,
+    board: { files: FILES, ranks: RANKS, size: BOARD_SIZE },
+  };
+}
+
+export function getBlackPawnBattleLegalMoves(battle, pieceId) {
+  if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) return [];
+  const piece = getPieceById(battle.pieces, pieceId);
+  if (!piece || piece.color !== battle.turn || piece.status !== "active") return [];
+  return getArenaMoves(battle.pieces, pieceId);
+}
+
+export function playBlackPawnBattleMove(battle, pieceId, destination, options = {}) {
+  if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) {
+    throw new Error("A batalha do Peão Preto não está ativa.");
+  }
+  if (!isArenaSquare(destination)) {
+    throw new Error("O destino precisa estar dentro das 25 casas da arena.");
+  }
+  if (!getBlackPawnBattleLegalMoves(battle, pieceId).includes(destination)) {
+    throw new Error("Movimento ilegal ou fora dos limites da arena.");
+  }
+
+  const next = performBattleMove(battle, pieceId, destination, options);
+  const blackPawn = getPieceById(next.pieces, "black-pawn-r14");
+  const result = blackPawn?.status === "captured"
+    ? BLACK_PAWN_BATTLE_RESULT.ELIMINATION
+    : next.turn === PIECE_COLORS.WHITE && isBlackPawnCheckmated(next.pieces, blackPawn)
+      ? BLACK_PAWN_BATTLE_RESULT.CHECKMATE
+      : BLACK_PAWN_BATTLE_RESULT.ACTIVE;
+
+  return {
+    ...next,
+    result,
+    status: result === BLACK_PAWN_BATTLE_RESULT.ACTIVE ? next.status : BATTLE_STATUS.CHECKMATE,
+  };
+}
+
+// IA simples: captura quando possível; caso contrário, avança ou escolhe
+// a primeira jogada válida. A arena continua sendo estritamente 5x5.
+export function chooseBlackPawnBotMove(battle) {
+  const pawn = getPieceById(battle.pieces, "black-pawn-r14");
+  if (!pawn || pawn.status !== "active" || battle.turn !== PIECE_COLORS.BLACK) return null;
+
+  const moves = getArenaMoves(battle.pieces, pawn.id);
+  if (moves.length === 0) return null;
+
+  const capture = moves.find((square) =>
+    battle.pieces.some((piece) =>
+      piece.status === "active" &&
+      piece.color === PIECE_COLORS.WHITE &&
+      piece.position === square
+    )
+  );
+  if (capture) return capture;
+
+  const direction = pawn.attributes?.movementDirection ?? -1;
+  return [...moves].sort((a, b) =>
+    direction * (Number(b[1]) - Number(a[1]))
+  )[0];
+}
+
+export function updateBlackPawnBattleTimer(battle, now) {
+  const updated = updateBattleTimer(battle, now);
+  if (updated.status === BATTLE_STATUS.TIME_EXPIRED) {
+    return { ...updated, result: BLACK_PAWN_BATTLE_RESULT.TIMEOUT };
+  }
+  return updated;
+}
+
+export function getBlackPawnBattleTimer(battle, now) {
+  return getBattleTimerSnapshot(battle, now);
+}
+
+export function getBlackPawnBattleSnapshot(battle) {
+  return {
+    ...battle,
+    pieces: battle.pieces.map((piece) => ({
+      ...piece,
+      attributes: { ...piece.attributes },
+    })),
+    board: { ...battle.board },
+  };
+}
+
+export function getBlackPawnBattleActivePieces(battle) {
+  return getActivePieces(battle.pieces);
+}
