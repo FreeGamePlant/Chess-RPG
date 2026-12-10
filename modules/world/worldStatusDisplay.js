@@ -57,6 +57,7 @@ function installStyles(document) {
       font: 9px/1.5 "Press Start 2P", monospace;
       cursor: pointer; pointer-events: auto;
     }
+    .chess-rpg-inventory-button { font-size: 7px; }
     .chess-rpg-character-button:hover,
     .chess-rpg-character-button[aria-expanded="true"] {
       background: #343d50; border-color: #f4d995;
@@ -372,7 +373,7 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
 
   const inventoryButton = document.createElement("button");
   inventoryButton.type = "button";
-  inventoryButton.className = "chess-rpg-character-button";
+  inventoryButton.className = "chess-rpg-character-button chess-rpg-inventory-button";
   inventoryButton.textContent = "INVENTÁRIO";
   inventoryButton.setAttribute("aria-label", "Abrir inventário da peça controlada");
   inventoryButton.setAttribute("aria-controls", "chess-rpg-inventory-panel");
