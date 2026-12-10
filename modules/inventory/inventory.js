@@ -299,7 +299,7 @@ export function upgradeItemStackCapacity(inventories, characterId, catalog, item
   const definition = inventoryItemHelpers.getItemDefinition(catalog, itemId);
   const currentLevel = inventory.itemStackUpgradeLevels[definition.id] ?? 0;
   const cost = getItemStackUpgradeCost(currentLevel);
-  const payment = spendCharacterPontos de Maestria(progression, cost);
+  const payment = spendCharacterUpPoints(progression, cost);
 
   if (!payment.success) {
     return {
@@ -361,7 +361,7 @@ export function upgradeInventorySlots(inventories, characterId, progression) {
     };
   }
 
-  const payment = spendCharacterPontos de Maestria(progression, cost);
+  const payment = spendCharacterUpPoints(progression, cost);
   if (!payment.success) {
     return {
       success: false,
@@ -369,7 +369,7 @@ export function upgradeInventorySlots(inventories, characterId, progression) {
       capacity: inventory.capacity,
       maximumCapacity: inventory.maximumCapacity,
       cost,
-      availablePontos de Maestria: payment.available,
+      availableUpPoints: payment.available,
     };
   }
 
@@ -383,6 +383,6 @@ export function upgradeInventorySlots(inventories, characterId, progression) {
     capacity: inventory.capacity,
     maximumCapacity: inventory.maximumCapacity,
     cost,
-    remainingPontos de Maestria: payment.remaining,
+    remainingUpPoints: payment.remaining,
   };
 }
