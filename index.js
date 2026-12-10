@@ -716,8 +716,8 @@ function startBlackPawnBattle() {
   world.scene.background = new THREE.Color(0x000000);
   if (controls) controls.enabled = false;
 
-  camera.up.set(0, 0, -1);
-  camera.position.set(0, 15, 0.001);
+  camera.up.set(0, 1, 0);
+  camera.position.set(0, 14, 6.5);
   camera.lookAt(0, 0, 0);
   camera.updateProjectionMatrix();
 
@@ -737,22 +737,38 @@ function startBlackPawnBattle() {
           destination
         );
 
-        if (blackPawnBattleState.result === "active" && blackPawnBattleState.turn === "black") {
-          const botDestination = chooseBlackPawnBotMove(blackPawnBattleState);
-          if (botDestination) {
-            blackPawnBattleState = playBlackPawnBattleMove(
-              blackPawnBattleState,
-              "black-pawn-r14",
-              botDestination
-            );
-          }
-        }
-
         const timer = getBlackPawnBattleTimer(blackPawnBattleState);
         blackPawnArenaView?.update(blackPawnBattleState, timer);
 
         if (blackPawnBattleState.result !== "active") {
           finishBlackPawnBattle(blackPawnBattleState.result);
+          return;
+        }
+
+        // O Peão Preto só responde depois que a animação da jogada do jogador termina.
+        if (blackPawnBattleState.turn === "black") {
+          blackPawnArenaView?.afterAnimations(() => {
+            if (!blackPawnArenaView || blackPawnBattleState?.result !== "active" ||
+                blackPawnBattleState.turn !== "black") return;
+            try {
+              const botDestination = chooseBlackPawnBotMove(blackPawnBattleState);
+              if (!botDestination) return;
+              blackPawnBattleState = playBlackPawnBattleMove(
+                blackPawnBattleState,
+                "black-pawn-r14",
+                botDestination
+              );
+              blackPawnArenaView.update(
+                blackPawnBattleState,
+                getBlackPawnBattleTimer(blackPawnBattleState)
+              );
+              if (blackPawnBattleState.result !== "active") {
+                finishBlackPawnBattle(blackPawnBattleState.result);
+              }
+            } catch (error) {
+              showLootNotification(error.message, "warning");
+            }
+          });
         }
       } catch (error) {
         showLootNotification(error.message, "warning");
@@ -1215,6 +1231,7 @@ function animate() {
   if (chestLootSystem) updateChestLootSystem(chestLootSystem, deltaTime);
   if (board?.status === "active") board.updateAnimations?.(deltaTime);
   if (blackPawnArenaView && blackPawnBattleState?.result === "active") {
+    blackPawnArenaView.updateAnimations(deltaTime);
     blackPawnBattleState = updateBlackPawnBattleTimer(
       blackPawnBattleState,
       globalThis.performance?.now?.() ?? Date.now()
