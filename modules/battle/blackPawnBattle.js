@@ -123,6 +123,16 @@ export function playBlackPawnBattleMove(battle, pieceId, destination, options = 
   }
 
   const next = performBattleMove(battle, pieceId, destination, options);
+  const movedBlackPawn = pieceId === "black-pawn-r14"
+    ? getPieceById(next.pieces, "black-pawn-r14")
+    : null;
+  if (movedBlackPawn && (destination[1] === "1" || destination[1] === "5")) {
+    movedBlackPawn.attributes = {
+      ...movedBlackPawn.attributes,
+      movementDirection: destination[1] === "1" ? 1 : -1,
+      hasReversedDirection: true,
+    };
+  }
   const blackPawn = getPieceById(next.pieces, "black-pawn-r14");
   const result = blackPawn?.status === "captured"
     ? BLACK_PAWN_BATTLE_RESULT.ELIMINATION
