@@ -25,7 +25,7 @@ import { parseKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
 import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } from "./modules/world/tileOccupancy.js";
 import { createExploration, updateExploration, switchExplorationCharacter, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
-import { createWorldSpeechBubbles, showWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
+import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem } from "./modules/world/worldInteractions.js";
 import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js";
 import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
@@ -97,6 +97,8 @@ let limitations;
 let tileOccupancy;
 let explorationSession = null;
 let speechBubbles = null;
+let dialogueNpcSpeakerModel = null;
+let activeNarrativeBubbleId = null;
 let worldInteractions = null;
 let blackPawnStoryState = createBlackPawnStoryState();
 let blackPawnBattleState = null;
@@ -480,6 +482,8 @@ async function createScene() {
         && target.userData.pieceType === "P"
         && target.userData.color === "black";
       if (isBlackPawnNpc) {
+        dialogueNpcSpeakerModel = target;
+        hideWorldSpeechBubble(speechBubbles, "black-pawn-r14");
         const interaction = getBlackPawnInteraction(blackPawnStoryState, context.distanceBand);
         if (interaction.type === "silent") {
           showWorldSpeechBubble(speechBubbles, {
@@ -590,9 +594,40 @@ function createInterface() {
 
   const dialogs = createDialogSystem({
     root: app,
+    autoAdvance: true,
+    speechPauseMs: 420,
     onNode: (node, dialogueId) => {
       audioEvents?.play("dialogue");
       noteBlackPawnDialogueNode(blackPawnStoryState, node, dialogueId);
+
+      if (activeNarrativeBubbleId && speechBubbles) {
+        hideWorldSpeechBubble(speechBubbles, activeNarrativeBubbleId);
+      }
+      const speakerName = String(node.speaker ?? "").trim().toLocaleLowerCase("pt-BR");
+      const speakerModel = speakerName === "joker pawn"
+        ? playerModel
+        : speakerName === "makemake"
+          ? companionModel
+          : speakerName === "peão preto"
+            ? dialogueNpcSpeakerModel
+            : null;
+      const letterCount = [...node.text].filter((character) => /\\p{L}/u.test(character)).length;
+      const animationDurationMs = Math.max(150, letterCount * 150);
+
+      if (speechBubbles && speakerModel) {
+        activeNarrativeBubbleId = "black-pawn-narrative";
+        showWorldSpeechBubble(speechBubbles, {
+          id: activeNarrativeBubbleId,
+          speaker: node.speaker,
+          text: node.text,
+          object: speakerModel,
+          animationDurationMs,
+          dismissible: false,
+        });
+      } else {
+        activeNarrativeBubbleId = null;
+      }
+      return animationDurationMs;
     },
     onChoice: () => audioEvents?.play("menuClick"),
     onInputSubmit: (value, dialogueId) => {
@@ -601,6 +636,10 @@ function createInterface() {
       }
     },
     onComplete: (dialogueId, result) => {
+      if (activeNarrativeBubbleId && speechBubbles) {
+        hideWorldSpeechBubble(speechBubbles, activeNarrativeBubbleId);
+      }
+      activeNarrativeBubbleId = null;
       if (dialogueId === "black-pawn-recruitment-offer" && result === "completed") {
         const lastNodeId = blackPawnStoryState.lastNodeId;
         blackPawnStoryState.lastNodeId = null;
@@ -1091,7 +1130,7 @@ function animate() {
   animationFrameId = window.requestAnimationFrame(animate);
   const deltaTime = clock.getDelta();
 
-  if (explorationSession?.status === "active") {
+  if (explorationSession?.status === "active" && !interfaceUI?.dialogs?.session) {
     const result = updateExploration(explorationSession, deltaTime);
     if (
       result?.movement?.moved &&
@@ -1109,7 +1148,7 @@ function animate() {
     }
   }
 
-  if (explorationSession?.status === "active") {
+  if (explorationSession?.status === "active" && !interfaceUI?.dialogs?.session) {
     const followers = activeCharacterId === "joker-pawn"
       ? [companionFollower, blackPawnFollower]
       : activeCharacterId === "makemake"
