@@ -680,8 +680,10 @@ function renderCharacterPanel(display) {
       row.className = "chess-rpg-inventory__slot";
       const label = display.root.ownerDocument.createElement("span");
       const item = slot ? catalogById.get(slot.itemId) : null;
+      const stackLevel = slot ? inventory.itemStackUpgradeLevels?.[slot.itemId] ?? 0 : 0;
+      const stackLimit = item ? item.baseStackLimit + stackLevel : null;
       label.textContent = slot
-        ? `Slot ${index + 1}: ${item?.name ?? slot.itemId} x${slot.quantity}`
+        ? `Slot ${index + 1}: ${item?.name ?? slot.itemId} x${slot.quantity}${stackLimit ? `/${stackLimit}` : ""}`
         : `Slot ${index + 1}: vazio`;
       const button = display.root.ownerDocument.createElement("button");
       button.type = "button";
