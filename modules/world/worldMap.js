@@ -221,14 +221,14 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
         resources.geometries.add(geometry);
       }
       for (const offset of [-1.28, -0.43, 0.43, 1.28]) {
-        addGatePart(barGeometry, resources.materials.gateIron, `GateIronBar-${coordinate}`, tileSize * offset, tileSize * 1.0, tileSize * 0.055, {
+        addGatePart(barGeometry, resources.materials.gateIron, `GateIronBar-${coordinate}`, tileSize * offset, tileSize * 1.26, tileSize * 0.055, {
           blocking: true,
         }, gateBars);
       }
-      addGatePart(crossbarGeometry, resources.materials.gateIron, `GateIronCrossbar-${coordinate}`, 0, tileSize * 1.0, tileSize * 0.055, {
+      addGatePart(crossbarGeometry, resources.materials.gateIron, `GateIronCrossbar-${coordinate}`, 0, tileSize * 1.26, tileSize * 0.055, {
         blocking: true,
       }, gateBars);
-      const keyhole = addGatePart(keyholeGeometry, resources.materials.keyhole, `GateKeyhole-${coordinate}`, 0, tileSize * 1.0, tileSize * 0.1, {
+      const keyhole = addGatePart(keyholeGeometry, resources.materials.keyhole, `GateKeyhole-${coordinate}`, 0, tileSize * 1.26, tileSize * 0.1, {
         blocking: true,
       }, gateBars);
       keyhole.rotation.y = 0;
@@ -640,6 +640,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       if (bars) {
         bars.visible = true;
         bars.rotation.y = 0;
+        bars.position.y = 0;
         this.gateAnimations.set(coordinate, {
           bars, elapsed: 0, duration: 0.9, from: 0, to: tileSize * 3,
         });
