@@ -561,7 +561,7 @@ function createMobileControls() {
     event.preventDefault();
     if (!switchControlledCharacter()) return;
     showLootNotification(
-      controllingMakemake ? "Agora você controla Makemake." : "Agora você controla Joker Pawn.",
+      `Agora você controla ${getActiveCharacterName()}. Os outros aliados estão seguindo você.`,
       "success"
     );
   });
@@ -933,7 +933,7 @@ function handleGameStateChange(state, ui) {
         options: {
           tileSize: board.tileSize,
           getMovementSpeedMultiplier: () => getCharacterMovementMultiplier(
-            controllingMakemake ? "makemake" : "joker-pawn-player"
+            getActiveStatusId()
           ),
         },
       });
