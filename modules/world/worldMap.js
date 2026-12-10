@@ -6,6 +6,7 @@
 import {
   formatKingdomCoordinate,
   parseKingdomCoordinate,
+  KINGDOM_MAP_CONFIG,
 } from "./kingdomMapConfig.js";
 import { hasCharacter } from "../characters/characters.js";
 
@@ -43,6 +44,23 @@ function addMesh(THREE, group, geometry, mat, name, x, y, z, metadata = {}) {
   mesh.userData = { ...mesh.userData, ...metadata };
   group.add(mesh);
   return mesh;
+}
+
+function getGateForwardDirection(coordinate, resources) {
+  const pair = resources.doorPairs.find((entry) =>
+    entry.a === coordinate || entry.b === coordinate
+  );
+  if (!pair) return { x: 0, z: 1 };
+  const source = parseKingdomCoordinate(coordinate, resources.mapRows);
+  const destination = parseKingdomCoordinate(
+    pair.a === coordinate ? pair.b : pair.a,
+    resources.mapRows
+  );
+  if (!source || !destination) return { x: 0, z: 1 };
+  return {
+    x: Math.sign(destination.column - source.column),
+    z: Math.sign(destination.row - source.row),
+  };
 }
 
 function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resources) {
@@ -140,19 +158,76 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
   }
 
   if (type === "gateOpen" || type === "gateLocked") {
-    const gateMaterial = type === "gateLocked" ? resources.materials.lockedGate : resources.materials.gate;
-    const postGeometry = new THREE.BoxGeometry(tileSize * 0.12, tileSize * 0.78, tileSize * 0.12);
-    const barGeometry = new THREE.BoxGeometry(tileSize * 0.72, tileSize * 0.1, tileSize * 0.1);
+    const isLocked = type === "gateLocked";
+    const forward = getGateForwardDirection(coordinate, resources);
+    const gate = new THREE.Group();
+    gate.name = `KingdomGate-${coordinate}`;
+    gate.position.set(x, 0, z);
+    gate.rotation.y = Math.atan2(forward.x, forward.z);
+    gate.userData = { coordinate, decorType: type, blocking: isLocked };
+    group.add(gate);
+
+    const addGatePart = (geometry, mat, name, px, py, pz, metadata = {}) => {
+      const mesh = new THREE.Mesh(geometry, mat);
+      mesh.name = name;
+      mesh.position.set(px, py, pz);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.userData = { coordinate, decorType: type, ...metadata };
+      gate.add(mesh);
+      return mesh;
+    };
+
+    const postGeometry = new THREE.BoxGeometry(tileSize * 0.13, tileSize * 0.78, tileSize * 0.14);
+    const lintelGeometry = new THREE.BoxGeometry(tileSize * 0.9, tileSize * 0.13, tileSize * 0.18);
+    const baseGeometry = new THREE.BoxGeometry(tileSize * 0.98, tileSize * 0.12, tileSize * 0.28);
     resources.geometries.add(postGeometry);
-    resources.geometries.add(barGeometry);
-    for (const offset of [-tileSize * 0.3, tileSize * 0.3]) {
-      addMesh(THREE, group, postGeometry, gateMaterial, `GatePost-${coordinate}`, x + offset, tileSize * 0.39, z, {
-        coordinate, decorType: type, blocking: type === "gateLocked",
+    resources.geometries.add(lintelGeometry);
+    resources.geometries.add(baseGeometry);
+
+    for (const offset of [-tileSize * 0.39, tileSize * 0.39]) {
+      addGatePart(postGeometry, resources.materials.gateStone, `GateStonePost-${coordinate}`, offset, tileSize * 0.39, 0, {
+        blocking: isLocked,
       });
     }
-    addMesh(THREE, group, barGeometry, gateMaterial, `GateBar-${coordinate}`, x, tileSize * 0.76, z, {
-      coordinate, decorType: type, blocking: type === "gateLocked",
+    addGatePart(lintelGeometry, resources.materials.gateStone, `GateStoneLintel-${coordinate}`, 0, tileSize * 0.79, 0, {
+      blocking: isLocked,
     });
+    addGatePart(baseGeometry, resources.materials.gateStone, `GateStoneThreshold-${coordinate}`, 0, tileSize * 0.06, 0, {
+      blocking: isLocked,
+    });
+
+    if (isLocked) {
+      const barGeometry = new THREE.BoxGeometry(tileSize * 0.055, tileSize * 0.59, tileSize * 0.075);
+      const crossbarGeometry = new THREE.BoxGeometry(tileSize * 0.69, tileSize * 0.055, tileSize * 0.075);
+      const keyholeGeometry = new THREE.CircleGeometry(tileSize * 0.055, 12);
+      const keyholeStemGeometry = new THREE.BoxGeometry(tileSize * 0.045, tileSize * 0.12, tileSize * 0.035);
+      for (const geometry of [barGeometry, crossbarGeometry, keyholeGeometry, keyholeStemGeometry]) {
+        resources.geometries.add(geometry);
+      }
+      for (const offset of [-0.29, -0.1, 0.1, 0.29]) {
+        addGatePart(barGeometry, resources.materials.gateIron, `GateIronBar-${coordinate}`, tileSize * offset, tileSize * 0.42, tileSize * 0.055, {
+          blocking: true,
+        });
+      }
+      addGatePart(crossbarGeometry, resources.materials.gateIron, `GateIronCrossbar-${coordinate}`, 0, tileSize * 0.4, tileSize * 0.055, {
+        blocking: true,
+      });
+      const keyhole = addGatePart(keyholeGeometry, resources.materials.keyhole, `GateKeyhole-${coordinate}`, 0, tileSize * 0.42, tileSize * 0.1, {
+        blocking: true,
+      });
+      keyhole.rotation.y = 0;
+      addGatePart(keyholeStemGeometry, resources.materials.keyhole, `GateKeyholeStem-${coordinate}`, 0, tileSize * 0.32, tileSize * 0.105, {
+        blocking: true,
+      });
+    } else {
+      const portalGeometry = new THREE.PlaneGeometry(tileSize * 0.62, tileSize * 0.62);
+      const portalRingGeometry = new THREE.TorusGeometry(tileSize * 0.3, tileSize * 0.035, 6, 16);
+      resources.geometries.add(portalGeometry);
+      resources.geometries.add(portalRingGeometry);
+      addGatePart(portalGeometry, resources.materials.gatePortal, `GatePortal-${coordinate}`, 0, tileSize * 0.42, -tileSize * 0.045);
+      addGatePart(portalRingGeometry, resources.materials.gatePortalGlow, `GatePortalRim-${coordinate}`, 0, tileSize * 0.42, tileSize * 0.025);
+    }
     return;
   }
 
@@ -261,6 +336,21 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       roof: material(THREE, 0x5b3027),
       gate: material(THREE, 0xc5a05c),
       lockedGate: material(THREE, 0x8d3d35),
+      gateStone: material(THREE, 0x756653),
+      gateIron: material(THREE, 0x303943),
+      keyhole: material(THREE, 0x161b22),
+      gatePortal: new THREE.MeshBasicMaterial({
+        color: 0x071b2d, transparent: true, opacity: 0.9,
+        side: THREE.DoubleSide, depthWrite: false,
+      }),
+      gatePortalGlow: new THREE.MeshStandardMaterial({
+        color: 0x4cc9ff, emissive: 0x087eb5, emissiveIntensity: 1.8,
+        roughness: 0.35, metalness: 0.25,
+      }),
+      gateTunnel: new THREE.MeshBasicMaterial({
+        color: 0x42b9e8, transparent: true, opacity: 0.28,
+        side: THREE.DoubleSide, depthWrite: false,
+      }),
       windowGlow: new THREE.MeshStandardMaterial({ color: 0xffd56a, emissive: 0xffa51f, emissiveIntensity: 2.8, roughness: 0.35, depthTest: true, depthWrite: true }),
       chest: material(THREE, 0x9a5c24),
       chestGold: material(THREE, 0xe6b84e),
@@ -346,6 +436,44 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
     Number(options.position?.z ?? 0)
   );
   pieceGroup.position.copy(group.position);
+
+  // Túneis mágicos conectam visualmente os pares de portais abertos.
+  for (const pair of KINGDOM_MAP_CONFIG.doorPairs) {
+    const first = parseKingdomCoordinate(pair.a, mapData.rows);
+    const second = parseKingdomCoordinate(pair.b, mapData.rows);
+    if (!first || !second) continue;
+    const firstCell = mapData.cells[first.row * mapData.cols + first.column];
+    const secondCell = mapData.cells[second.row * mapData.cols + second.column];
+    if (firstCell?.decor !== "gateOpen" || secondCell?.decor !== "gateOpen") continue;
+
+    const start = new THREE.Vector3(
+      (first.column - centerColumn) * tileSize,
+      tileHeight + tileSize * 0.42,
+      (first.row - centerRow) * tileSize
+    );
+    const end = new THREE.Vector3(
+      (second.column - centerColumn) * tileSize,
+      tileHeight + tileSize * 0.42,
+      (second.row - centerRow) * tileSize
+    );
+    const distance = start.distanceTo(end);
+    const controlA = start.clone().lerp(end, 1 / 3);
+    const controlB = start.clone().lerp(end, 2 / 3);
+    controlA.y += Math.min(tileSize * 1.8, distance * 0.22);
+    controlB.y += Math.min(tileSize * 1.8, distance * 0.22);
+    const curve = new THREE.CatmullRomCurve3([start, controlA, controlB, end]);
+    const tunnelGeometry = new THREE.TubeGeometry(
+      curve, Math.max(24, Math.ceil(distance * 8)), tileSize * 0.16, 8, false
+    );
+    resources.geometries.add(tunnelGeometry);
+    const tunnel = new THREE.Mesh(tunnelGeometry, resources.materials.gateTunnel);
+    tunnel.name = `KingdomPortalTunnel-${pair.a}-${pair.b}`;
+    tunnel.userData = { decorType: "doorTunnel", doorPair: [pair.a, pair.b] };
+    tunnel.castShadow = false;
+    tunnel.receiveShadow = false;
+    group.add(tunnel);
+  }
+
   world.layers.environment.add(group);
 
   const instance = {
