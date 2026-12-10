@@ -381,13 +381,6 @@ async function createScene() {
   });
   setWorldStatusStackUpgradeHandler(worldStatusDisplay, {
     getItemCatalog: () => getItemCatalogSnapshot(itemCatalog),
-    getChestLoot: () => getChestLootSnapshot(chestLootSystem),
-    dropInventoryItem: (characterId, itemId, quantity = 1) => {
-      const result = dropInventoryItem(chestLootSystem, characterId, itemId, quantity);
-      refreshWorldStatusCharacterPanel(worldStatusDisplay);
-      return result;
-    },
-    getTotalCarriedGCC,
     onUpgradeItemStack: (statusId, itemId) => upgradeWorldPieceItemStack(
       worldStatusDisplay,
       statusId,
@@ -911,13 +904,22 @@ try {
       return item;
     },
     getItemCatalog: () => getItemCatalogSnapshot(itemCatalog),
+    getChestLoot: () => getChestLootSnapshot(chestLootSystem),
+    dropInventoryItem: (characterId, itemId, quantity = 1) => {
+      const result = dropInventoryItem(chestLootSystem, characterId, itemId, quantity);
+      refreshWorldStatusCharacterPanel(worldStatusDisplay);
+      return result;
+    },
+    getTotalCarriedGCC,
     addInventoryItem: (characterId, itemId, quantity = 1) => {
       const result = addInventoryItem(characterInventories, characterId, itemCatalog, itemId, quantity);
+      if (itemId === "gcc-coin") refreshGlobalGCC();
       refreshWorldStatusCharacterPanel(worldStatusDisplay);
       return result;
     },
     removeInventoryItem: (characterId, itemId, quantity = 1) => {
       const result = removeInventoryItem(characterInventories, characterId, itemCatalog, itemId, quantity);
+      if (itemId === "gcc-coin") refreshGlobalGCC();
       refreshWorldStatusCharacterPanel(worldStatusDisplay);
       return result;
     },
