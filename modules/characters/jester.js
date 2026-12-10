@@ -4,6 +4,7 @@
 export const JESTER_CHARACTER = Object.freeze({
   id: "jester",
   name: "Jester",
+  displayName: "Bobo da Corte",
   pieceType: "jester",
   role: "special-chess-piece",
   movementProfile: "jester",
