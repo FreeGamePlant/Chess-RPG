@@ -476,15 +476,13 @@ function animate() {
     const coordinate = row >= 0 && row < board.rows && column >= 0 && column < board.columns ? alphabet[column] + (board.rows - row) : null;
     if (coordinate && coordinate !== lastRenderWindowCoordinate) {
       updateKingdomMapActiveWindow(board, coordinate);
+      updateKingdomMapOcclusion(THREE, board, playerModel, [
+        companionModel, ...board.pieces.map((piece) => piece.model).filter(Boolean),
+      ]);
       lastRenderWindowCoordinate = coordinate;
     }
   }
   updateWorldCamera(cameraController, deltaTime);
-  if (board && cameraController) {
-    updateKingdomMapOcclusion(THREE, board, cameraController.camera, [
-      playerModel, companionModel, ...board.pieces.map((piece) => piece.model).filter(Boolean),
-    ]);
-  }
   updateSpaceSky(deltaTime);
   if (speechBubbles) updateWorldSpeechBubbles(speechBubbles, deltaTime);
   if (worldStatusDisplay) updateWorldStatusDisplay(worldStatusDisplay);
