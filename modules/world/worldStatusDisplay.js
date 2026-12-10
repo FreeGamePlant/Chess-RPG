@@ -118,7 +118,7 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   const characterButton = document.createElement("button");
   characterButton.type = "button";
   characterButton.className = "chess-rpg-character-button";
-  characterButton.textContent = "♟";
+  characterButton.textContent = "PEÇA";
   characterButton.setAttribute("aria-label", "Abrir painel da peça controlada");
   characterButton.setAttribute("aria-controls", "chess-rpg-character-panel");
   characterButton.setAttribute("aria-expanded", "false");
