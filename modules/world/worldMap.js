@@ -381,19 +381,18 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
           }
           void main() {
             vec2 centered = vUv * 2.0 - 1.0;
-            vec2 drift = vec2(uTime * 0.012, -uTime * 0.008);
-            // O ruído também varia com a altura para evitar listras verticais uniformes.
-            vec2 heightDrift = vec2(vWorldPosition.y * 0.041, vWorldPosition.y * -0.027);
-            float broad = noise(vWorldPosition.xz * 0.13 + drift + heightDrift);
-            float detail = noise(vWorldPosition.xz * 0.39 - drift * 1.4 + heightDrift * 1.8);
-            float fine = noise(vWorldPosition.xz * 0.92 + drift * 2.0 - heightDrift * 2.4);
-            float cloudNoise = broad * 0.48 + detail * 0.34 + fine * 0.18;
-            float edgeWarp = (cloudNoise - 0.5) * 0.5;
-            float puffDistance = length(centered * vec2(0.9, 1.0));
-            float softShape = 1.0 - smoothstep(0.42 + edgeWarp, 1.04 + edgeWarp, puffDistance);
-            float verticalFade = smoothstep(0.0, 0.025, vUv.y) * (1.0 - smoothstep(0.94, 1.0, vUv.y));
-            float wisps = smoothstep(0.24, 0.72, cloudNoise);
-            float alpha = clamp(vFogOpacity, 0.0, 1.0) * softShape * verticalFade * (0.28 + wisps * 0.58) * 0.82;
+            vec2 drift = vec2(uTime * 0.006, -uTime * 0.004);
+            vec2 heightDrift = vec2(vWorldPosition.y * 0.018, vWorldPosition.y * -0.012);
+            float broad = noise(vWorldPosition.xz * 0.085 + drift + heightDrift);
+            float detail = noise(vWorldPosition.xz * 0.24 - drift * 1.2 + heightDrift * 1.5);
+            float fine = noise(vWorldPosition.xz * 0.62 + drift * 1.7 - heightDrift * 1.8);
+            float cloudNoise = broad * 0.58 + detail * 0.30 + fine * 0.12;
+            float edgeWarp = (cloudNoise - 0.5) * 0.62;
+            float puffDistance = length(centered * vec2(0.88, 1.0));
+            float softShape = 1.0 - smoothstep(0.34 + edgeWarp, 1.12 + edgeWarp, puffDistance);
+            float verticalFade = smoothstep(0.0, 0.018, vUv.y) * (1.0 - smoothstep(0.97, 1.0, vUv.y));
+            float wisps = smoothstep(0.20, 0.70, cloudNoise);
+            float alpha = clamp(vFogOpacity, 0.0, 1.0) * softShape * verticalFade * (0.42 + wisps * 0.48) * 0.9;
             if (alpha < 0.012) discard;
             gl_FragColor = vec4(fogColor, alpha);
           }
@@ -630,9 +629,8 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   group.add(oceanFog);
   resources.geometries.add(oceanFogGeometry);
 
-  // Muralha de pilares de fumaça na borda externa do lago.
-  // O lago é uma plataforma retangular 3x maior que o mapa; a neblina acompanha
-  // seus quatro lados e sobe o bastante para esconder completamente o horizonte.
+  // Muralhas baixas, largas e espessas de neblina preenchendo a faixa do oceano.
+  // Várias fileiras sobrepostas criam profundidade real, sem aparência de aurora.
   const mapHalfWidth = mapData.cols * tileSize * 0.5;
   const mapHalfDepth = mapData.rows * tileSize * 0.5;
   const lakeHalfWidth = mapHalfWidth * 1.5;
@@ -641,21 +639,22 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   const perimeterOpacities = [];
   const perimeterUvs = [];
   const perimeterIndices = [];
-  let pillarIndex = 0;
-  const addFogPillar = (x, z, tangentAngle) => {
-    const variation = Math.sin(pillarIndex * 1.73) * tileSize * 0.42
-      + Math.cos(pillarIndex * 0.61) * tileSize * 0.24;
-    const centerY = surroundingWater.position.y + tileSize * (8.8 + variation / tileSize);
-    const height = tileSize * (17.5 + 1.8 * Math.sin(pillarIndex * 0.87));
-    const width = tileSize * (4.6 + 0.8 * (0.5 + 0.5 * Math.sin(pillarIndex * 2.13)));
+  let puffIndex = 0;
+  const addFogPuff = (x, z, tangentAngle, rowIndex) => {
+    const variation = Math.sin(puffIndex * 1.73) * tileSize * 0.22
+      + Math.cos(puffIndex * 0.61) * tileSize * 0.16;
+    const centerY = surroundingWater.position.y + tileSize * (4.0 + variation / tileSize);
+    const height = tileSize * (8.0 + 1.2 * Math.sin(puffIndex * 0.87));
+    const width = tileSize * (5.4 + 1.0 * (0.5 + 0.5 * Math.sin(puffIndex * 2.13)));
+    const depthScale = 1 + rowIndex * 0.08;
     const layers = [
-      { angle: tangentAngle, width, depth: tileSize * 3.6 },
-      { angle: tangentAngle + Math.PI * 0.43, width: width * 0.88, depth: tileSize * 3.2 },
-      { angle: tangentAngle - Math.PI * 0.43, width: width * 0.76, depth: tileSize * 2.8 },
+      { angle: tangentAngle, width, height, depth: tileSize * 5.8 * depthScale },
+      { angle: tangentAngle + Math.PI * 0.43, width: width * 0.94, height: height * 0.92, depth: tileSize * 5.2 * depthScale },
+      { angle: tangentAngle - Math.PI * 0.43, width: width * 0.86, height: height * 0.96, depth: tileSize * 4.8 * depthScale },
     ];
     for (const layer of layers) {
       const halfWidth = layer.width * 0.5;
-      const halfHeight = height * 0.5;
+      const halfHeight = layer.height * 0.5;
       const cos = Math.cos(layer.angle);
       const sin = Math.sin(layer.angle);
       const base = perimeterOpacities.length;
@@ -665,26 +664,37 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       ]) {
         perimeterPositions.push(x + lx * cos, centerY + ly, z - lx * sin);
       }
-      const opacity = 0.84 + 0.1 * (0.5 + 0.5 * Math.sin(pillarIndex * 1.29));
+      const opacity = 0.92 + 0.06 * (0.5 + 0.5 * Math.sin(puffIndex * 1.29));
       perimeterOpacities.push(opacity, opacity, opacity, opacity);
       perimeterUvs.push(0, 0, 1, 0, 1, 1, 0, 1);
       perimeterIndices.push(base, base + 2, base + 1, base, base + 3, base + 2);
     }
-    pillarIndex += 1;
+    puffIndex += 1;
   };
-  const spacing = tileSize * 2.15;
-  const addSide = (length, positionAt, tangentAngle) => {
-    const count = Math.ceil(length / spacing);
-    for (let index = 0; index <= count; index += 1) {
-      const along = -length * 0.5 + (length * index) / count;
-      const point = positionAt(along);
-      addFogPillar(point.x, point.z, tangentAngle);
+  const alongSpacing = tileSize * 1.25;
+  const rowSpacing = tileSize * 1.65;
+  const wallThickness = tileSize * 8.0;
+  const addSide = (length, positionAt, tangentAngle, inwardX, inwardZ) => {
+    const alongCount = Math.ceil(length / alongSpacing);
+    const rowCount = Math.ceil(wallThickness / rowSpacing);
+    for (let row = 0; row <= rowCount; row += 1) {
+      const depthOffset = row * rowSpacing;
+      for (let index = 0; index <= alongCount; index += 1) {
+        const along = -length * 0.5 + (length * index) / alongCount;
+        const point = positionAt(along);
+        addFogPuff(
+          point.x + inwardX * depthOffset,
+          point.z + inwardZ * depthOffset,
+          tangentAngle,
+          row
+        );
+      }
     }
   };
-  addSide(lakeHalfWidth * 2, (x) => ({ x: group.position.x + x, z: group.position.z - lakeHalfDepth }), 0);
-  addSide(lakeHalfWidth * 2, (x) => ({ x: group.position.x + x, z: group.position.z + lakeHalfDepth }), 0);
-  addSide(lakeHalfDepth * 2, (z) => ({ x: group.position.x - lakeHalfWidth, z: group.position.z + z }), Math.PI / 2);
-  addSide(lakeHalfDepth * 2, (z) => ({ x: group.position.x + lakeHalfWidth, z: group.position.z + z }), Math.PI / 2);
+  addSide(lakeHalfWidth * 2, (x) => ({ x: group.position.x + x, z: group.position.z - lakeHalfDepth }), 0, 0, 1);
+  addSide(lakeHalfWidth * 2, (x) => ({ x: group.position.x + x, z: group.position.z + lakeHalfDepth }), 0, 0, -1);
+  addSide(lakeHalfDepth * 2, (z) => ({ x: group.position.x - lakeHalfWidth, z: group.position.z + z }), Math.PI / 2, 1, 0);
+  addSide(lakeHalfDepth * 2, (z) => ({ x: group.position.x + lakeHalfWidth, z: group.position.z + z }), Math.PI / 2, -1, 0);
   const perimeterGeometry = new THREE.BufferGeometry();
   perimeterGeometry.setAttribute("position", new THREE.Float32BufferAttribute(perimeterPositions, 3));
   perimeterGeometry.setAttribute("fogOpacity", new THREE.Float32BufferAttribute(perimeterOpacities, 1));
@@ -694,7 +704,12 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   perimeterFog.name = "KingdomPermanentLakeFog";
   perimeterFog.frustumCulled = false;
   perimeterFog.renderOrder = 1;
-  perimeterFog.userData = { decorType: "permanentOceanFog", shape: "dense-vertical-pillar-wall", pillarCount: pillarIndex };
+  perimeterFog.userData = {
+    decorType: "permanentOceanFog",
+    shape: "thick-low-overlapping-fog-walls",
+    puffCount: puffIndex,
+    wallThickness,
+  };
   group.add(perimeterFog);
   resources.geometries.add(perimeterGeometry);
 
