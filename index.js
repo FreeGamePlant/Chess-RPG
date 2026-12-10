@@ -611,7 +611,7 @@ function createInterface() {
           : speakerName === "peão preto"
             ? dialogueNpcSpeakerModel
             : null;
-      const letterCount = [...node.text].filter((character) => /\\p{L}/u.test(character)).length;
+      const letterCount = [...node.text].filter((character) => /\p{L}/u.test(character)).length;
       const animationDurationMs = Math.max(150, letterCount * 150);
 
       if (speechBubbles && speakerModel) {
