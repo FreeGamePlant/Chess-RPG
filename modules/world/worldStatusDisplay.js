@@ -20,15 +20,57 @@ function installStyles(document) {
   const style = document.createElement("style");
   style.id = "chess-rpg-status-style";
   style.textContent = `
-    .chess-rpg-gcc {
+    .chess-rpg-hud {
       position: fixed; z-index: 25; top: 16px; left: 16px;
+      display: flex; align-items: stretch; gap: 10px;
+    }
+    .chess-rpg-gcc {
       display: flex; align-items: center; gap: 9px;
-      padding: 11px 14px; color: #fff0bd; background: #171d2a;
+      min-height: 46px; padding: 11px 14px; color: #fff0bd; background: #171d2a;
       border: 3px solid #d9b86c; box-shadow: 4px 4px 0 #090c13;
       font: 10px/1.5 "Press Start 2P", monospace;
       pointer-events: none;
     }
     .chess-rpg-gcc__coin { color: #f4c64e; font-size: 15px; }
+    .chess-rpg-character-button {
+      min-width: 48px; min-height: 46px; padding: 7px 10px;
+      border: 3px solid #d9b86c; border-radius: 0;
+      background: #171d2a; color: #fff0bd;
+      box-shadow: 4px 4px 0 #090c13;
+      font: 9px/1.5 "Press Start 2P", monospace;
+      cursor: pointer; pointer-events: auto;
+    }
+    .chess-rpg-character-button:hover,
+    .chess-rpg-character-button[aria-expanded="true"] {
+      background: #343d50; border-color: #f4d995;
+    }
+    .chess-rpg-character-button:focus-visible,
+    .chess-rpg-character-panel button:focus-visible {
+      outline: 3px solid #f4d995; outline-offset: 3px;
+    }
+    .chess-rpg-character-panel {
+      position: fixed; z-index: 26; top: 76px; left: 16px;
+      width: min(430px, calc(100vw - 32px)); max-height: min(70vh, 520px);
+      overflow: auto; padding: 18px;
+      border: 3px solid #d9b86c; background: #171d2a; color: #f4f1e9;
+      box-shadow: 5px 5px 0 #090c13;
+      font: 9px/1.8 "Press Start 2P", monospace;
+    }
+    .chess-rpg-character-panel[hidden] { display: none; }
+    .chess-rpg-character-panel__header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 14px; color: #f4d995;
+    }
+    .chess-rpg-character-panel__title { margin: 0; font-size: 10px; line-height: 1.8; }
+    .chess-rpg-character-panel__close {
+      min-width: 34px; min-height: 34px; border: 2px solid #9b8356;
+      background: #292f3c; color: #fff; cursor: pointer;
+      font: 10px "Press Start 2P", monospace;
+    }
+    .chess-rpg-character-panel__placeholder {
+      margin: 0; padding: 12px; border: 2px dashed rgba(217,184,108,.45);
+      color: #b9bdc8; line-height: 2;
+    }
     .chess-rpg-piece-status {
       position: fixed; z-index: 24; min-width: 112px; max-width: 190px;
       padding: 5px 7px; color: #fff5db; text-align: center;
@@ -61,6 +103,9 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   }
   const document = root.ownerDocument;
   installStyles(document);
+  const hud = document.createElement("div");
+  hud.className = "chess-rpg-hud";
+
   const currency = document.createElement("div");
   currency.className = "chess-rpg-gcc";
   currency.setAttribute("aria-live", "polite");
@@ -69,10 +114,66 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   coin.textContent = "●";
   const amount = document.createElement("span");
   currency.append(coin, amount);
-  root.appendChild(currency);
+
+  const characterButton = document.createElement("button");
+  characterButton.type = "button";
+  characterButton.className = "chess-rpg-character-button";
+  characterButton.textContent = "♟";
+  characterButton.setAttribute("aria-label", "Abrir painel da peça controlada");
+  characterButton.setAttribute("aria-controls", "chess-rpg-character-panel");
+  characterButton.setAttribute("aria-expanded", "false");
+  characterButton.title = "Informações da peça";
+
+  const characterPanel = document.createElement("section");
+  characterPanel.id = "chess-rpg-character-panel";
+  characterPanel.className = "chess-rpg-character-panel";
+  characterPanel.hidden = true;
+  characterPanel.setAttribute("role", "region");
+  characterPanel.setAttribute("aria-labelledby", "chess-rpg-character-panel-title");
+
+  const panelHeader = document.createElement("div");
+  panelHeader.className = "chess-rpg-character-panel__header";
+  const panelTitle = document.createElement("h2");
+  panelTitle.id = "chess-rpg-character-panel-title";
+  panelTitle.className = "chess-rpg-character-panel__title";
+  panelTitle.textContent = "INFORMAÇÕES DA PEÇA";
+  const closeButton = document.createElement("button");
+  closeButton.type = "button";
+  closeButton.className = "chess-rpg-character-panel__close";
+  closeButton.textContent = "X";
+  closeButton.setAttribute("aria-label", "Fechar painel da peça");
+  panelHeader.append(panelTitle, closeButton);
+
+  const placeholder = document.createElement("p");
+  placeholder.className = "chess-rpg-character-panel__placeholder";
+  placeholder.textContent = "As informações do personagem controlado aparecerão aqui.";
+  characterPanel.append(panelHeader, placeholder);
+
+  const setPanelOpen = (open) => {
+    characterPanel.hidden = !open;
+    characterButton.setAttribute("aria-expanded", String(open));
+    characterButton.setAttribute(
+      "aria-label",
+      open ? "Fechar painel da peça controlada" : "Abrir painel da peça controlada"
+    );
+  };
+
+  characterButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    setPanelOpen(characterPanel.hidden);
+  });
+  closeButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    setPanelOpen(false);
+    characterButton.focus();
+  });
+
+  hud.append(currency, characterButton);
+  root.append(hud, characterPanel);
 
   const display = {
-    THREE, root, camera, renderer, currency, amount,
+    THREE, root, camera, renderer, hud, currency, amount,
+    characterButton, characterPanel, setPanelOpen,
     entries: new Map(), vector: new THREE.Vector3(),
     gcc: Math.max(0, Math.floor(Number(initialGCC) || 0)),
     enabled: false, status: "active",
@@ -255,7 +356,8 @@ export function destroyWorldStatusDisplay(display) {
   validate(display);
   for (const entry of display.entries.values()) entry.element.remove();
   display.entries.clear();
-  display.currency.remove();
+  display.hud.remove();
+  display.characterPanel.remove();
   display.status = "disposed";
   displays.delete(display);
   return true;
