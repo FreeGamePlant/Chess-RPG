@@ -108,6 +108,63 @@ export function getInventorySnapshots(inventories) {
   );
 }
 
+// Reconstrói inventários a partir do save, validando slots, itens e melhorias.
+export function restoreCharacterInventories(snapshot, catalog) {
+  if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
+    throw new TypeError("Os dados salvos dos inventários são inválidos.");
+  }
+  if (!(catalog instanceof Map)) {
+    throw new TypeError("O catálogo necessário para restaurar os inventários é inválido.");
+  }
+
+  const capacities = {};
+  for (const [characterId, saved] of Object.entries(snapshot)) {
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
+      throw new TypeError(`O inventário salvo de "${characterId}" é inválido.`);
+    }
+    capacities[characterId] = validateCapacity(saved.capacity);
+  }
+
+  const restored = createCharacterInventories(capacities);
+  for (const [characterId, saved] of Object.entries(snapshot)) {
+    const inventory = getCharacterInventory(restored, characterId);
+    const levels = saved.itemStackUpgradeLevels ?? {};
+    if (!levels || typeof levels !== "object" || Array.isArray(levels)) {
+      throw new TypeError(`As melhorias de acúmulo de "${characterId}" são inválidas.`);
+    }
+
+    const normalizedLevels = {};
+    for (const [itemId, level] of Object.entries(levels)) {
+      inventoryItemHelpers.getItemDefinition(catalog, itemId);
+      if (!Number.isInteger(level) || level < 0) {
+        throw new RangeError(`O nível de acúmulo salvo para "${itemId}" é inválido.`);
+      }
+      normalizedLevels[itemId] = level;
+    }
+
+    if (!Array.isArray(saved.slots) || saved.slots.length !== inventory.capacity) {
+      throw new RangeError(`A quantidade de slots salvos de "${characterId}" não corresponde à capacidade.`);
+    }
+
+    inventory.itemStackUpgradeLevels = normalizedLevels;
+    inventory.slots = saved.slots.map((slot) => {
+      if (slot === null) return null;
+      if (!slot || typeof slot !== "object" || Array.isArray(slot) ||
+          typeof slot.itemId !== "string" || !Number.isInteger(slot.quantity) || slot.quantity < 1) {
+        throw new TypeError(`Um slot salvo de "${characterId}" possui dados inválidos.`);
+      }
+      const definition = inventoryItemHelpers.getItemDefinition(catalog, slot.itemId);
+      const stackLimit = definition.baseStackLimit + (normalizedLevels[definition.id] ?? 0);
+      if (slot.quantity > stackLimit) {
+        throw new RangeError(`A pilha de "${definition.name}" ultrapassa o limite salvo.`);
+      }
+      return { itemId: definition.id, quantity: slot.quantity };
+    });
+  }
+
+  return restored;
+}
+
 
 // Adiciona itens primeiro às pilhas existentes e depois aos espaços vazios.
 // Retorna quanto entrou e quanto não coube, sem descartar itens silenciosamente.
