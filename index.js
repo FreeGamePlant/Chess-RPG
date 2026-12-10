@@ -633,12 +633,30 @@ function loadCurrentCampaign(notifications) {
       return false;
     }
 
-    if (data.player?.position && playerModel) {
+    // Prepara e valida catálogo e inventários antes de alterar o estado atual.
+    // Saves antigos, anteriores ao inventário, recebem os valores iniciais.
+    const restoredCatalog = Array.isArray(data.itemCatalog)
+      ? createItemCatalog(data.itemCatalog)
+      : createItemCatalog();
+    const restoredInventories = data.inventories
+      ? restoreCharacterInventories(data.inventories, restoredCatalog)
+      : createCharacterInventories({ "joker-pawn": 2, makemake: 3 });
+
+    let savedPlayerPosition = null;
+    if (data.player?.position) {
       const { x, y, z } = data.player.position;
       if (![x, y, z].every(Number.isFinite)) {
         throw new Error("A posição salva do protagonista é inválida.");
       }
-      playerModel.position.set(x, y, z);
+      savedPlayerPosition = { x, y, z };
+    }
+
+    if (savedPlayerPosition && playerModel) {
+      playerModel.position.set(
+        savedPlayerPosition.x,
+        savedPlayerPosition.y,
+        savedPlayerPosition.z
+      );
       if (Number.isFinite(data.player.rotationY)) {
         playerModel.rotation.y = data.player.rotationY;
       }
@@ -646,15 +664,9 @@ function loadCurrentCampaign(notifications) {
 
     if (data.progression) restoreWorldStatusSnapshot(worldStatusDisplay, data.progression);
 
-    // Restaura primeiro o catálogo e depois os inventários, pois cada slot
-    // depende da definição do item para validar peso e limite de acúmulo.
-    if (Array.isArray(data.itemCatalog) && data.inventories) {
-      const restoredCatalog = createItemCatalog(data.itemCatalog);
-      const restoredInventories = restoreCharacterInventories(data.inventories, restoredCatalog);
-      itemCatalog = restoredCatalog;
-      characterInventories = restoredInventories;
-      refreshWorldStatusCharacterPanel(worldStatusDisplay);
-    }
+    itemCatalog = restoredCatalog;
+    characterInventories = restoredInventories;
+    refreshWorldStatusCharacterPanel(worldStatusDisplay);
 
     if (data.activeCharacter === "makemake" || data.activeCharacter === "joker-pawn") {
       controllingMakemake = data.activeCharacter === "makemake";
@@ -681,7 +693,7 @@ function loadCurrentCampaign(notifications) {
     }
 
     audioEvents?.play("load");
-    notify(notifications, "A posição e as peças da campanha foram restauradas.", {
+    notify(notifications, "Posição, progressão, atributos e inventários foram restaurados.", {
       type: NOTIFICATION_TYPES.SUCCESS,
       title: "Campanha carregada",
     });
