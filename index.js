@@ -411,7 +411,7 @@ async function createScene() {
   });
   setWorldStatusDropItemHandler(worldStatusDisplay, (statusId, itemId, quantity) => {
     const characterId = statusId === "joker-pawn-player" ? "joker-pawn" : statusId;
-    const result = dropInventoryItem(chestLootSystem, characterId, itemId, quantity);
+    const result = dropInventoryItem(chestLootSystem, characterId, itemId, quantity, arguments[0]?.slotIndex ?? null);
     refreshWorldStatusCharacterPanel(worldStatusDisplay);
     return {
       ...result,
