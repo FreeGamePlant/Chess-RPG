@@ -118,6 +118,87 @@ function getCharacterBoardCoordinate(system, character) {
   return alphabet[column] + (system.board.rows - row);
 }
 
+function createGroundBag(system, definition, quantity) {
+  const { THREE } = system;
+  const bag = new THREE.Group();
+  bag.name = "GroundItemBag";
+
+  const fabric = new THREE.MeshStandardMaterial({
+    color: 0x80502b,
+    roughness: 0.98,
+    flatShading: true,
+  });
+  const shadow = new THREE.MeshStandardMaterial({
+    color: 0x57351e,
+    roughness: 1,
+  });
+  const rope = new THREE.MeshStandardMaterial({
+    color: 0xd2b27a,
+    roughness: 0.95,
+  });
+
+  const body = new THREE.Mesh(
+    new THREE.SphereGeometry(system.board.tileSize * 0.2, 9, 7),
+    fabric
+  );
+  body.name = "BrownItemSack";
+  body.scale.set(1, 1.12, 0.82);
+  body.position.y = system.board.tileSize * 0.19;
+  body.castShadow = true;
+  body.receiveShadow = true;
+  bag.add(body);
+
+  const neck = new THREE.Mesh(
+    new THREE.CylinderGeometry(system.board.tileSize * 0.07, system.board.tileSize * 0.11, system.board.tileSize * 0.13, 8),
+    shadow
+  );
+  neck.position.y = system.board.tileSize * 0.39;
+  neck.castShadow = true;
+  bag.add(neck);
+
+  const tie = new THREE.Mesh(
+    new THREE.TorusGeometry(system.board.tileSize * 0.095, system.board.tileSize * 0.018, 5, 12),
+    rope
+  );
+  tie.rotation.x = Math.PI / 2;
+  tie.position.y = system.board.tileSize * 0.36;
+  bag.add(tie);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 96;
+  const context = canvas.getContext("2d");
+  if (context) {
+    context.fillStyle = "rgba(18, 13, 9, 0.9)";
+    context.fillRect(4, 4, 504, 88);
+    context.strokeStyle = "#d8bd8b";
+    context.lineWidth = 5;
+    context.strokeRect(6, 6, 500, 84);
+    context.fillStyle = "#fff0cf";
+    context.font = "bold 30px Arial, sans-serif";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    const label = `${definition.name} x${quantity}`;
+    context.fillText(label, 256, 49, 470);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const label = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: texture,
+    transparent: true,
+    depthTest: false,
+  }));
+  label.name = "GroundItemQuantityLabel";
+  label.position.y = system.board.tileSize * 0.78;
+  label.scale.set(system.board.tileSize * 1.55, system.board.tileSize * 0.3, 1);
+  label.renderOrder = 20;
+  label.userData.groundItemLabel = true;
+  bag.add(label);
+  bag.userData.labelTexture = texture;
+  bag.userData.ownedMaterials = [fabric, shadow, rope, label.material];
+  return bag;
+}
+
 function makeDroppedItem(system, coordinate, itemId, quantity, ownerId = null) {
   const { THREE } = system;
   const group = new THREE.Group();
@@ -139,7 +220,9 @@ function makeDroppedItem(system, coordinate, itemId, quantity, ownerId = null) {
     emissive: isGold ? 0x805000 : 0x164b3c, emissiveIntensity: 0.08,
   });
 
-  if (itemId === "kingdom-key") {
+  if (quantity > 1) {
+    group.add(createGroundBag(system, definition, quantity));
+  } else if (itemId === "kingdom-key") {
     const key = new THREE.Group();
     const ring = new THREE.Mesh(new THREE.TorusGeometry(system.board.tileSize * 0.105, system.board.tileSize * 0.025, 8, 16), gold);
     ring.rotation.x = Math.PI / 2;
@@ -351,13 +434,28 @@ export function dropInventoryItem(system, characterId, itemId, quantity = 1) {
   if (!Number.isInteger(quantity) || quantity < 1) throw new RangeError("A quantidade descartada precisa ser positiva.");
   const character = system.getCharacterModel(characterId);
   if (!character?.position) throw new Error("Personagem não encontrado para descartar o item.");
-  const result = removeInventoryItem(system.inventories, characterId, system.catalog, itemId, quantity);
-  if (result.removed < 1) return { ...result, dropped: null };
   const coordinate = getCharacterBoardCoordinate(system, character);
   if (!coordinate) {
-    addInventoryItem(system.inventories, characterId, system.catalog, itemId, result.removed);
     throw new Error("Não foi possível determinar a casa onde o item seria descartado.");
   }
+  const occupiedDrop = [...system.droppedItems].find(
+    (item) => item.userData.coordinate === coordinate
+  );
+  if (occupiedDrop) {
+    const occupiedName = system.getItemDefinition(occupiedDrop.userData.itemId).name;
+    system.notify?.(`Esta casa já está ocupada por um item: ${occupiedName} x${occupiedDrop.userData.quantity}.`, "warning");
+    return {
+      itemId,
+      requested: quantity,
+      removed: 0,
+      remaining: quantity,
+      complete: false,
+      dropped: null,
+      reason: "square-occupied",
+    };
+  }
+  const result = removeInventoryItem(system.inventories, characterId, system.catalog, itemId, quantity);
+  if (result.removed < 1) return { ...result, dropped: null };
   const dropped = makeDroppedItem(system, coordinate, itemId, result.removed, characterId);
   dropped.userData.quantity = result.removed;
   system.refreshCurrency?.();
