@@ -127,8 +127,8 @@ function makeDroppedItem(system, coordinate, itemId, quantity, ownerId = null) {
   system.board.group.updateWorldMatrix(true, false);
   const localPosition = system.board.group.worldToLocal(worldPosition.clone());
   group.position.copy(localPosition);
-  group.position.y = system.board.tileHeight + 0.025;
-  group.userData = { interactable: true, lootItem: true, itemId, quantity, coordinate, ownerId };
+  group.position.y = system.board.tileHeight + 0.01;
+  group.userData = { interactable: true, lootItem: true, blocking: false, itemId, quantity, coordinate, ownerId };
 
   const definition = system.getItemDefinition(itemId);
   const isGold = itemId === "kingdom-key" || itemId === "gcc-coin";
@@ -141,13 +141,13 @@ function makeDroppedItem(system, coordinate, itemId, quantity, ownerId = null) {
     const key = new THREE.Group();
     const ring = new THREE.Mesh(new THREE.TorusGeometry(system.board.tileSize * 0.105, system.board.tileSize * 0.025, 8, 16), gold);
     ring.rotation.x = Math.PI / 2;
-    ring.position.set(-system.board.tileSize * 0.12, system.board.tileSize * 0.035, 0);
+    ring.position.set(-system.board.tileSize * 0.12, system.board.tileSize * 0.05, 0);
     const shaft = new THREE.Mesh(new THREE.BoxGeometry(system.board.tileSize * 0.31, system.board.tileSize * 0.035, system.board.tileSize * 0.045), gold);
     shaft.position.set(system.board.tileSize * 0.105, system.board.tileSize * 0.035, 0);
-    const toothA = new THREE.Mesh(new THREE.BoxGeometry(system.board.tileSize * 0.045, system.board.tileSize * 0.085, system.board.tileSize * 0.045), gold);
-    toothA.position.set(system.board.tileSize * 0.19, system.board.tileSize * 0.01, 0);
-    const toothB = new THREE.Mesh(new THREE.BoxGeometry(system.board.tileSize * 0.045, system.board.tileSize * 0.065, system.board.tileSize * 0.045), gold);
-    toothB.position.set(system.board.tileSize * 0.055, system.board.tileSize * 0.02, 0);
+    const toothA = new THREE.Mesh(new THREE.BoxGeometry(system.board.tileSize * 0.045, system.board.tileSize * 0.035, system.board.tileSize * 0.09), gold);
+    toothA.position.set(system.board.tileSize * 0.19, system.board.tileSize * 0.035, system.board.tileSize * 0.045);
+    const toothB = new THREE.Mesh(new THREE.BoxGeometry(system.board.tileSize * 0.045, system.board.tileSize * 0.035, system.board.tileSize * 0.075), gold);
+    toothB.position.set(system.board.tileSize * 0.055, system.board.tileSize * 0.035, system.board.tileSize * 0.04);
     key.add(ring, shaft, toothA, toothB);
     key.name = `GroundKingdomKey-${coordinate}`;
     group.add(key);
