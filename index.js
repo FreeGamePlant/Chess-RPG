@@ -671,7 +671,7 @@ function createInterface() {
     onConfirm: ({ itemId, quantity, slotIndex }) => {
       try {
         const characterId = getActiveCharacterId();
-        dropInventoryItem(chestLootSystem, characterId, itemId, quantity);
+        dropInventoryItem(chestLootSystem, characterId, itemId, quantity, slotIndex);
         refreshWorldStatusCharacterPanel(worldStatusDisplay);
       } catch (error) {
         showLootNotification(error.message, "warning");
