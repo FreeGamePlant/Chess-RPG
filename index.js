@@ -1133,19 +1133,57 @@ function animate() {
   renderer.render(world.scene, cameraController.camera);
 }
 
+function captureCharacterTransform(model) {
+  if (!model?.position) return null;
+  return {
+    position: { x: model.position.x, y: model.position.y, z: model.position.z },
+    rotationY: model.rotation?.y ?? 0,
+  };
+}
+
+function restorePartyPositions(savedPositions) {
+  if (!savedPositions || typeof savedPositions !== "object") return false;
+  const party = [
+    { id: "joker-pawn", model: playerModel },
+    { id: "makemake", model: companionModel },
+    ...(blackPawnModel && blackPawnStoryState.recruited
+      ? [{ id: "black-pawn", model: blackPawnModel }]
+      : []),
+  ];
+  const valid = party.map(({ id }) => [id, savedPositions[id]])
+    .filter(([, saved]) => saved?.position &&
+      [saved.position.x, saved.position.y, saved.position.z].every(Number.isFinite));
+  if (!valid.length) return false;
+
+  // Libera as casas antigas primeiro para permitir que dois aliados tenham
+  // trocado de posição entre salvamentos sem criar colisão temporária.
+  for (const { id } of party) unregisterTileOccupant(tileOccupancy, id);
+  for (const { id, model } of party) {
+    const saved = savedPositions[id];
+    if (!saved?.position ||
+        ![saved.position.x, saved.position.y, saved.position.z].every(Number.isFinite)) continue;
+    model.position.set(saved.position.x, saved.position.y, saved.position.z);
+    if (Number.isFinite(saved.rotationY) && model.rotation) model.rotation.y = saved.rotationY;
+  }
+  for (const { id, model } of party) {
+    registerTileOccupant(tileOccupancy, id, model.position);
+  }
+  return true;
+}
+
 function getCurrentCampaignData() {
   return {
-    version: 4,
+    version: 5,
     world: world?.name ?? "Chess RPG",
     savedAt: new Date().toISOString(),
-    player: playerModel ? {
-      position: {
-        x: playerModel.position.x,
-        y: playerModel.position.y,
-        z: playerModel.position.z,
-      },
-      rotationY: playerModel.rotation?.y ?? 0,
-    } : null,
+    player: captureCharacterTransform(playerModel),
+    partyPositions: {
+      "joker-pawn": captureCharacterTransform(playerModel),
+      makemake: captureCharacterTransform(companionModel),
+      ...(blackPawnStoryState.recruited && blackPawnModel
+        ? { "black-pawn": captureCharacterTransform(blackPawnModel) }
+        : {}),
+    },
     progression: getWorldStatusSnapshot(worldStatusDisplay),
     itemCatalog: getItemCatalogSnapshot(itemCatalog),
     inventories: getInventorySnapshots(characterInventories),
@@ -1254,6 +1292,9 @@ function loadCurrentCampaign(notifications) {
     if (blackPawnStoryState.recruited || blackPawnStoryState.recruitmentAcceptedPending) {
       recruitBlackPawn({ silent: true });
     }
+    if (data.partyPositions) {
+      restorePartyPositions(data.partyPositions);
+    }
     if (chestLootSystem) {
       chestLootSystem.inventories = characterInventories;
       chestLootSystem.catalog = itemCatalog;
@@ -1268,6 +1309,7 @@ function loadCurrentCampaign(notifications) {
       controllingMakemake = activeCharacterId === "makemake";
       activeCharacterModel = activeCharacterId === "makemake" ? companionModel
         : activeCharacterId === "black-pawn" ? blackPawnModel : playerModel;
+      configurePartyFollowers();
       if (explorationSession?.status === "active") {
         clearWorldInput(explorationController);
         configurePartyFollowers();
