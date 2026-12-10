@@ -296,6 +296,8 @@ export function createBlackPawnArenaView(THREE, {
 
   function destroy() {
     renderer.domElement.removeEventListener("pointerdown", handlePointerDown);
+    moveAnimations.clear();
+    animationCallbacks.length = 0;
     tipsButton.removeEventListener("click", openTips);
     closeHelp.removeEventListener("click", closeTips);
     hud.remove();
