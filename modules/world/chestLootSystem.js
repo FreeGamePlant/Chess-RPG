@@ -32,6 +32,19 @@ function isAdjacent(system, target) {
   return Math.abs(actor.column - column) + Math.abs(actor.row - row) <= 1;
 }
 
+function removeChestReveal(chest) {
+  const reveal = chest.userData.revealObject;
+  if (!reveal) return false;
+  chest.remove(reveal);
+  reveal.traverse((object) => {
+    object.geometry?.dispose?.();
+    if (Array.isArray(object.material)) object.material.forEach((mat) => mat.dispose?.());
+    else object.material?.dispose?.();
+  });
+  delete chest.userData.revealObject;
+  return true;
+}
+
 function createChestReveal(system, chest, itemId) {
   const { THREE } = system;
   if (chest.userData.revealObject) {
@@ -209,6 +222,7 @@ function handleChestClick(system, state) {
     if (result.added > 0) {
       state.collected = result.remaining === 0;
       if (state.config.reward.item === "GCC") state.rewardQuantity = result.remaining;
+      if (state.collected) removeChestReveal(state.chest);
       system.refreshCurrency?.();
     }
     if (result.complete) {
