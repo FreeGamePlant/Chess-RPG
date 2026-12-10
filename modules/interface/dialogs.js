@@ -271,8 +271,21 @@ export function createDialogSystem(options = {}) {
       button.addEventListener("click", () => {
         if (!system.session || system.session.finished) return;
 
-        options.onChoice?.(choice, system.session.dialogueId);
-        moveToNode(choice.nextId, choice.id);
+        // A resposta escolhida também é uma fala encenada. Aguarda a
+        // animação do balão antes de apresentar a reação do próximo personagem.
+        const speechDuration = options.onChoice?.(choice, system.session.dialogueId);
+        const delay = Number.isFinite(speechDuration) ? Math.max(0, speechDuration) : 0;
+        for (const optionButton of system.choicesElement.querySelectorAll("button")) {
+          optionButton.disabled = true;
+        }
+        if (delay > 0) {
+          system.autoAdvanceTimer = globalThis.setTimeout(() => {
+            system.autoAdvanceTimer = null;
+            moveToNode(choice.nextId, choice.id);
+          }, delay);
+        } else {
+          moveToNode(choice.nextId, choice.id);
+        }
       });
 
       system.choicesElement.appendChild(button);
