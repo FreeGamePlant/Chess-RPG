@@ -627,6 +627,34 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       decorations.set(coordinate, "gateOpen");
       return true;
     },
+    closeLockedGate(coordinate) {
+      const cell = this.getCell(coordinate);
+      if (!cell || cell.decor !== "gateOpen" || !KINGDOM_MAP_CONFIG.lockedDoors[coordinate]) return false;
+      let gate = null;
+      group.traverse((object) => {
+        if (!gate && object.isGroup && object.userData?.coordinate === coordinate &&
+            object.userData?.decorType === "gateOpen") gate = object;
+      });
+      if (!gate) return false;
+      gate.traverse((object) => {
+        if (object.userData?.gateOpenedHidden) {
+          object.visible = true;
+          delete object.userData.gateOpenedHidden;
+        }
+      });
+      gate.userData.decorType = "gateLocked";
+      gate.userData.blocking = true;
+      gate.userData.locked = true;
+      cell.decor = "gateLocked";
+      const tile = cells.get(coordinate);
+      if (tile) {
+        tile.userData.decorType = "gateLocked";
+        tile.userData.walkable = false;
+        tile.userData.blocking = true;
+      }
+      decorations.set(coordinate, "gateLocked");
+      return true;
+    },
     getWorldPosition(coordinate, height = tileHeight) {
       const parsed = parseKingdomCoordinate(coordinate, mapData.rows);
       if (!parsed || parsed.column >= mapData.cols) return null;
