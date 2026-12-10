@@ -10,7 +10,7 @@ export const JOKER_PAWN = Object.freeze({
   archetype: "jester-pawn",
   description: "O filho mais novo de Iales: brincalhão, inocente e desajeitado, determinado a explorar as dimensões do multiverso dos mortos.",
   weapon: "dice-staff",
-  movementProfile: "pawn",
+  movementProfile: "jester",
   control: "player",
   appearance: [
     "chapéu de bobo da corte preto e branco com duas pontas longas",
