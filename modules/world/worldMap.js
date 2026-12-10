@@ -378,6 +378,30 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
       }),
+      permanentOceanFog: new THREE.ShaderMaterial({
+        uniforms: { fogColor: { value: new THREE.Color(0x172333) } },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 fogColor;
+          varying vec2 vUv;
+          void main() {
+            float edge = max(abs(vUv.x * 2.0 - 1.0), abs(vUv.y * 2.0 - 1.0));
+            float alpha = smoothstep(0.58, 0.98, edge) * 0.96;
+            if (alpha < 0.008) discard;
+            gl_FragColor = vec4(fogColor, alpha);
+          }
+        `,
+        transparent: true,
+        depthTest: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
       windowGlow: new THREE.MeshStandardMaterial({ color: 0xffd56a, emissive: 0xffa51f, emissiveIntensity: 2.8, roughness: 0.35, depthTest: true, depthWrite: true }),
       chest: material(THREE, 0x9a5c24),
       chestGold: material(THREE, 0xe6b84e),
@@ -547,6 +571,27 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
     }
     object.renderOrder = 0;
   });
+
+  // Neblina permanente sobre a água: transparente perto do reino e densa
+  // nas bordas externas do oceano, escondendo o fim do plano de água.
+  const oceanFogGeometry = new THREE.PlaneGeometry(
+    mapData.cols * tileSize * 3,
+    mapData.rows * tileSize * 3
+  );
+  const oceanFog = new THREE.Mesh(oceanFogGeometry, resources.materials.permanentOceanFog);
+  oceanFog.name = "KingdomPermanentOceanFog";
+  oceanFog.rotation.x = -Math.PI / 2;
+  oceanFog.position.set(
+    group.position.x,
+    surroundingWater.position.y + 0.018,
+    group.position.z
+  );
+  oceanFog.renderOrder = 1;
+  oceanFog.frustumCulled = false;
+  oceanFog.userData = { decorType: "permanentOceanFog" };
+  group.add(oceanFog);
+  resources.geometries.add(oceanFogGeometry);
+
   instance.occlusionObjects = [];
   group.traverse((object) => {
     if (object.isMesh && object.userData?.blocking) instance.occlusionObjects.push(object);
