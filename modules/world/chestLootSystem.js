@@ -234,7 +234,11 @@ function makeDroppedItem(system, coordinate, itemId, quantity, ownerId = null) {
   });
 
   if (quantity > 1) {
-    group.add(createGroundBag(system, definition, quantity));
+    const bag = createGroundBag(system, definition, quantity);
+    group.add(bag);
+    group.userData.labelCanvas = bag.userData.labelCanvas;
+    group.userData.labelTexture = bag.userData.labelTexture;
+    group.userData.itemName = definition.name;
   } else if (itemId === "kingdom-key") {
     const key = new THREE.Group();
     const ring = new THREE.Mesh(new THREE.TorusGeometry(system.board.tileSize * 0.105, system.board.tileSize * 0.025, 8, 16), gold);
