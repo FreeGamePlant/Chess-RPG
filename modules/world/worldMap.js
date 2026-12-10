@@ -534,7 +534,15 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   instance.occlusionDecorations = new Map();
   group.traverse((object) => {
     const { coordinate, decorType } = object.userData ?? {};
-    if (!coordinate || !["house", "mountain"].includes(decorType)) return;
+    if (!coordinate) return;
+
+    const isHouseOrMountain =
+      object.isMesh && (decorType === "house" || decorType === "mountain");
+    // Portas são grupos: ocultar o grupo inteiro também oculta portal,
+    // moldura, grades e fechadura sem deixar partes flutuando.
+    const isGate = object.isGroup && (decorType === "gateOpen" || decorType === "gateLocked");
+    if (!isHouseOrMountain && !isGate) return;
+
     if (!instance.occlusionDecorations.has(coordinate)) {
       instance.occlusionDecorations.set(coordinate, []);
     }
@@ -637,16 +645,18 @@ export function updateKingdomMapOcclusion(THREE, map, originActor, actors = []) 
     if (blocked) hidden += 1;
   }
 
-  // Montanhas nunca desaparecem. Elas podem ocultar casas que estejam
-  // atrás delas, sempre usando a posição do Joker Pawn como referência.
+  // Montanhas ocultam casas e portas. Casas também podem ocultar portas.
+  // As próprias montanhas permanecem sempre visíveis.
   for (const [coordinate, objects] of map.occlusionDecorations) {
     const decorType = objects[0]?.userData?.decorType;
-    if (decorType !== "house") continue;
+    const isHouse = decorType === "house";
+    const isGate = decorType === "gateOpen" || decorType === "gateLocked";
+    if (!isHouse && !isGate) continue;
 
-    const center = map.getWorldPosition(
-      coordinate,
-      map.tileHeight + map.tileSize * 0.72
-    );
+    const targetHeight = isGate
+      ? map.tileHeight + map.tileSize * 0.42
+      : map.tileHeight + map.tileSize * 0.72;
+    const center = map.getWorldPosition(coordinate, targetHeight);
     if (!center) continue;
 
     target.copy(center);
@@ -658,11 +668,13 @@ export function updateKingdomMapOcclusion(THREE, map, originActor, actors = []) 
     raycaster.near = 0;
     raycaster.far = Math.max(0, targetDistance - map.tileSize * 0.2);
     intersections.length = 0;
-    raycaster.intersectObjects(map.occlusionMountainMeshes, false, intersections);
-    const mountainBlocks = intersections.length > 0;
 
-    for (const object of objects) object.visible = !mountainBlocks;
-    if (mountainBlocks) hidden += 1;
+    const blockers = isGate ? map.occlusionBlockers : map.occlusionMountainMeshes;
+    raycaster.intersectObjects(blockers, false, intersections);
+    const blocked = intersections.length > 0;
+
+    for (const object of objects) object.visible = !blocked;
+    if (blocked) hidden += 1;
   }
 
   return hidden;
