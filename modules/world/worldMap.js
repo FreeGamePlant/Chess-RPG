@@ -387,7 +387,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
             float broad = noise(vWorldPosition.xz * 0.42 + drift);
             float detail = noise(vWorldPosition.xz * 1.35 - drift * 1.7);
             float wisps = smoothstep(0.16, 0.82, broad * 0.72 + detail * 0.28);
-            float alpha = clamp(vFogOpacity, 0.0, 1.0) * softShape * verticalFade * (0.28 + wisps * 0.55) * 0.78;
+            float alpha = clamp(vFogOpacity, 0.0, 1.0) * softShape * verticalFade * (0.22 + wisps * 0.62) * 0.72;
             if (alpha < 0.012) discard;
             gl_FragColor = vec4(fogColor, alpha);
           }
@@ -624,21 +624,30 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   group.add(oceanFog);
   resources.geometries.add(oceanFogGeometry);
 
-  // Bancos de fumaça volumétrica no lago, a quatro blocos do mapa.
-  // Cada banco usa três planos cruzados com a mesma silhueta suave da neblina dinâmica.
-  const fogOffset = tileSize * 4;
+  // Círculo de fumaça permanente ao redor do reino.
+  // O raio considera os cantos do mapa para que a névoa envolva toda a área,
+  // em vez de formar quatro linhas retas como uma moldura retangular.
   const mapHalfWidth = mapData.cols * tileSize * 0.5;
   const mapHalfDepth = mapData.rows * tileSize * 0.5;
+  const ringRadius = Math.hypot(mapHalfWidth, mapHalfDepth) + tileSize * 4.5;
   const perimeterPositions = [];
   const perimeterOpacities = [];
   const perimeterUvs = [];
   const perimeterIndices = [];
-  const addPerimeterPuff = (x, z) => {
-    const base = perimeterOpacities.length;
+  const addPerimeterPuff = (angle, index, count) => {
+    const radiusVariation = Math.sin(index * 2.17) * tileSize * 0.38
+      + Math.cos(index * 0.73) * tileSize * 0.22;
+    const radius = ringRadius + radiusVariation;
+    const x = group.position.x + Math.cos(angle) * radius;
+    const z = group.position.z + Math.sin(angle) * radius;
+    const heightVariation = Math.sin(index * 1.61) * tileSize * 0.55;
+    const baseY = surroundingWater.position.y + tileSize * (4.1 + heightVariation / tileSize);
+    const puffScale = 0.82 + (0.5 + 0.5 * Math.sin(index * 2.43)) * 0.52;
+    const tangent = angle + Math.PI / 2;
     const layers = [
-      { angle: 0, width: tileSize * 2.8, height: tileSize * 2.5, y: surroundingWater.position.y + tileSize * 1.25 },
-      { angle: Math.PI / 3, width: tileSize * 2.45, height: tileSize * 2.2, y: surroundingWater.position.y + tileSize * 1.12 },
-      { angle: -Math.PI / 3, width: tileSize * 2.6, height: tileSize * 2.35, y: surroundingWater.position.y + tileSize * 1.2 },
+      { angle: tangent, width: tileSize * 4.1 * puffScale, height: tileSize * 3.35 * puffScale, y: baseY },
+      { angle: tangent + Math.PI / 3, width: tileSize * 3.55 * puffScale, height: tileSize * 3.0 * puffScale, y: baseY - tileSize * 0.42 },
+      { angle: tangent - Math.PI / 3, width: tileSize * 3.8 * puffScale, height: tileSize * 3.2 * puffScale, y: baseY + tileSize * 0.36 },
     ];
     for (const layer of layers) {
       const hw = layer.width * 0.5, hh = layer.height * 0.5;
@@ -647,23 +656,18 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         perimeterPositions.push(x + lx * cos, layer.y + ly, z - lx * sin);
       }
       const vertex = perimeterOpacities.length;
-      perimeterOpacities.push(0.82, 0.82, 0.82, 0.82);
+      // Transparência suficiente para ver o oceano através da fumaça,
+      // mantendo o miolo das nuvens bem perceptível.
+      const opacity = 0.68 + 0.12 * (0.5 + 0.5 * Math.sin(index * 1.37));
+      perimeterOpacities.push(opacity, opacity, opacity, opacity);
       perimeterUvs.push(0,0, 1,0, 1,1, 0,1);
       perimeterIndices.push(vertex, vertex+2, vertex+1, vertex, vertex+3, vertex+2);
     }
   };
-  const northZ = group.position.z - mapHalfDepth - fogOffset;
-  const southZ = group.position.z + mapHalfDepth + fogOffset;
-  const westX = group.position.x - mapHalfWidth - fogOffset;
-  const eastX = group.position.x + mapHalfWidth + fogOffset;
-  const step = tileSize * 1.15;
-  for (let x = -mapHalfWidth; x <= mapHalfWidth; x += step) {
-    addPerimeterPuff(group.position.x + x, northZ);
-    addPerimeterPuff(group.position.x + x, southZ);
-  }
-  for (let z = -mapHalfDepth; z <= mapHalfDepth; z += step) {
-    addPerimeterPuff(westX, group.position.z + z);
-    addPerimeterPuff(eastX, group.position.z + z);
+  const puffCount = 76;
+  for (let index = 0; index < puffCount; index += 1) {
+    const angle = (index / puffCount) * Math.PI * 2;
+    addPerimeterPuff(angle, index, puffCount);
   }
   const perimeterGeometry = new THREE.BufferGeometry();
   perimeterGeometry.setAttribute("position", new THREE.Float32BufferAttribute(perimeterPositions, 3));
@@ -674,7 +678,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   perimeterFog.name = "KingdomPermanentLakeFog";
   perimeterFog.frustumCulled = false;
   perimeterFog.renderOrder = 1;
-  perimeterFog.userData = { decorType: "permanentOceanFog" };
+  perimeterFog.userData = { decorType: "permanentOceanFog", shape: "circular-smoke-ring" };
   group.add(perimeterFog);
   resources.geometries.add(perimeterGeometry);
 
