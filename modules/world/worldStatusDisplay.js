@@ -441,7 +441,7 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     const inventory = display.getInventory?.(display.activeCharacterId);
     const slot = inventory?.slots?.[slotIndex];
     if (!slot) return;
-    const result = display.onDropInventoryItem(display.activeCharacterId, slot.itemId, slot.quantity);
+    const result = display.onDropInventoryItem(display.activeCharacterId, slot.itemId, slot.quantity, slotIndex);
     display.inventoryMessage.textContent = result?.message ?? (
       result?.removed > 0 ? "Item descartado no chão." : "Não foi possível descartar o item."
     );
