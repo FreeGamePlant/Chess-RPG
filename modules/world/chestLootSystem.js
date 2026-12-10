@@ -1,5 +1,5 @@
 import { KINGDOM_MAP_CONFIG } from "./kingdomMapConfig.js";
-import { addInventoryItem, countInventoryItem, getCharacterInventory, removeInventoryItem } from "../inventory/inventory.js";
+import { addInventoryItem, countInventoryItem, removeInventoryItem } from "../inventory/inventory.js";
 
 const systems = new WeakSet();
 
@@ -351,7 +351,6 @@ export function dropInventoryItem(system, characterId, itemId, quantity = 1) {
   if (!Number.isInteger(quantity) || quantity < 1) throw new RangeError("A quantidade descartada precisa ser positiva.");
   const character = system.getCharacterModel(characterId);
   if (!character?.position) throw new Error("Personagem não encontrado para descartar o item.");
-  const inventory = getCharacterInventory(system.inventories, characterId);
   const result = removeInventoryItem(system.inventories, characterId, system.catalog, itemId, quantity);
   if (result.removed < 1) return { ...result, dropped: null };
   const coordinate = getCharacterBoardCoordinate(system, character);
