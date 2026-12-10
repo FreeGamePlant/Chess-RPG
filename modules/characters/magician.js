@@ -5,6 +5,7 @@
 export const MAGICIAN_CHARACTER = Object.freeze({
   id: "magician",
   name: "Magician",
+  displayName: "Mágico",
   pieceType: "magician",
   role: "special-chess-piece",
   movementProfile: "magician",
