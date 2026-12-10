@@ -91,7 +91,7 @@ export function createDropItemDialog({ root = document.body, onConfirm, onClose 
   });
   root.appendChild(overlay);
   const api = {
-    open(slots, getItemDefinition) {
+    open(slots, getItemDefinition, selectedSlotIndex = null) {
       if (!Array.isArray(slots) || typeof getItemDefinition !== "function") {
         throw new TypeError("Slots ou catálogo inválidos para descarte.");
       }
@@ -113,6 +113,10 @@ export function createDropItemDialog({ root = document.body, onConfirm, onClose 
         return false;
       }
       overlay.hidden = false;
+      if (Number.isInteger(selectedSlotIndex)) {
+        const selectedIndex = availableSlots.findIndex((slot) => slot.slotIndex === selectedSlotIndex);
+        if (selectedIndex >= 0) select.value = String(selectedIndex);
+      }
       syncQuantity();
       select.focus();
       return true;
