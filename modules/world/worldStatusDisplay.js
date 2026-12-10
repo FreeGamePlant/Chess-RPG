@@ -382,6 +382,10 @@ function renderCharacterPanel(display) {
     display.statNodes.level.textContent = "—";
     display.statNodes.xp.textContent = "—";
     display.statNodes.upPoints.textContent = "—";
+    display.statNodes.strength.textContent = "—";
+    display.strengthValue.textContent = "—";
+    display.strengthCostValue.textContent = "—";
+    display.upgradeStrengthButton.disabled = true;
     return;
   }
 
