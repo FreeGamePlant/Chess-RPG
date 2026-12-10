@@ -108,6 +108,30 @@ function canTravelToSquare(session, start, target) {
   return { allowed: true, reason: null, obstacleId: null };
 }
 
+function canEnterPairedDoor(session, coordinate) {
+  const cell = session.board.getCell?.(coordinate);
+  if (cell?.decor !== "gateOpen") return { allowed: true, exitCoordinate: null, exitPosition: null, exitKey: null };
+  const exitCoordinate = getPairedDoorExit(coordinate, session.board.rows);
+  const exitCell = exitCoordinate && session.board.getCell?.(exitCoordinate);
+  const exitPosition = exitCoordinate && session.board.getWorldPosition?.(exitCoordinate, session.character.position.y);
+  if (!exitCoordinate || !exitCell || !exitPosition || !session.board.isWalkable?.(exitCoordinate)) {
+    return { allowed: false, reason: "door-exit-unavailable" };
+  }
+  if (session.board.isSquareOccupiedByPiece?.(exitCoordinate)) {
+    return { allowed: false, reason: "door-exit-occupied-by-piece", exitCoordinate };
+  }
+  const exitKey = session.tileOccupancy ? getTileKey(session.tileOccupancy, exitPosition) : null;
+  if (session.tileOccupancy && (!exitKey || !isTileAvailable(session.tileOccupancy, session.actorId, exitKey))) {
+    return { allowed: false, reason: "door-exit-occupied", exitCoordinate, exitKey };
+  }
+  const collision = canOccupyPosition(session.THREE, session.limitations, exitPosition, {
+    radius: session.options.characterRadius,
+    height: session.options.characterHeight,
+  });
+  if (!collision.allowed) return { allowed: false, reason: "door-exit-blocked", exitCoordinate, collision };
+  return { allowed: true, exitCoordinate, exitPosition, exitKey };
+}
+
 export function createExploration({
   THREE,
   world,
@@ -248,16 +272,18 @@ export function updateExploration(session, deltaTime) {
           z: character.position.z,
         };
         const collision = canTravelToSquare(session, start, destination);
+        const doorAccess = collision.allowed ? canEnterPairedDoor(session, nextCoordinate) : { allowed: true };
 
         const destinationKey = session.tileOccupancy ? getTileKey(session.tileOccupancy, destination) : null;
-        const reserved = collision.allowed && (!session.tileOccupancy || Boolean(destinationKey && reserveTileMove(session.tileOccupancy, session.actorId, destinationKey)));
+        const reserved = collision.allowed && doorAccess.allowed &&
+          (!session.tileOccupancy || Boolean(destinationKey && reserveTileMove(session.tileOccupancy, session.actorId, destinationKey)));
 
-        if (!collision.allowed || !reserved) {
+        if (!collision.allowed || !doorAccess.allowed || !reserved) {
           movement.blocked = true;
           movement.direction = { x: direction.x, z: direction.z };
-          movement.collision = collision.allowed
-            ? { allowed: false, reason: "tile-occupied-or-reserved", tile: destinationKey }
-            : collision;
+          movement.collision = !collision.allowed ? collision
+            : !doorAccess.allowed ? { allowed: false, ...doorAccess }
+            : { allowed: false, reason: "tile-occupied-or-reserved", tile: destinationKey };
         } else {
           const distance = Math.hypot(destination.x - start.x, destination.z - start.z);
           session.stepTarget = {
@@ -308,28 +334,12 @@ export function updateExploration(session, deltaTime) {
         ? board.getCell(step.destinationCoordinate)
         : null;
       if (enteredCell?.decor === "gateOpen") {
-        const exitCoordinate = getPairedDoorExit(step.destinationCoordinate, board.rows);
-        const exitCell = exitCoordinate && typeof board.getCell === "function"
-          ? board.getCell(exitCoordinate)
-          : null;
-        const exitPosition = exitCoordinate && typeof board.getWorldPosition === "function"
-          ? board.getWorldPosition(exitCoordinate, step.destination.y)
-          : null;
-        const exitKey = session.tileOccupancy && exitPosition
-          ? getTileKey(session.tileOccupancy, exitPosition)
-          : null;
-        const exitIsWalkable = Boolean(
-          exitCoordinate && exitCell && typeof board.isWalkable === "function" &&
-          board.isWalkable(exitCoordinate) && exitPosition
-        );
-        const exitIsAvailable = !session.tileOccupancy ||
-          Boolean(exitKey && isTileAvailable(session.tileOccupancy, session.actorId, exitKey));
-
-        if (exitIsWalkable && exitIsAvailable) {
+        const doorAccess = canEnterPairedDoor(session, step.destinationCoordinate);
+        if (doorAccess.allowed && doorAccess.exitPosition) {
           const occupancyMoved = !session.tileOccupancy ||
-            teleportTileOccupant(session.tileOccupancy, session.actorId, exitKey);
+            teleportTileOccupant(session.tileOccupancy, session.actorId, doorAccess.exitKey);
           if (occupancyMoved) {
-            character.position.set(exitPosition.x, exitPosition.y, exitPosition.z);
+            character.position.set(doorAccess.exitPosition.x, doorAccess.exitPosition.y, doorAccess.exitPosition.z);
             movement.teleported = true;
           } else {
             movement.teleportBlocked = true;
