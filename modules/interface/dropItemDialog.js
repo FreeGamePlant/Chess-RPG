@@ -108,10 +108,14 @@ export function createDropItemDialog({ root = document.body, onConfirm, onClose 
         option.textContent = `Slot ${slot.slotIndex + 1} — ${slot.definition.name} (x${slot.quantity})`;
         select.appendChild(option);
       }
+      if (availableSlots.length === 0) {
+        overlay.hidden = true;
+        return false;
+      }
       overlay.hidden = false;
       syncQuantity();
-      (availableSlots.length ? select : cancel).focus();
-      return availableSlots.length > 0;
+      select.focus();
+      return true;
     },
     close,
     destroy() {
