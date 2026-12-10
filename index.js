@@ -104,6 +104,7 @@ let dialogueNpcSpeakerModel = null;
 let activeNarrativeBubbleId = null;
 let ambientBanterBubbleId = null;
 let companionBanterState = createCompanionBanterState();
+let lastBanterPawnPosition = null;
 let worldInteractions = null;
 let blackPawnStoryState = createBlackPawnStoryState();
 let blackPawnBattleState = null;
@@ -1325,7 +1326,13 @@ function getBanterTileDistance(first, second) {
 
 function getAmbientBanterContext(playerMoving) {
   const partyModels = [playerModel, companionModel];
-  if (blackPawnStoryState.recruited && blackPawnModel?.parent) partyModels.push(blackPawnModel);
+  if (blackPawnStoryState.recruited && blackPawnModel?.parent && blackPawnModel.visible) partyModels.push(blackPawnModel);
+  const blackPawnMoving = Boolean(
+    blackPawnModel?.position &&
+    lastBanterPawnPosition &&
+    blackPawnModel.position.distanceTo(lastBanterPawnPosition) > 0.001
+  );
+  if (blackPawnModel?.position) lastBanterPawnPosition = blackPawnModel.position.clone();
   const activeEnemies = (board?.pieces ?? []).filter((piece) =>
     piece.color === "black" &&
     piece.coordinate !== BLACK_PAWN_COORDINATE &&
@@ -1359,7 +1366,8 @@ function getAmbientBanterContext(playerMoving) {
     nearbyEnemyCount,
     nearbyNobleKnight,
     nearbyIsolatedPiece,
-    blackPawnAlive: Boolean(blackPawnStoryState.recruited && blackPawnModel?.parent && !blackPawnStoryState.defeated),
+    blackPawnAlive: Boolean(blackPawnStoryState.recruited && blackPawnModel?.parent && blackPawnModel.visible && !blackPawnStoryState.defeated),
+    blackPawnMoving,
     blackPawnName: blackPawnStoryState.displayName,
     dialogueActive: Boolean(interfaceUI?.dialogs?.session),
     battleActive: Boolean(blackPawnArenaView),
