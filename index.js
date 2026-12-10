@@ -767,6 +767,7 @@ function recruitBlackPawn({ silent = false, name = blackPawnStoryState.displayNa
     pieceId: "black-pawn-a",
     characterId: "black-pawn-a",
     pieceType: "P",
+    displayName: blackPawnStoryState.displayName,
     interactable: false,
     recruited: true,
     speechHeight: 2.4,
@@ -785,6 +786,7 @@ function recruitBlackPawn({ silent = false, name = blackPawnStoryState.displayNa
     getMovementSpeedMultiplier: () => getCharacterMovementMultiplier("black-pawn-a"),
   });
   blackPawnStoryState.displayName = String(name ?? blackPawnStoryState.displayName).trim().replace(/\s+/g, " ") || "Peão Preto";
+  model.userData.displayName = blackPawnStoryState.displayName;
   renameWorldPieceStatus(worldStatusDisplay, "black-pawn-a", blackPawnStoryState.displayName);
   blackPawnStoryState.recruited = true;
   blackPawnStoryState.defeated = false;
@@ -1160,6 +1162,10 @@ function captureCharacterTransform(model) {
 
 function restorePartyPositions(savedPositions) {
   if (!savedPositions || typeof savedPositions !== "object") return false;
+  const positions = { ...savedPositions };
+  if (!positions["black-pawn-a"] && positions["black-pawn"]) {
+    positions["black-pawn-a"] = positions["black-pawn"];
+  }
   const party = [
     { id: "joker-pawn", model: playerModel },
     { id: "makemake", model: companionModel },
@@ -1167,7 +1173,7 @@ function restorePartyPositions(savedPositions) {
       ? [{ id: "black-pawn-a", model: blackPawnModel }]
       : []),
   ];
-  const valid = party.map(({ id }) => [id, savedPositions[id]])
+  const valid = party.map(({ id }) => [id, positions[id]])
     .filter(([, saved]) => saved?.position &&
       [saved.position.x, saved.position.y, saved.position.z].every(Number.isFinite));
   if (!valid.length) return false;
@@ -1176,7 +1182,7 @@ function restorePartyPositions(savedPositions) {
   // trocado de posição entre salvamentos sem criar colisão temporária.
   for (const { id } of party) unregisterTileOccupant(tileOccupancy, id);
   for (const { id, model } of party) {
-    const saved = savedPositions[id];
+    const saved = positions[id];
     if (!saved?.position ||
         ![saved.position.x, saved.position.y, saved.position.z].every(Number.isFinite)) continue;
     model.position.set(saved.position.x, saved.position.y, saved.position.z);
