@@ -167,6 +167,16 @@ export function getBlackPawnInteraction(state, distanceBand) {
   return { type: "dialogue", dialogue: firstGreeting() };
 }
 
+// Registra o empate por tempo e prepara uma revanche imediata na próxima interação.
+export function markBlackPawnTimeout(state) {
+  if (!state || typeof state !== "object") {
+    throw new TypeError("O estado da história do Peão Preto é inválido.");
+  }
+  state.timedOut = true;
+  state.battlePending = false;
+  return state;
+}
+
 export function completeBlackPawnDialogue(state, dialogueId, result) {
   if (result !== "completed") return { startBattle: false, state };
 
