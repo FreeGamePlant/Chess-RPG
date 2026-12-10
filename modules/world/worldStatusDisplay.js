@@ -1,6 +1,13 @@
 import { getStrengthUpgradeCost, getCharacterStrength, upgradeCharacterStrength } from "../progression/characterAttributes.js";
 import { createCharacterProgression, addCharacterExperience, getCharacterProgressionSnapshot, restoreCharacterProgression } from "../progression/characterProgression.js";
-import { getInventorySnapshot, getInventorySlotUpgradeCost, upgradeInventorySlots } from "../inventory/inventory.js";
+import {
+  getInventorySnapshot,
+  getInventorySlotUpgradeCost,
+  upgradeInventorySlots,
+  getItemStackUpgradeCost,
+  getInventoryItemStackLimit,
+  upgradeItemStackCapacity,
+} from "../inventory/inventory.js";
 
 /**
  * Chess RPG — HUD de economia, nível e experiência das peças.
@@ -268,6 +275,35 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   strengthMessage.setAttribute("aria-live", "polite");
   upgrades.append(strengthRow, strengthCostRow, upgradeStrengthButton, strengthMessage);
 
+  const stackTitle = document.createElement("h3");
+  stackTitle.className = "chess-rpg-character-panel__section-title";
+  stackTitle.textContent = "ACÚMULO DE ITENS";
+  const stackSelect = document.createElement("select");
+  stackSelect.className = "chess-rpg-character-panel__upgrade-button";
+  stackSelect.setAttribute("aria-label", "Selecionar item para melhorar o acúmulo");
+  const stackValueRow = document.createElement("div");
+  stackValueRow.className = "chess-rpg-character-panel__upgrade-row";
+  const stackValueLabel = document.createElement("span");
+  stackValueLabel.textContent = "Limite por slot:";
+  const stackValue = document.createElement("strong");
+  stackValue.className = "chess-rpg-character-panel__upgrade-value";
+  stackValueRow.append(stackValueLabel, stackValue);
+  const stackCostRow = document.createElement("div");
+  stackCostRow.className = "chess-rpg-character-panel__upgrade-row";
+  const stackCostLabel = document.createElement("span");
+  stackCostLabel.textContent = "Custo:";
+  const stackCostValue = document.createElement("strong");
+  stackCostValue.className = "chess-rpg-character-panel__upgrade-value";
+  stackCostRow.append(stackCostLabel, stackCostValue);
+  const upgradeStackButton = document.createElement("button");
+  upgradeStackButton.type = "button";
+  upgradeStackButton.className = "chess-rpg-character-panel__upgrade-button";
+  upgradeStackButton.textContent = "MELHORAR ACÚMULO";
+  const stackMessage = document.createElement("p");
+  stackMessage.className = "chess-rpg-character-panel__upgrade-message";
+  stackMessage.setAttribute("aria-live", "polite");
+  upgrades.append(stackTitle, stackSelect, stackValueRow, stackCostRow, upgradeStackButton, stackMessage);
+
   characterPanel.append(panelHeader, identity, stats, upgrades);
 
   const setPanelOpen = (open) => {
@@ -299,6 +335,18 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     renderCharacterPanel(display);
   });
 
+  upgradeStackButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (!display.activeCharacterId || typeof display.onUpgradeItemStack !== "function") return;
+    const itemId = stackSelect.value;
+    if (!itemId) return;
+    const result = display.onUpgradeItemStack(display.activeCharacterId, itemId);
+    display.stackMessage.textContent = result?.message ?? (
+      result?.success ? "Acúmulo melhorado!" : "Não foi possível melhorar o acúmulo."
+    );
+    renderCharacterPanel(display);
+  });
+
   characterButton.addEventListener("click", (event) => {
     event.stopPropagation();
     renderCharacterPanel(display);
@@ -319,6 +367,8 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     slotsValue, slotsCostValue, upgradeSlotsButton, upgradeMessage,
     strengthValue, strengthCostValue, upgradeStrengthButton,
     strengthMessage, getMovementStats: null, onUpgradeStrength: null,
+    stackSelect, stackValue, stackCostValue, upgradeStackButton, stackMessage,
+    getItemCatalog: null, onUpgradeItemStack: null,
     getInventory: null, activeCharacterId: null,
     entries: new Map(), vector: new THREE.Vector3(),
     gcc: Math.max(0, Math.floor(Number(initialGCC) || 0)),
@@ -413,6 +463,43 @@ function renderCharacterPanel(display) {
     display.strengthMessage.textContent = "Aumenta a força e a velocidade ao carregar peso.";
   }
 
+  const catalogItems = display.getItemCatalog?.() ?? [];
+  const previousSelection = display.stackSelect.value;
+  const availableIds = new Set(catalogItems.map((item) => item.id));
+  if (display.stackSelect.options.length !== catalogItems.length ||
+      catalogItems.some((item, index) => display.stackSelect.options[index]?.value !== item.id)) {
+    display.stackSelect.replaceChildren();
+    for (const item of catalogItems) {
+      const option = display.stackSelect.ownerDocument.createElement("option");
+      option.value = item.id;
+      option.textContent = item.name;
+      display.stackSelect.appendChild(option);
+    }
+  }
+  if (availableIds.has(previousSelection)) display.stackSelect.value = previousSelection;
+  const selectedItemId = display.stackSelect.value;
+  const selectedItem = catalogItems.find((item) => item.id === selectedItemId);
+  if (selectedItem) {
+    const inventoryId = entry.id === "joker-pawn-player" ? "joker-pawn" : entry.id;
+    const inventoryState = display.getInventory?.(entry.id);
+    const stackLevel = inventoryState?.itemStackUpgradeLevels?.[selectedItemId] ?? 0;
+    const stackLimit = selectedItem.baseStackLimit + stackLevel;
+    const stackCost = getItemStackUpgradeCost(stackLevel);
+    display.stackValue.textContent = String(stackLimit);
+    display.stackCostValue.textContent = `${stackCost} UpPoints`;
+    display.upgradeStackButton.disabled = !display.onUpgradeItemStack || entry.upPoints < stackCost;
+    if (entry.upPoints < stackCost) {
+      display.stackMessage.textContent = `Faltam ${stackCost - entry.upPoints} UpPoints.`;
+    } else if (!display.stackMessage.textContent) {
+      display.stackMessage.textContent = "Cada melhoria acrescenta +1 unidade por slot.";
+    }
+  } else {
+    display.stackValue.textContent = "—";
+    display.stackCostValue.textContent = "—";
+    display.upgradeStackButton.disabled = true;
+    display.stackMessage.textContent = "Cadastre um item no catálogo para liberar melhorias.";
+  }
+
   const inventory = display.getInventory
     ? display.getInventory(entry.id)
     : null;
@@ -460,6 +547,41 @@ export function setWorldStatusSlotUpgradeHandler(display, { getInventory, onUpgr
   display.getInventory = getInventory;
   display.onUpgradeSlots = onUpgradeSlots;
   renderCharacterPanel(display);
+}
+
+export function setWorldStatusStackUpgradeHandler(display, { getItemCatalog, onUpgradeItemStack }) {
+  validate(display);
+  if (typeof getItemCatalog !== "function" || typeof onUpgradeItemStack !== "function") {
+    throw new TypeError("As funções do catálogo e melhoria de acúmulo são obrigatórias.");
+  }
+  display.getItemCatalog = getItemCatalog;
+  display.onUpgradeItemStack = onUpgradeItemStack;
+  renderCharacterPanel(display);
+}
+
+export function upgradeWorldPieceItemStack(display, id, itemId, inventories, catalog) {
+  validate(display);
+  const entry = display.entries.get(String(id));
+  if (!entry) throw new Error(`Status da peça não encontrado: ${id}`);
+
+  const inventoryId = String(id) === "joker-pawn-player" ? "joker-pawn" : String(id);
+  const result = upgradeItemStackCapacity(
+    inventories,
+    inventoryId,
+    catalog,
+    itemId,
+    entry
+  );
+  if (display.activeCharacterId === entry.id) renderCharacterPanel(display);
+
+  if (!result.success) {
+    return { ...result, message: `UpPoints insuficientes: precisa de ${result.cost}.` };
+  }
+
+  return {
+    ...result,
+    message: `Acúmulo de ${itemId} aumentado para ${result.stackLimit} por slot. Foram gastos ${result.cost} UpPoints.`,
+  };
 }
 
 export function upgradeWorldPieceInventorySlots(display, id, inventories) {
