@@ -28,7 +28,7 @@ import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorl
 import { createWorldSpeechBubbles, showWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem } from "./modules/world/worldInteractions.js";
 import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js";
-import { createWorldStatusDisplay, registerWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
+import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
 import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, restoreCharacterInventories, getInventorySlotUpgradeCost, getItemStackUpgradeCost, getInventoryItemStackLimit, upgradeItemStackCapacity } from "./modules/inventory/inventory.js";
@@ -60,6 +60,7 @@ import {
   completeBlackPawnDialogue,
   noteBlackPawnDialogueNode,
   markBlackPawnTimeout,
+  setBlackPawnPendingName,
 } from "./modules/narrative/blackPawnStory.js?v=1063d9e";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
 
@@ -467,6 +468,7 @@ async function createScene() {
       ...getChestLootInteractables(chestLootSystem),
     ],
     onInteract: ({ target, context, text }) => {
+      if (interfaceUI?.dialogs?.session) return;
       if (blackPawnArenaView) return;
       const lootInteraction = interactWithChestLoot(chestLootSystem, target);
       if (lootInteraction.handled) {
@@ -593,13 +595,20 @@ function createInterface() {
       noteBlackPawnDialogueNode(blackPawnStoryState, node, dialogueId);
     },
     onChoice: () => audioEvents?.play("menuClick"),
+    onInputSubmit: (value, dialogueId) => {
+      if (dialogueId === "black-pawn-recruitment-offer") {
+        setBlackPawnPendingName(blackPawnStoryState, value);
+      }
+    },
     onComplete: (dialogueId, result) => {
       if (dialogueId === "black-pawn-recruitment-offer" && result === "completed") {
         const lastNodeId = blackPawnStoryState.lastNodeId;
         blackPawnStoryState.lastNodeId = null;
         if (lastNodeId === "recruit-accept-end") {
-          recruitBlackPawn();
+          recruitBlackPawn({ name: blackPawnStoryState.pendingName });
+          blackPawnStoryState.pendingName = null;
         } else if (lastNodeId === "recruit-decline-end") {
+          blackPawnStoryState.pendingName = null;
           blackPawnStoryState.recruitmentDeclined = true;
           showLootNotification("O Peão Preto continuará no Reino. Vocês poderão conversar sobre o convite novamente.", "info");
         }
@@ -732,7 +741,7 @@ function removeBlackPawnFromWorld() {
   blackPawnStoryState.timedOut = false;
 }
 
-function recruitBlackPawn({ silent = false } = {}) {
+function recruitBlackPawn({ silent = false, name = blackPawnStoryState.displayName } = {}) {
   if (blackPawnStoryState.recruited && blackPawnModel && blackPawnFollower) return true;
   if (!characterInventories || !worldStatusDisplay || !board) {
     blackPawnStoryState.recruitmentAcceptedPending = true;
@@ -747,34 +756,36 @@ function recruitBlackPawn({ silent = false } = {}) {
     return false;
   }
 
-  ensureCharacterInventory(characterInventories, "black-pawn", 2);
+  ensureCharacterInventory(characterInventories, "black-pawn-a", 2);
   unregisterTileOccupant(tileOccupancy, mapPiece.id);
   unregisterTileOccupant(tileOccupancy, `map-piece-${BLACK_PAWN_COORDINATE}`);
-  registerTileOccupant(tileOccupancy, "black-pawn", model.position);
+  registerTileOccupant(tileOccupancy, "black-pawn-a", model.position);
 
-  model.name = "BlackPawnAlly";
+  model.name = "PeaoPretoA";
   model.userData = {
     ...model.userData,
-    pieceId: "black-pawn",
-    characterId: "black-pawn",
+    pieceId: "black-pawn-a",
+    characterId: "black-pawn-a",
     pieceType: "P",
     interactable: false,
     recruited: true,
     speechHeight: 2.4,
   };
   registerWorldPieceStatus(worldStatusDisplay, {
-    id: "black-pawn",
+    id: "black-pawn-a",
     object: model,
-    name: "Peão Preto",
+    name: blackPawnStoryState.displayName,
     type: "P",
   });
 
   blackPawnModel = model;
   blackPawnFollower = createCompanionFollower(THREE, activeCharacterModel ?? playerModel, blackPawnModel, {
-    board, tileOccupancy, actorId: "black-pawn", limitations, canOccupyPosition,
+    board, tileOccupancy, actorId: "black-pawn-a", limitations, canOccupyPosition,
     stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42, smoothness: 5,
-    getMovementSpeedMultiplier: () => getCharacterMovementMultiplier("black-pawn"),
+    getMovementSpeedMultiplier: () => getCharacterMovementMultiplier("black-pawn-a"),
   });
+  blackPawnStoryState.displayName = String(name ?? blackPawnStoryState.displayName).trim().replace(/\s+/g, " ") || "Peão Preto";
+  renameWorldPieceStatus(worldStatusDisplay, "black-pawn-a", blackPawnStoryState.displayName);
   blackPawnStoryState.recruited = true;
   blackPawnStoryState.defeated = false;
   blackPawnStoryState.recruitmentAcceptedPending = false;
@@ -783,7 +794,7 @@ function recruitBlackPawn({ silent = false } = {}) {
   refreshWorldStatusCharacterPanel(worldStatusDisplay);
 
   if (!silent) {
-    showLootNotification("Peão Preto entrou para o grupo! Seu inventário individual já está disponível no sistema.", "success");
+    showLootNotification(`${blackPawnStoryState.displayName} entrou para o grupo! Seu inventário individual já está disponível no sistema.`, "success");
   }
   return true;
 }
@@ -985,7 +996,7 @@ function configurePartyFollowers() {
 }
 
 function getActiveCharacterName() {
-  return activeCharacterId === "black-pawn" ? "Peão Preto"
+  return activeCharacterId === "black-pawn-a" ? blackPawnStoryState.displayName
     : activeCharacterId === "makemake" ? "Makemake" : "Joker Pawn";
 }
 
@@ -995,7 +1006,7 @@ function switchControlledCharacter() {
     { id: "joker-pawn", model: playerModel },
     { id: "makemake", model: companionModel },
     ...(blackPawnStoryState.recruited && blackPawnModel
-      ? [{ id: "black-pawn", model: blackPawnModel }]
+      ? [{ id: "black-pawn-a", model: blackPawnModel }]
       : []),
   ];
   const currentIndex = party.findIndex((member) => member.id === activeCharacterId);
@@ -1153,7 +1164,7 @@ function restorePartyPositions(savedPositions) {
     { id: "joker-pawn", model: playerModel },
     { id: "makemake", model: companionModel },
     ...(blackPawnModel && blackPawnStoryState.recruited
-      ? [{ id: "black-pawn", model: blackPawnModel }]
+      ? [{ id: "black-pawn-a", model: blackPawnModel }]
       : []),
   ];
   const valid = party.map(({ id }) => [id, savedPositions[id]])
@@ -1187,7 +1198,7 @@ function getCurrentCampaignData() {
       "joker-pawn": captureCharacterTransform(playerModel),
       makemake: captureCharacterTransform(companionModel),
       ...(blackPawnStoryState.recruited && blackPawnModel
-        ? { "black-pawn": captureCharacterTransform(blackPawnModel) }
+        ? { "black-pawn-a": captureCharacterTransform(blackPawnModel) }
         : {}),
     },
     progression: getWorldStatusSnapshot(worldStatusDisplay),
@@ -1203,6 +1214,7 @@ function getCurrentCampaignData() {
         defeated: blackPawnStoryState.defeated,
         checkmated: blackPawnStoryState.checkmated,
         recruited: blackPawnStoryState.recruited,
+        displayName: blackPawnStoryState.displayName,
         recruitmentDeclined: blackPawnStoryState.recruitmentDeclined,
         recruitmentAcceptedPending: blackPawnStoryState.recruitmentAcceptedPending,
         battlePending: blackPawnStoryState.battlePending,
@@ -1247,8 +1259,13 @@ function loadCurrentCampaign(notifications) {
     const restoredCatalog = ensureCoreItemDefinitions(Array.isArray(data.itemCatalog)
       ? createItemCatalog(data.itemCatalog)
       : createItemCatalog());
-    const restoredInventories = data.inventories
-      ? restoreCharacterInventories(data.inventories, restoredCatalog)
+    const inventorySnapshot = data.inventories ? { ...data.inventories } : null;
+    if (inventorySnapshot?.["black-pawn"] && !inventorySnapshot["black-pawn-a"]) {
+      inventorySnapshot["black-pawn-a"] = { ...inventorySnapshot["black-pawn"], characterId: "black-pawn-a" };
+      delete inventorySnapshot["black-pawn"];
+    }
+    const restoredInventories = inventorySnapshot
+      ? restoreCharacterInventories(inventorySnapshot, restoredCatalog)
       : createCharacterInventories({ "joker-pawn": 2, makemake: 3 });
 
     // Migra GCCs de saves antigos, quando a moeda ainda era apenas um contador,
@@ -1289,14 +1306,22 @@ function loadCurrentCampaign(notifications) {
       }
     }
 
-    if (data.progression) restoreWorldStatusSnapshot(worldStatusDisplay, data.progression);
     blackPawnStoryState = createBlackPawnStoryState(data.story?.blackPawn ?? {});
     if (blackPawnStoryState.defeated) removeBlackPawnFromWorld();
 
     itemCatalog = restoredCatalog;
     characterInventories = restoredInventories;
     if (blackPawnStoryState.recruited || blackPawnStoryState.recruitmentAcceptedPending) {
-      recruitBlackPawn({ silent: true });
+      recruitBlackPawn({ silent: true, name: blackPawnStoryState.displayName });
+    }
+    if (data.progression) {
+      const migratedProgression = {
+        ...data.progression,
+        pieces: (data.progression.pieces ?? []).map((piece) =>
+          piece.id === "black-pawn" ? { ...piece, id: "black-pawn-a" } : piece
+        ),
+      };
+      restoreWorldStatusSnapshot(worldStatusDisplay, migratedProgression);
     }
     if (data.partyPositions) {
       restorePartyPositions(data.partyPositions);
@@ -1309,12 +1334,13 @@ function loadCurrentCampaign(notifications) {
     if (data.loot && chestLootSystem) restoreChestLootSnapshot(chestLootSystem, data.loot);
     refreshWorldStatusCharacterPanel(worldStatusDisplay);
 
-    if (["makemake", "joker-pawn", "black-pawn"].includes(data.activeCharacter) &&
-        (data.activeCharacter !== "black-pawn" || blackPawnStoryState.recruited)) {
-      activeCharacterId = data.activeCharacter;
+    const savedActiveCharacter = data.activeCharacter === "black-pawn" ? "black-pawn-a" : data.activeCharacter;
+    if (["makemake", "joker-pawn", "black-pawn-a"].includes(savedActiveCharacter) &&
+        (savedActiveCharacter !== "black-pawn-a" || blackPawnStoryState.recruited)) {
+      activeCharacterId = savedActiveCharacter;
       controllingMakemake = activeCharacterId === "makemake";
       activeCharacterModel = activeCharacterId === "makemake" ? companionModel
-        : activeCharacterId === "black-pawn" ? blackPawnModel : playerModel;
+        : activeCharacterId === "black-pawn-a" ? blackPawnModel : playerModel;
       configurePartyFollowers();
       if (explorationSession?.status === "active") {
         clearWorldInput(explorationController);
@@ -1509,7 +1535,7 @@ try {
     getBattleTimer: (battle, now) => getBattleTimerSnapshot(battle, now),
     updateBattleTimer: (battle, now) => updateBattleTimer(battle, now),
     addPieceXP: (id, amount) => addWorldPieceXP(worldStatusDisplay, id, amount),
-    rewardDefeatedPiece: (type, recipientId = (activeCharacterId === "makemake" ? "makemake" : activeCharacterId === "black-pawn" ? "black-pawn" : "joker-pawn-player")) => {
+    rewardDefeatedPiece: (type, recipientId = (activeCharacterId === "makemake" ? "makemake" : activeCharacterId === "black-pawn-a" ? "black-pawn-a" : "joker-pawn-player")) => {
       const reward = grantWorldPieceDefeatReward(worldStatusDisplay, type, recipientId);
       const characterId = recipientId === "joker-pawn-player" || recipientId === "joker-pawn"
         ? "joker-pawn"
