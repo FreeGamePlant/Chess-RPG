@@ -246,7 +246,7 @@ async function createScene() {
   orbitControls.enableZoom = true;
   orbitControls.enableRotate = true;
   orbitControls.minDistance = 3;
-  orbitControls.maxDistance = 32;
+  orbitControls.maxDistance = 16;
   orbitControls.maxPolarAngle = Math.PI * 0.495;
   // Left click remains exclusively for piece interactions.
   // Right-drag rotates the camera around Joker Pawn; wheel controls zoom.
