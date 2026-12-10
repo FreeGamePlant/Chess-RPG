@@ -732,7 +732,11 @@ try {
       characterId === "joker-pawn" ? "joker-pawn-player" : characterId,
       characterInventories
     ),
-    registerItem: (definition) => registerItemDefinition(itemCatalog, createItemDefinition(definition)),
+    registerItem: (definition) => {
+      const item = registerItemDefinition(itemCatalog, createItemDefinition(definition));
+      refreshWorldStatusCharacterPanel(worldStatusDisplay);
+      return item;
+    },
     getItemCatalog: () => getItemCatalogSnapshot(itemCatalog),
     addInventoryItem: (characterId, itemId, quantity = 1) => {
       const result = addInventoryItem(characterInventories, characterId, itemCatalog, itemId, quantity);
