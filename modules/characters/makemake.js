@@ -7,6 +7,7 @@ export const MAKEMAKE = Object.freeze({
   id: "makemake",
   name: "Makemake",
   pieceType: "magician",
+  pieceTypeName: "Mágico",
   role: "companion",
   description: "Filho mais velho de Iales e irmão de Joker Pawn. Uma raposa vermelha, séria, inteligente e sarcástica.",
   appearance: [
