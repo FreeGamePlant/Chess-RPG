@@ -35,7 +35,7 @@ const lines = {
 };
 
 function durationOf(text) {
-  const count = [...text].filter((character) => /\\p{L}/u.test(character)).length;
+  const count = [...text].filter((character) => character.trim().length > 0).length;
   return Math.max(650, count * LETTER_MS) + GAP_MS;
 }
 
