@@ -259,7 +259,7 @@ export function createBlackPawnArenaView(THREE, {
   function handlePointerDown(event) {
     if (help.hidden === false) return;
     const battle = getBattle();
-    if (!battle || battle.status !== "active" || battle.turn !== "white") return;
+    if (!battle || battle.status !== "active" || battle.turn !== "white" || moveAnimations.size > 0) return;
     const rect = renderer.domElement.getBoundingClientRect();
     pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
