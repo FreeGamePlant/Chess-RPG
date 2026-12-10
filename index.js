@@ -15,7 +15,7 @@ import {
 import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
-import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapOcclusion, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js";
+import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js";
 import { createWorldController, pressWorldKey, releaseWorldKey, clearWorldInput } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
@@ -476,9 +476,6 @@ function animate() {
     const coordinate = row >= 0 && row < board.rows && column >= 0 && column < board.columns ? alphabet[column] + (board.rows - row) : null;
     if (coordinate && coordinate !== lastRenderWindowCoordinate) {
       updateKingdomMapActiveWindow(board, coordinate);
-      updateKingdomMapOcclusion(THREE, board, playerModel, [
-        companionModel, ...board.pieces.map((piece) => piece.model).filter(Boolean),
-      ]);
       lastRenderWindowCoordinate = coordinate;
     }
   }
