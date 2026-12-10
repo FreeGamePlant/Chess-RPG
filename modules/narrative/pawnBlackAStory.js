@@ -19,6 +19,9 @@ export function createBlackPawnStoryState(snapshot = {}) {
     checkmated: Boolean(snapshot.checkmated),
     recruited: Boolean(snapshot.recruited),
     gccGranted: Boolean(snapshot.gccGranted),
+    gccGrantedAmount: Number.isInteger(snapshot.gccGrantedAmount)
+      ? Math.max(0, Math.min(25, snapshot.gccGrantedAmount))
+      : snapshot.gccGranted ? 25 : 0,
     recruitmentDeclined: Boolean(snapshot.recruitmentDeclined),
     recruitmentAcceptedPending: Boolean(snapshot.recruitmentAcceptedPending),
     battlePending: false,
