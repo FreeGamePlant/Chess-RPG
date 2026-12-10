@@ -252,6 +252,35 @@ export function removeInventoryItem(inventories, characterId, catalog, itemId, q
   };
 }
 
+export function removeInventoryItemFromSlot(inventories, characterId, catalog, slotIndex, quantity = 1) {
+  const inventory = getCharacterInventory(inventories, characterId);
+  if (!Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex >= inventory.slots.length) {
+    throw new RangeError("O slot selecionado para descarte é inválido.");
+  }
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    throw new RangeError("A quantidade removida precisa ser um inteiro positivo.");
+  }
+  const slot = inventory.slots[slotIndex];
+  if (!slot) {
+    return { itemId: null, requested: quantity, removed: 0, remaining: quantity, complete: false };
+  }
+  inventoryItemHelpers.getItemDefinition(catalog, slot.itemId);
+  if (quantity > slot.quantity) {
+    throw new RangeError("A quantidade descartada ultrapassa o conteúdo do slot selecionado.");
+  }
+  const itemId = slot.itemId;
+  slot.quantity -= quantity;
+  if (slot.quantity === 0) inventory.slots[slotIndex] = null;
+  return {
+    itemId,
+    requested: quantity,
+    removed: quantity,
+    remaining: 0,
+    complete: true,
+    slotIndex,
+  };
+}
+
 export function countInventoryItem(inventories, characterId, itemId) {
   const inventory = getCharacterInventory(inventories, characterId);
   return inventory.slots.reduce(
