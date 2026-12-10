@@ -1,3 +1,4 @@
+import { getStrengthUpgradeCost, getCharacterStrength, upgradeCharacterStrength } from "../progression/characterAttributes.js";
 import { createCharacterProgression, addCharacterExperience, getCharacterProgressionSnapshot, restoreCharacterProgression } from "../progression/characterProgression.js";
 import { getInventorySnapshot, getInventorySlotUpgradeCost, upgradeInventorySlots } from "../inventory/inventory.js";
 
@@ -197,6 +198,7 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     ["level", "Nível:"],
     ["xp", "XP:"],
     ["upPoints", "UpPoints:"],
+    ["strength", "Força:"],
   ];
 
   for (const [key, label] of statLabels) {
@@ -240,6 +242,31 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   upgradeMessage.setAttribute("aria-live", "polite");
   upgrades.append(upgradesTitle, slotsRow, slotsCostRow, upgradeSlotsButton, upgradeMessage);
 
+  const strengthRow = document.createElement("div");
+  strengthRow.className = "chess-rpg-character-panel__upgrade-row";
+  const strengthLabel = document.createElement("span");
+  strengthLabel.textContent = "Força:";
+  const strengthValue = document.createElement("strong");
+  strengthValue.className = "chess-rpg-character-panel__upgrade-value";
+  strengthRow.append(strengthLabel, strengthValue);
+
+  const strengthCostRow = document.createElement("div");
+  strengthCostRow.className = "chess-rpg-character-panel__upgrade-row";
+  const strengthCostLabel = document.createElement("span");
+  strengthCostLabel.textContent = "Custo:";
+  const strengthCostValue = document.createElement("strong");
+  strengthCostValue.className = "chess-rpg-character-panel__upgrade-value";
+  strengthCostRow.append(strengthCostLabel, strengthCostValue);
+
+  const upgradeStrengthButton = document.createElement("button");
+  upgradeStrengthButton.type = "button";
+  upgradeStrengthButton.className = "chess-rpg-character-panel__upgrade-button";
+  upgradeStrengthButton.textContent = "MELHORAR FORÇA";
+  const strengthMessage = document.createElement("p");
+  strengthMessage.className = "chess-rpg-character-panel__upgrade-message";
+  strengthMessage.setAttribute("aria-live", "polite");
+  upgrades.append(strengthRow, strengthCostRow, upgradeStrengthButton, strengthMessage);
+
   characterPanel.append(panelHeader, identity, stats, upgrades);
 
   const setPanelOpen = (open) => {
@@ -250,6 +277,16 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
       open ? "Fechar painel da peça controlada" : "Abrir painel da peça controlada"
     );
   };
+
+  upgradeStrengthButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (!display.activeCharacterId || typeof display.onUpgradeStrength !== "function") return;
+    const result = display.onUpgradeStrength(display.activeCharacterId);
+    display.strengthMessage.textContent = result?.message ?? (
+      result?.success ? "Força melhorada!" : "Não foi possível melhorar a força."
+    );
+    renderCharacterPanel(display);
+  });
 
   upgradeSlotsButton.addEventListener("click", (event) => {
     event.stopPropagation();
@@ -279,6 +316,8 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     THREE, root, camera, renderer, hud, currency, amount,
     characterButton, characterPanel, setPanelOpen, statNodes,
     slotsValue, slotsCostValue, upgradeSlotsButton, upgradeMessage,
+    strengthValue: null, strengthCostValue: null, upgradeStrengthButton: null,
+    strengthMessage: null, getMovementStats: null, onUpgradeStrength: null,
     getInventory: null, activeCharacterId: null,
     entries: new Map(), vector: new THREE.Vector3(),
     gcc: Math.max(0, Math.floor(Number(initialGCC) || 0)),
@@ -316,6 +355,7 @@ export function registerWorldPieceStatus(display, { id, object, name, type = "P"
   const entry = {
     id: String(id), object, name: title.textContent, type,
     ...progression,
+    strengthLevel: 0,
     element, levelLabel, fill, bubbleVisible: false,
   };
   display.entries.set(entry.id, entry);
@@ -350,6 +390,17 @@ function renderCharacterPanel(display) {
   display.statNodes.level.textContent = String(entry.level);
   display.statNodes.xp.textContent = `${Math.floor(entry.xp)} / ${Math.floor(entry.xpToNext)}`;
   display.statNodes.upPoints.textContent = String(entry.upPoints);
+  display.statNodes.strength.textContent = String(getCharacterStrength(entry.strengthLevel));
+
+  const strengthCost = getStrengthUpgradeCost(entry.strengthLevel);
+  display.strengthValue.textContent = String(getCharacterStrength(entry.strengthLevel));
+  display.strengthCostValue.textContent = `${strengthCost} UpPoints`;
+  display.upgradeStrengthButton.disabled = !display.onUpgradeStrength || entry.upPoints < strengthCost;
+  if (entry.upPoints < strengthCost) {
+    display.strengthMessage.textContent = `Faltam ${strengthCost - entry.upPoints} UpPoints.`;
+  } else if (!display.strengthMessage.textContent) {
+    display.strengthMessage.textContent = "Aumenta a força e a velocidade ao carregar peso.";
+  }
 
   const inventory = display.getInventory
     ? display.getInventory(entry.id)
@@ -366,6 +417,28 @@ function renderCharacterPanel(display) {
   } else if (entry.upPoints < cost) {
     display.upgradeMessage.textContent = `Faltam ${cost - entry.upPoints} UpPoints.`;
   }
+}
+
+export function setWorldStatusMovementUpgradeHandler(display, { getMovementStats, onUpgradeStrength }) {
+  validate(display);
+  if (typeof getMovementStats !== "function" || typeof onUpgradeStrength !== "function") {
+    throw new TypeError("As funções de atributos e melhoria de força são obrigatórias.");
+  }
+  display.getMovementStats = getMovementStats;
+  display.onUpgradeStrength = onUpgradeStrength;
+  renderCharacterPanel(display);
+}
+
+export function upgradeWorldPieceStrength(display, id) {
+  validate(display);
+  const entry = display.entries.get(String(id));
+  if (!entry) throw new Error(`Status da peça não encontrado: ${id}`);
+  const result = upgradeCharacterStrength(entry);
+  if (display.activeCharacterId === entry.id) renderCharacterPanel(display);
+  if (!result.success) {
+    return { ...result, message: `UpPoints insuficientes: precisa de ${result.cost}.` };
+  }
+  return { ...result, message: `Força aumentada para ${result.strength}. Foram gastos ${result.cost} UpPoints.` };
 }
 
 export function setWorldStatusSlotUpgradeHandler(display, { getInventory, onUpgradeSlots }) {
@@ -422,6 +495,8 @@ export function getWorldPieceStatus(display, id) {
     xp: entry.xp,
     xpToNext: entry.xpToNext,
     upPoints: entry.upPoints,
+    strengthLevel: entry.strengthLevel ?? 0,
+    strength: getCharacterStrength(entry.strengthLevel ?? 0),
   };
 }
 
@@ -529,6 +604,7 @@ export function restoreWorldStatusSnapshot(display, snapshot) {
       const entry = display.entries.get(String(saved.id));
       if (!entry) continue;
       restoreCharacterProgression(entry, saved);
+      entry.strengthLevel = Math.max(0, Math.floor(Number(saved.strengthLevel) || 0));
       renderPieceStatus(entry);
       if (display.activeCharacterId === entry.id) renderCharacterPanel(display);
     }
@@ -546,6 +622,7 @@ export function getWorldStatusSnapshot(display) {
       name: entry.name,
       type: entry.type,
       ...getCharacterProgressionSnapshot(entry),
+      strengthLevel: entry.strengthLevel ?? 0,
     })),
   };
 }
