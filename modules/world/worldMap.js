@@ -351,6 +351,33 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         color: 0x42b9e8, transparent: true, opacity: 0.28,
         side: THREE.DoubleSide, depthWrite: false,
       }),
+      explorationFog: new THREE.ShaderMaterial({
+        uniforms: { fogColor: { value: new THREE.Color(0x172333) } },
+        vertexShader: `
+          attribute float fogOpacity;
+          varying float vFogOpacity;
+          void main() {
+            vFogOpacity = fogOpacity;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 fogColor;
+          varying float vFogOpacity;
+          void main() {
+            float alpha = clamp(vFogOpacity, 0.0, 1.0) * 0.78;
+            if (alpha < 0.008) discard;
+            gl_FragColor = vec4(fogColor, alpha);
+          }
+        `,
+        transparent: true,
+        depthTest: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      }),
       windowGlow: new THREE.MeshStandardMaterial({ color: 0xffd56a, emissive: 0xffa51f, emissiveIntensity: 2.8, roughness: 0.35, depthTest: true, depthWrite: true }),
       chest: material(THREE, 0x9a5c24),
       chestGold: material(THREE, 0xe6b84e),
@@ -553,6 +580,56 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   instance.occlusionTarget = new THREE.Vector3();
   instance.occlusionDirection = new THREE.Vector3();
   instance.occlusionIntersections = [];
+
+  // Uma única malha cobre as casas caminháveis; cada quadrado controla
+  // sua opacidade por atributo, evitando centenas de draw calls.
+  const fogPositions = [];
+  const fogOpacities = [];
+  const fogIndices = [];
+  instance.fogEntries = [];
+  for (let row = 0; row < mapData.rows; row += 1) {
+    for (let column = 0; column < mapData.cols; column += 1) {
+      const cell = mapData.cells[row * mapData.cols + column];
+      if (!cell?.base || cell.decor) continue;
+
+      const x = (column - centerColumn) * tileSize;
+      const z = (row - centerRow) * tileSize;
+      const half = tileSize * 0.475;
+      const y = tileHeight + 0.012;
+      const vertexStart = fogOpacities.length;
+      fogPositions.push(
+        x - half, y, z - half,
+        x + half, y, z - half,
+        x + half, y, z + half,
+        x - half, y, z + half
+      );
+      fogOpacities.push(0, 0, 0, 0);
+      fogIndices.push(
+        vertexStart, vertexStart + 2, vertexStart + 1,
+        vertexStart, vertexStart + 3, vertexStart + 2
+      );
+      instance.fogEntries.push({
+        coordinate: formatKingdomCoordinate(column, row, mapData.rows),
+        vertexStart,
+        targetOpacity: 0,
+      });
+    }
+  }
+
+  const fogGeometry = new THREE.BufferGeometry();
+  fogGeometry.setAttribute("position", new THREE.Float32BufferAttribute(fogPositions, 3));
+  const fogOpacityAttribute = new THREE.Float32BufferAttribute(fogOpacities, 1);
+  fogGeometry.setAttribute("fogOpacity", fogOpacityAttribute);
+  fogGeometry.setIndex(fogIndices);
+  resources.geometries.add(fogGeometry);
+  const fogMesh = new THREE.Mesh(fogGeometry, resources.materials.explorationFog);
+  fogMesh.name = "KingdomDynamicExplorationFog";
+  fogMesh.frustumCulled = false;
+  fogMesh.renderOrder = 2;
+  fogMesh.userData = { decorType: "explorationFog" };
+  group.add(fogMesh);
+  instance.fogOpacityAttribute = fogOpacityAttribute;
+
   mapInstances.add(instance);
   return instance;
 }
@@ -677,8 +754,58 @@ export function updateKingdomMapOcclusion(THREE, map, originActor, actors = []) 
     if (blocked) hidden += 1;
   }
 
+  // Atualiza os alvos da neblina a partir da posição do Joker Pawn.
+  for (const entry of map.fogEntries) {
+    const floorPosition = map.getWorldPosition(entry.coordinate, map.tileHeight + 0.02);
+    if (!floorPosition) {
+      entry.targetOpacity = 0;
+      continue;
+    }
+    target.copy(floorPosition);
+    direction.subVectors(target, origin);
+    const targetDistance = direction.length();
+    if (targetDistance <= map.tileSize * 0.35) {
+      entry.targetOpacity = 0;
+      continue;
+    }
+
+    raycaster.set(origin, direction.normalize());
+    raycaster.near = 0;
+    raycaster.far = Math.max(0, targetDistance - map.tileSize * 0.12);
+    intersections.length = 0;
+    raycaster.intersectObjects(map.occlusionBlockers, false, intersections);
+    entry.targetOpacity = intersections.length > 0 ? 0.88 : 0;
+  }
+
   return hidden;
 }
+
+/**
+ * Anima o desvanecimento da neblina. Chamar a cada frame.
+ */
+export function updateKingdomMapFog(map, deltaTime = 1 / 60) {
+  if (!map || !mapInstances.has(map) || map.status !== "active" || !map.fogOpacityAttribute) return;
+  const dt = Math.max(0, Math.min(Number(deltaTime) || 0, 0.1));
+  const values = map.fogOpacityAttribute.array;
+  const blend = 1 - Math.exp(-dt * 4.5);
+  let changed = false;
+
+  for (const entry of map.fogEntries) {
+    const start = entry.vertexStart;
+    for (let vertex = 0; vertex < 4; vertex += 1) {
+      const index = start + vertex;
+      const current = values[index];
+      const next = current + (entry.targetOpacity - current) * blend;
+      if (Math.abs(next - current) > 0.0005) changed = true;
+      values[index] = Math.abs(next - entry.targetOpacity) < 0.002
+        ? entry.targetOpacity
+        : next;
+    }
+  }
+
+  if (changed) map.fogOpacityAttribute.needsUpdate = true;
+}
+
 export function disposeKingdomMap(map) {
   if (!map || !mapInstances.has(map) || map.status !== "active") return false;
   map.world.layers.environment.remove(map.group);
