@@ -241,7 +241,6 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
       }
       for (const offset of [-1.28, -0.43, 0.43, 1.28]) {
         const spike = addGatePart(spikeGeometry, resources.materials.gateIron, `GateIronSpike-${coordinate}`, tileSize * offset, tileSize * 2.18, tileSize * 0.055, { blocking: true }, gateBars);
-        spike.rotation.z = Math.PI;
       }
       addGatePart(lockPlateGeometry, resources.materials.gateStone, `GateLockPlate-${coordinate}`, 0, tileSize * 1.04, tileSize * 0.12, { blocking: true }, gateBars);
       const lockRing = addGatePart(lockRingGeometry, resources.materials.keyhole, `GateLockRing-${coordinate}`, 0, tileSize * 1.12, tileSize * 0.19, { blocking: true }, gateBars);
@@ -660,7 +659,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         bars.rotation.y = 0;
         bars.position.y = 0;
         this.gateAnimations.set(coordinate, {
-          bars, elapsed: 0, duration: 0.9, from: 0, to: tileSize * 1.92,
+          bars, elapsed: 0, duration: 0.9, from: 0, to: tileSize * 1.5,
         });
       }
       gate.userData.decorType = "gateOpen";
