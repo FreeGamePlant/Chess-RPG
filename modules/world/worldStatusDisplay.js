@@ -1,5 +1,11 @@
 import { getStrengthUpgradeCost, getCharacterStrength, upgradeCharacterStrength } from "../progression/characterAttributes.js";
-import { createCharacterProgression, addCharacterExperience, getCharacterProgressionSnapshot, restoreCharacterProgression } from "../progression/characterProgression.js";
+import {
+  createCharacterProgression,
+  addCharacterExperience,
+  getCharacterProgressionSnapshot,
+  restoreCharacterProgression,
+  upgradeCharacterTimeContribution,
+} from "../progression/characterProgression.js";
 import {
   getInventorySnapshot,
   getInventorySlotUpgradeCost,
@@ -275,6 +281,32 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   strengthMessage.setAttribute("aria-live", "polite");
   upgrades.append(strengthRow, strengthCostRow, upgradeStrengthButton, strengthMessage);
 
+  const timeTitle = document.createElement("h3");
+  timeTitle.className = "chess-rpg-character-panel__section-title";
+  timeTitle.textContent = "TEMPO COMPARTILHADO";
+  const timeValueRow = document.createElement("div");
+  timeValueRow.className = "chess-rpg-character-panel__upgrade-row";
+  const timeValueLabel = document.createElement("span");
+  timeValueLabel.textContent = "Contribuição atual:";
+  const timeValue = document.createElement("strong");
+  timeValue.className = "chess-rpg-character-panel__upgrade-value";
+  timeValueRow.append(timeValueLabel, timeValue);
+  const timeCostRow = document.createElement("div");
+  timeCostRow.className = "chess-rpg-character-panel__upgrade-row";
+  const timeCostLabel = document.createElement("span");
+  timeCostLabel.textContent = "Custo da próxima melhoria:";
+  const timeCostValue = document.createElement("strong");
+  timeCostValue.className = "chess-rpg-character-panel__upgrade-value";
+  timeCostRow.append(timeCostLabel, timeCostValue);
+  const upgradeTimeButton = document.createElement("button");
+  upgradeTimeButton.type = "button";
+  upgradeTimeButton.className = "chess-rpg-character-panel__upgrade-button";
+  upgradeTimeButton.textContent = "AUMENTAR TEMPO";
+  const timeMessage = document.createElement("p");
+  timeMessage.className = "chess-rpg-character-panel__upgrade-message";
+  timeMessage.setAttribute("aria-live", "polite");
+  upgrades.append(timeTitle, timeValueRow, timeCostRow, upgradeTimeButton, timeMessage);
+
   const stackTitle = document.createElement("h3");
   stackTitle.className = "chess-rpg-character-panel__section-title";
   stackTitle.textContent = "ACÚMULO DE ITENS";
@@ -336,6 +368,16 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     renderCharacterPanel(display);
   });
 
+  upgradeTimeButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (!display.activeCharacterId || typeof display.onUpgradeTimeContribution !== "function") return;
+    const result = display.onUpgradeTimeContribution(display.activeCharacterId);
+    display.timeMessage.textContent = result?.message ?? (
+      result?.success ? "Tempo compartilhado aumentado!" : "Não foi possível melhorar o tempo."
+    );
+    renderCharacterPanel(display);
+  });
+
   upgradeStackButton.addEventListener("click", (event) => {
     event.stopPropagation();
     if (!display.activeCharacterId || typeof display.onUpgradeItemStack !== "function") return;
@@ -369,6 +411,8 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     strengthValue, strengthCostValue, upgradeStrengthButton,
     strengthMessage, getMovementStats: null, onUpgradeStrength: null,
     stackSelect, stackValue, stackCostValue, upgradeStackButton, stackMessage,
+    timeValue, timeCostValue, upgradeTimeButton, timeMessage,
+    onUpgradeTimeContribution: null,
     getItemCatalog: null, onUpgradeItemStack: null,
     getInventory: null, activeCharacterId: null,
     entries: new Map(), vector: new THREE.Vector3(),
@@ -464,6 +508,17 @@ function renderCharacterPanel(display) {
     display.strengthMessage.textContent = "Aumenta a força e a velocidade ao carregar peso.";
   }
 
+  const timeLevel = entry.timeContributionLevel ?? 0;
+  const timeContribution = timeLevel * 5;
+  display.timeValue.textContent = `+${timeContribution}s`;
+  display.timeCostValue.textContent = "1 UpPoint";
+  display.upgradeTimeButton.disabled = !display.onUpgradeTimeContribution || entry.upPoints < 1;
+  if (entry.upPoints < 1) {
+    display.timeMessage.textContent = "Falta 1 UpPoint.";
+  } else if (!display.timeMessage.textContent) {
+    display.timeMessage.textContent = "Cada melhoria acrescenta +5 segundos à batalha comum.";
+  }
+
   const catalogItems = display.getItemCatalog?.() ?? [];
   const previousSelection = display.stackSelect.value;
   const availableIds = new Set(catalogItems.map((item) => item.id));
@@ -547,6 +602,30 @@ export function setWorldStatusSlotUpgradeHandler(display, { getInventory, onUpgr
   display.getInventory = getInventory;
   display.onUpgradeSlots = onUpgradeSlots;
   renderCharacterPanel(display);
+}
+
+export function setWorldStatusTimeContributionHandler(display, { onUpgradeTimeContribution }) {
+  validate(display);
+  if (typeof onUpgradeTimeContribution !== "function") {
+    throw new TypeError("A função de melhoria do Tempo Compartilhado é obrigatória.");
+  }
+  display.onUpgradeTimeContribution = onUpgradeTimeContribution;
+  renderCharacterPanel(display);
+}
+
+export function upgradeWorldPieceTimeContribution(display, id) {
+  validate(display);
+  const entry = display.entries.get(String(id));
+  if (!entry) throw new Error(`Status da peça não encontrado: ${id}`);
+  const result = upgradeCharacterTimeContribution(entry);
+  if (display.activeCharacterId === entry.id) renderCharacterPanel(display);
+  if (!result.success) {
+    return { ...result, message: "É necessário possuir 1 UpPoint." };
+  }
+  return {
+    ...result,
+    message: `Contribuição aumentada para +${result.contributionSeconds}s. Foi gasto 1 UpPoint.`,
+  };
 }
 
 export function setWorldStatusStackUpgradeHandler(display, { getItemCatalog, onUpgradeItemStack }) {
@@ -636,6 +715,8 @@ export function getWorldPieceStatus(display, id) {
     upPoints: entry.upPoints,
     strengthLevel: entry.strengthLevel ?? 0,
     strength: getCharacterStrength(entry.strengthLevel ?? 0),
+    timeContributionLevel: entry.timeContributionLevel ?? 0,
+    timeContributionSeconds: (entry.timeContributionLevel ?? 0) * 5,
   };
 }
 
@@ -744,6 +825,7 @@ export function restoreWorldStatusSnapshot(display, snapshot) {
       if (!entry) continue;
       restoreCharacterProgression(entry, saved);
       entry.strengthLevel = Math.max(0, Math.floor(Number(saved.strengthLevel) || 0));
+      entry.timeContributionLevel = Math.max(0, Math.floor(Number(saved.timeContributionLevel) || 0));
       renderPieceStatus(entry);
       if (display.activeCharacterId === entry.id) renderCharacterPanel(display);
     }
@@ -762,6 +844,8 @@ export function getWorldStatusSnapshot(display) {
       type: entry.type,
       ...getCharacterProgressionSnapshot(entry),
       strengthLevel: entry.strengthLevel ?? 0,
+      timeContributionLevel: entry.timeContributionLevel ?? 0,
+      timeContributionSeconds: (entry.timeContributionLevel ?? 0) * 5,
     })),
   };
 }
