@@ -28,7 +28,7 @@ export function upgradeCharacterStrength(character) {
   if (!payment.success) {
     return {
       success: false,
-      reason: "insufficient-up-points",
+      reason: "insufficient-mastery-points",
       cost,
       availableMasteryPoints: payment.available,
       strengthLevel: currentLevel,
