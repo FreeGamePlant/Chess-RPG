@@ -126,7 +126,8 @@ export function addInventoryItem(inventories, characterId, catalog, itemId, quan
     if (remaining === 0) break;
     if (!slot || slot.itemId !== definition.id) continue;
 
-    const available = definition.baseStackLimit - slot.quantity;
+    const stackLimit = getInventoryItemStackLimit(inventories, characterId, catalog, definition.id);
+    const available = stackLimit - slot.quantity;
     if (available <= 0) continue;
 
     const added = Math.min(available, remaining);
@@ -137,7 +138,8 @@ export function addInventoryItem(inventories, characterId, catalog, itemId, quan
   for (let index = 0; index < inventory.slots.length && remaining > 0; index += 1) {
     if (inventory.slots[index] !== null) continue;
 
-    const added = Math.min(definition.baseStackLimit, remaining);
+    const stackLimit = getInventoryItemStackLimit(inventories, characterId, catalog, definition.id);
+    const added = Math.min(stackLimit, remaining);
     inventory.slots[index] = { itemId: definition.id, quantity: added };
     remaining -= added;
   }
@@ -215,6 +217,57 @@ export function setItemStackUpgradeLevel(inventories, characterId, itemId, level
 
   inventory.itemStackUpgradeLevels[itemId] = level;
   return level;
+}
+
+// Cada nível acrescenta uma unidade ao limite-base de acúmulo do item.
+// O custo do próximo nível é 1 + (nível atual²).
+export function getItemStackUpgradeCost(currentLevel) {
+  if (!Number.isInteger(currentLevel) || currentLevel < 0) {
+    throw new RangeError("O nível de acúmulo precisa ser um inteiro não negativo.");
+  }
+  return 1 + currentLevel ** 2;
+}
+
+export function getInventoryItemStackLimit(inventories, characterId, catalog, itemId) {
+  const inventory = getCharacterInventory(inventories, characterId);
+  const definition = inventoryItemHelpers.getItemDefinition(catalog, itemId);
+  const level = inventory.itemStackUpgradeLevels[definition.id] ?? 0;
+  return definition.baseStackLimit + level;
+}
+
+export function upgradeItemStackCapacity(inventories, characterId, catalog, itemId, progression) {
+  const inventory = getCharacterInventory(inventories, characterId);
+  const definition = inventoryItemHelpers.getItemDefinition(catalog, itemId);
+  const currentLevel = inventory.itemStackUpgradeLevels[definition.id] ?? 0;
+  const cost = getItemStackUpgradeCost(currentLevel);
+  const payment = spendCharacterUpPoints(progression, cost);
+
+  if (!payment.success) {
+    return {
+      success: false,
+      reason: "insufficient-up-points",
+      itemId: definition.id,
+      level: currentLevel,
+      stackLimit: definition.baseStackLimit + currentLevel,
+      cost,
+      availableUpPoints: payment.available,
+    };
+  }
+
+  const nextLevel = currentLevel + 1;
+  inventory.itemStackUpgradeLevels[definition.id] = nextLevel;
+
+  return {
+    success: true,
+    characterId: inventory.characterId,
+    itemId: definition.id,
+    previousLevel: currentLevel,
+    level: nextLevel,
+    previousStackLimit: definition.baseStackLimit + currentLevel,
+    stackLimit: definition.baseStackLimit + nextLevel,
+    cost,
+    remainingUpPoints: payment.remaining,
+  };
 }
 
 // Mantém a dependência do catálogo isolada sem acoplar definições ao inventário.
