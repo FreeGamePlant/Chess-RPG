@@ -131,6 +131,7 @@ export function updateCompanionBanter(state, context, deltaTime, random = Math.r
 
   if (state.lineRemainingMs > 0) {
     state.lineRemainingMs = Math.max(0, state.lineRemainingMs - dt * 1000);
+    if (state.lineRemainingMs === 0 && state.queue.length === 0) return { type: "hide" };
     return null;
   }
 
