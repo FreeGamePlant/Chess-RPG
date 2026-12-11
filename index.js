@@ -1266,6 +1266,7 @@ function removeBishopFromWorld() {
       if (board.mapData.cells[index]?.piece) board.mapData.cells[index].piece = null;
     }
   }
+  if (mapPiece?.id) unregisterTileOccupant(tileOccupancy, mapPiece.id);
   unregisterTileOccupant(tileOccupancy, "map-piece-" + BLACK_BISHOP_COORDINATE);
   blackBishopStoryState.defeated = true;
   blackBishopStoryState.battlePending = false;
@@ -1285,6 +1286,7 @@ function removePawnBFromWorld() {
       if (board.mapData.cells[index]?.piece) board.mapData.cells[index].piece = null;
     }
   }
+  if (mapPiece?.id) unregisterTileOccupant(tileOccupancy, mapPiece.id);
   unregisterTileOccupant(tileOccupancy, "map-piece-y10");
   blackPawnBStoryState.defeated = true;
 }
