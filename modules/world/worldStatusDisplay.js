@@ -1,4 +1,5 @@
 import { getStrengthUpgradeCost, getCharacterStrength, upgradeCharacterStrength } from "../progression/characterAttributes.js";
+import { upgradeMakemakeAuraMaximum } from "../battle/makemakeAura.js?v=auraSystem02";
 import {
   createCharacterProgression,
   addCharacterExperience,
@@ -323,6 +324,43 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   timeMessage.setAttribute("aria-live", "polite");
   upgrades.append(timeTitle, timeValueRow, timeCostRow, upgradeTimeButton, timeMessage);
 
+  const auraSection = document.createElement("section");
+  auraSection.className = "chess-rpg-character-panel__upgrades";
+  auraSection.hidden = true;
+  const auraTitle = document.createElement("h3");
+  auraTitle.className = "chess-rpg-character-panel__section-title";
+  auraTitle.textContent = "TRIBUTO EXCLUSIVO — MÁGICO";
+  const auraValueRow = document.createElement("div");
+  auraValueRow.className = "chess-rpg-character-panel__upgrade-row";
+  const auraValueLabel = document.createElement("span");
+  auraValueLabel.textContent = "Aura máxima:";
+  const auraValue = document.createElement("strong");
+  auraValue.className = "chess-rpg-character-panel__upgrade-value";
+  auraValueRow.append(auraValueLabel, auraValue);
+  const auraLevelRow = document.createElement("div");
+  auraLevelRow.className = "chess-rpg-character-panel__upgrade-row";
+  const auraLevelLabel = document.createElement("span");
+  auraLevelLabel.textContent = "Nível de Aura:";
+  const auraLevelValue = document.createElement("strong");
+  auraLevelValue.className = "chess-rpg-character-panel__upgrade-value";
+  auraLevelRow.append(auraLevelLabel, auraLevelValue);
+  const auraCostRow = document.createElement("div");
+  auraCostRow.className = "chess-rpg-character-panel__upgrade-row";
+  const auraCostLabel = document.createElement("span");
+  auraCostLabel.textContent = "Custo:";
+  const auraCostValue = document.createElement("strong");
+  auraCostValue.className = "chess-rpg-character-panel__upgrade-value";
+  auraCostValue.textContent = "1 Ponto de Maestria";
+  auraCostRow.append(auraCostLabel, auraCostValue);
+  const upgradeAuraButton = document.createElement("button");
+  upgradeAuraButton.type = "button";
+  upgradeAuraButton.className = "chess-rpg-character-panel__upgrade-button";
+  upgradeAuraButton.textContent = "AUMENTAR AURA MÁXIMA";
+  const auraMessage = document.createElement("p");
+  auraMessage.className = "chess-rpg-character-panel__upgrade-message";
+  auraMessage.setAttribute("aria-live", "polite");
+  auraSection.append(auraTitle, auraValueRow, auraLevelRow, auraCostRow, upgradeAuraButton, auraMessage);
+
   const stackTitle = document.createElement("h3");
   stackTitle.className = "chess-rpg-character-panel__section-title";
   stackTitle.textContent = "ACÚMULO DE ITENS";
@@ -410,7 +448,8 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   upgrades.replaceChildren(
     upgradesTitle,
     strengthRow, strengthCostRow, upgradeStrengthButton, strengthMessage,
-    timeTitle, timeValueRow, timeCostRow, upgradeTimeButton, timeMessage
+    timeTitle, timeValueRow, timeCostRow, upgradeTimeButton, timeMessage,
+    auraSection
   );
   characterPanel.append(panelHeader, identity, stats, upgrades);
   inventoryPanel.append(inventoryHeader, inventoryUpgrades, inventorySection);
@@ -478,6 +517,27 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     renderCharacterPanel(display);
   });
 
+  upgradeAuraButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const entry = display.entries.get(display.activeCharacterId);
+    if (!entry || entry.id !== "makemake") return;
+    try {
+      const result = upgradeMakemakeAuraMaximum({
+        aura: 0,
+        maximum: entry.auraMaximum ?? 20,
+        level: entry.auraMaximumLevel ?? 0,
+        mastery: entry.masteryPoints,
+      });
+      entry.masteryPoints = result.mastery;
+      entry.auraMaximum = result.maximum;
+      entry.auraMaximumLevel = result.level;
+      display.auraMessage.textContent = `Aura máxima aumentada para ${result.maximum}. Foi gasto 1 Ponto de Maestria.`;
+    } catch (error) {
+      display.auraMessage.textContent = error.message;
+    }
+    renderCharacterPanel(display);
+  });
+
   upgradeStackButton.addEventListener("click", (event) => {
     event.stopPropagation();
     if (!display.activeCharacterId || typeof display.onUpgradeItemStack !== "function") return;
@@ -525,6 +585,7 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     strengthMessage, getMovementStats: null, onUpgradeStrength: null,
     stackSelect, stackValue, stackCostValue, upgradeStackButton, stackMessage,
     timeValue, timeCostValue, upgradeTimeButton, timeMessage,
+    auraSection, auraValue, auraLevelValue, upgradeAuraButton, auraMessage,
     onUpgradeTimeContribution: null,
     getItemCatalog: null, onUpgradeItemStack: null,
     getInventory: null, activeCharacterId: null,
@@ -566,6 +627,8 @@ export function registerWorldPieceStatus(display, { id, object, name, type = "P"
     id: String(id), object, name: title.textContent, titleElement: title, type,
     ...progression,
     strengthLevel: 0,
+    auraMaximum: String(id) === "makemake" ? 20 : null,
+    auraMaximumLevel: 0,
     element, levelLabel, fill, bubbleVisible: false,
   };
   display.entries.set(entry.id, entry);
@@ -581,7 +644,7 @@ function renderPieceStatus(entry) {
 
 const PIECE_TYPE_LABELS = Object.freeze({
   JP: "Peão Coringa",
-  M: "Mago",
+  M: "Mágico",
 });
 
 function renderCharacterPanel(display) {
@@ -606,6 +669,15 @@ function renderCharacterPanel(display) {
   display.statNodes.xp.textContent = `${Math.floor(entry.xp)} / ${Math.floor(entry.xpToNext)}`;
   display.statNodes.masteryPoints.textContent = String(entry.masteryPoints);
   display.statNodes.strength.textContent = String(getCharacterStrength(entry.strengthLevel));
+  display.auraSection.hidden = entry.id !== "makemake";
+  if (entry.id === "makemake") {
+    display.auraValue.textContent = String(entry.auraMaximum ?? 20);
+    display.auraLevelValue.textContent = String(entry.auraMaximumLevel ?? 0);
+    display.upgradeAuraButton.disabled = entry.masteryPoints < 1;
+    display.auraMessage.textContent = entry.masteryPoints < 1
+      ? "Falta 1 Ponto de Maestria."
+      : "Cada melhoria concede +5 de Aura máxima e custa sempre 1 Ponto de Maestria.";
+  }
   const movementStats = display.getMovementStats?.(entry.id) ?? { weight: 0 };
   const totalWeight = Number.isFinite(movementStats.weight) ? movementStats.weight : 0;
   display.inventoryWeightValue.textContent = new Intl.NumberFormat("pt-BR", {
@@ -882,6 +954,8 @@ export function getWorldPieceStatus(display, id) {
     strength: getCharacterStrength(entry.strengthLevel ?? 0),
     timeContributionLevel: entry.timeContributionLevel ?? 0,
     timeContributionSeconds: (entry.timeContributionLevel ?? 0) * 5,
+    auraMaximum: entry.auraMaximum ?? null,
+    auraMaximumLevel: entry.auraMaximumLevel ?? 0,
   };
 }
 
@@ -1000,6 +1074,10 @@ export function restoreWorldStatusSnapshot(display, snapshot) {
       restoreCharacterProgression(entry, saved);
       entry.strengthLevel = Math.max(0, Math.floor(Number(saved.strengthLevel) || 0));
       entry.timeContributionLevel = Math.max(0, Math.floor(Number(saved.timeContributionLevel) || 0));
+      if (entry.id === "makemake") {
+        entry.auraMaximum = Math.max(20, Math.floor(Number(saved.auraMaximum) || 20));
+        entry.auraMaximumLevel = Math.max(0, Math.floor(Number(saved.auraMaximumLevel) || 0));
+      }
       renderPieceStatus(entry);
       if (display.activeCharacterId === entry.id) renderCharacterPanel(display);
     }
@@ -1020,6 +1098,8 @@ export function getWorldStatusSnapshot(display) {
       strengthLevel: entry.strengthLevel ?? 0,
       timeContributionLevel: entry.timeContributionLevel ?? 0,
       timeContributionSeconds: (entry.timeContributionLevel ?? 0) * 5,
+      auraMaximum: entry.auraMaximum ?? null,
+      auraMaximumLevel: entry.auraMaximumLevel ?? 0,
     })),
   };
 }
