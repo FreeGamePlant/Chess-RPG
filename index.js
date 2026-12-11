@@ -67,6 +67,14 @@ import {
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
 import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=ce91a62";
+import {
+  BLACK_BISHOP_COORDINATE,
+  createBlackBishopStoryState,
+  getBlackBishopInteraction,
+  noteBlackBishopDialogueNode,
+  completeBlackBishopDialogue,
+  markBlackBishopPurchase,
+} from "./modules/narrative/bishopBlackAStory.js?v=017f47f";
 
 const app = document.querySelector("#app");
 const viewport = document.querySelector("#game-viewport");
@@ -109,6 +117,7 @@ let companionBanterState = createCompanionBanterState();
 let lastBanterPawnPosition = null;
 let worldInteractions = null;
 let blackPawnStoryState = createBlackPawnStoryState();
+let blackBishopStoryState = createBlackBishopStoryState();
 let blackPawnBattleState = null;
 let blackPawnArenaView = null;
 let blackPawnBattleRestoreState = null;
@@ -155,6 +164,22 @@ function ensureCoreItemDefinitions(catalog) {
       baseStackLimit: 256,
       description: "Moeda do Reino do Xadrez. Cada unidade pesa 0,01.",
     },
+    {
+      id: "bread",
+      name: "Pão",
+      type: "food",
+      weight: 0.2,
+      baseStackLimit: 10,
+      description: "Pão vendido pelo Bispo Preto A.",
+    },
+    {
+      id: "fish",
+      name: "Peixe",
+      type: "food",
+      weight: 0.35,
+      baseStackLimit: 10,
+      description: "Peixe vendido pelo Bispo Preto A.",
+    },
   ];
 
   for (const definition of coreItems) {
@@ -187,6 +212,72 @@ function getTotalCarriedGCC() {
 function refreshGlobalGCC() {
   if (!worldStatusDisplay) return 0;
   return setWorldGCC(worldStatusDisplay, getTotalCarriedGCC());
+}
+
+function purchaseBishopStock(choice) {
+  const offers = {
+    "buy-bishop-fish": { cost: 3, items: [{ id: "fish", quantity: 2 }], successNode: "fish-purchased" },
+    "buy-bishop-bread": { cost: 2, items: [{ id: "bread", quantity: 1 }], successNode: "bread-purchased" },
+    "buy-bishop-bundle": {
+      cost: 5,
+      items: [{ id: "fish", quantity: 2 }, { id: "bread", quantity: 1 }],
+      successNode: "bundle-purchased",
+    },
+  };
+  const offer = offers[choice.id];
+  if (!offer) return false;
+  if (getTotalCarriedGCC() < offer.cost) {
+    choice.nextId = "purchase-error";
+    showLootNotification("Você não tem GCCs suficientes para essa compra.", "warning");
+    return false;
+  }
+
+  const characterId = getActiveCharacterId();
+  const added = [];
+  for (const item of offer.items) {
+    const result = addInventoryItem(characterInventories, characterId, itemCatalog, item.id, item.quantity);
+    added.push({ id: item.id, quantity: result.added });
+    if (!result.complete) {
+      for (const rollback of added) {
+        if (rollback.quantity > 0) {
+          removeInventoryItem(characterInventories, characterId, itemCatalog, rollback.id, rollback.quantity);
+        }
+      }
+      choice.nextId = "purchase-error";
+      showLootNotification("Não há espaço suficiente no inventário para receber todos os itens.", "warning");
+      refreshWorldStatusCharacterPanel(worldStatusDisplay);
+      return false;
+    }
+  }
+
+  let remaining = offer.cost;
+  for (const ownerId of characterInventories.keys()) {
+    if (remaining <= 0) break;
+    const carried = countInventoryItem(characterInventories, ownerId, "gcc-coin");
+    if (carried <= 0) continue;
+    const amount = Math.min(carried, remaining);
+    const payment = removeInventoryItem(characterInventories, ownerId, itemCatalog, "gcc-coin", amount);
+    remaining -= payment.removed;
+  }
+  if (remaining > 0) {
+    for (const rollback of added) {
+      if (rollback.quantity > 0) {
+        removeInventoryItem(characterInventories, characterId, itemCatalog, rollback.id, rollback.quantity);
+      }
+    }
+    choice.nextId = "purchase-error";
+    showLootNotification("Não foi possível concluir o pagamento.", "warning");
+    refreshWorldStatusCharacterPanel(worldStatusDisplay);
+    return false;
+  }
+
+  const stockCleared = markBlackBishopPurchase(blackBishopStoryState, choice.id);
+  choice.nextId = stockCleared ? "bishop-hidden-release" : offer.successNode;
+  refreshGlobalGCC();
+  refreshWorldStatusCharacterPanel(worldStatusDisplay);
+  audioEvents?.play("purchase");
+  showLootNotification("Compra realizada com sucesso!", "success");
+  return true;
 }
 
 function showLootNotification(message, type = "info") {
@@ -506,6 +597,30 @@ async function createScene() {
         return;
       }
 
+      const isBlackBishopNpc = (
+        target.userData.pieceId === `map-piece-${BLACK_BISHOP_COORDINATE}` ||
+        target.userData.coordinate === BLACK_BISHOP_COORDINATE
+      ) && target.userData.pieceType === "B" && target.userData.color === "black";
+      if (isBlackBishopNpc) {
+        dialogueNpcSpeakerModel = target;
+        hideWorldSpeechBubble(speechBubbles, "black-bishop-x9");
+        const interaction = getBlackBishopInteraction(blackBishopStoryState, context.distanceBand);
+        if (interaction.type === "silent") {
+          showWorldSpeechBubble(speechBubbles, {
+            id: "black-bishop-x9",
+            speaker: "Bispo Preto",
+            text: "...",
+            object: target,
+          });
+          return;
+        }
+        if (interaction.type === "dialogue" && interfaceUI?.dialogs) {
+          startDialogue(interfaceUI.dialogs, interaction.dialogue);
+          return;
+        }
+        return;
+      }
+
       const isBlackPawnNpc = (
         target.userData.pieceId === `map-piece-${BLACK_PAWN_COORDINATE}` ||
         target.userData.coordinate === BLACK_PAWN_COORDINATE
@@ -656,6 +771,9 @@ function createInterface() {
       }
       audioEvents?.play("dialogue");
       noteBlackPawnDialogueNode(blackPawnStoryState, node, dialogueId);
+      if (dialogueId === "black-bishop-a-greeting") {
+        noteBlackBishopDialogueNode(blackBishopStoryState, node);
+      }
 
       if (activeNarrativeBubbleId && speechBubbles) {
         hideWorldSpeechBubble(speechBubbles, activeNarrativeBubbleId);
@@ -665,7 +783,7 @@ function createInterface() {
         ? playerModel
         : speakerName === "makemake"
           ? companionModel
-          : speakerName === "peão preto"
+          : speakerName === "peão preto" || speakerName === "peão preto a" || speakerName === "bispo preto"
             ? dialogueNpcSpeakerModel ?? blackPawnModel
             : null;
       const letterCount = [...node.text].filter((character) => /\p{L}/u.test(character)).length;
@@ -693,6 +811,10 @@ function createInterface() {
     onChoice: (choice) => {
       audioEvents?.play("menuClick");
       // A opção escolhida é a fala do protagonista, não apenas um rótulo de botão.
+      if (choice.purchase) {
+        purchaseBishopStock(choice);
+        return 0;
+      }
       const rawLabel = String(choice.label ?? "").trim();
       const separator = rawLabel.indexOf(":");
       if (!speechBubbles) return 0;
@@ -700,7 +822,7 @@ function createInterface() {
       // o que o personagem efetivamente pronuncia ao executar a ação.
       if (choice.action && typeof choice.speech !== "string") return 0;
       const speakerLabel = choice.action
-        ? "Joker Pawn"
+        ? choice.speaker ?? "Joker Pawn"
         : separator >= 0 ? rawLabel.slice(0, separator).trim() : "";
       if (!speakerLabel) return 0;
       const quotedText = choice.action
@@ -761,6 +883,30 @@ function createInterface() {
           blackPawnStoryState.pendingName = null;
           blackPawnStoryState.recruitmentDeclined = true;
           showLootNotification("O Peão Preto continuará no Reino. Vocês poderão conversar sobre o convite novamente.", "info");
+        }
+        if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) {
+          setWorldControlsEnabled(explorationController, true);
+        }
+        return;
+      }
+      if (dialogueId === "black-bishop-a-greeting") {
+        if (result === "completed" || result === "closed" || result === "dismissed") {
+          blackBishopStoryState.salesOpened = true;
+        }
+        const bishopOutcome = completeBlackBishopDialogue(blackBishopStoryState, dialogueId, result);
+        if (bishopOutcome.released) {
+          const bishopPiece = board?.pieces?.find((piece) =>
+            piece.coordinate === BLACK_BISHOP_COORDINATE ||
+            piece.model?.userData?.pieceId === `map-piece-${BLACK_BISHOP_COORDINATE}`
+          );
+          if (bishopPiece?.model) {
+            bishopPiece.model.userData.ambientMovementEnabled = true;
+            bishopPiece.model.userData.coordinate = bishopPiece.coordinate;
+          }
+          showLootNotification("O Bispo Preto foi libertado e agora pode se mover pelas diagonais!", "success");
+        }
+        if (bishopOutcome.startBattle) {
+          showLootNotification("O confronto com o Bispo Preto ainda precisa de sua arena própria.", "warning");
         }
         if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) {
           setWorldControlsEnabled(explorationController, true);
@@ -1586,6 +1732,16 @@ function getCurrentCampaignData() {
         recruitmentAcceptedPending: blackPawnStoryState.recruitmentAcceptedPending,
         battlePending: blackPawnStoryState.battlePending,
       },
+      blackBishop: {
+        salesOpened: blackBishopStoryState.salesOpened,
+        fishPurchased: blackBishopStoryState.fishPurchased,
+        breadPurchased: blackBishopStoryState.breadPurchased,
+        stockCleared: blackBishopStoryState.stockCleared,
+        released: blackBishopStoryState.released,
+        defeated: blackBishopStoryState.defeated,
+        checkmated: blackBishopStoryState.checkmated,
+        recruited: blackBishopStoryState.recruited,
+      },
     },
     pieces: [],
   };
@@ -1674,7 +1830,12 @@ function loadCurrentCampaign(notifications) {
     }
 
     blackPawnStoryState = createBlackPawnStoryState(data.story?.blackPawn ?? {});
+    blackBishopStoryState = createBlackBishopStoryState(data.story?.blackBishop ?? {});
     if (blackPawnStoryState.defeated) removeBlackPawnFromWorld();
+    if (blackBishopStoryState.released) {
+      const bishopPiece = board?.pieces?.find((piece) => piece.coordinate === BLACK_BISHOP_COORDINATE);
+      if (bishopPiece?.model) bishopPiece.model.userData.ambientMovementEnabled = true;
+    }
 
     itemCatalog = restoredCatalog;
     characterInventories = restoredInventories;
