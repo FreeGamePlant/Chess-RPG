@@ -22,7 +22,7 @@ export const STATIONARY_MAP_PIECES = Object.freeze([
   // Torre Preta A permanece imóvel diante do portão trancado.
   "~5",
   // Grupo de peões brancos que protege o baú do tesouro em b6.
-  "a6", "c6", "d6",
+  "a6", "c6", "d6", "b10",
   "a7", "b7", "c7",
   "a8", "b8",
   "a9", "c9",
