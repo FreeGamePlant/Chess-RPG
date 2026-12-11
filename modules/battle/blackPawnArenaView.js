@@ -53,7 +53,7 @@ function addArenaStyles() {
     .makemake-ability-status{position:fixed;right:22px;bottom:294px;z-index:29;width:205px;padding:7px 9px;background:rgba(12,13,18,.92);border:1px solid #9b75e8;color:#e5d5ff;font:8px/1.5 "Press Start 2P","Courier New",monospace;pointer-events:none;text-align:center}
     @media(max-width:600px){.makemake-ability-bar{right:7px;bottom:8px;transform:scale(.82);transform-origin:bottom right}.makemake-ability-status{right:10px;bottom:238px;width:175px}}
 
-    .black-pawn-victory-banner{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:40;width:min(900px,92vw);padding:18px 24px;border:4px solid #f0d69c;background:rgba(12,13,18,.96);box-shadow:0 0 0 5px #090c13,0 10px 32px #000b;color:#fff2d2;text-align:center;font:clamp(10px,1.5vw,16px)/1.8 "Press Start 2P","Courier New",monospace;text-shadow:2px 2px #090c13;pointer-events:none;animation:victory-banner-in .35s ease-out both}\n    @keyframes victory-banner-in{from{opacity:0;translate:0 -14px}to{opacity:1;translate:0 0}}\n    .black-pawn-victory-banner{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:40;width:min(900px,92vw);padding:18px 24px;border:4px solid #f0d69c;background:rgba(12,13,18,.96);box-shadow:0 0 0 5px #090c13,0 10px 32px #000b;color:#fff2d2;text-align:center;font:clamp(10px,1.5vw,16px)/1.8 "Press Start 2P","Courier New",monospace;text-shadow:2px 2px #090c13;pointer-events:none;animation:victory-banner-in .35s ease-out both}
+    .black-pawn-victory-banner{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:40;width:min(900px,92vw);padding:18px 24px;border:4px solid #f0d69c;background:rgba(12,13,18,.96);box-shadow:0 0 0 5px #090c13,0 10px 32px #000b;color:#fff2d2;text-align:center;white-space:pre-line;font:clamp(10px,1.5vw,16px)/1.8 "Press Start 2P","Courier New",monospace;text-shadow:2px 2px #090c13;pointer-events:none;animation:victory-banner-in .35s ease-out both}\n    @keyframes victory-banner-in{from{opacity:0;translate:0 -14px}to{opacity:1;translate:0 0}}\n    .black-pawn-victory-banner{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:40;width:min(900px,92vw);padding:18px 24px;border:4px solid #f0d69c;background:rgba(12,13,18,.96);box-shadow:0 0 0 5px #090c13,0 10px 32px #000b;color:#fff2d2;text-align:center;font:clamp(10px,1.5vw,16px)/1.8 "Press Start 2P","Courier New",monospace;text-shadow:2px 2px #090c13;pointer-events:none;animation:victory-banner-in .35s ease-out both}
     @keyframes victory-banner-in{from{opacity:0;translate:0 -14px}to{opacity:1;translate:0 0}}
     .battle-piece-warning{position:absolute;transform:translate(-50%,-100%);font:30px/1 sans-serif;filter:drop-shadow(2px 3px 2px #08090d);animation:battle-warning-float 0.42s ease-out both,battle-warning-sway 0.78s ease-in-out 0.42s infinite alternate;white-space:nowrap}
     @keyframes battle-warning-float{from{opacity:0;translate:0 12px;scale:.7}to{opacity:1;translate:0 0;scale:1}}
@@ -340,6 +340,7 @@ export function createBlackPawnArenaView(THREE, {
   let selectedAbilityId = null;
   let inputFrozen = false;
   let victoryBanner = null;
+  let victoryCountdownTimer = null;
   let abilityPieceId = null;
   let abilityDestinations = [];
 
@@ -822,6 +823,10 @@ export function createBlackPawnArenaView(THREE, {
     closeHelp.removeEventListener("click", closeTips);
     hud.remove();
     help.remove();
+    if (victoryCountdownTimer !== null) {
+      globalThis.clearInterval(victoryCountdownTimer);
+      victoryCountdownTimer = null;
+    }
     victoryBanner?.remove();
     victoryBanner = null;
     warningLayer.remove();
@@ -847,7 +852,7 @@ export function createBlackPawnArenaView(THREE, {
   return {
     group,
     update,
-    showVictoryPresentation(message = "Vitória de Joker Pawn e Makemake! recrutamento disponível!") {
+    showVictoryPresentation(message = "Vitória de Joker Pawn e Makemake! recrutamento disponível!", seconds = 5) {
       inputFrozen = true;
       abilityBar.style.pointerEvents = "none";
       tipsButton.disabled = true;
@@ -857,7 +862,22 @@ export function createBlackPawnArenaView(THREE, {
         victoryBanner.setAttribute("role", "status");
         document.body.append(victoryBanner);
       }
-      victoryBanner.textContent = message;
+      if (victoryCountdownTimer !== null) globalThis.clearInterval(victoryCountdownTimer);
+      let remaining = Math.max(0, Math.floor(seconds));
+      const renderCountdown = () => {
+        victoryBanner.textContent = remaining > 0
+          ? `${message}\\nA arena será encerrada em ${remaining}...`
+          : `${message}\\nPreparando o retorno...`;
+      };
+      renderCountdown();
+      victoryCountdownTimer = globalThis.setInterval(() => {
+        remaining -= 1;
+        renderCountdown();
+        if (remaining <= 0) {
+          globalThis.clearInterval(victoryCountdownTimer);
+          victoryCountdownTimer = null;
+        }
+      }, 1000);
     },
     updateAnimations,
     snapToBattleState(battle) {
