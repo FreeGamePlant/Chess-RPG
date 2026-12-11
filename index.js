@@ -957,7 +957,7 @@ function createInterface() {
         cameraController.camera.updateProjectionMatrix();
       }
       cinematicOriginalFov = null;
-      if (dialogueId === "black-pawn-recruitment-offer" && result === "completed") {
+      if (dialogueId === "black-pawn-recruitment-offer") {
         const lastNodeId = blackPawnStoryState.lastNodeId;
         blackPawnStoryState.lastNodeId = null;
         if (lastNodeId === "recruit-accept-end") {
@@ -973,7 +973,7 @@ function createInterface() {
         }
         return;
       }
-      if (dialogueId === "black-bishop-recruitment" && result === "completed") {
+      if (dialogueId === "black-bishop-recruitment") {
         const lastNodeId = blackBishopStoryState.lastNodeId;
         blackBishopStoryState.lastNodeId = null;
         if (lastNodeId === "bishop-recruitment-end") {
