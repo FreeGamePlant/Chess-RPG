@@ -28,6 +28,7 @@ export const BLACK_PAWN_BATTLE_RESULT = Object.freeze({
   ELIMINATION: "elimination",
   CHECKMATE: "checkmate",
   TIMEOUT: "timeout",
+  DEFEAT: "defeat",
 });
 
 function isArenaSquare(square) {
@@ -38,20 +39,36 @@ function getArenaMoves(pieces, pieceId) {
   return getPseudoLegalMoves(pieces, pieceId).filter(isArenaSquare);
 }
 
-function isBlackPawnThreatened(battle, pawn) {
-  return battle.pieces.some((piece) => {
+function isBlackPawnThreatened(battle, pawn, position = pawn.position) {
+  const pieces = battle.pieces.map((piece) =>
+    piece.id === pawn.id ? { ...piece, position } : piece
+  );
+  const simulatedBattle = { ...battle, pieces };
+  return pieces.some((piece) => {
     if (piece.color !== PIECE_COLORS.WHITE || piece.status !== "active") return false;
     const moves = filterMakemakeAbilityRestrictions(
-      battle, piece.id, getArenaMoves(battle.pieces, piece.id)
+      simulatedBattle, piece.id, getArenaMoves(pieces, piece.id)
     );
-    return moves.includes(pawn.position);
+    return moves.includes(position);
   });
 }
 
-function isBlackPawnCheckmated(battle, pawn) {
-  return filterMakemakeAbilityRestrictions(
+function getBlackPawnSafeMoves(battle, pawn) {
+  if (!pawn || pawn.status !== "active") return [];
+  const moves = filterMakemakeAbilityRestrictions(
     battle, pawn.id, getArenaMoves(battle.pieces, pawn.id)
-  ).length === 0 && isBlackPawnThreatened(battle, pawn);
+  );
+  return moves.filter((destination) => !isBlackPawnThreatened(battle, pawn, destination));
+}
+
+function isBlackPawnCheckmated(battle, pawn) {
+  return pawn?.status === "active" && getBlackPawnSafeMoves(battle, pawn).length === 0;
+}
+
+function isPlayerDefeated(battle) {
+  return ["joker-pawn-battle", "makemake-battle"].some((id) =>
+    getPieceById(battle.pieces, id)?.status === "captured"
+  );
 }
 
 function addPawnCheckmateIndicators(battle, targetId, winningPieceId) {
@@ -167,11 +184,13 @@ export function playBlackPawnBattleMove(battle, pieceId, destination, options = 
     };
   }
   const blackPawn = getPieceById(next.pieces, "black-pawn-r14");
-  const result = blackPawn?.status === "captured"
-    ? BLACK_PAWN_BATTLE_RESULT.ELIMINATION
-    : isBlackPawnCheckmated(next, blackPawn)
-      ? BLACK_PAWN_BATTLE_RESULT.CHECKMATE
-      : BLACK_PAWN_BATTLE_RESULT.ACTIVE;
+  const result = isPlayerDefeated(next)
+    ? BLACK_PAWN_BATTLE_RESULT.DEFEAT
+    : blackPawn?.status === "captured"
+      ? BLACK_PAWN_BATTLE_RESULT.ELIMINATION
+      : isBlackPawnCheckmated(next, blackPawn)
+        ? BLACK_PAWN_BATTLE_RESULT.CHECKMATE
+        : BLACK_PAWN_BATTLE_RESULT.ACTIVE;
 
   const completed = result === BLACK_PAWN_BATTLE_RESULT.CHECKMATE
     ? addPawnCheckmateIndicators(next, "black-pawn-r14", pieceId)
@@ -179,7 +198,8 @@ export function playBlackPawnBattleMove(battle, pieceId, destination, options = 
   return {
     ...completed,
     result,
-    status: result === BLACK_PAWN_BATTLE_RESULT.ACTIVE ? next.status : BATTLE_STATUS.CHECKMATE,
+    status: result === BLACK_PAWN_BATTLE_RESULT.ACTIVE ? next.status
+      : result === BLACK_PAWN_BATTLE_RESULT.DEFEAT ? BATTLE_STATUS.ABANDONED : BATTLE_STATUS.CHECKMATE,
   };
 }
 
@@ -189,15 +209,18 @@ export function playBlackPawnMakemakeAbility(battle, abilityId, params = {}) {
   if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) throw new Error("A batalha do Peão Preto não está ativa.");
   const next = performMakemakeAbility(battle, abilityId, params);
   const pawn = getPieceById(next.pieces, "black-pawn-r14");
-  const result = pawn?.status === "captured"
-    ? BLACK_PAWN_BATTLE_RESULT.ELIMINATION
-    : isBlackPawnCheckmated(next, pawn)
-      ? BLACK_PAWN_BATTLE_RESULT.CHECKMATE
-      : BLACK_PAWN_BATTLE_RESULT.ACTIVE;
+  const result = isPlayerDefeated(next)
+    ? BLACK_PAWN_BATTLE_RESULT.DEFEAT
+    : pawn?.status === "captured"
+      ? BLACK_PAWN_BATTLE_RESULT.ELIMINATION
+      : isBlackPawnCheckmated(next, pawn)
+        ? BLACK_PAWN_BATTLE_RESULT.CHECKMATE
+        : BLACK_PAWN_BATTLE_RESULT.ACTIVE;
   const completed = result === BLACK_PAWN_BATTLE_RESULT.CHECKMATE
     ? addPawnCheckmateIndicators(next, "black-pawn-r14", "makemake-battle")
     : next;
-  return { ...completed, result, status: result === BLACK_PAWN_BATTLE_RESULT.ACTIVE ? BATTLE_STATUS.ACTIVE : BATTLE_STATUS.CHECKMATE };
+  return { ...completed, result, status: result === BLACK_PAWN_BATTLE_RESULT.ACTIVE ? BATTLE_STATUS.ACTIVE
+    : result === BLACK_PAWN_BATTLE_RESULT.DEFEAT ? BATTLE_STATUS.ABANDONED : BATTLE_STATUS.CHECKMATE };
 }
 
 export function chooseBlackPawnBotMove(battle) {
@@ -205,7 +228,7 @@ export function chooseBlackPawnBotMove(battle) {
   if (!pawn || pawn.status !== "active" || battle.turn !== PIECE_COLORS.BLACK) return null;
 
   const moves = getArenaMoves(battle.pieces, pawn.id);
-  const availableMoves = filterMakemakeAbilityRestrictions(battle, pawn.id, moves);
+  const availableMoves = getBlackPawnSafeMoves(battle, pawn);
   if (!availableMoves.length) return null;
 
   const capture = availableMoves.find((square) =>
