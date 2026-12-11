@@ -36,11 +36,23 @@ function validateProgression(progression) {
   }
 }
 
+export function getCharacterXPRequirement(level) {
+  if (!Number.isInteger(level) || level < 1) {
+    throw new RangeError("O nível precisa ser um inteiro maior ou igual a 1.");
+  }
+  let requirement = PROGRESSION_CONFIG.startingXPToNext;
+  for (let currentLevel = 1; currentLevel < level; currentLevel += 1) {
+    requirement = roundCharacterExperience(requirement * PROGRESSION_CONFIG.xpGrowthRate);
+  }
+  return requirement;
+}
+
 export function createCharacterProgression(values = {}) {
+  const level = values.level ?? PROGRESSION_CONFIG.startingLevel;
   const progression = {
-    level: values.level ?? PROGRESSION_CONFIG.startingLevel,
+    level,
     xp: roundCharacterExperience(values.xp ?? PROGRESSION_CONFIG.startingXP),
-    xpToNext: roundCharacterExperience(values.xpToNext ?? PROGRESSION_CONFIG.startingXPToNext),
+    xpToNext: roundCharacterExperience(values.xpToNext ?? getCharacterXPRequirement(level)),
     masteryPoints: values.masteryPoints ?? values.upPoints ?? PROGRESSION_CONFIG.startingMasteryPoints,
     timeContributionLevel: values.timeContributionLevel ?? 0,
   };
@@ -122,7 +134,12 @@ export function getCharacterProgressionSnapshot(progression) {
 }
 
 export function restoreCharacterProgression(progression, savedValues = {}) {
-  const restored = createCharacterProgression(savedValues);
+  const restored = createCharacterProgression({
+    ...savedValues,
+    // Migra salvamentos antigos para a nova curva de crescimento de 10%.
+    xpToNext: getCharacterXPRequirement(savedValues.level ?? PROGRESSION_CONFIG.startingLevel),
+  });
+  addCharacterExperience(restored, 0);
   progression.level = restored.level;
   progression.xp = restored.xp;
   progression.xpToNext = restored.xpToNext;
