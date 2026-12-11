@@ -29,7 +29,7 @@ import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorl
 import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=alliedInteractionGuard01";
 import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js";
-import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=pieceTypeXP02";
+import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=pieceTypeXP02";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
 import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, restoreCharacterInventories, getInventorySlotUpgradeCost, getItemStackUpgradeCost, getInventoryItemStackLimit, upgradeItemStackCapacity } from "./modules/inventory/inventory.js";
@@ -286,6 +286,21 @@ function getPartyMemberDisplayName(characterId) {
   if (characterId === "black-bishop-a") return blackBishopStoryState.displayName;
   if (characterId === "black-pawn-b") return blackBishopStoryState.pawnBName || blackPawnBStoryState.displayName;
   return characterId;
+}
+
+function getUniquePartyDisplayName(requestedName, characterId) {
+  const base = String(requestedName ?? "").trim().replace(/\\s+/g, " ").slice(0, 24) || "Peça";
+  const key = (value) => String(value).normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR");
+  const used = new Set(getPartyMembers()
+    .filter((member) => member.id !== characterId)
+    .map((member) => key(getPartyMemberDisplayName(member.id))));
+  if (!used.has(key(base))) return base;
+  for (let suffix = 2; suffix < 100; suffix += 1) {
+    const ending = " " + suffix;
+    const candidate = base.slice(0, 24 - ending.length) + ending;
+    if (!used.has(key(candidate))) return candidate;
+  }
+  return (base.slice(0, 18) + " " + Date.now().toString(36)).slice(0, 24);
 }
 
 function purchaseBishopStock(choice) {
@@ -585,6 +600,40 @@ async function createScene() {
   setCameraFollowTarget(cameraController, playerModel);
 
   worldStatusDisplay = createWorldStatusDisplay({ THREE, root: app, camera: cameraController.camera, renderer, initialGCC: 0 });
+  setWorldStatusBandoRenameHandler(worldStatusDisplay, (characterId) => {
+    if (characterId === "joker-pawn" || characterId === "makemake") return false;
+    const currentName = getPartyMemberDisplayName(characterId);
+    const nextName = app.ownerDocument.defaultView?.prompt?.("Novo nome da peça (máximo 24 caracteres):", currentName);
+    if (nextName === null || nextName === undefined) return false;
+    const normalized = String(nextName).trim().replace(/\\s+/g, " ");
+    if (!normalized || [...normalized].length > 24) {
+      showLootNotification("O nome precisa ter entre 1 e 24 caracteres.", "warning");
+      return false;
+    }
+    const key = (value) => String(value).normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR");
+    const duplicate = getPartyMembers().some((member) =>
+      member.id !== characterId && key(getPartyMemberDisplayName(member.id)) === key(normalized)
+    );
+    if (duplicate) {
+      showLootNotification("Já existe uma peça no Bando com esse nome. Escolha outro!", "warning");
+      return false;
+    }
+    const member = getPartyMembers().find((entry) => entry.id === characterId);
+    if (!member) return false;
+    if (characterId === "black-pawn-a") blackPawnStoryState.displayName = normalized;
+    else if (characterId === "black-bishop-a") blackBishopStoryState.displayName = normalized;
+    else if (characterId === "black-pawn-b") {
+      blackBishopStoryState.pawnBName = normalized;
+      blackPawnBStoryState.displayName = normalized;
+    }
+    member.model.name = normalized;
+    member.model.userData.displayName = normalized;
+    renameWorldPieceStatus(worldStatusDisplay, characterId, normalized);
+    refreshGlobalGCC();
+    refreshWorldStatusCharacterPanel(worldStatusDisplay);
+    showLootNotification("Nome atualizado para " + normalized + "!", "success");
+    return true;
+  });
   registerWorldPieceStatus(worldStatusDisplay, { id: "joker-pawn-player", object: playerModel, name: "Joker Pawn", type: "JP" });
   registerWorldPieceStatus(worldStatusDisplay, { id: "makemake", object: companionModel, name: "Makemake", type: "M" });
   setWorldStatusActiveCharacter(worldStatusDisplay, "joker-pawn-player");
