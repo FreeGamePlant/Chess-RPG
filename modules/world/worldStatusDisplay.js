@@ -1,5 +1,5 @@
 import { getStrengthUpgradeCost, getCharacterStrength, upgradeCharacterStrength } from "../progression/characterAttributes.js";
-import { upgradeMakemakeAuraMaximum } from "../battle/makemakeAura.js?v=auraSystem02";
+import { upgradeMakemakeAuraMaximum } from "../battle/makemakeAura.js?v=auraSystem03";
 import {
   createCharacterProgression,
   addCharacterExperience,
