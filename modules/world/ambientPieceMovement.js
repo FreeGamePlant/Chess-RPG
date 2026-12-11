@@ -275,6 +275,9 @@ export function stopAmbientPieceMovement(session) {
   for (const piece of session.board.pieces) {
     if (!piece.ambientMove) continue;
     piece.model.position.copy(piece.ambientMove.start);
+    if (piece.model.rotation && piece.ambientMove.somersault) {
+      piece.model.rotation.x = piece.ambientMove.originalRotationX;
+    }
     cancelTileMove(session.tileOccupancy, piece.id);
     piece.ambientMove = null;
   }
