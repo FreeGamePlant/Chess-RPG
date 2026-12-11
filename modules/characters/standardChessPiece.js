@@ -90,6 +90,14 @@ export function createStandardChessPieceModel(THREE, type, options = {}) {
     for (let n = 0; n < 4; n += 1) {
       add(new THREE.ConeGeometry(0.075, 0.2, 8), accentMaterial, 0, 1.46 - n * 0.16, -0.19, { x: Math.PI / 2 });
     }
+    // O conjunto do cavalo estava suspenso: a parte inferior do pescoço
+    // começava acima da base. Reunimos as peças e baixamos o conjunto
+    // para que o tronco encoste na base sem alterar suas proporções.
+    const horseAssembly = new THREE.Group();
+    const horseParts = model.children.splice(model.children.length - 8);
+    for (const part of horseParts) horseAssembly.add(part);
+    horseAssembly.position.y = -0.37;
+    model.add(horseAssembly);
   } else if (type === "queen") {
     add(new THREE.TorusGeometry(0.2,0.045,10,28),accentMaterial,0,1.0,0);
     add(new THREE.SphereGeometry(0.09,18,14),bodyMaterial,0,1.13,0);
