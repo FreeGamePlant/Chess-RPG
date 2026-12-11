@@ -48,8 +48,8 @@ import {
   chooseBlackPawnBotMove,
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
-} from "./modules/battle/blackPawnBattle.js?v=makemakeAbilities01";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=makemakeAbilitiesUI01";
+} from "./modules/battle/blackPawnBattle.js?v=makemakeAbilities02";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=makemakeAbilitiesUI02";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
@@ -58,7 +58,7 @@ import {
   chooseBlackBishopBotMove,
   updateBlackBishopBattleTimer,
   getBlackBishopBattleTimer,
-} from "./modules/battle/blackBishopBattle.js?v=makemakeAbilities01";
+} from "./modules/battle/blackBishopBattle.js?v=makemakeAbilities02";
 import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
