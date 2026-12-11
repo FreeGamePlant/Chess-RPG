@@ -842,7 +842,7 @@ function createInterface() {
                 ? dialogueNpcSpeakerModel ?? blackPawnModel
                 : null;
       if (speakerModel) stagePartyForDialogue(speakerModel);
-      const letterCount = [...node.text].filter((character) => /\p{L}/u.test(character)).length;
+      const letterCount = [...node.text].filter((character) => character.toLocaleLowerCase() !== character.toLocaleUpperCase()).length;
       const animationDurationMs = dialogueId === "black-pawn-b-interaction"
         ? 1100
         : Math.max(150, letterCount * 150);
