@@ -19,7 +19,7 @@ import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js"
 import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js";
 import { createWorldController, pressWorldKey, releaseWorldKey, clearWorldInput, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js";
-import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement } from "./modules/world/ambientPieceMovement.js?v=ambientMotion02";
+import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement } from "./modules/world/ambientPieceMovement.js?v=bishopDiagonal01";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
@@ -63,7 +63,7 @@ import {
   noteBlackPawnDialogueNode,
   markBlackPawnTimeout,
   setBlackPawnPendingName,
-} from "./modules/narrative/pawnBlackAStory.js?v=a5ba8e0";
+} from "./modules/narrative/pawnBlackAStory.js?v=3f424ca";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
 import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=ce91a62";
@@ -74,7 +74,7 @@ import {
   noteBlackBishopDialogueNode,
   completeBlackBishopDialogue,
   markBlackBishopPurchase,
-} from "./modules/narrative/bishopBlackAStory.js?v=017f47f";
+} from "./modules/narrative/bishopBlackAStory.js?v=43f5200";
 
 const app = document.querySelector("#app");
 const viewport = document.querySelector("#game-viewport");
