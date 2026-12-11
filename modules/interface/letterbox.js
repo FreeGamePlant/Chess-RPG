@@ -61,7 +61,7 @@ export function createLetterbox(root) {
       element.classList.remove("is-closed");
     },
     async transition({ closeMs = 650, holdMs = 700, openMs = 650, onBlackout } = {}) {
-      element.classList.remove("is-cinematic");
+      this.clearTension();
       element.classList.add("is-closed");
       await wait(closeMs);
       await onBlackout?.();
