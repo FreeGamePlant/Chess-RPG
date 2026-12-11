@@ -2771,6 +2771,18 @@ function moveGamepadFocus(direction) {
   return true;
 }
 
+function moveMenuGamepadFocus(direction, menu) {
+  const elements = getGamepadFocusableElements(menu);
+  if (!elements.length) return false;
+  let index = elements.indexOf(document.activeElement);
+  if (index < 0) index = direction > 0 ? -1 : 0;
+  index = (index + direction + elements.length) % elements.length;
+  elements[index].focus({ preventScroll: true });
+  elements[index].scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  gamepadInputState.menuFocusIndex = index;
+  return true;
+}
+
 function focusFirstGamepadElement(container) {
   const elements = getGamepadFocusableElements(container);
   const first = elements.find((element) => !element.classList.contains("chess-rpg-character-panel__close")) ?? elements[0];
@@ -3003,6 +3015,52 @@ function updateGamepadControls(deltaTime) {
   if (gamepadInputState.cursorElement) gamepadInputState.cursorElement.hidden = false;
   const gameState = getGameState();
   const pressed = (index) => isGamepadButtonPressed(pad.buttons[index]);
+
+  // Menus principais, pausa e game over: navegação integral pelo controle.
+  const visibleMenu = document.querySelector(".chess-rpg-menu:not([hidden])");
+  if (visibleMenu && (
+      [GAME_STATES.MAIN_MENU, GAME_STATES.GAME_OVER].includes(gameState.current)
+      || gameState.isPaused
+  )) {
+    if (gamepadInputState.cursorElement) gamepadInputState.cursorElement.hidden = true;
+    if (gamepadInputState.tileMarker) gamepadInputState.tileMarker.visible = false;
+    if (gamepadInputState.interactionLabel) gamepadInputState.interactionLabel.hidden = true;
+    if (gamepadHint) {
+      gamepadHint.hidden = false;
+      gamepadHint.textContent = "↑/↓ OU ANALÓGICO: NAVEGAR  •  X: CONFIRMAR";
+    }
+
+    const menuButtons = getGamepadFocusableElements(visibleMenu);
+    if (menuButtons.length && !visibleMenu.contains(document.activeElement)) {
+      menuButtons[0].focus({ preventScroll: true });
+      gamepadInputState.menuFocusIndex = 0;
+    }
+
+    for (const index of [2, 12, 13]) {
+      if (pressed(index) && !gamepadInputState.previousButtons[index]) {
+        if (index === 2) {
+          const focused = menuButtons.includes(document.activeElement)
+            ? document.activeElement
+            : menuButtons[0];
+          focused?.click();
+        } else {
+          moveMenuGamepadFocus(index === 12 ? -1 : 1, visibleMenu);
+        }
+      }
+      gamepadInputState.previousButtons[index] = pressed(index);
+    }
+
+    if (gamepadInputState.navigationCooldown > 0) {
+      gamepadInputState.navigationCooldown = Math.max(0, gamepadInputState.navigationCooldown - deltaTime);
+    } else {
+      const vertical = Math.abs(pad.axes[1] ?? 0) > 0.55 ? pad.axes[1] : 0;
+      if (vertical) {
+        moveMenuGamepadFocus(vertical > 0 ? 1 : -1, visibleMenu);
+        gamepadInputState.navigationCooldown = 0.22;
+      }
+    }
+    return;
+  }
 
   if (gameState.current === GAME_STATES.BATTLE && !gameState.isPaused && blackPawnArenaView) {
     if (gamepadInputState.cursorElement) gamepadInputState.cursorElement.hidden = true;
