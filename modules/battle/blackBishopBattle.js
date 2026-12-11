@@ -91,7 +91,7 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
   return {
     ...next, result,
     metadata: { ...next.metadata, pawnCaptured, pawnCheckmated: pawnMated },
-    status: result === BLACK_BISHOP_BATTLE_RESULT.ACTIVE ? next.status : BATTLE_STATUS.CHECKMATE,
+    status: result === BLACK_BISHOP_BATTLE_RESULT.ACTIVE ? BATTLE_STATUS.ACTIVE : BATTLE_STATUS.CHECKMATE,
   };
 }
 export function chooseBlackBishopBotMove(battle) {
