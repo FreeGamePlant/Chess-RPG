@@ -20,7 +20,16 @@ export function getBlackPawnBInteraction(state, distanceBand) {
     "Já falei, conversem com ele e não comigo.",
     "...",
   ];
-  return { type: "speech", text: lines[Math.min(state.interactionCount - 1, 2)], interactionCount: state.interactionCount };
+  const text = lines[Math.min(state.interactionCount - 1, 2)];
+  return {
+    type: "dialogue",
+    interactionCount: state.interactionCount,
+    dialogue: {
+      id: "black-pawn-b-interaction",
+      startId: "pawn-b-line",
+      nodes: [{ id: "pawn-b-line", speaker: "Peão Preto B", text }],
+    },
+  };
 }
 
 export function setBlackPawnBPendingName(state, value) {
