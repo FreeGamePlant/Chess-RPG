@@ -131,7 +131,8 @@ const gamepadInputState = {
   interactionMarker: null,
   interactionLabel: null,
   interactionTarget: null,
-  menuChoice: 0,
+  menuChoice: 2,
+  menuSelectionActive: false,
   menuFocusIndex: -1,
   navigationCooldown: 0,
   connectedIndex: null,
@@ -2750,7 +2751,7 @@ function moveGamepadFocus(direction) {
     : !worldStatusDisplay?.characterPanel?.hidden
       ? worldStatusDisplay.characterPanel
       : null;
-  const container = dialog ?? panel;
+  const container = dialog ? interfaceUI.dialogs.choicesElement : panel;
   if (!container) return false;
   const elements = getGamepadFocusableElements(container);
   if (!elements.length) return false;
@@ -2884,8 +2885,26 @@ function confirmGamepadAction() {
     const focused = dialogs.choicesElement.querySelector("button:focus");
     if (focused && !focused.disabled) focused.click();
     else if (dialogs.element.dataset.mode === "choices") {
-      focusFirstGamepadElement(dialogs.choicesElement);
+      const first = getGamepadFocusableElements(dialogs.choicesElement)[0];
+      if (first) first.click();
     } else if (!dialogs.nextButton.hidden) dialogs.nextButton.click();
+    return true;
+  }
+
+  if (gamepadInputState.menuSelectionActive) {
+    gamepadInputState.menuSelectionActive = false;
+    if (gamepadInputState.menuChoice === 0) {
+      worldStatusDisplay?.characterButton?.click();
+      globalThis.requestAnimationFrame?.(() => focusFirstGamepadElement(worldStatusDisplay?.characterPanel));
+      return true;
+    }
+    if (gamepadInputState.menuChoice === 1) {
+      worldStatusDisplay?.inventoryButton?.click();
+      globalThis.requestAnimationFrame?.(() => focusFirstGamepadElement(worldStatusDisplay?.inventoryPanel));
+      return true;
+    }
+    worldStatusDisplay?.setPanelOpen?.(false);
+    worldStatusDisplay?.setInventoryPanelOpen?.(false);
     return true;
   }
 
@@ -2898,22 +2917,6 @@ function confirmGamepadAction() {
     const focused = panel.querySelector(":focus");
     if (focused && !focused.disabled) focused.click();
     else focusFirstGamepadElement(panel);
-    return true;
-  }
-
-  if (gamepadInputState.menuChoice === 0) {
-    worldStatusDisplay?.characterButton?.click();
-    globalThis.requestAnimationFrame?.(() => focusFirstGamepadElement(worldStatusDisplay?.characterPanel));
-    return true;
-  }
-  if (gamepadInputState.menuChoice === 1) {
-    worldStatusDisplay?.inventoryButton?.click();
-    globalThis.requestAnimationFrame?.(() => focusFirstGamepadElement(worldStatusDisplay?.inventoryPanel));
-    return true;
-  }
-  if (gamepadInputState.menuChoice === 2) {
-    worldStatusDisplay?.setPanelOpen?.(false);
-    worldStatusDisplay?.setInventoryPanelOpen?.(false);
     return true;
   }
 
@@ -2954,6 +2957,7 @@ function handleGamepadButton(index) {
     if (inDialogue) return moveGamepadFocus(1);
     if (state.current === GAME_STATES.EXPLORATION && !state.isPaused) {
       gamepadInputState.menuChoice = (gamepadInputState.menuChoice + 1) % 3;
+      gamepadInputState.menuSelectionActive = true;
       const hint = document.getElementById("chess-rpg-gamepad-hint");
       if (hint) hint.textContent = ["B: PEÇAS", "B: INVENTÁRIO", "B: FECHAR UI"][gamepadInputState.menuChoice];
       return true;
@@ -2975,6 +2979,8 @@ function updateGamepadControls(deltaTime) {
 
   ensureGamepadVisuals();
   gamepadInputState.connectedIndex = pad.index;
+  const gamepadHint = document.getElementById("chess-rpg-gamepad-hint");
+  if (gamepadHint) gamepadHint.hidden = false;
   if (gamepadInputState.cursorElement) gamepadInputState.cursorElement.hidden = false;
   const pressed = (index) => isGamepadButtonPressed(pad.buttons[index]);
   for (const index of [0, 1, 2, 3, 4, 5]) {
