@@ -796,7 +796,9 @@ function createInterface() {
           ? "joker-pawn-player"
           : speakerName === "makemake"
             ? "makemake"
-            : "black-pawn-r14";
+            : speakerName === "bispo preto"
+              ? "black-bishop-x9"
+              : "black-pawn-r14";
         showWorldSpeechBubble(speechBubbles, {
           id: activeNarrativeBubbleId,
           speaker: node.speaker,
@@ -842,7 +844,8 @@ function createInterface() {
         hideWorldSpeechBubble(speechBubbles, activeNarrativeBubbleId);
       }
       const bubbleId = speakerName === "joker pawn" ? "joker-pawn-player"
-        : speakerName === "makemake" ? "makemake" : "black-pawn-r14";
+        : speakerName === "makemake" ? "makemake"
+        : speakerName === "bispo preto" ? "black-bishop-x9" : "black-pawn-r14";
       activeNarrativeBubbleId = bubbleId;
       const letterCount = [...spokenText].filter((character) => character.trim().length > 0).length;
       const animationDurationMs = Math.max(150, letterCount * 150);
