@@ -178,12 +178,15 @@ export function filterMakemakeAbilityRestrictions(battle, pieceId, legalMoves) {
   const piece = activePiece(battle?.pieces ?? [], pieceId);
   let moves = [...legalMoves];
   const barriers = new Set(battle?.metadata?.darkBarriers ?? []);
-  if (barriers.size) moves = moves.filter((square) => !barriers.has(square));
-  if (battle?.metadata?.trappedPieceId === pieceId) return [];
-  if (piece && isMakemake(piece)) {
-    // Qualquer movimento posterior de Makemake recolhe as barreiras e liberta o alvo.
-    return moves;
+  if (barriers.size && piece) {
+    const files = battle.board?.files ?? "abcde";
+    const ranks = battle.board?.ranks ?? "12345";
+    moves = moves.filter((destination) => {
+      const path = alignedPath(piece.position, destination, files, ranks);
+      return !path || !path.some((square) => barriers.has(square));
+    });
   }
+  if (battle?.metadata?.trappedPieceId === pieceId) return [];
   return moves;
 }
 
