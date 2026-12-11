@@ -897,15 +897,12 @@ function createInterface() {
       });
       return animationDurationMs + 420;
     },
-    onInputSubmit: (value, dialogueId) => {
+    onInputSubmit: (value, dialogueId, nodeId) => {
       if (dialogueId === "black-pawn-recruitment-offer") {
         setBlackPawnPendingName(blackPawnStoryState, value);
       } else if (dialogueId === "black-bishop-recruitment") {
-        if (value && interfaceUI?.dialogs?.session?.currentNodeId === "bishop-name-entry") {
-          setBlackBishopPendingName(blackBishopStoryState, value);
-        } else {
-          setBlackPawnBPendingNameForBishop(blackBishopStoryState, value);
-        }
+        if (nodeId === "bishop-name-entry") setBlackBishopPendingName(blackBishopStoryState, value);
+        if (nodeId === "pawn-b-name-entry") setBlackPawnBPendingNameForBishop(blackBishopStoryState, value);
       }
     },
     onComplete: (dialogueId, result) => {
