@@ -2041,8 +2041,8 @@ function handleKeyDown(event, ui) {
   // A exploração agora é controlada exclusivamente por cliques no mapa.
 }
 
-function handleKeyUp(event) {
-  releaseWorldKey(explorationController, event.code);
+function handleKeyUp() {
+  // A exploração não utiliza mais comandos de movimento pelo teclado.
 }
 
 function getBanterTileDistance(first, second) {
