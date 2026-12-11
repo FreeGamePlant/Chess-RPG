@@ -173,7 +173,8 @@ let itemCatalog = null;
 let chestLootSystem = null;
 let dropItemDialog = null;
 let dropDialogCharacterId = null;
-let letterbox = null;\nlet battleVictoryPresentationPending = false;
+let letterbox = null;
+let battleVictoryPresentationPending = false;
 let cinematicOriginalFov = null;
 let cinematicCameraTimer = null;
 let dialogueFocusModel = null;
@@ -1186,6 +1187,7 @@ function createInterface() {
 }
 
 function startBlackPawnBattle() {
+  battleVictoryPresentationPending = false;
   if (blackPawnArenaView || !world || !cameraController || !renderer) return false;
 
   // Cada nova tentativa começa limpa: um empate anterior não pode bloquear
@@ -1334,6 +1336,7 @@ function startBlackPawnBattle() {
 }
 
 function startBlackBishopBattle() {
+  battleVictoryPresentationPending = false;
   if (blackPawnArenaView || !world || !cameraController || !renderer) return false;
   blackBishopStoryState.battlePending = false;
   const camera = cameraController.camera;
@@ -1567,6 +1570,14 @@ function startBlackBishopPostBattleDialogue(result, battle) {
 
 function finishBlackBishopBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState || activeBattleKind !== "bishop") return;
+  if (result === "checkmate" && !battleVictoryPresentationPending) {
+    battleVictoryPresentationPending = true;
+    blackPawnArenaView.showVictoryPresentation("Vitória de Joker Pawn e Makemake! recrutamento disponível!");
+    blackPawnArenaView.afterAnimations(() => {
+      globalThis.setTimeout(() => { battleVictoryPresentationPending = false; finishBlackBishopBattle(result); }, 5000);
+    });
+    return;
+  }
   letterbox?.close();
   const completedBattle = blackPawnBattleState;
   let postBattleMessage = null;
@@ -1955,6 +1966,14 @@ function startBlackPawnPostBattleDialogue(result) {
 
 function finishBlackPawnBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState) return;
+  if (result === "checkmate" && !battleVictoryPresentationPending) {
+    battleVictoryPresentationPending = true;
+    blackPawnArenaView.showVictoryPresentation("Vitória de Joker Pawn e Makemake! recrutamento disponível!");
+    blackPawnArenaView.afterAnimations(() => {
+      globalThis.setTimeout(() => { battleVictoryPresentationPending = false; finishBlackPawnBattle(result); }, 5000);
+    });
+    return;
+  }
   letterbox?.close();
 
   const completedBattle = blackPawnBattleState;
