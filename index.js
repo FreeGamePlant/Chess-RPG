@@ -18,7 +18,7 @@ import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
 import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js";
 import { createWorldController, clearWorldInput, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
-import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=followOnLeaderMove02";
+import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=strongerPartyFollow01";
 import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=localPatrolZones01";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
@@ -27,7 +27,7 @@ import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } fro
 import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
-import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js";
+import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=alliedInteractionGuard01";
 import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js";
 import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=makemakeTribute02";
 
@@ -1791,6 +1791,7 @@ function awardBlackPawnCheckmateRewards(battle) {
   for (const allocation of reward.allocations) {
     addWorldPieceXP(worldStatusDisplay, allocation.characterId, allocation.xp);
   }
+  refreshGlobalGCC();
   return reward;
 }
 
@@ -3516,7 +3517,11 @@ try {
     },
     getBattleTimer: (battle, now) => getBattleTimerSnapshot(battle, now),
     updateBattleTimer: (battle, now) => updateBattleTimer(battle, now),
-    addPieceXP: (id, amount) => addWorldPieceXP(worldStatusDisplay, id, amount),
+    addPieceXP: (id, amount) => {
+      const progress = addWorldPieceXP(worldStatusDisplay, id, amount);
+      refreshGlobalGCC();
+      return progress;
+    },
     rewardDefeatedPiece: (type, recipientId = (activeCharacterId === "makemake" ? "makemake" : activeCharacterId === "black-pawn-a" ? "black-pawn-a" : "joker-pawn-player")) => {
       const reward = grantWorldPieceDefeatReward(worldStatusDisplay, type, recipientId);
       const characterId = recipientId === "joker-pawn-player" || recipientId === "joker-pawn"
