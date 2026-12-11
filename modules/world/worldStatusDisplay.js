@@ -1075,8 +1075,12 @@ export function restoreWorldStatusSnapshot(display, snapshot) {
       entry.strengthLevel = Math.max(0, Math.floor(Number(saved.strengthLevel) || 0));
       entry.timeContributionLevel = Math.max(0, Math.floor(Number(saved.timeContributionLevel) || 0));
       if (entry.id === "makemake") {
-        entry.auraMaximum = Math.max(10, Math.floor(Number(saved.auraMaximum) || 10));
         entry.auraMaximumLevel = Math.max(0, Math.floor(Number(saved.auraMaximumLevel) || 0));
+        const savedAuraMaximum = Math.max(10, Math.floor(Number(saved.auraMaximum) || 10));
+        const legacyAuraMaximum = 20 + entry.auraMaximumLevel * 5;
+        entry.auraMaximum = savedAuraMaximum >= legacyAuraMaximum
+          ? Math.max(10, savedAuraMaximum - 10)
+          : savedAuraMaximum;
       }
       renderPieceStatus(entry);
       if (display.activeCharacterId === entry.id) renderCharacterPanel(display);
