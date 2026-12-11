@@ -491,6 +491,13 @@ async function createScene() {
     pawnJumpHeight: 0.32,
     knightJumpHeight: 1.35,
     playSound: (eventName, soundOptions) => audioEvents?.play(eventName, soundOptions),
+    // Usa o mesmo roster que alimenta Q e os inventários, sem depender apenas
+    // da flag visual userData.recruited em cada modelo.
+    isAllied: (piece) => getPartyMembers().some((member) =>
+      member.model === piece?.model ||
+      member.id === piece?.model?.userData?.characterId ||
+      member.id === piece?.model?.userData?.pieceId
+    ),
   });
   companionFollower = createCompanionFollower(THREE, playerModel, companionModel, {
     board, tileOccupancy, actorId: "makemake", limitations, canOccupyPosition,
@@ -1544,6 +1551,7 @@ function recruitBlackPawn({ silent = false, name = blackPawnStoryState.displayNa
   ensureCharacterInventory(characterInventories, "black-pawn-a", 2);
   grantBlackPawnStartingGCC();
   stopAmbientMovementForPiece(ambientPieceMovement, mapPiece.id);
+  mapPiece.allegiance = "player";
   unregisterTileOccupant(tileOccupancy, mapPiece.id);
   unregisterTileOccupant(tileOccupancy, `map-piece-${BLACK_PAWN_COORDINATE}`);
   registerTileOccupant(tileOccupancy, "black-pawn-a", model.position);
@@ -1617,6 +1625,7 @@ function recruitBlackBishopAndPawnB({
   const registerRecruitedMapPiece = (mapPiece, coordinate, characterId, displayName, type) => {
     const model = mapPiece.model;
     stopAmbientMovementForPiece(ambientPieceMovement, mapPiece.id);
+    mapPiece.allegiance = "player";
     unregisterTileOccupant(tileOccupancy, mapPiece.id);
     unregisterTileOccupant(tileOccupancy, `map-piece-${coordinate}`);
     registerTileOccupant(tileOccupancy, characterId, model.position);
@@ -1892,20 +1901,26 @@ function getActiveStatusId() {
 }
 
 function getPartyMembers() {
-  return [
+  const members = [
     { id: "joker-pawn", model: playerModel },
     { id: "makemake", model: companionModel },
-    ...(blackPawnStoryState.recruited && blackPawnModel ? [{ id: "black-pawn-a", model: blackPawnModel }] : []),
-    ...(blackBishopStoryState.recruited && blackBishopModel ? [{ id: "black-bishop-a", model: blackBishopModel }] : []),
-    ...((blackPawnBStoryState.recruited || blackBishopStoryState.pawnBRecruited) && blackPawnBModel
+    ...(blackPawnStoryState.recruited ? [{ id: "black-pawn-a", model: blackPawnModel }] : []),
+    ...(blackBishopStoryState.recruited ? [{ id: "black-bishop-a", model: blackBishopModel }] : []),
+    ...((blackPawnBStoryState.recruited || blackBishopStoryState.pawnBRecruited)
       ? [{ id: "black-pawn-b", model: blackPawnBModel }] : []),
-  ].filter((member) => member.model);
+  ];
+  // Um aliado recrutado sem modelo é uma inconsistência real: não deve sumir
+  // silenciosamente do ciclo Q nem dos sistemas de administração do grupo.
+  return members.filter((member) => member.model?.position && member.model.visible !== false);
 }
 
 function configurePartyFollowers() {
   const sessions = [companionFollower, jokerFollower, blackPawnFollower, blackBishopFollower, blackPawnBFollower]
     .filter((session) => session?.status === "active");
-  const following = sessions.filter((session) => session.follower !== activeCharacterModel);
+  const partyModels = new Set(getPartyMembers().map((member) => member.model));
+  const following = sessions.filter((session) =>
+    partyModels.has(session.follower) && session.follower !== activeCharacterModel
+  );
   following.forEach((session, index) => {
     const row = Math.floor(index / 2);
     const side = index % 2 === 0 ? -1 : 1;
@@ -2159,9 +2174,11 @@ function animate() {
       blackBishopFollower,
       blackPawnBFollower,
     ].filter((follower) => follower && follower.follower !== activeCharacterModel);
+    const partyModels = new Set(getPartyMembers().map((member) => member.model));
     for (const follower of followers) {
-      // Revalida o líder a cada quadro para que aliados recrutados nunca mantenham
-      // uma referência antiga após uma troca de personagem ou restauração de save.
+      // Só sessões que pertencem ao grupo ativo podem seguir o líder.
+      // A IA de patrulha consulta exatamente o mesmo roster.
+      if (!partyModels.has(follower.follower)) continue;
       follower.leader = activeCharacterModel;
       updateCompanionFollower(follower, deltaTime);
     }
