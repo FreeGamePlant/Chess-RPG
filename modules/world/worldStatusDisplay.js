@@ -524,7 +524,7 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     try {
       const result = upgradeMakemakeAuraMaximum({
         aura: 0,
-        maximum: entry.auraMaximum ?? 20,
+        maximum: entry.auraMaximum ?? 10,
         level: entry.auraMaximumLevel ?? 0,
         mastery: entry.masteryPoints,
       });
@@ -627,7 +627,7 @@ export function registerWorldPieceStatus(display, { id, object, name, type = "P"
     id: String(id), object, name: title.textContent, titleElement: title, type,
     ...progression,
     strengthLevel: 0,
-    auraMaximum: String(id) === "makemake" ? 20 : null,
+    auraMaximum: String(id) === "makemake" ? 10 : null,
     auraMaximumLevel: 0,
     element, levelLabel, fill, bubbleVisible: false,
   };
@@ -671,7 +671,7 @@ function renderCharacterPanel(display) {
   display.statNodes.strength.textContent = String(getCharacterStrength(entry.strengthLevel));
   display.auraSection.hidden = entry.id !== "makemake";
   if (entry.id === "makemake") {
-    display.auraValue.textContent = String(entry.auraMaximum ?? 20);
+    display.auraValue.textContent = String(entry.auraMaximum ?? 10);
     display.auraLevelValue.textContent = String(entry.auraMaximumLevel ?? 0);
     display.upgradeAuraButton.disabled = entry.masteryPoints < 1;
     display.auraMessage.textContent = entry.masteryPoints < 1
@@ -1075,7 +1075,7 @@ export function restoreWorldStatusSnapshot(display, snapshot) {
       entry.strengthLevel = Math.max(0, Math.floor(Number(saved.strengthLevel) || 0));
       entry.timeContributionLevel = Math.max(0, Math.floor(Number(saved.timeContributionLevel) || 0));
       if (entry.id === "makemake") {
-        entry.auraMaximum = Math.max(20, Math.floor(Number(saved.auraMaximum) || 20));
+        entry.auraMaximum = Math.max(10, Math.floor(Number(saved.auraMaximum) || 10));
         entry.auraMaximumLevel = Math.max(0, Math.floor(Number(saved.auraMaximumLevel) || 0));
       }
       renderPieceStatus(entry);
