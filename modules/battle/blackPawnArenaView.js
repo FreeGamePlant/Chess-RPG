@@ -162,6 +162,21 @@ export function createBlackPawnArenaView(THREE, {
     pieceModels.set(entry.id, model);
   }
 
+  // Aura aparece como partículas/plasma lilás que flutuam ao redor de Makemake.
+  const auraCloud = new THREE.Group();
+  auraCloud.name = "MakemakeAuraParticles";
+  const auraParticles = [];
+  for (let index = 0; index < 9; index += 1) {
+    const particle = new THREE.Mesh(
+      new THREE.SphereGeometry(0.055 + (index % 3) * 0.018, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xb99aff, transparent: true, opacity: 0.82 })
+    );
+    auraCloud.add(particle);
+    auraParticles.push(particle);
+  }
+  group.add(auraCloud);
+  let auraElapsed = 0;
+
   scene.add(group);
 
   const hud = document.createElement("section");
@@ -368,6 +383,9 @@ export function createBlackPawnArenaView(THREE, {
     statusLabel.textContent = battle.turn === "white" ? "Turno: Joker Pawn / Makemake" : `Turno: ${enemyTurnLabel}`;
     const aura = battle.metadata?.makemakeAura;
     auraLabel.textContent = `Aura de Makemake: ${aura?.aura ?? 0}/${aura?.maximum ?? 20}`;
+    const makemakeModel = pieceModels.get("makemake-battle");
+    auraCloud.visible = Boolean(makemakeModel?.visible && (aura?.aura ?? 0) > 0);
+    if (makemakeModel) auraCloud.position.set(makemakeModel.position.x, 0, makemakeModel.position.z);
     updateAbilityButtons(battle);
     const liveIllusions = new Set((battle.metadata?.illusions ?? []).map((illusion) => illusion.id));
     for (const illusion of battle.metadata?.illusions ?? []) {
@@ -460,6 +478,17 @@ export function createBlackPawnArenaView(THREE, {
 
   function updateAnimations(deltaTime) {
     const dt = Math.max(0, Math.min(0.05, Number(deltaTime) || 0));
+    auraElapsed += dt;
+    auraParticles.forEach((particle, index) => {
+      const angle = auraElapsed * (0.7 + index * 0.035) + index * (Math.PI * 2 / auraParticles.length);
+      const radius = 0.48 + (index % 3) * 0.12;
+      particle.position.set(
+        Math.cos(angle) * radius,
+        0.55 + Math.sin(auraElapsed * 1.6 + index) * 0.35,
+        Math.sin(angle) * radius
+      );
+      particle.material.opacity = 0.48 + (Math.sin(auraElapsed * 2 + index) + 1) * 0.22;
+    });
     for (const [pieceId, animation] of moveAnimations) {
       const model = pieceModels.get(pieceId);
       if (!model) {
