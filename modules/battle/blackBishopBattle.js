@@ -26,9 +26,9 @@ function movesFor(pieces, id) {
   return getPseudoLegalMoves(pieces, id).filter(isArenaSquare);
 }
 function isThreatened(battle, target, position = target.position) {
-  const pieces = battle.pieces.map((piece) =>
-    piece.id === target.id ? { ...piece, position } : piece
-  );
+  const pieces = battle.pieces
+    .filter((piece) => !(piece.color === PIECE_COLORS.WHITE && piece.status === "active" && piece.position === position))
+    .map((piece) => piece.id === target.id ? { ...piece, position } : piece);
   const simulatedBattle = { ...battle, pieces };
   return pieces.some((piece) => piece.color === PIECE_COLORS.WHITE &&
     piece.status === "active" &&
@@ -209,9 +209,9 @@ export function chooseBlackBishopBotMove(battle) {
     })));
   const bishop = getPieceById(battle.pieces, "black-bishop-x9");
   const safeOptions = options.filter((move) => {
-    const pieces = battle.pieces.map((piece) =>
-      piece.id === move.pieceId ? { ...piece, position: move.destination } : piece
-    );
+    const pieces = battle.pieces
+      .filter((piece) => !(piece.color === PIECE_COLORS.WHITE && piece.status === "active" && piece.position === move.destination))
+      .map((piece) => piece.id === move.pieceId ? { ...piece, position: move.destination } : piece);
     const simulatedBattle = { ...battle, pieces };
     const simulatedBishop = getPieceById(pieces, "black-bishop-x9");
     return !simulatedBishop || simulatedBishop.status !== "active" ||
