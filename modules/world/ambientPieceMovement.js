@@ -19,6 +19,8 @@ import { parseKingdomCoordinate, formatKingdomCoordinate, getPairedDoorExit } fr
 export const STATIONARY_MAP_PIECES = Object.freeze([
   // Bispo preto que guarda a passagem da chave.
   "x9",
+  // Torre Preta A permanece imóvel diante do portão trancado.
+  "~5",
   // Grupo de peões brancos que protege o baú do tesouro em b6.
   "a6", "c6", "d6",
   "a7", "b7", "c7",
