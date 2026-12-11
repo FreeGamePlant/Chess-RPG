@@ -19,6 +19,7 @@ import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js"
 import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js";
 import { createWorldController, pressWorldKey, releaseWorldKey, clearWorldInput, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js";
+import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement } from "./modules/world/ambientPieceMovement.js";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
@@ -81,6 +82,7 @@ let worldPieces;
 let playerModel;
 let companionModel;
 let companionFollower;
+let ambientPieceMovement = null;
 let jokerFollower;
 let blackPawnFollower;
 let blackPawnModel = null;
@@ -361,6 +363,9 @@ async function createScene() {
   for (const mapPiece of board.pieces) {
     if (mapPiece.model) registerTileOccupant(tileOccupancy, mapPiece.id, mapPiece.model.position);
   }
+  ambientPieceMovement = createAmbientPieceMovement(board, tileOccupancy, {
+    moveSpeed: 3.2,
+  });
   companionFollower = createCompanionFollower(THREE, playerModel, companionModel, {
     board, tileOccupancy, actorId: "makemake", limitations, canOccupyPosition,
     stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42, smoothness: 5,
@@ -1462,6 +1467,11 @@ function animate() {
   if (board?.status === "active") updateKingdomMapFog(board, deltaTime);
   if (chestLootSystem) updateChestLootSystem(chestLootSystem, deltaTime);
   if (board?.status === "active") board.updateAnimations?.(deltaTime);
+  if (ambientPieceMovement && explorationSession?.status === "active") {
+    updateAmbientPieceMovement(ambientPieceMovement, deltaTime, {
+      paused: Boolean(interfaceUI?.dialogs?.session || blackPawnArenaView || getGameState().isPaused),
+    });
+  }
   if (blackPawnArenaView && blackPawnBattleState?.result === "active") {
     blackPawnArenaView.updateAnimations(deltaTime);
     // O relógio só começa depois que o jogador fecha as duas dicas iniciais.
@@ -1738,6 +1748,7 @@ function cleanup() {
   mobileControls?.destroy();
 
   unsubscribeGameState?.();
+  if (ambientPieceMovement) stopAmbientPieceMovement(ambientPieceMovement);
   if (companionFollower) stopCompanionFollower(companionFollower);
   if (jokerFollower) stopCompanionFollower(jokerFollower);
   if (blackPawnFollower) stopCompanionFollower(blackPawnFollower);
@@ -1784,6 +1795,7 @@ try {
     orbitControls: cameraController.controls,
     explorationController,
     companionFollower,
+    ambientPieceMovement,
     worldInteractions,
     speechBubbles,
     worldStatusDisplay,
