@@ -239,11 +239,11 @@ export function createBlackPawnArenaView(THREE, {
         }
         while (file !== toFile) {
           file += fileStep;
-          waypoints.push(squareToWorld(FILES[file] + rank));
+          waypoints.push(squareToWorld(arenaFiles[file] + rank, arenaFiles, arenaRanks));
         }
         while (rank !== toRank) {
           rank += rankStep;
-          waypoints.push(squareToWorld(FILES[file] + rank));
+          waypoints.push(squareToWorld(arenaFiles[file] + rank, arenaFiles, arenaRanks));
         }
         if (!waypoints.length) waypoints.push(destination);
         moveAnimations.set(piece.id, {
