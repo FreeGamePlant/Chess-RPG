@@ -1,8 +1,9 @@
 /**
  * Chess RPG — Ambient Map Piece Movement
  *
- * Peças neutras/inimigas fazem pequenas patrulhas no mapa em intervalos
- * individuais de 10 a 20 segundos. Peças de história ficam estacionárias.
+ * Peças neutras/inimigas fazem pequenas patrulhas em intervalos individuais.
+ * Peão Preto A patrulha uma área 5x5; Bispo A e Peão B compartilham uma área 4x4.
+ * O Bispo só começa a patrulhar depois de ser libertado; aliados não patrulham.
  */
 
 import {
