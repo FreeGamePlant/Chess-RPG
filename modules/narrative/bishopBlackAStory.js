@@ -18,6 +18,8 @@ export function createBlackBishopStoryState(snapshot = {}) {
     defeated: Boolean(snapshot.defeated),
     checkmated: Boolean(snapshot.checkmated),
     recruited: Boolean(snapshot.recruited),
+    bishopTrainingXPGranted: Boolean(snapshot.bishopTrainingXPGranted),
+    pawnBTrainingXPGranted: Boolean(snapshot.pawnBTrainingXPGranted),
     rewardsGranted: Boolean(snapshot.rewardsGranted),
     pawnBRecruited: Boolean(snapshot.pawnBRecruited),
     displayName: String(snapshot.displayName ?? "Bispo Preto A"),
