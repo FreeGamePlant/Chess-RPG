@@ -2773,7 +2773,7 @@ function moveGamepadFocus(direction) {
 
 function moveVirtualKeyboardFocus(horizontal, vertical) {
   const container = interfaceUI?.dialogs?.choicesElement;
-  const keys = [...(container?.querySelectorAll(".chess-rpg-dialog__virtual-key") ?? [])]
+  const keys = [...(container?.querySelectorAll(".chess-rpg-dialog__virtual-key, [data-virtual-submit]") ?? [])]
     .filter((key) => !key.disabled && !key.hidden);
   if (!keys.length) return false;
   const current = keys.includes(document.activeElement) ? document.activeElement : keys[0];
@@ -2790,7 +2790,7 @@ function moveVirtualKeyboardFocus(horizontal, vertical) {
     return vertical > 0 ? nextRow > row : nextRow < row;
   });
   if (!candidates.length) {
-    const targetRow = horizontal ? row : Math.max(0, Math.min(4, row + vertical));
+    const targetRow = horizontal ? row : Math.max(0, Math.min(5, row + vertical));
     candidates = keys.filter((key) => Number(key.dataset.keyRow) === targetRow);
   }
   if (!candidates.length) return false;
