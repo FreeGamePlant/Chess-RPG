@@ -627,6 +627,7 @@ async function createScene() {
         hideWorldSpeechBubble(speechBubbles, "black-bishop-x9");
         const interaction = getBlackBishopInteraction(blackBishopStoryState, context.distanceBand, {
           blackPawnRecruited: blackPawnStoryState.recruited,
+          includePawnB: !blackPawnBStoryState.defeated,
         });
         if (interaction.type === "silent") {
           showWorldSpeechBubble(speechBubbles, {
@@ -2032,14 +2033,15 @@ function animate() {
     blackPawnArenaView.updateAnimations(deltaTime);
     // O relógio só começa depois que o jogador fecha as duas dicas iniciais.
     if (!blackPawnArenaView.isTipsOpen()) {
-      blackPawnBattleState = updateBlackPawnBattleTimer(
-        blackPawnBattleState,
-        globalThis.performance?.now?.() ?? Date.now()
-      );
-      const timer = getBlackPawnBattleTimer(blackPawnBattleState);
-      blackPawnArenaView.update(blackPawnBattleState, timer);
-      if (blackPawnBattleState.result === "timeout") {
-        finishBlackPawnBattle("timeout");
+      const now = globalThis.performance?.now?.() ?? Date.now();
+      if (activeBattleKind === "bishop") {
+        blackPawnBattleState = updateBlackBishopBattleTimer(blackPawnBattleState, now);
+        blackPawnArenaView.update(blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState, now));
+        if (blackPawnBattleState.result === "timeout") finishBlackBishopBattle("timeout");
+      } else {
+        blackPawnBattleState = updateBlackPawnBattleTimer(blackPawnBattleState, now);
+        blackPawnArenaView.update(blackPawnBattleState, getBlackPawnBattleTimer(blackPawnBattleState, now));
+        if (blackPawnBattleState.result === "timeout") finishBlackPawnBattle("timeout");
       }
     }
   }
