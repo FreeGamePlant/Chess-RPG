@@ -223,6 +223,9 @@ export function createMakemakeWorldModel(THREE, options = {}) {
   model.name = "MakemakeWorldModel";
   model.userData.renderMode = "world";
   model.scale.setScalar(options.scale ?? 1.5);
+  // Compensa a altura da argola inferior após a escala de 1,5x.
+  // Assim, o ponto mais baixo do modelo encosta no piso do tabuleiro.
+  model.children.forEach((child) => { child.position.y -= 0.165; });
   return model;
 }
 
