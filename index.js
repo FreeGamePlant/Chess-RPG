@@ -1573,9 +1573,9 @@ function finishBlackBishopBattle(result) {
   if (result === "checkmate" && !battleVictoryPresentationPending) {
     battleVictoryPresentationPending = true;
     blackPawnArenaView.showVictoryPresentation("Vitória de Joker Pawn e Makemake! recrutamento disponível!");
-    blackPawnArenaView.afterAnimations(() => {
-      globalThis.setTimeout(() => { finishBlackBishopBattle(result); }, 5000);
-    });
+    // A contagem começa imediatamente; a animação continua em paralelo.
+    // O encerramento sincroniza a posição final antes de destruir a arena.
+    globalThis.setTimeout(() => { finishBlackBishopBattle(result); }, 5000);
     return;
   }
   letterbox?.close();
@@ -1600,6 +1600,7 @@ function finishBlackBishopBattle(result) {
     postBattleMessage = "GAME OVER! Joker Pawn ou Makemake foi eliminado. O confronto será reiniciado do começo.";
   }
 
+  blackPawnArenaView.snapToBattleState(blackPawnBattleState);
   blackPawnArenaView.destroy();
   blackPawnArenaView = null;
   blackPawnBattleState = null;
@@ -1969,9 +1970,9 @@ function finishBlackPawnBattle(result) {
   if (result === "checkmate" && !battleVictoryPresentationPending) {
     battleVictoryPresentationPending = true;
     blackPawnArenaView.showVictoryPresentation("Vitória de Joker Pawn e Makemake! recrutamento disponível!");
-    blackPawnArenaView.afterAnimations(() => {
-      globalThis.setTimeout(() => { finishBlackPawnBattle(result); }, 5000);
-    });
+    // A contagem começa imediatamente; a animação continua em paralelo.
+    // O encerramento sincroniza a posição final antes de destruir a arena.
+    globalThis.setTimeout(() => { finishBlackPawnBattle(result); }, 5000);
     return;
   }
   letterbox?.close();
@@ -1999,6 +2000,7 @@ function finishBlackPawnBattle(result) {
     postBattleMessage = "GAME OVER! Joker Pawn ou Makemake foi eliminado. A partida será reiniciada do começo.";
   }
 
+  blackPawnArenaView.snapToBattleState(blackPawnBattleState);
   blackPawnArenaView.destroy();
   blackPawnArenaView = null;
   blackPawnBattleState = null;
