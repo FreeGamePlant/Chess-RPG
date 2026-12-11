@@ -400,7 +400,7 @@ export function createDialogSystem(options = {}) {
       const makeKeyboardButton = (label, row, column, action, extraClass = "") => {
         const button = createElement(document, "button", `chess-rpg-button chess-rpg-dialog__virtual-key ${extraClass}`.trim(), label);
         button.type = "button";
-        button.disabled = true;
+        button.disabled = system.isTyping;
         button.dataset.keyRow = String(row);
         button.dataset.keyColumn = String(column);
         button.dataset.virtualKey = label;
@@ -426,6 +426,7 @@ export function createDialogSystem(options = {}) {
             keyboardState.mode = mode;
             keyboardState.shift = false;
             renderKeyboard();
+            keyboard.querySelector(`[data-key-row="0"][data-key-column="${index}"]`)?.focus({ preventScroll: true });
           }, keyboardState.mode === mode ? "chess-rpg-dialog__virtual-key--selected" : "");
           modeRow.appendChild(button);
         });
@@ -456,8 +457,8 @@ export function createDialogSystem(options = {}) {
 
         const modifierRow = createElement(document, "div", "chess-rpg-dialog__virtual-keyboard-row");
         modifierRow.append(
-          makeKeyboardButton("SHIFT", 5, 0, () => { keyboardState.shift = !keyboardState.shift; renderKeyboard(); }, keyboardState.shift ? "chess-rpg-dialog__virtual-key--selected" : ""),
-          makeKeyboardButton("CAPS", 5, 1, () => { keyboardState.caps = !keyboardState.caps; renderKeyboard(); }, keyboardState.caps ? "chess-rpg-dialog__virtual-key--selected" : "")
+          makeKeyboardButton("SHIFT", 5, 0, () => { keyboardState.shift = !keyboardState.shift; renderKeyboard(); keyboard.querySelector('[data-key-row="5"][data-key-column="0"]')?.focus({ preventScroll: true }); }, keyboardState.shift ? "chess-rpg-dialog__virtual-key--selected" : ""),
+          makeKeyboardButton("CAPS", 5, 1, () => { keyboardState.caps = !keyboardState.caps; renderKeyboard(); keyboard.querySelector('[data-key-row="5"][data-key-column="1"]')?.focus({ preventScroll: true }); }, keyboardState.caps ? "chess-rpg-dialog__virtual-key--selected" : "")
         );
         keyboard.appendChild(modifierRow);
 
@@ -479,6 +480,14 @@ export function createDialogSystem(options = {}) {
         keyboard.appendChild(utilityRow);
       };
       renderKeyboard();
+
+      keyboard.addEventListener("keydown", (event) => {
+        const isPaste = (event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === "v";
+        const isTextKey = event.key.length === 1 || event.key === "Backspace" || event.key === "Delete";
+        if (!event.altKey && (isPaste || isTextKey)) {
+          input.focus({ preventScroll: true });
+        }
+      });
 
       input.addEventListener("input", () => {
         if ([...input.value].length > input.maxLength) {
