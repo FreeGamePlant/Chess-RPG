@@ -3193,23 +3193,13 @@ function updateGamepadControls(deltaTime) {
 
   for (const index of [0, 1, 2, 3, 4, 5, 6, 7]) {
     if (pressed(index) && !gamepadInputState.previousButtons[index]) {
-      if (index === 4) {
+      if (index === 4 || index === 6) {
         if (!gamepadInputState.menuSelectionActive && !interfaceUI?.dialogs?.session) {
           switchControlledCharacter(-1);
         }
-      } else if (index === 5) {
+      } else if (index === 5 || index === 7) {
         if (!gamepadInputState.menuSelectionActive && !interfaceUI?.dialogs?.session) {
           switchControlledCharacter(1);
-        }
-      } else if (index === 6 || index === 7) {
-        const controls = cameraController?.controls;
-        if (controls?.target) {
-          const offset = cameraController.camera.position.clone().sub(controls.target);
-          offset.multiplyScalar(index === 6 ? 0.94 : 1.06);
-          const distance = THREE.MathUtils.clamp(offset.length(), 3, 16);
-          offset.setLength(distance);
-          cameraController.camera.position.copy(controls.target).add(offset);
-          controls.update();
         }
       } else {
         handleGamepadButton(index);
