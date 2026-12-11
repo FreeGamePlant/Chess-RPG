@@ -141,6 +141,9 @@ export function performMakemakeAbility(battle, abilityId, params = {}) {
     details.pieceId = target.id;
     details.illusions = [illusion];
     details.truePosition = params.destination;
+    if (isMakemake(target)) {
+      battle = { ...battle, metadata: { ...battle.metadata, darkBarriers: [], trappedPieceId: null } };
+    }
   } else if (abilityId === "extensaoSombria") {
     const endpoint = params.destination;
     const path = alignedPath(makemake.position, endpoint, files, ranks);
@@ -186,6 +189,7 @@ export function filterMakemakeAbilityRestrictions(battle, pieceId, legalMoves) {
     const files = battle.board?.files ?? "abcde";
     const ranks = battle.board?.ranks ?? "12345";
     moves = moves.filter((destination) => {
+      if (barriers.has(destination)) return false;
       const path = alignedPath(piece.position, destination, files, ranks);
       return !path || !path.some((square) => barriers.has(square));
     });
