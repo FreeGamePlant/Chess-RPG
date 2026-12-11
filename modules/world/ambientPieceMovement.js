@@ -26,6 +26,43 @@ export const STATIONARY_MAP_PIECES = Object.freeze([
 ]);
 
 const sessions = new WeakSet();
+const PAWN_A_PATROL_ID = "map-piece-r14";
+const BISHOP_PATROL_IDS = new Set(["map-piece-x9", "map-piece-y10"]);
+
+function getPatrolBounds(session, piece) {
+  const board = session.board;
+  if (piece.id === PAWN_A_PATROL_ID) {
+    const center = parseKingdomCoordinate("r14", board.rows);
+    return center ? {
+      minColumn: center.column - 2, maxColumn: center.column + 2,
+      minRow: center.row - 2, maxRow: center.row + 2,
+    } : null;
+  }
+  if (BISHOP_PATROL_IDS.has(piece.id)) {
+    // A área 4x4 é compartilhada pelo Bispo Preto A (x9) e pelo Peão Preto B (y10).
+    const anchors = ["x9", "y10"].map((coordinate) =>
+      parseKingdomCoordinate(coordinate, board.rows)
+    ).filter(Boolean);
+    if (anchors.length !== 2) return null;
+    const minColumn = Math.min(...anchors.map((point) => point.column)) - 1;
+    const minRow = Math.min(...anchors.map((point) => point.row)) - 1;
+    return {
+      minColumn, maxColumn: minColumn + 3,
+      minRow, maxRow: minRow + 3,
+    };
+  }
+  return null;
+}
+
+function isInsidePatrolBounds(session, piece, coordinate) {
+  const bounds = getPatrolBounds(session, piece);
+  if (!bounds) return true;
+  const point = parseKingdomCoordinate(coordinate, session.board.rows);
+  return Boolean(point &&
+    point.column >= bounds.minColumn && point.column <= bounds.maxColumn &&
+    point.row >= bounds.minRow && point.row <= bounds.maxRow);
+}
+
 const DIRECTIONS = Object.freeze([
   [1, 0], [-1, 0], [0, 1], [0, -1],
   [1, 1], [1, -1], [-1, 1], [-1, -1],
@@ -67,7 +104,8 @@ function getCandidateDestinations(session, piece) {
   const add = (column, row) => {
     const coordinate = coordinateAt(column, row, board);
     if (!coordinate || coordinate === piece.coordinate ||
-        candidates.has(coordinate) || !isDestinationAvailable(session, piece, coordinate)) return;
+        candidates.has(coordinate) || !isInsidePatrolBounds(session, piece, coordinate) ||
+        !isDestinationAvailable(session, piece, coordinate)) return;
     candidates.set(coordinate, coordinate);
   };
 
@@ -218,6 +256,24 @@ export function createAmbientPieceMovement(board, tileOccupancy, options = {}) {
   return session;
 }
 
+/** Interrompe imediatamente a patrulha de uma peça que entrou para o grupo. */
+export function stopAmbientMovementForPiece(session, pieceId) {
+  if (!session || !sessions.has(session) || session.status !== "active") return false;
+  const piece = session.board.pieces.find((entry) => entry.id === pieceId);
+  if (!piece) return false;
+  if (piece.ambientMove) {
+    piece.model.position.copy(piece.ambientMove.start);
+    if (piece.model.rotation && piece.ambientMove.somersault) {
+      piece.model.rotation.x = piece.ambientMove.originalRotationX;
+    }
+    cancelTileMove(session.tileOccupancy, piece.id);
+    piece.model.userData.ambientMoving = false;
+    piece.ambientMove = null;
+  }
+  session.timers.delete(piece.id);
+  return true;
+}
+
 /** Atualiza uma peça por vez; cada movimento termina antes de outro ser iniciado. */
 export function updateAmbientPieceMovement(session, deltaTime, options = {}) {
   if (!session || !sessions.has(session) || session.status !== "active") return 0;
@@ -229,7 +285,19 @@ export function updateAmbientPieceMovement(session, deltaTime, options = {}) {
   const dt = Math.min(deltaTime, 0.1);
   let activeMoves = 0;
   for (const piece of session.board.pieces) {
-    if (piece.model?.userData?.recruited && !piece.ambientMove) continue;
+    if (piece.model?.userData?.recruited) {
+      if (piece.ambientMove) {
+        piece.model.position.copy(piece.ambientMove.start);
+        if (piece.model.rotation && piece.ambientMove.somersault) {
+          piece.model.rotation.x = piece.ambientMove.originalRotationX;
+        }
+        cancelTileMove(session.tileOccupancy, piece.id);
+        piece.model.userData.ambientMoving = false;
+        piece.ambientMove = null;
+      }
+      session.timers.delete(piece.id);
+      continue;
+    }
     if (!piece.model || !piece.model.parent || !piece.model.visible ||
         (STATIONARY_MAP_PIECES.includes(piece.coordinate) &&
          piece.model.userData?.ambientMovementEnabled !== true)) continue;
