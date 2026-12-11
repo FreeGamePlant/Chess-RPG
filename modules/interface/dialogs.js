@@ -302,7 +302,7 @@ export function createDialogSystem(options = {}) {
       }
       const character = characters[characterIndex++];
       system.textElement.textContent += character;
-      if (/\p{L}/u.test(character)) {
+      if (character.toLocaleLowerCase() !== character.toLocaleUpperCase()) {
         options.onCharacter?.(character, node.speaker, system.session?.dialogueId ?? null);
       }
       const punctuationPause = /[,.!?;:…]/u.test(character) ? typingIntervalMs * 4 : 0;
