@@ -1175,6 +1175,7 @@ function startBlackBishopBattle() {
   activeBattleKind = "bishop";
   blackPawnBattleState = createBlackBishopBattle({
     pawnBCheckmated: blackPawnBStoryState.checkmated,
+    pawnBDefeated: blackPawnBStoryState.defeated,
   });
   blackPawnArenaView = createBlackPawnArenaView(THREE, {
     scene: world.scene,
@@ -1210,6 +1211,9 @@ function startBlackBishopBattle() {
       try {
         const pawnBWasCheckmated = Boolean(blackPawnBattleState.metadata?.pawnCheckmated);
         blackPawnBattleState = playBlackBishopBattleMove(blackPawnBattleState, pieceId, destination);
+        if (blackPawnBattleState.metadata?.pawnCaptured && !blackPawnBStoryState.defeated) {
+          removePawnBFromWorld();
+        }
         if (blackPawnBattleState.metadata?.pawnCheckmated) blackPawnBStoryState.checkmated = true;
         if (!pawnBWasCheckmated && blackPawnBattleState.metadata?.pawnCheckmated) {
           showLootNotification("Xeque-mate no Peão Preto B! Ele se rendeu, mas o confronto continua contra o Bispo.", "info");
@@ -1230,6 +1234,9 @@ function startBlackBishopBattle() {
               blackPawnBattleState = playBlackBishopBattleMove(
                 blackPawnBattleState, botMove.pieceId, botMove.destination
               );
+              if (blackPawnBattleState.metadata?.pawnCaptured && !blackPawnBStoryState.defeated) {
+                removePawnBFromWorld();
+              }
               if (blackPawnBattleState.metadata?.pawnCheckmated) blackPawnBStoryState.checkmated = true;
               if (!pawnBWasCheckmated && blackPawnBattleState.metadata?.pawnCheckmated) {
                 showLootNotification("Xeque-mate no Peão Preto B! Ele se rendeu, mas o confronto continua contra o Bispo.", "info");
