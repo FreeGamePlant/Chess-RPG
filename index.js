@@ -3021,7 +3021,7 @@ function updateGamepadMenuSelectionVisual() {
     hint.textContent = `B: ◀ ${labels[gamepadInputState.menuChoice]} ▶  •  X: SELECIONAR`;
     hint.dataset.menuChoice = String(gamepadInputState.menuChoice);
   } else {
-    hint.textContent = "B: MENU  •  LB/RB: TROCAR PERSONAGEM  •  X: CONFIRMAR";
+    hint.textContent = "B: MENU  •  LB/L2: ANTERIOR  •  RB/R2: PRÓXIMO  •  X: CONFIRMAR";
     delete hint.dataset.menuChoice;
   }
 }
@@ -3086,7 +3086,7 @@ function updateGamepadControls(deltaTime) {
   if (gamepadHint) {
     gamepadHint.hidden = false;
     if (!gamepadInputState.menuSelectionActive) {
-      gamepadHint.textContent = "B: MENU  •  LB/RB: TROCAR PERSONAGEM  •  X: CONFIRMAR";
+      gamepadHint.textContent = "B: MENU  •  LB/L2: ANTERIOR  •  RB/R2: PRÓXIMO  •  X: CONFIRMAR";
     }
   }
   if (gamepadInputState.cursorElement) gamepadInputState.cursorElement.hidden = false;
