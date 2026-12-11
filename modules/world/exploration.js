@@ -484,17 +484,76 @@ export function getExplorationAvailableMoves(session) {
 /** Agenda o deslocamento para uma casa previamente validada. */
 export function requestExplorationMove(session, coordinate) {
   assertSession(session);
-  const move = getExplorationAvailableMoves(session).find((entry) => entry.coordinate === coordinate);
+  if (session.status !== "active" || session.stepTarget) return false;
+
+  const move = getExplorationAvailableMoves(session)
+    .find((entry) => entry.coordinate === coordinate);
   if (!move) return false;
+
   const current = findCurrentSquare(session.THREE, session.board, session.character.position);
   const parsed = parseKingdomCoordinate(coordinate, session.board.rows);
-  if (!current || !parsed) return false;
-  session.pendingMove = {
+  const destination = session.board.getWorldPosition?.(
     coordinate,
-    distance: move.distance,
-    dx: Math.sign(parsed.column - current.column),
-    dz: Math.sign(parsed.row - current.row),
+    session.character.position.y
+  );
+  if (!current || !parsed || !destination) return false;
+
+  // Mantém o registro de ocupação alinhado à posição real do personagem.
+  // Isso recupera reservas antigas sem permitir que duas peças ocupem a mesma casa.
+  if (session.tileOccupancy) {
+    const currentKey = getTileKey(session.tileOccupancy, session.character.position);
+    const actor = session.tileOccupancy.actors.get(session.actorId);
+    if (!currentKey) return false;
+    if (!actor) {
+      registerTileOccupant(session.tileOccupancy, session.actorId, session.character.position);
+    } else if (!actor.target && actor.tile !== currentKey) {
+      unregisterTileOccupant(session.tileOccupancy, session.actorId);
+      registerTileOccupant(session.tileOccupancy, session.actorId, session.character.position);
+    } else if (actor.target) {
+      return false;
+    }
+  }
+
+  const destinationKey = session.tileOccupancy
+    ? getTileKey(session.tileOccupancy, destination)
+    : null;
+  if (session.tileOccupancy &&
+      (!destinationKey ||
+       !reserveTileMove(session.tileOccupancy, session.actorId, destinationKey))) {
+    return false;
+  }
+
+  const startPosition = {
+    x: session.character.position.x,
+    y: session.character.position.y,
+    z: session.character.position.z,
   };
+  const distance = Math.hypot(
+    destination.x - startPosition.x,
+    destination.z - startPosition.z
+  );
+  const requestedMultiplier = typeof session.options.getMovementSpeedMultiplier === "function"
+    ? session.options.getMovementSpeedMultiplier()
+    : 1;
+  const movementMultiplier = Number.isFinite(requestedMultiplier)
+    ? Math.min(1, Math.max(0.25, requestedMultiplier))
+    : 1;
+  const speed = session.controller.moveSpeed * movementMultiplier;
+
+  session.stepTarget = {
+    start: startPosition,
+    destination,
+    direction: {
+      x: Math.sign(parsed.column - current.column),
+      z: Math.sign(parsed.row - current.row),
+    },
+    destinationCoordinate: coordinate,
+    duration: distance / Math.max(speed, 0.01),
+    elapsed: 0,
+    distance,
+    travelledSquares: move.distance,
+  };
+  session.pendingMove = null;
   return true;
 }
 
