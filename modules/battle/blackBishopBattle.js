@@ -132,7 +132,11 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
   }
   const pawnWasMated = Boolean(battle.metadata?.pawnCheckmated);
   const moved = performBattleMove(battle, pieceId, destination, options);
-  const next = releaseMakemakeEffectsAfterMove(moved, pieceId);
+  const released = releaseMakemakeEffectsAfterMove(moved, pieceId);
+  const next = released.metadata?.illusions?.some((illusion) => illusion.position === destination)
+    ? { ...released, metadata: { ...released.metadata,
+        illusions: released.metadata.illusions.filter((illusion) => illusion.position !== destination) } }
+    : released;
   const bishop = getPieceById(next.pieces, "black-bishop-x9");
   const pawn = getPieceById(next.pieces, "black-pawn-y10");
   const bishopCaptured = bishop?.status === "captured";
@@ -180,10 +184,18 @@ export function chooseBlackBishopBotMove(battle) {
   const enemies = ENEMIES.map((id) => getPieceById(battle.pieces, id))
     .filter((piece) => piece?.status === "active" && !piece.attributes?.surrendered);
   const options = enemies.flatMap((piece) => filterMakemakeAbilityRestrictions(battle, piece.id, movesFor(battle.pieces, piece.id))
-    .map((destination) => ({ pieceId: piece.id, destination, capture: battle.pieces.some((other) =>
-      other.status === "active" && other.color === PIECE_COLORS.WHITE && other.position === destination) })));
+    .map((destination) => ({
+      pieceId: piece.id,
+      destination,
+      capture: battle.pieces.some((other) =>
+        other.status === "active" && other.color === PIECE_COLORS.WHITE && other.position === destination),
+      decoy: battle.metadata?.illusions?.some((illusion) => illusion.position === destination) ?? false,
+    })));
   if (!options.length) return null;
-  return options.find((move) => move.capture) ?? options[0];
+  const capture = options.find((move) => move.capture);
+  const decoy = options.find((move) => move.decoy);
+  if (capture && decoy) return Math.random() < 0.5 ? decoy : capture;
+  return decoy ?? capture ?? options[0];
 }
 export function updateBlackBishopBattleTimer(battle, now) {
   const updated = updateBattleTimer(battle, now);
