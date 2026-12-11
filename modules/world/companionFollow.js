@@ -223,39 +223,44 @@ export function updateCompanionFollower(session, deltaTime) {
   if (!leaderSquare || !followerSquare) return false;
 
   if (!session.stepTarget) {
+    const leaderMoved = !session.lastLeaderSquare ||
+      leaderSquare.column !== session.lastLeaderSquare.column ||
+      leaderSquare.row !== session.lastLeaderSquare.row;
+    if (!leaderMoved) return false;
+    session.lastLeaderSquare = { ...leaderSquare };
+
+    // O grupo só se reposiciona depois que o líder muda de casa.
+    // Se o aliado ainda está dentro do quadrado 5x5 centrado no líder,
+    // ele pode permanecer onde está, sem procurar uma formação perfeita.
+    const withinFollowArea = Math.max(
+      Math.abs(followerSquare.column - leaderSquare.column),
+      Math.abs(followerSquare.row - leaderSquare.row)
+    ) <= 2;
+    if (withinFollowArea) return false;
+
     const forward = getLeaderForward(leader);
     const distanceInTiles = Math.max(1, Math.round(options.distance / board.tileSize));
     const lateralInTiles = Math.round(options.lateralOffset / board.tileSize);
-    const side = {
-      column: forward.row,
-      row: -forward.column,
-    };
-    const target = {
+    const side = { column: forward.row, row: -forward.column };
+    const preferred = {
       column: leaderSquare.column - forward.column * distanceInTiles + side.column * lateralInTiles,
       row: leaderSquare.row - forward.row * distanceInTiles + side.row * lateralInTiles,
     };
-
-    // Primeiro tenta a posição ideal atrás do líder. Se ela estiver
-    // ocupada ou isolada por obstáculos, avalia casas vizinhas livres.
-    // Assim o aliado contorna peças, paredes e usa os portais abertos.
     const columns = board.columns ?? 8;
     const rows = board.rows ?? 8;
     const targets = [];
-    for (let radius = 0; radius <= 2; radius += 1) {
-      for (let dc = -radius; dc <= radius; dc += 1) {
-        for (let dr = -radius; dr <= radius; dr += 1) {
-          if (Math.max(Math.abs(dc), Math.abs(dr)) !== radius) continue;
-          const candidate = { column: target.column + dc, row: target.row + dr };
-          if (candidate.column < 0 || candidate.column >= columns ||
-              candidate.row < 0 || candidate.row >= rows ||
-              (candidate.column === leaderSquare.column && candidate.row === leaderSquare.row)) continue;
-          targets.push(candidate);
-        }
+    for (let dc = -2; dc <= 2; dc += 1) {
+      for (let dr = -2; dr <= 2; dr += 1) {
+        const candidate = { column: leaderSquare.column + dc, row: leaderSquare.row + dr };
+        if (candidate.column < 0 || candidate.column >= columns ||
+            candidate.row < 0 || candidate.row >= rows ||
+            (dc === 0 && dr === 0)) continue;
+        targets.push(candidate);
       }
     }
     targets.sort((a, b) =>
-      (Math.abs(a.column - target.column) + Math.abs(a.row - target.row)) -
-      (Math.abs(b.column - target.column) + Math.abs(b.row - target.row))
+      (Math.abs(a.column - preferred.column) + Math.abs(a.row - preferred.row)) -
+      (Math.abs(b.column - preferred.column) + Math.abs(b.row - preferred.row))
     );
 
     let path = [];
@@ -276,8 +281,8 @@ export function updateCompanionFollower(session, deltaTime) {
         }
       );
       if (!candidatePath.length) continue;
-      const offsetFromIdeal = Math.abs(candidate.column - target.column) +
-        Math.abs(candidate.row - target.row);
+      const offsetFromIdeal = Math.abs(candidate.column - preferred.column) +
+        Math.abs(candidate.row - preferred.row);
       const score = candidatePath.length + offsetFromIdeal * 0.65;
       if (score < bestPathScore) {
         bestPathScore = score;
