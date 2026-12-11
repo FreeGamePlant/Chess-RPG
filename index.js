@@ -38,7 +38,7 @@ import { createItemCatalog, createItemDefinition, getItemCatalogSnapshot, getIte
 import { addInventoryItem, countInventoryItem, getInventoryWeight, removeInventoryItem, setItemStackUpgradeLevel, getItemStackUpgradeLevel, ensureCharacterInventory } from "./modules/inventory/inventory.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
 import { createGameAudioEvents } from "./modules/audio/audioEvents.js";
-import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattleTimer, skipBattleTurn } from "./modules/battle/battleSystem.js?v=tacticalWarnings03";
+import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattleTimer, skipBattleTurn } from "./modules/battle/battleSystem.js?v=tacticalWarnings04";
 import { BATTLE_TYPES } from "./modules/battle/combat.js";
 import {
   createBlackPawnBattle,
@@ -48,8 +48,8 @@ import {
   chooseBlackPawnBotMove,
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
-} from "./modules/battle/blackPawnBattle.js?v=makemakeAbilities12";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=makemakeAbilitiesUI09";
+} from "./modules/battle/blackPawnBattle.js?v=makemakeSafeMate01";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=stauntonChessModels01";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
@@ -58,7 +58,7 @@ import {
   chooseBlackBishopBotMove,
   updateBlackBishopBattleTimer,
   getBlackBishopBattleTimer,
-} from "./modules/battle/blackBishopBattle.js?v=makemakeAbilities12";
+} from "./modules/battle/blackBishopBattle.js?v=makemakeSafeMate01";
 import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
@@ -1072,7 +1072,7 @@ function startBlackPawnBattle() {
   activeBattleKind = "pawn";
   const makemakeProgress = getWorldPieceStatus(worldStatusDisplay, "makemake");
   blackPawnBattleState = createBlackPawnBattle({ makemakeAura: {
-    maximum: makemakeProgress.auraMaximum ?? 20,
+    maximum: makemakeProgress.auraMaximum ?? 10,
     level: makemakeProgress.auraMaximumLevel ?? 0,
     mastery: makemakeProgress.masteryPoints ?? 0,
   } });
@@ -1215,7 +1215,7 @@ function startBlackBishopBattle() {
     pawnBCheckmated: blackPawnBStoryState.checkmated,
     pawnBDefeated: blackPawnBStoryState.defeated,
     makemakeAura: {
-      maximum: makemakeProgress.auraMaximum ?? 20,
+      maximum: makemakeProgress.auraMaximum ?? 10,
       level: makemakeProgress.auraMaximumLevel ?? 0,
       mastery: makemakeProgress.masteryPoints ?? 0,
     },
@@ -1425,6 +1425,8 @@ function finishBlackBishopBattle(result) {
     postBattleMessage = completedBattle?.metadata?.pawnCaptured
       ? "Xeque-mate! O Bispo se rendeu, mas o Peão Preto B foi capturado."
       : "Xeque-mate! O Bispo se rendeu e o Peão Preto B também vai se juntar à rendição.";
+  } else if (result === "defeat") {
+    postBattleMessage = "GAME OVER! Joker Pawn ou Makemake foi eliminado. O confronto será reiniciado do começo.";
   }
 
   blackPawnArenaView.destroy();
@@ -1455,6 +1457,8 @@ function finishBlackBishopBattle(result) {
   letterbox?.openAfter(1000).then(() => {
     if (result === "elimination" || result === "checkmate") {
       startBlackBishopPostBattleDialogue(result, completedBattle);
+    } else if (result === "defeat") {
+      startBlackBishopBattle();
     } else if (explorationSession?.status === "active" && !getGameState().isPaused) {
       setWorldControlsEnabled(explorationController, true);
     }
@@ -1768,6 +1772,8 @@ function finishBlackPawnBattle(result) {
     blackPawnStoryState.battlePending = false;
     blackPawnStoryState.checkmated = true;
     postBattleMessage = `Xeque-mate! Cada aliado que participou com jogadas recebeu 10% do XP do Peão Preto: ${reward.allocations.map((entry) => `${entry.characterId}: ${entry.xp} XP`).join(", ") || "nenhum XP distribuído"}.`;
+  } else if (result === "defeat") {
+    postBattleMessage = "GAME OVER! Joker Pawn ou Makemake foi eliminado. A partida será reiniciada do começo.";
   }
 
   blackPawnArenaView.destroy();
@@ -1801,6 +1807,8 @@ function finishBlackPawnBattle(result) {
   letterbox?.openAfter(1000).then(() => {
     if (result === "elimination" || result === "checkmate") {
       startBlackPawnPostBattleDialogue(result);
+    } else if (result === "defeat") {
+      startBlackPawnBattle();
     } else if (explorationSession?.status === "active" && !getGameState().isPaused) {
       setWorldControlsEnabled(explorationController, true);
     }
