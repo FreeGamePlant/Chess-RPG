@@ -61,7 +61,8 @@ function isDestinationAvailable(session, piece, coordinate) {
 function getCandidateDestinations(session, piece) {
   const board = session.board;
   const current = parseKingdomCoordinate(piece.coordinate, board.rows);
-  if (!current || !["P", "N", "R"].includes(piece.type)) return [];
+  const bishopReleased = piece.type === "B" && piece.model?.userData?.ambientMovementEnabled === true;
+  if (!current || !["P", "N", "R"].includes(piece.type) && !bishopReleased) return [];
   const candidates = new Map();
   const add = (column, row) => {
     const coordinate = coordinateAt(column, row, board);
@@ -83,7 +84,8 @@ function getCandidateDestinations(session, piece) {
     return [...candidates.values()];
   }
 
-  const rays = DIRECTIONS.slice(0, 4);
+  const rays = piece.type === "B" ? DIRECTIONS.slice(4, 8)
+    : DIRECTIONS.slice(0, 4);
 
   for (const [dc, dr] of rays) {
     for (let distance = 1; distance < 8; distance += 1) {
@@ -103,7 +105,7 @@ function getCandidateDestinations(session, piece) {
 
 function chooseDestination(session, piece, destinations) {
   if (!destinations.length) return null;
-  if (piece.type !== "R") return destinations[Math.floor(session.random() * destinations.length)];
+  if (piece.type !== "R" && piece.type !== "B") return destinations[Math.floor(session.random() * destinations.length)];
   const current = parseKingdomCoordinate(piece.coordinate, session.board.rows);
   if (!current) return null;
   const directions = new Map();
@@ -132,16 +134,17 @@ function startMove(session, piece, destinationCoordinate) {
   const distance = Math.hypot(destination.x - start.x, destination.z - start.z);
   const isKnight = piece.type === "N";
   const isRook = piece.type === "R";
+  const isSlidingPiece = isRook || piece.type === "B";
   const somersault = isKnight && session.random() < 0.1;
   piece.ambientMove = {
     start, destination, destinationCoordinate, elapsed: 0,
     duration: Math.max(0.18, distance / (isKnight ? session.options.knightSpeed : session.options.moveSpeed)),
     fromCoordinate: piece.coordinate,
-    jumpHeight: isRook ? 0 : isKnight ? session.options.knightJumpHeight : session.options.pawnJumpHeight,
+    jumpHeight: isSlidingPiece ? 0 : isKnight ? session.options.knightJumpHeight : session.options.pawnJumpHeight,
     somersault,
     originalRotationX: piece.model.rotation?.x ?? 0,
   };
-  session.playSound?.(isRook ? "mapRookSlide" : "mapPieceHop", { volume: isKnight ? 1 : 0.72 });
+  session.playSound?.(isSlidingPiece ? "mapRookSlide" : "mapPieceHop", { volume: isKnight ? 1 : 0.72 });
   return true;
 }
 
@@ -205,7 +208,10 @@ export function createAmbientPieceMovement(board, tileOccupancy, options = {}) {
     status: "active",
   };
   for (const piece of board.pieces) {
-    if (!piece.model || STATIONARY_MAP_PIECES.includes(piece.coordinate)) continue;
+    if (!piece.model || (
+      STATIONARY_MAP_PIECES.includes(piece.coordinate) &&
+      piece.model.userData?.ambientMovementEnabled !== true
+    )) continue;
     session.timers.set(piece.id, randomInterval(session.random));
   }
   sessions.add(session);
@@ -224,7 +230,8 @@ export function updateAmbientPieceMovement(session, deltaTime, options = {}) {
   let activeMoves = 0;
   for (const piece of session.board.pieces) {
     if (!piece.model || !piece.model.parent || !piece.model.visible ||
-        STATIONARY_MAP_PIECES.includes(piece.coordinate)) continue;
+        (STATIONARY_MAP_PIECES.includes(piece.coordinate) &&
+         piece.model.userData?.ambientMovementEnabled !== true)) continue;
 
     if (piece.ambientMove) {
       const move = piece.ambientMove;
