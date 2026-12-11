@@ -1454,7 +1454,7 @@ function finishBlackBishopBattle(result) {
   setCameraFollowTarget(cameraController, activeCharacterModel);
   setGameState(GAME_STATES.EXPLORATION);
   setWorldControlsEnabled(explorationController, false);
-  if (postBattleMessage) showLootNotification(postBattleMessage, result === "timeout" ? "warning" : "success");
+  if (postBattleMessage) showLootNotification(postBattleMessage, (result === "timeout" || result === "defeat") ? "warning" : "success");
   letterbox?.openAfter(1000).then(() => {
     if (result === "elimination" || result === "checkmate") {
       startBlackBishopPostBattleDialogue(result, completedBattle);
@@ -1803,7 +1803,7 @@ function finishBlackPawnBattle(result) {
   setGameState(GAME_STATES.EXPLORATION);
   setWorldControlsEnabled(explorationController, false);
   if (postBattleMessage) {
-    showLootNotification(postBattleMessage, result === "timeout" ? "warning" : "success");
+    showLootNotification(postBattleMessage, (result === "timeout" || result === "defeat") ? "warning" : "success");
   }
   letterbox?.openAfter(1000).then(() => {
     if (result === "elimination" || result === "checkmate") {
