@@ -172,7 +172,7 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
   const pawnCaptured = pawn?.status === "captured";
   const bishopMated = isCheckmated(next, bishop);
   const pawnMated = isCheckmated(next, pawn);
-  const newlyMated = [bishop, pawn].some((target) =>
+  const newlyMated = battle.turn === PIECE_COLORS.WHITE && [bishop, pawn].some((target) =>
     target?.status === "active" && isCheckmated(next, target) && !wasMated[target.id]
   );
   const progressed = battle.turn === PIECE_COLORS.WHITE
