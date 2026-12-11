@@ -95,7 +95,7 @@ export function createGameAudioEvents(audioSystem, options = {}) {
   ];
 
   function playVoice(speaker, character = "") {
-    if (destroyed || !enabled || !/\p{L}/u.test(character)) return false;
+    if (destroyed || !enabled || !character || character.toLocaleLowerCase() === character.toLocaleUpperCase()) return false;
     const normalized = String(speaker ?? "").trim().toLocaleLowerCase("pt-BR");
     const profile = dialogueVoices.find((voice) =>
       voice.match.some((name) => normalized.includes(name))
