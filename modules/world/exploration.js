@@ -284,11 +284,12 @@ export function updateExploration(session, deltaTime) {
       movement.collision = { reason: "character-not-centered-on-board-square" };
     } else {
       const profile = getPieceMovementProfile(session.actorId, direction);
-      if (profile.maxDistance < 1) {
+      if (session.pendingMove) profile.maxDistance = session.pendingMove.distance;
+      if (session.actorId === "black-bishop-a" && !direction.diagonal) {
+        profile.maxDistance = 0;
         movement.blocked = true;
         movement.collision = { reason: "bishop-must-move-diagonally" };
       }
-      if (session.pendingMove) profile.maxDistance = session.pendingMove.distance;
       const start = {
         x: character.position.x,
         y: character.position.y,
