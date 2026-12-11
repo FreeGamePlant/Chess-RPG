@@ -13,6 +13,7 @@ import {
   hasCharacter,
 } from "../characters/characters.js";
 import { syncWorldBoardOccupancy } from "./worldBoard.js";
+import { createStandardChessPieceModel } from "../characters/standardChessPiece.js";
 
 export const WORLD_PIECE_DEFAULTS = Object.freeze({
   renderMode: "world",
@@ -208,12 +209,15 @@ export function addWorldPiece(collection, piece, options = {}) {
     ...options.characterOptions,
   };
 
-  const model = createCharacterModel(
-    collection.THREE,
-    characterId,
-    collection.options.renderMode,
-    modelOptions
-  );
+  const standardTypes = new Set(["pawn", "horse", "bishop", "rook", "queen", "king"]);
+  const model = standardTypes.has(characterId) && collection.options.renderMode === "world"
+    ? createStandardChessPieceModel(collection.THREE, characterId, modelOptions)
+    : createCharacterModel(
+      collection.THREE,
+      characterId,
+      collection.options.renderMode,
+      modelOptions
+    );
 
   if (!model || typeof model.position?.set !== "function") {
     throw new TypeError(`O modelo de "${characterId}" não retornou um objeto 3D válido.`);
