@@ -34,22 +34,30 @@ export function createStandardChessPieceModel(THREE, type, options = {}) {
       new THREE.Vector2(0.29, 1.08),
     ];
     add(new THREE.LatheGeometry(pawnProfile, 24), bodyMaterial, 0, 0, 0);
+    // Argola de pescoço: une visualmente a cabeça ao corpo, evitando o efeito flutuante.
+    add(new THREE.TorusGeometry(0.235, 0.045, 10, 28), accentMaterial, 0, 1.105, 0, { x: Math.PI / 2 });
     add(new THREE.SphereGeometry(0.32, 24, 18), bodyMaterial, 0, 1.39, 0);
   } else if (type === "bishop") {
-    // Bispo Staunton mais alto que Joker Pawn (topo aproximado em Y=2.08).
+    // Silhueta Staunton: pé escalonado, haste fina, bojo arredondado e mitra.
     const bishopProfile = [
-      new THREE.Vector2(0.46, 0.16), new THREE.Vector2(0.52, 0.22),
-      new THREE.Vector2(0.47, 0.32), new THREE.Vector2(0.34, 0.52),
-      new THREE.Vector2(0.24, 0.78), new THREE.Vector2(0.2, 1.02),
-      new THREE.Vector2(0.23, 1.18), new THREE.Vector2(0.3, 1.28),
-      new THREE.Vector2(0.24, 1.36), new THREE.Vector2(0.16, 1.43),
+      new THREE.Vector2(0.46, 0.16), new THREE.Vector2(0.53, 0.21),
+      new THREE.Vector2(0.51, 0.27), new THREE.Vector2(0.39, 0.33),
+      new THREE.Vector2(0.34, 0.4), new THREE.Vector2(0.27, 0.48),
+      new THREE.Vector2(0.22, 0.66), new THREE.Vector2(0.19, 0.9),
+      new THREE.Vector2(0.21, 1.08), new THREE.Vector2(0.29, 1.18),
+      new THREE.Vector2(0.32, 1.27), new THREE.Vector2(0.29, 1.34),
+      new THREE.Vector2(0.22, 1.4), new THREE.Vector2(0.16, 1.46),
     ];
-    add(new THREE.LatheGeometry(bishopProfile, 32), bodyMaterial, 0, 0, 0);
-    add(new THREE.SphereGeometry(0.12, 20, 16), accentMaterial, 0, 1.47, 0);
-    add(new THREE.ConeGeometry(0.19, 0.38, 24), bodyMaterial, 0, 1.69, 0);
-    add(new THREE.SphereGeometry(0.075, 18, 14), accentMaterial, 0, 1.91, 0);
-    // Fenda diagonal característica na mitra do bispo.
-    const slit = add(new THREE.BoxGeometry(0.045, 0.27, 0.055), accentMaterial, 0, 1.7, 0);
+    add(new THREE.LatheGeometry(bishopProfile, 40), bodyMaterial, 0, 0, 0);
+    // Anéis torneados que destacam a base e o colar do bispo.
+    add(new THREE.TorusGeometry(0.405, 0.035, 10, 32), accentMaterial, 0, 0.34, 0, { x: Math.PI / 2 });
+    add(new THREE.TorusGeometry(0.285, 0.035, 10, 32), accentMaterial, 0, 1.2, 0, { x: Math.PI / 2 });
+    add(new THREE.SphereGeometry(0.145, 24, 18), accentMaterial, 0, 1.48, 0);
+    // Mitra alta e afunilada, com ponta arredondada.
+    add(new THREE.ConeGeometry(0.205, 0.43, 24), bodyMaterial, 0, 1.77, 0);
+    add(new THREE.SphereGeometry(0.07, 18, 14), accentMaterial, 0, 2.0, 0);
+    // Fenda escura diagonal visível na face frontal da mitra.
+    const slit = add(new THREE.BoxGeometry(0.045, 0.3, 0.035), accentMaterial, 0, 1.77, 0.17);
     slit.rotation.z = -0.48;
   } else {
     const profile = [
@@ -81,6 +89,8 @@ export function createStandardChessPieceModel(THREE, type, options = {}) {
     add(new THREE.SphereGeometry(0.035,12,10),accentMaterial,0.12,1.18,0.105);
     add(new THREE.TorusGeometry(0.13,0.035,8,18),accentMaterial,0,1.03,-0.02,{x:Math.PI/2});
   }
+  // O bispo deve se destacar claramente das demais peças tradicionais.
+  if (type === "bishop") model.scale.setScalar(1.5);
   model.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
   return model;
 }
