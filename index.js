@@ -48,8 +48,8 @@ import {
   chooseBlackPawnBotMove,
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
-} from "./modules/battle/blackPawnBattle.js?v=makemakeSafeMate02";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=stauntonChessModels02";
+} from "./modules/battle/blackPawnBattle.js?v=makemakeSafeMate03";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=stauntonChessModels03";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
@@ -58,7 +58,7 @@ import {
   chooseBlackBishopBotMove,
   updateBlackBishopBattleTimer,
   getBlackBishopBattleTimer,
-} from "./modules/battle/blackBishopBattle.js?v=makemakeSafeMate02";
+} from "./modules/battle/blackBishopBattle.js?v=makemakeSafeMate03";
 import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
