@@ -919,6 +919,19 @@ export function createBlackPawnArenaView(THREE, {
       victoryBanner.textContent = message;
     },
     updateAnimations,
+    snapToBattleState(battle) {
+      if (!battle?.pieces) return false;
+      for (const piece of battle.pieces) {
+        const model = pieceModels.get(piece.id);
+        if (!model || piece.status !== "active") continue;
+        const position = squareToWorld(piece.position, arenaFiles, arenaRanks);
+        model.position.set(position.x, 0, position.z);
+        model.userData.square = piece.position;
+      }
+      moveAnimations.clear();
+      animationCallbacks.length = 0;
+      return true;
+    },
     isTipsOpen() {
       return help.hidden === false;
     },
