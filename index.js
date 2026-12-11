@@ -153,6 +153,9 @@ let dropDialogCharacterId = null;
 let letterbox = null;
 let cinematicOriginalFov = null;
 let cinematicCameraTimer = null;
+let dialogueFocusModel = null;
+let dialogueTensionLevel = 0;
+let dialogueShakeTime = 0;
 let interfaceUI = null;
 let lastRenderWindowCoordinate = null;
 let animationFrameId = 0;
@@ -810,25 +813,30 @@ function createInterface() {
         hideWorldSpeechBubble(speechBubbles, ambientBanterBubbleId);
         ambientBanterBubbleId = null;
       }
-      const tenseLine = /ameaç|matar|bater|destruir|problema|grosseir|surra|grrr|vou ver/i.test(node.text)
+      const inferredTension = /ameaç|matar|bater|destruir|problema|grosseir|surra|grrr|vou ver|ódio|vingança|miserável|covarde/i.test(node.text)
         || dialogueId === "black-pawn-final-confrontation";
-      if (tenseLine) {
-        letterbox?.showCinematic(2800);
-        const cinematicCamera = cameraController?.camera;
-        if (cinematicCamera?.isPerspectiveCamera) {
-          if (cinematicOriginalFov === null) cinematicOriginalFov = cinematicCamera.fov;
-          cinematicCamera.fov = Math.max(28, cinematicOriginalFov - 7);
-          cinematicCamera.updateProjectionMatrix();
-          if (cinematicCameraTimer !== null) globalThis.clearTimeout(cinematicCameraTimer);
-          cinematicCameraTimer = globalThis.setTimeout(() => {
-            if (!blackPawnArenaView && cinematicCamera && cinematicOriginalFov !== null) {
-              cinematicCamera.fov = cinematicOriginalFov;
-              cinematicCamera.updateProjectionMatrix();
-            }
-            cinematicOriginalFov = null;
-            cinematicCameraTimer = null;
-          }, 2400);
-        }
+      const explicitTension = node.tension;
+      const tensionLevel = explicitTension === false ? 0
+        : typeof explicitTension === "number" ? Math.max(0, Math.min(1, explicitTension))
+        : explicitTension && typeof explicitTension === "object"
+          ? Math.max(0, Math.min(1, Number(explicitTension.level ?? explicitTension.intensity ?? 0.65)))
+          : explicitTension === true ? 0.65
+          : inferredTension ? 0.65 : 0;
+      dialogueTensionLevel = tensionLevel;
+      if (tensionLevel > 0) letterbox?.setTension(tensionLevel);
+      else letterbox?.clearTension();
+
+      const cinematicCamera = cameraController?.camera;
+      if (cinematicCamera?.isPerspectiveCamera) {
+        if (cinematicOriginalFov === null) cinematicOriginalFov = cinematicCamera.fov;
+        cinematicCamera.fov = tensionLevel > 0
+          ? Math.max(28, cinematicOriginalFov - (2 + tensionLevel * 5))
+          : cinematicOriginalFov;
+        cinematicCamera.updateProjectionMatrix();
+      }
+      if (cinematicCameraTimer !== null) {
+        globalThis.clearTimeout(cinematicCameraTimer);
+        cinematicCameraTimer = null;
       }
       audioEvents?.play("dialogue");
       noteBlackPawnDialogueNode(blackPawnStoryState, node, dialogueId);
@@ -853,6 +861,7 @@ function createInterface() {
               : speakerName === "peão preto" || speakerName === "peão preto a"
                 ? dialogueNpcSpeakerModel ?? blackPawnModel
                 : null;
+      if (speakerModel) stagePartyForDialogue(speakerModel);
       const letterCount = [...node.text].filter((character) => /\p{L}/u.test(character)).length;
       const animationDurationMs = dialogueId === "black-pawn-b-interaction"
         ? 1100
@@ -938,6 +947,13 @@ function createInterface() {
       }
     },
     onComplete: (dialogueId, result) => {
+      restorePartyAfterDialogue();
+      letterbox?.clearTension();
+      if (cinematicOriginalFov !== null && cameraController?.camera?.isPerspectiveCamera && !blackPawnArenaView) {
+        cameraController.camera.fov = cinematicOriginalFov;
+        cameraController.camera.updateProjectionMatrix();
+      }
+      cinematicOriginalFov = null;
       if (activeNarrativeBubbleId && speechBubbles) {
         hideWorldSpeechBubble(speechBubbles, activeNarrativeBubbleId);
       }
@@ -1914,6 +1930,67 @@ function getPartyMembers() {
   return members.filter((member) => member.model?.position && member.model.visible !== false);
 }
 
+function getPartyFollowerSessions() {
+  return [
+    companionFollower,
+    jokerFollower,
+    blackPawnFollower,
+    blackBishopFollower,
+    blackPawnBFollower,
+  ].filter((session) => session?.status === "active" &&
+    getPartyMembers().some((member) => member.model === session.follower));
+}
+
+function stagePartyForDialogue(speakerModel) {
+  if (!speakerModel?.position) return false;
+  dialogueFocusModel = speakerModel;
+  setCameraFollowTarget(cameraController, speakerModel);
+  for (const session of getPartyFollowerSessions()) {
+    if (session.follower === speakerModel) continue;
+    session.leader = speakerModel;
+    session.forceFollow = true;
+    resetCompanionFollower(session);
+  }
+  return true;
+}
+
+function restorePartyAfterDialogue() {
+  dialogueFocusModel = null;
+  dialogueTensionLevel = 0;
+  if (cameraController && activeCharacterModel) {
+    setCameraFollowTarget(cameraController, activeCharacterModel);
+  }
+  for (const session of getPartyFollowerSessions()) {
+    session.forceFollow = false;
+    session.leader = activeCharacterModel;
+    resetCompanionFollower(session);
+  }
+}
+
+function updateDialogueParty(deltaTime) {
+  if (!dialogueFocusModel?.position) return;
+  dialogueShakeTime += deltaTime;
+  const party = getPartyMembers();
+  const partyModels = new Set(party.map((member) => member.model));
+  for (const session of getPartyFollowerSessions()) {
+    if (session.follower === dialogueFocusModel || !partyModels.has(session.follower)) continue;
+    session.leader = dialogueFocusModel;
+    session.forceFollow = true;
+    updateCompanionFollower(session, deltaTime);
+  }
+  for (const { model } of party) {
+    if (model === dialogueFocusModel || !model.rotation) continue;
+    const dx = dialogueFocusModel.position.x - model.position.x;
+    const dz = dialogueFocusModel.position.z - model.position.z;
+    if (Math.abs(dx) + Math.abs(dz) < 0.0001) continue;
+    const target = Math.atan2(dx, dz);
+    let difference = target - model.rotation.y;
+    while (difference > Math.PI) difference -= Math.PI * 2;
+    while (difference < -Math.PI) difference += Math.PI * 2;
+    model.rotation.y += difference * Math.min(1, 6 * Math.min(deltaTime, 0.1));
+  }
+}
+
 function configurePartyFollowers() {
   const sessions = [companionFollower, jokerFollower, blackPawnFollower, blackBishopFollower, blackPawnBFollower]
     .filter((session) => session?.status === "active");
@@ -2166,19 +2243,13 @@ function animate() {
     }
   }
 
-  if (explorationSession?.status === "active" && !interfaceUI?.dialogs?.session) {
-    const followers = [
-      companionFollower,
-      jokerFollower,
-      blackPawnFollower,
-      blackBishopFollower,
-      blackPawnBFollower,
-    ].filter((follower) => follower && follower.follower !== activeCharacterModel);
-    const partyModels = new Set(getPartyMembers().map((member) => member.model));
+  if (explorationSession?.status === "active" && interfaceUI?.dialogs?.session) {
+    updateDialogueParty(deltaTime);
+  } else if (explorationSession?.status === "active") {
+    const followers = getPartyFollowerSessions()
+      .filter((follower) => follower.follower !== activeCharacterModel);
     for (const follower of followers) {
-      // Só sessões que pertencem ao grupo ativo podem seguir o líder.
-      // A IA de patrulha consulta exatamente o mesmo roster.
-      if (!partyModels.has(follower.follower)) continue;
+      follower.forceFollow = false;
       follower.leader = activeCharacterModel;
       updateCompanionFollower(follower, deltaTime);
     }
@@ -2221,6 +2292,11 @@ function animate() {
   }
 
   if (!blackPawnArenaView) updateWorldCamera(cameraController, deltaTime);
+  if (dialogueTensionLevel > 0 && !blackPawnArenaView && cameraController?.camera) {
+    const shake = dialogueTensionLevel;
+    cameraController.camera.rotation.z += Math.sin(dialogueShakeTime * 31) * 0.0012 * shake;
+    cameraController.camera.rotation.x += Math.sin(dialogueShakeTime * 23) * 0.00065 * shake;
+  }
   updateSpaceSky(deltaTime);
   if (!blackPawnArenaView) updateAmbientBanter(deltaTime, playerMoving);
   if (speechBubbles) updateWorldSpeechBubbles(speechBubbles, deltaTime);
