@@ -6,7 +6,7 @@
  */
 
 import { getTileKey, isTileAvailable, reserveTileMove, completeTileMove, cancelTileMove, unregisterTileOccupant, teleportTileOccupant } from "./tileOccupancy.js";
-import { formatKingdomCoordinate, parseKingdomCoordinate, getPairedDoorExit } from "./kingdomMapConfig.js";
+import { formatKingdomCoordinate, parseKingdomCoordinate, getPairedDoorExit, getDoorEntryOrientation } from "./kingdomMapConfig.js";
 
 const sessions = new WeakSet();
 
@@ -108,7 +108,7 @@ function shuffleMoves(moves) {
   return moves;
 }
 
-function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighbor = null, movement = null) {
+function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighbor = null, movement = null, canEnterPortal = null) {
   const key = (square) => `${square.column},${square.row}`;
   const queue = [start];
   const previous = new Map([[key(start), null]]);
@@ -172,11 +172,17 @@ function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighb
           };
           if (blocked(previousSquare)) break;
         }
+        const portalExit = getPortalNeighbor?.(next);
+        if (portalExit && (distance !== 1 || !canEnterPortal?.(current, next))) {
+          if (profile.mode === "jump") continue;
+          break;
+        }
         if (blocked(next)) {
           if (profile.mode === "jump") continue;
           break;
         }
         neighbors.push(next);
+        if (portalExit) break;
       }
     }
 
@@ -326,21 +332,17 @@ export function updateCompanionFollower(session, deltaTime) {
     const leaderMoved = !session.lastLeaderSquare ||
       leaderSquare.column !== session.lastLeaderSquare.column ||
       leaderSquare.row !== session.lastLeaderSquare.row;
-    if (leaderMoved) {
-      session.lastLeaderSquare = { ...leaderSquare };
+    if (leaderMoved) session.lastLeaderSquare = { ...leaderSquare };
 
-      // O grupo só se reposiciona depois que o líder muda de casa.
-      // Se o aliado ainda está dentro do quadrado 5x5 centrado no líder,
-      // ele pode permanecer onde está, sem procurar uma formação perfeita.
-      const withinFollowArea = Math.max(
-        Math.abs(followerSquare.column - leaderSquare.column),
-        Math.abs(followerSquare.row - leaderSquare.row)
-      ) <= 2;
-      if (withinFollowArea) {
-        session.followTarget = null;
-        return false;
-      }
-    } else if (!session.followTarget && !session.forceFollow) {
+    // A distância é verificada continuamente, não apenas quando o líder
+    // muda de casa. Isso também inicia a perseguição após troca de controle
+    // ou reposicionamento do grupo com o protagonista parado.
+    const withinFollowArea = Math.max(
+      Math.abs(followerSquare.column - leaderSquare.column),
+      Math.abs(followerSquare.row - leaderSquare.row)
+    ) <= 2;
+    if (withinFollowArea) {
+      session.followTarget = null;
       return false;
     }
 
@@ -400,7 +402,18 @@ export function updateCompanionFollower(session, deltaTime) {
         getPieceMoveDirections(
           session.follower.userData?.pieceType ?? session.actorId,
           session.follower.userData?.color ?? "b"
-        )
+        ),
+        (from, door) => {
+          const coordinate = formatKingdomCoordinate(door.column, door.row, rows);
+          const orientation = getDoorEntryOrientation(coordinate, rows);
+          const deltaColumn = door.column - from.column;
+          const deltaRow = door.row - from.row;
+          return orientation === "horizontal"
+            ? deltaRow === 0 && Math.abs(deltaColumn) === 1
+            : orientation === "vertical"
+              ? deltaColumn === 0 && Math.abs(deltaRow) === 1
+              : false;
+        }
       );
       if (!candidatePath.length) continue;
       const offsetFromIdeal = Math.abs(candidate.column - preferred.column) +
