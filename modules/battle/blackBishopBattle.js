@@ -32,7 +32,7 @@ function isCheckmated(pieces, target) {
   return target?.status === "active" && movesFor(pieces, target.id).length === 0 &&
     isThreatened(pieces, target);
 }
-function createInitialPieces() {
+function createInitialPieces({ pawnBCheckmated = false, pawnBDefeated = false } = {}) {
   return [
     createPiece({ id: "black-bishop-x9", type: PIECE_TYPES.BISHOP, color: PIECE_COLORS.BLACK,
       position: "c4", name: "Bispo Preto A", attributes: { arenaId: "black-bishop-x9-arena" } }),
@@ -48,15 +48,24 @@ function createInitialPieces() {
       position: "c1", name: "Makemake", attributes: { characterId: "makemake", arenaId: "black-bishop-x9-arena" } }),
   ];
 }
-export function createBlackBishopBattle({ now, pawnBCheckmated = false } = {}) {
+export function createBlackBishopBattle({
+  now, pawnBCheckmated = false, pawnBDefeated = false,
+} = {}) {
+  const pieces = createInitialPieces({ pawnBCheckmated, pawnBDefeated });
+  if (pawnBDefeated) {
+    const pawnB = getPieceById(pieces, "black-pawn-y10");
+    if (pawnB) pawnB.status = "captured";
+  }
   const battle = createBattle({
     id: "black-bishop-x9",
-    pieces: createInitialPieces(),
+    pieces,
     firstTurn: PIECE_COLORS.WHITE,
     metadata: {
       participantCharacterIds: ["joker-pawn", "makemake"],
       durationSeconds: 180, arenaId: "black-bishop-x9-arena", boardSize: BOARD_SIZE,
       enemyPieceIds: ENEMIES,
+      pawnCaptured: Boolean(pawnBDefeated),
+      pawnCheckmated: Boolean(pawnBCheckmated),
     },
   });
   if (Number.isFinite(now)) {
