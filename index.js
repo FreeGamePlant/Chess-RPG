@@ -2771,6 +2771,40 @@ function moveGamepadFocus(direction) {
   return true;
 }
 
+function moveVirtualKeyboardFocus(horizontal, vertical) {
+  const container = interfaceUI?.dialogs?.choicesElement;
+  const keys = [...(container?.querySelectorAll(".chess-rpg-dialog__virtual-key") ?? [])]
+    .filter((key) => !key.disabled && !key.hidden);
+  if (!keys.length) return false;
+  const current = keys.includes(document.activeElement) ? document.activeElement : keys[0];
+  if (current !== document.activeElement) {
+    current.focus({ preventScroll: true });
+    return true;
+  }
+  const row = Number(current.dataset.keyRow);
+  const column = Number(current.dataset.keyColumn);
+  let candidates = keys.filter((key) => {
+    const nextRow = Number(key.dataset.keyRow);
+    const nextColumn = Number(key.dataset.keyColumn);
+    if (horizontal) return nextRow === row && (horizontal > 0 ? nextColumn > column : nextColumn < column);
+    return vertical > 0 ? nextRow > row : nextRow < row;
+  });
+  if (!candidates.length) {
+    const targetRow = horizontal ? row : Math.max(0, Math.min(4, row + vertical));
+    candidates = keys.filter((key) => Number(key.dataset.keyRow) === targetRow);
+  }
+  if (!candidates.length) return false;
+  candidates.sort((a, b) => {
+    const aRow = Number(a.dataset.keyRow), aCol = Number(a.dataset.keyColumn);
+    const bRow = Number(b.dataset.keyRow), bCol = Number(b.dataset.keyColumn);
+    return (Math.abs(aRow - row) * 2 + Math.abs(aCol - column))
+      - (Math.abs(bRow - row) * 2 + Math.abs(bCol - column));
+  });
+  candidates[0].focus({ preventScroll: true });
+  candidates[0].scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  return true;
+}
+
 function moveMenuGamepadFocus(direction, menu) {
   const elements = getGamepadFocusableElements(menu);
   if (!elements.length) return false;
@@ -2996,6 +3030,7 @@ function updateGamepadControls(deltaTime) {
   const pad = [...pads].find((candidate) => candidate?.connected);
   if (!pad) {
     gamepadInputState.connectedIndex = null;
+    interfaceUI?.dialogs?.setGamepadMode?.(false);
     gamepadInputState.previousButtons = [];
     gamepadInputState.menuSelectionActive = false;
     if (gamepadInputState.cursorElement) gamepadInputState.cursorElement.hidden = true;
@@ -3010,6 +3045,7 @@ function updateGamepadControls(deltaTime) {
 
   ensureGamepadVisuals();
   gamepadInputState.connectedIndex = pad.index;
+  interfaceUI?.dialogs?.setGamepadMode?.(true);
   const gamepadHint = document.getElementById("chess-rpg-gamepad-hint");
   if (gamepadHint) gamepadHint.hidden = false;
   if (gamepadInputState.cursorElement) gamepadInputState.cursorElement.hidden = false;
@@ -3147,11 +3183,21 @@ function updateGamepadControls(deltaTime) {
     } else {
       const navX = Math.abs(rightX) > 0.45 ? rightX : leftX;
       const navY = Math.abs(rightY) > 0.45 ? rightY : leftY;
-      const direction = dpadDown || dpadRight || navX > 0.55 || navY > 0.55 ? 1
-        : dpadUp || dpadLeft || navX < -0.55 || navY < -0.55 ? -1 : 0;
-      if (direction) {
-        moveGamepadFocus(direction);
+      const virtualKeyboardActive = dialogOpen
+        && interfaceUI?.dialogs?.element?.dataset.gamepadKeyboard === "true"
+        && interfaceUI.dialogs.element.dataset.mode === "input";
+      const horizontal = dpadRight || navX > 0.55 ? 1 : dpadLeft || navX < -0.55 ? -1 : 0;
+      const vertical = dpadDown || navY > 0.55 ? 1 : dpadUp || navY < -0.55 ? -1 : 0;
+      if (virtualKeyboardActive && (horizontal || vertical)) {
+        moveVirtualKeyboardFocus(horizontal, vertical);
         gamepadInputState.navigationCooldown = 0.22;
+      } else {
+        const direction = dpadDown || dpadRight || navX > 0.55 || navY > 0.55 ? 1
+          : dpadUp || dpadLeft || navX < -0.55 || navY < -0.55 ? -1 : 0;
+        if (direction) {
+          moveGamepadFocus(direction);
+          gamepadInputState.navigationCooldown = 0.22;
+        }
       }
     }
     return;
