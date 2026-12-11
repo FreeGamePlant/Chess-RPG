@@ -261,6 +261,24 @@ function createCharacterBody(THREE, options = {}) {
     [0, 1.39, 0]
   );
 
+  // Olhos ovais e planos na face frontal (+Z), com cores invertidas em cada metade.
+  const blackEye = addMesh(
+    THREE, root,
+    new THREE.SphereGeometry(0.052, 12, 8),
+    black,
+    "blackEyeOnWhiteFace",
+    [-0.155, 1.405, 0.278]
+  );
+  blackEye.scale.set(1, 1.35, 0.22);
+  const whiteEye = addMesh(
+    THREE, root,
+    new THREE.SphereGeometry(0.052, 12, 8),
+    white,
+    "whiteEyeOnBlackFace",
+    [0.155, 1.405, 0.278]
+  );
+  whiteEye.scale.set(1, 1.35, 0.22);
+
   // Centro branco do chapéu e seus símbolos.
   addMesh(
     THREE, root,
