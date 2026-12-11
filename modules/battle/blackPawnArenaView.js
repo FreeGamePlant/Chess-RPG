@@ -469,10 +469,11 @@ export function createBlackPawnArenaView(THREE, {
       if (!model) {
         const source = battle.pieces.find((piece) => piece.id === illusion.sourcePieceId);
         const characterId = source?.attributes?.characterId ?? illusion.type;
-        model = createCharacterModel(THREE, characterId, "world", {
-          scale: 0.9,
-          primaryColor: illusion.color === "white" ? 0xdedede : 0x252525,
-        });
+        const primaryColor = illusion.color === "white" ? 0xdedede : 0x252525;
+        const accentColor = illusion.color === "white" ? 0xaaa49a : 0x080808;
+        model = ["joker-pawn", "makemake"].includes(characterId)
+          ? createCharacterModel(THREE, characterId, "world", { scale: 0.9, primaryColor, accentColor })
+          : createStandardChessPieceModel(THREE, characterId, { scale: 0.9, primaryColor, accentColor });
         model.name = illusion.id;
         model.userData.isIllusion = true;
         group.add(model);
