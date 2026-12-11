@@ -131,7 +131,7 @@ const gamepadInputState = {
   interactionMarker: null,
   interactionLabel: null,
   interactionTarget: null,
-  menuChoice: 2,
+  menuChoice: 1,
   menuSelectionActive: false,
   menuFocusIndex: -1,
   navigationCooldown: 0,
@@ -661,11 +661,19 @@ async function createScene() {
     player: playerModel,
     tileSize: board.tileSize,
     getInteractables: () => [
-      ...board.pieces.map((piece) => piece.model).filter(Boolean),
+      ...board.pieces
+        .filter((piece) => piece.allegiance !== "player" &&
+          piece.model?.userData?.recruited !== true &&
+          piece.model?.userData?.interactable !== false)
+        .map((piece) => piece.model)
+        .filter(Boolean),
       ...getChestLootInteractables(chestLootSystem),
     ],
     onInteract: ({ target, context, text }) => {
       if (interfaceUI?.dialogs?.session) return;
+      // Qualquer peça recrutada pertence ao Bando: não recebe interação de NPC.
+      if (target.userData?.recruited === true ||
+          getPartyMembers().some((member) => member.model === target)) return;
       // Makemake é um companheiro: suas falas acontecem espontaneamente,
       // nunca por clique direto do jogador.
       if (target.userData?.characterId === "makemake" || target.userData?.pieceId === "makemake") return;
