@@ -20,16 +20,47 @@ export function createStandardChessPieceModel(THREE, type, options = {}) {
   // Base torneada e corpo clássico comum às seis peças.
   add(new THREE.CylinderGeometry(0.48, 0.54, 0.13, 32), accentMaterial, 0, 0.065, 0);
   add(new THREE.TorusGeometry(0.39, 0.035, 8, 32), bodyMaterial, 0, 0.16, 0, { x: Math.PI / 2 });
-  const profile = [
-    new THREE.Vector2(0,0),new THREE.Vector2(0.34,0),new THREE.Vector2(0.39,0.06),
-    new THREE.Vector2(0.33,0.12),new THREE.Vector2(0.26,0.18),new THREE.Vector2(0.2,0.28),
-    new THREE.Vector2(0.16,0.42),new THREE.Vector2(0.2,0.51),new THREE.Vector2(0.24,0.58),
-    new THREE.Vector2(0.2,0.66),new THREE.Vector2(0.13,0.72),new THREE.Vector2(0,0.76)
-  ];
-  add(new THREE.LatheGeometry(profile, 40), bodyMaterial, 0, 0.13, 0);
   if (type === "pawn") {
-    add(new THREE.SphereGeometry(0.17, 24, 18), bodyMaterial, 0, 1.02, 0);
-  } else if (type === "rook") {
+    // Mesmo porte e silhueta corporal do Joker Pawn: base larga,
+    // cintura afunilada e cabeça esférica; sem chapéu, cajado ou adereços de bobo.
+    const pawnProfile = [
+      new THREE.Vector2(0.46, 0.16),
+      new THREE.Vector2(0.52, 0.22),
+      new THREE.Vector2(0.47, 0.32),
+      new THREE.Vector2(0.34, 0.48),
+      new THREE.Vector2(0.23, 0.7),
+      new THREE.Vector2(0.2, 0.88),
+      new THREE.Vector2(0.23, 1.0),
+      new THREE.Vector2(0.29, 1.08),
+    ];
+    add(new THREE.LatheGeometry(pawnProfile, 24), bodyMaterial, 0, 0, 0);
+    add(new THREE.SphereGeometry(0.32, 24, 18), bodyMaterial, 0, 1.39, 0);
+  } else if (type === "bishop") {
+    // Bispo Staunton mais alto que Joker Pawn (topo aproximado em Y=2.08).
+    const bishopProfile = [
+      new THREE.Vector2(0.46, 0.16), new THREE.Vector2(0.52, 0.22),
+      new THREE.Vector2(0.47, 0.32), new THREE.Vector2(0.34, 0.52),
+      new THREE.Vector2(0.24, 0.78), new THREE.Vector2(0.2, 1.02),
+      new THREE.Vector2(0.23, 1.18), new THREE.Vector2(0.3, 1.28),
+      new THREE.Vector2(0.24, 1.36), new THREE.Vector2(0.16, 1.43),
+    ];
+    add(new THREE.LatheGeometry(bishopProfile, 32), bodyMaterial, 0, 0, 0);
+    add(new THREE.SphereGeometry(0.12, 20, 16), accentMaterial, 0, 1.47, 0);
+    add(new THREE.ConeGeometry(0.19, 0.38, 24), bodyMaterial, 0, 1.69, 0);
+    add(new THREE.SphereGeometry(0.075, 18, 14), accentMaterial, 0, 1.91, 0);
+    // Fenda diagonal característica na mitra do bispo.
+    const slit = add(new THREE.BoxGeometry(0.045, 0.27, 0.055), accentMaterial, 0, 1.7, 0);
+    slit.rotation.z = -0.48;
+  } else {
+    const profile = [
+      new THREE.Vector2(0,0),new THREE.Vector2(0.34,0),new THREE.Vector2(0.39,0.06),
+      new THREE.Vector2(0.33,0.12),new THREE.Vector2(0.26,0.18),new THREE.Vector2(0.2,0.28),
+      new THREE.Vector2(0.16,0.42),new THREE.Vector2(0.2,0.51),new THREE.Vector2(0.24,0.58),
+      new THREE.Vector2(0.2,0.66),new THREE.Vector2(0.13,0.72),new THREE.Vector2(0,0.76)
+    ];
+    add(new THREE.LatheGeometry(profile, 40), bodyMaterial, 0, 0.13, 0);
+  }
+  if (type === "rook") {
     add(new THREE.CylinderGeometry(0.22,0.25,0.24,24),bodyMaterial,0,1.01,0);
     add(new THREE.CylinderGeometry(0.27,0.27,0.08,24),accentMaterial,0,1.17,0);
     for(let n=0;n<8;n++){const a=n*Math.PI/4;add(new THREE.BoxGeometry(0.12,0.15,0.13),bodyMaterial,Math.cos(a)*0.2,1.27,Math.sin(a)*0.2);}
