@@ -179,8 +179,10 @@ export function chooseBlackPawnBotMove(battle) {
   );
   if (capture) return capture;
 
+  const availableMoves = filterMakemakeAbilityRestrictions(battle, pawn.id, moves);
+  if (!availableMoves.length) return null;
   const direction = pawn.attributes?.movementDirection ?? -1;
-  return [...moves].sort((a, b) =>
+  return [...availableMoves].sort((a, b) =>
     direction * (Number(b[1]) - Number(a[1]))
   )[0];
 }
