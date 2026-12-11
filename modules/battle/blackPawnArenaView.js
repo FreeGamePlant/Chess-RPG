@@ -31,11 +31,22 @@ function addArenaStyles() {
     .black-pawn-arena-hud__status{margin-top:6px;color:#f4d995}
     .battle-piece-warning-layer{position:fixed;inset:0;z-index:28;pointer-events:none;overflow:hidden}
     .makemake-ability-bar[hidden],.makemake-ability-status[hidden]{display:none!important}
-    .makemake-ability-bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:29;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:min(94vw,900px);pointer-events:auto}
-    .makemake-ability-button{border:2px solid #9b75e8;background:rgba(20,16,35,.94);color:#f4eaff;padding:9px 11px;font:9px/1.4 "Press Start 2P","Courier New",monospace;cursor:pointer}
-    .makemake-ability-button[aria-pressed=true]{background:#5d3b91;border-color:#c9a8ff;box-shadow:0 0 12px #9b75e8}
-    .makemake-ability-button:disabled{opacity:.38;cursor:not-allowed}
-    .makemake-ability-status{position:fixed;left:50%;bottom:66px;transform:translateX(-50%);z-index:29;padding:7px 10px;background:rgba(12,13,18,.9);color:#d8c5ff;font:9px/1.5 "Press Start 2P","Courier New",monospace;pointer-events:none;text-align:center}
+    .makemake-ability-bar{position:fixed;right:18px;bottom:18px;z-index:29;width:214px;height:270px;pointer-events:auto;perspective:1000px}
+    .makemake-deck{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px}
+    .makemake-deck__stack{position:relative;width:158px;height:205px;perspective:900px;transform-style:preserve-3d}
+    .makemake-deck__card{position:absolute;inset:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:13px 10px 12px;border:3px solid #d8bd83;border-radius:12px;background:linear-gradient(145deg,#302044 0%,#171321 58%,#100e18 100%);color:#fff2d2;box-shadow:0 9px 18px #000b, inset 0 0 0 2px #6d4c89;font:8px/1.5 "Press Start 2P","Courier New",monospace;cursor:pointer;transform-style:preserve-3d;backface-visibility:hidden;transition:transform .22s ease,filter .22s ease,box-shadow .22s ease}
+    .makemake-deck__card::before{content:"";position:absolute;inset:7px;border:1px solid #bda0df;border-radius:7px;pointer-events:none;opacity:.75}
+    .makemake-deck__card[aria-pressed=true]{border-color:#f7dc8d;box-shadow:0 0 22px #b58bff,0 9px 18px #000b,inset 0 0 0 2px #f4d995}
+    .makemake-deck__card:disabled{filter:grayscale(.7) brightness(.62);cursor:not-allowed}
+    .makemake-deck__card-art{display:grid;place-items:center;flex:1;width:100%;font:64px/1.1 sans-serif;text-shadow:0 4px 0 #0008,0 0 18px #b88cff}
+    .makemake-deck__card-label{position:relative;z-index:1;width:100%;padding-top:9px;border-top:1px solid #bda0df;text-align:center;color:#fff0c9;font-size:8px;line-height:1.6}
+    .makemake-deck__card-cost{color:#d6baff;font:8px/1.4 "Press Start 2P","Courier New",monospace}
+    .makemake-deck__controls{display:flex;align-items:center;justify-content:center;gap:16px;width:100%}
+    .makemake-deck__arrow{width:34px;height:28px;border:2px solid #c8a7ef;border-radius:6px;background:#21182f;color:#fff1d2;font:18px/1 sans-serif;cursor:pointer;box-shadow:0 3px 0 #090710}
+    .makemake-deck__arrow:hover{background:#523a70}
+    .makemake-deck__counter{min-width:42px;text-align:center;color:#e5d5ff;font:8px/1.4 "Press Start 2P","Courier New",monospace}
+    .makemake-ability-status{position:fixed;right:22px;bottom:294px;z-index:29;width:205px;padding:7px 9px;background:rgba(12,13,18,.92);border:1px solid #9b75e8;color:#e5d5ff;font:8px/1.5 "Press Start 2P","Courier New",monospace;pointer-events:none;text-align:center}
+    @media(max-width:600px){.makemake-ability-bar{right:7px;bottom:8px;transform:scale(.82);transform-origin:bottom right}.makemake-ability-status{right:10px;bottom:238px;width:175px}}
 
     .battle-piece-warning{position:absolute;transform:translate(-50%,-100%);font:30px/1 sans-serif;filter:drop-shadow(2px 3px 2px #08090d);animation:battle-warning-float 0.42s ease-out both,battle-warning-sway 0.78s ease-in-out 0.42s infinite alternate;white-space:nowrap}
     @keyframes battle-warning-float{from{opacity:0;translate:0 12px;scale:.7}to{opacity:1;translate:0 0;scale:1}}
@@ -285,12 +296,23 @@ export function createBlackPawnArenaView(THREE, {
   const abilityBar = document.createElement("div");
   abilityBar.className = "makemake-ability-bar";
   abilityBar.hidden = true;
+  const abilityCards = [
+    { id: "tentaculada", name: "Tentaculada", cost: 3, art: "🐙" },
+    { id: "ilusionismo", name: "Ilusionismo", cost: 8, art: "🎭" },
+    { id: "extensaoSombria", name: "Extensão Sombria", cost: 6, art: "🕸️" },
+    { id: "truque", name: "Truque", cost: 5, art: "✨" },
+    { id: "aprisionamento", name: "Aprisionamento", cost: 7, art: "⛓️" },
+  ];
+  let abilityDeck = [...abilityCards];
   abilityBar.innerHTML = `
-    <button class="makemake-ability-button" data-ability="tentaculada" type="button">Tentaculada · 3</button>
-    <button class="makemake-ability-button" data-ability="ilusionismo" type="button">Ilusionismo · 8</button>
-    <button class="makemake-ability-button" data-ability="extensaoSombria" type="button">Extensão Sombria · 6</button>
-    <button class="makemake-ability-button" data-ability="truque" type="button">Truque · 5</button>
-    <button class="makemake-ability-button" data-ability="aprisionamento" type="button">Aprisionamento · 7</button>
+    <div class="makemake-deck" aria-label="Baralho de poderes de Makemake">
+      <div class="makemake-deck__stack" data-deck-stack></div>
+      <div class="makemake-deck__controls">
+        <button class="makemake-deck__arrow" data-deck-direction="left" type="button" aria-label="Enviar a carta de cima para baixo">←</button>
+        <span class="makemake-deck__counter" data-deck-counter>1/5</span>
+        <button class="makemake-deck__arrow" data-deck-direction="right" type="button" aria-label="Trazer a última carta para cima">→</button>
+      </div>
+    </div>
   `;
   const abilityStatus = document.createElement("div");
   abilityStatus.className = "makemake-ability-status";
@@ -363,22 +385,64 @@ export function createBlackPawnArenaView(THREE, {
   let abilityPieceId = null;
   let abilityDestinations = [];
 
+  const deckStack = abilityBar.querySelector("[data-deck-stack]");
+  const deckCounter = abilityBar.querySelector("[data-deck-counter]");
+
+  function renderAbilityDeck() {
+    deckStack.replaceChildren();
+    for (let depth = abilityDeck.length - 1; depth >= 0; depth -= 1) {
+      const card = abilityDeck[depth];
+      const button = document.createElement("button");
+      button.className = "makemake-deck__card";
+      button.type = "button";
+      button.dataset.ability = card.id;
+      button.style.zIndex = String(abilityDeck.length - depth);
+      button.style.transform = `translate3d(${depth * 5}px, ${depth * -5}px, ${depth * -7}px) rotate(${depth * 1.15}deg) rotateY(-5deg)`;
+      button.innerHTML = `
+        <span class="makemake-deck__card-cost">PODER · ${card.cost} AURA</span>
+        <span class="makemake-deck__card-art" aria-hidden="true">${card.art}</span>
+        <span class="makemake-deck__card-label">${card.name}</span>
+      `;
+      deckStack.append(button);
+    }
+    const originalIndex = abilityCards.findIndex((card) => card.id === abilityDeck[0]?.id);
+    deckCounter.textContent = `${originalIndex + 1}/${abilityCards.length}`;
+  }
+
   function updateAbilityButtons(battle) {
     const makemakeSelected = selectedPieceId === "makemake-battle";
     abilityBar.hidden = !makemakeSelected;
-    if (!makemakeSelected) abilityStatus.hidden = true;
+    if (!makemakeSelected) {
+      abilityStatus.hidden = true;
+      selectedAbilityId = null;
+      abilityPieceId = null;
+      abilityDestinations = [];
+    }
     const aura = battle?.metadata?.makemakeAura?.aura ?? 0;
-    const costs = { tentaculada: 3, ilusionismo: 8, extensaoSombria: 6, truque: 5, aprisionamento: 7 };
     for (const button of abilityBar.querySelectorAll("[data-ability]")) {
-      button.disabled = battle?.turn !== "white" || aura < costs[button.dataset.ability] || battle?.status !== "active";
+      const card = abilityCards.find((entry) => entry.id === button.dataset.ability);
+      button.disabled = battle?.turn !== "white" || aura < (card?.cost ?? Infinity) || battle?.status !== "active";
       button.setAttribute("aria-pressed", String(button.dataset.ability === selectedAbilityId));
     }
   }
+
+  renderAbilityDeck();
   function setAbilityStatus(message) {
     abilityStatus.textContent = message;
     abilityStatus.hidden = !message;
   }
   abilityBar.addEventListener("click", (event) => {
+    const directionButton = event.target.closest("[data-deck-direction]");
+    if (directionButton) {
+      if (directionButton.dataset.deckDirection === "left") {
+        abilityDeck.push(abilityDeck.shift());
+      } else {
+        abilityDeck.unshift(abilityDeck.pop());
+      }
+      renderAbilityDeck();
+      updateAbilityButtons(getBattle());
+      return;
+    }
     const button = event.target.closest("[data-ability]");
     if (!button || button.disabled) return;
     selectedAbilityId = selectedAbilityId === button.dataset.ability ? null : button.dataset.ability;
