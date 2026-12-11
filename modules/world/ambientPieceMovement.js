@@ -229,6 +229,7 @@ export function updateAmbientPieceMovement(session, deltaTime, options = {}) {
   const dt = Math.min(deltaTime, 0.1);
   let activeMoves = 0;
   for (const piece of session.board.pieces) {
+    if (piece.model?.userData?.recruited) continue;
     if (!piece.model || !piece.model.parent || !piece.model.visible ||
         (STATIONARY_MAP_PIECES.includes(piece.coordinate) &&
          piece.model.userData?.ambientMovementEnabled !== true)) continue;
