@@ -50,6 +50,27 @@ function isBlackPawnCheckmated(pieces, pawn) {
     isBlackPawnThreatened(pieces, pawn);
 }
 
+function addPawnCheckmateIndicators(battle, targetId, winningPieceId) {
+  const winningPieces = battle.pieces.filter((piece) =>
+    piece.color === PIECE_COLORS.WHITE &&
+    (piece.id === winningPieceId || piece.attributes?.characterId === "joker-pawn" ||
+      piece.attributes?.characterId === "makemake")
+  ).map((piece) => piece.id);
+  const indicators = [
+    { symbol: "💔", label: "Xeque-mate no Peão Preto", pieceIds: [targetId], priority: 10, duration: 3000 },
+    { symbol: "✴️", label: "Vitória", pieceIds: [...new Set(winningPieces)], priority: 10, duration: 3000 },
+  ];
+  return {
+    ...battle,
+    lastEvaluation: {
+      ...(battle.lastEvaluation ?? {}),
+      indicators: [...(battle.lastEvaluation?.indicators ?? []), ...indicators],
+      analyzedAt: Date.now(),
+      movedPieceId: winningPieceId,
+    },
+  };
+}
+
 function createInitialPieces() {
   return [
     createPiece({
@@ -143,8 +164,11 @@ export function playBlackPawnBattleMove(battle, pieceId, destination, options = 
       ? BLACK_PAWN_BATTLE_RESULT.CHECKMATE
       : BLACK_PAWN_BATTLE_RESULT.ACTIVE;
 
+  const completed = result === BLACK_PAWN_BATTLE_RESULT.CHECKMATE
+    ? addPawnCheckmateIndicators(next, "black-pawn-r14", pieceId)
+    : next;
   return {
-    ...next,
+    ...completed,
     result,
     status: result === BLACK_PAWN_BATTLE_RESULT.ACTIVE ? next.status : BATTLE_STATUS.CHECKMATE,
   };
@@ -161,7 +185,10 @@ export function playBlackPawnMakemakeAbility(battle, abilityId, params = {}) {
     : isBlackPawnCheckmated(next.pieces, pawn)
       ? BLACK_PAWN_BATTLE_RESULT.CHECKMATE
       : BLACK_PAWN_BATTLE_RESULT.ACTIVE;
-  return { ...next, result, status: result === BLACK_PAWN_BATTLE_RESULT.ACTIVE ? BATTLE_STATUS.ACTIVE : BATTLE_STATUS.CHECKMATE };
+  const completed = result === BLACK_PAWN_BATTLE_RESULT.CHECKMATE
+    ? addPawnCheckmateIndicators(next, "black-pawn-r14", "makemake-battle")
+    : next;
+  return { ...completed, result, status: result === BLACK_PAWN_BATTLE_RESULT.ACTIVE ? BATTLE_STATUS.ACTIVE : BATTLE_STATUS.CHECKMATE };
 }
 
 export function chooseBlackPawnBotMove(battle) {
