@@ -2799,7 +2799,8 @@ function moveVirtualKeyboardFocus(horizontal, vertical) {
     return vertical > 0 ? nextRow > row : nextRow < row;
   });
   if (!candidates.length) {
-    const targetRow = horizontal ? row : Math.max(0, Math.min(5, row + vertical));
+    const maxRow = Math.max(...keys.map((key) => Number(key.dataset.keyRow) || 0));
+    const targetRow = horizontal ? row : Math.max(0, Math.min(maxRow, row + vertical));
     candidates = keys.filter((key) => Number(key.dataset.keyRow) === targetRow);
   }
   if (!candidates.length) return false;
