@@ -70,7 +70,7 @@ function isBlackPawnCheckmated(battle, pawn) {
 
 function isBlackPawnStalemated(battle, pawn) {
   return pawn?.status === "active" &&
-    getArenaMoves(battle.pieces, pawn.id).length === 0 &&
+    filterMakemakeAbilityRestrictions(battle, pawn.id, getArenaMoves(battle.pieces, pawn.id)).length === 0 &&
     !isBlackPawnThreatened(battle, pawn);
 }
 
