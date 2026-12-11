@@ -56,7 +56,7 @@ import {
   chooseBlackBishopBotMove,
   updateBlackBishopBattleTimer,
   getBlackBishopBattleTimer,
-} from "./modules/battle/blackBishopBattle.js";
+} from "./modules/battle/blackBishopBattle.js?v=dualEnemy4x4";
 import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
@@ -75,7 +75,7 @@ import {
   noteBlackPawnDialogueNode,
   markBlackPawnTimeout,
   setBlackPawnPendingName,
-} from "./modules/narrative/pawnBlackAStory.js?v=3f424ca";
+} from "./modules/narrative/pawnBlackAStory.js?v=excludePawnB01";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
 import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=ce91a62";
