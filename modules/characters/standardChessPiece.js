@@ -64,12 +64,6 @@ export function createStandardChessPieceModel(THREE, type, options = {}) {
     add(new THREE.CylinderGeometry(0.22,0.25,0.24,24),bodyMaterial,0,1.01,0);
     add(new THREE.CylinderGeometry(0.27,0.27,0.08,24),accentMaterial,0,1.17,0);
     for(let n=0;n<8;n++){const a=n*Math.PI/4;add(new THREE.BoxGeometry(0.12,0.15,0.13),bodyMaterial,Math.cos(a)*0.2,1.27,Math.sin(a)*0.2);}
-  } else if (type === "bishop") {
-    add(new THREE.SphereGeometry(0.105,18,14),accentMaterial,0,0.94,0);
-    add(new THREE.ConeGeometry(0.16,0.3,24),bodyMaterial,0,1.12,0);
-    add(new THREE.SphereGeometry(0.055,16,12),accentMaterial,0,1.29,0);
-    const cut=add(new THREE.BoxGeometry(0.035,0.2,0.035),accentMaterial,0,1.12,0);
-    cut.rotation.z=0.48;
   } else if (type === "queen") {
     add(new THREE.TorusGeometry(0.2,0.045,10,28),accentMaterial,0,1.0,0);
     add(new THREE.SphereGeometry(0.09,18,14),bodyMaterial,0,1.13,0);
