@@ -289,8 +289,10 @@ export function createBlackPawnArenaView(THREE, {
   help.className = "black-pawn-arena-help";
   help.hidden = false;
   const helpContent = (tipsLines ?? [
-    "1. Elimine o Peão Preto: capture a peça dele para vencer.",
-    "2. Xeque-mate: o Peão Preto perde quando não existe nenhuma casa segura para onde possa se mover.",
+    "1. A arena possui 5×5 casas.",
+    "2. Você precisa conseguir 2 xeques-mates consecutivos para vencer. A barra superior mostra o progresso.",
+    "3. Depois de cada xeque-mate, o Peão Preto ainda pode se movimentar e tentar escapar.",
+    "4. Afogamento também vence imediatamente: deixe o Peão sem movimentos possíveis e sem estar ameaçado.",
     "Você tem 3 minutos. Se o tempo acabar, a batalha termina em empate.",
   ]).map((line) => `<p>${line}</p>`).join("");
   help.innerHTML = `
