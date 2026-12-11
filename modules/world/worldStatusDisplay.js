@@ -102,6 +102,12 @@ function installStyles(document) {
     }
     .chess-rpg-bando-slot__name { top:6px; color:#fff0bd; font-size:7px; overflow-wrap:anywhere; }
     .chess-rpg-bando-slot__level { top:24px; color:#d6c0ff; font-size:6px; }
+    .chess-rpg-bando-slot__rename {
+      position:absolute; z-index:3; left:5px; right:5px; bottom:6px;
+      min-height:27px; border:1px solid #a98bd8; background:#202838;
+      color:#e8dcff; font:6px/1.4 "Press Start 2P",monospace; cursor:pointer;
+    }
+    .chess-rpg-bando-slot__rename:disabled { opacity:.4; cursor:not-allowed; }
     .chess-rpg-bando-empty {
       grid-column:1/-1; padding:18px; border:2px dashed rgba(169,139,216,.45);
       color:#b9bdc8; text-align:center; line-height:2;
@@ -816,10 +822,18 @@ function syncBandoSlots(display) {
       name.className = "chess-rpg-bando-slot__name";
       const level = display.root.ownerDocument.createElement("span");
       level.className = "chess-rpg-bando-slot__level";
-      element.append(name, level);
+      const rename = display.root.ownerDocument.createElement("button");
+      rename.type = "button";
+      rename.className = "chess-rpg-bando-slot__rename";
+      rename.textContent = "RENOMEAR";
+      rename.addEventListener("click", (event) => {
+        event.stopPropagation();
+        display.onRenameBandoMember?.(member.id);
+      });
+      element.append(name, level, rename);
       display.bandoGrid.appendChild(element);
       const model = createBandoPreview(display, member);
-      slot = { element, name, level, model, source: member.object };
+      slot = { element, name, level, rename, model, source: member.object };
       display.bandoSlots.set(member.id, slot);
     } else if (slot.source !== member.object) {
       display.bandoPreviewScene?.remove(slot.model);
@@ -828,12 +842,21 @@ function syncBandoSlots(display) {
     }
     slot.name.textContent = member.name;
     slot.level.textContent = `NÍVEL ${member.level}`;
+    const canRename = member.id !== "joker-pawn" && member.id !== "makemake";
+    slot.rename.disabled = !canRename;
+    slot.rename.textContent = canRename ? "RENOMEAR" : "NOME FIXO";
     slot.element.dataset.characterId = member.id;
   }
   // Mantém o canvas como primeiro filho, atrás dos cartões e dos nomes.
   if (display.bandoPreviewLayer.parentElement !== display.bandoGrid) {
     display.bandoGrid.prepend(display.bandoPreviewLayer);
   }
+}
+
+export function setWorldStatusBandoRenameHandler(display, handler) {
+  validate(display);
+  display.onRenameBandoMember = typeof handler === "function" ? handler : null;
+  return Boolean(display.onRenameBandoMember);
 }
 
 export function setWorldBandoMembers(display, members) {
