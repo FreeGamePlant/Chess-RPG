@@ -84,7 +84,7 @@ function addBishopResultIndicators(battle, { bishopMated, pawnMated, pawnWasMate
       pieceIds: ["black-bishop-x9"], priority: 10, duration: 3000,
     });
     indicators.push({
-      symbol: "✴️", label: "Vitória",
+      symbol: "✴️", label: "Xeque-mate contabilizado",
       pieceIds: [...new Set(winners)], priority: 10, duration: 3000,
     });
   }
