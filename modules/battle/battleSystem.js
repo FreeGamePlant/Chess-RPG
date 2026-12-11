@@ -17,8 +17,8 @@ import {
   BATTLE_TYPES,
   resolveCombatMove,
 } from "./combat.js";
-import { evaluateChessMove } from "./moveEvaluation.js";
-import { createMakemakeAuraState, restoreMakemakeAuraForCapture } from "./makemakeAura.js";
+import { evaluateChessMove } from "./moveEvaluation.js?v=tacticalWarnings01";
+import { createMakemakeAuraState, restoreMakemakeAuraForCapture } from "./makemakeAura.js?v=auraSystem01";
 
 export const BATTLE_STATUS = Object.freeze({
   ACTIVE: "active",
