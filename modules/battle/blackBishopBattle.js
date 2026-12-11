@@ -1,0 +1,117 @@
+// modules/battle/blackBishopBattle.js
+// Confronto conjunto contra o Bispo Preto A e o Peão Preto B em arena 4x4.
+
+import {
+  PIECE_TYPES, PIECE_COLORS, createPiece, getPieceById, getActivePieces,
+} from "../chess/pieces.js";
+import { getPseudoLegalMoves } from "../chess/movement.js";
+import {
+  createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, BATTLE_STATUS,
+} from "./battleSystem.js";
+
+const FILES = "abcd";
+const RANKS = "1234";
+const BOARD_SIZE = 4;
+const ENEMIES = ["black-bishop-x9", "black-pawn-y10"];
+
+export const BLACK_BISHOP_BATTLE_RESULT = Object.freeze({
+  ACTIVE: "active", ELIMINATION: "elimination", CHECKMATE: "checkmate", TIMEOUT: "timeout",
+});
+
+function isArenaSquare(square) {
+  return typeof square === "string" && /^[a-d][1-4]$/.test(square);
+}
+function movesFor(pieces, id) {
+  return getPseudoLegalMoves(pieces, id).filter(isArenaSquare);
+}
+function isThreatened(pieces, target) {
+  return pieces.some((piece) => piece.color === PIECE_COLORS.WHITE &&
+    piece.status === "active" && movesFor(pieces, piece.id).includes(target.position));
+}
+function isCheckmated(pieces, target) {
+  return target?.status === "active" && movesFor(pieces, target.id).length === 0 &&
+    isThreatened(pieces, target);
+}
+function createInitialPieces() {
+  return [
+    createPiece({ id: "black-bishop-x9", type: PIECE_TYPES.BISHOP, color: PIECE_COLORS.BLACK,
+      position: "c4", name: "Bispo Preto A", attributes: { arenaId: "black-bishop-x9-arena" } }),
+    createPiece({ id: "black-pawn-y10", type: PIECE_TYPES.PAWN, color: PIECE_COLORS.BLACK,
+      position: "b4", name: "Peão Preto B", attributes: { arenaId: "black-bishop-x9-arena" } }),
+    createPiece({ id: "joker-pawn-battle", type: PIECE_TYPES.JESTER, color: PIECE_COLORS.WHITE,
+      position: "b1", name: "Joker Pawn", attributes: { characterId: "joker-pawn", arenaId: "black-bishop-x9-arena" } }),
+    createPiece({ id: "makemake-battle", type: PIECE_TYPES.MAGICIAN, color: PIECE_COLORS.WHITE,
+      position: "c1", name: "Makemake", attributes: { characterId: "makemake", arenaId: "black-bishop-x9-arena" } }),
+  ];
+}
+export function createBlackBishopBattle({ now } = {}) {
+  const battle = createBattle({
+    id: "black-bishop-x9",
+    pieces: createInitialPieces(),
+    firstTurn: PIECE_COLORS.WHITE,
+    metadata: {
+      participantCharacterIds: ["joker-pawn", "makemake"],
+      durationSeconds: 180, arenaId: "black-bishop-x9-arena", boardSize: BOARD_SIZE,
+      enemyPieceIds: ENEMIES,
+    },
+  });
+  if (Number.isFinite(now)) {
+    battle.metadata.timerStartedAt = now;
+    battle.metadata.timerDeadline = now + 180_000;
+  }
+  return { ...battle, result: BLACK_BISHOP_BATTLE_RESULT.ACTIVE,
+    board: { files: FILES, ranks: RANKS, size: BOARD_SIZE } };
+}
+export function getBlackBishopBattleLegalMoves(battle, pieceId) {
+  if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) return [];
+  const piece = getPieceById(battle.pieces, pieceId);
+  if (!piece || piece.color !== battle.turn || piece.status !== "active" ||
+      piece.attributes?.surrendered) return [];
+  return movesFor(battle.pieces, pieceId);
+}
+export function playBlackBishopBattleMove(battle, pieceId, destination, options = {}) {
+  if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) throw new Error("A batalha do Bispo Preto não está ativa.");
+  if (!isArenaSquare(destination)) throw new Error("O destino precisa estar dentro das 16 casas da arena.");
+  if (!getBlackBishopBattleLegalMoves(battle, pieceId).includes(destination)) {
+    throw new Error("Movimento ilegal ou fora dos limites da arena.");
+  }
+  const next = performBattleMove(battle, pieceId, destination, options);
+  const bishop = getPieceById(next.pieces, "black-bishop-x9");
+  const pawn = getPieceById(next.pieces, "black-pawn-y10");
+  const bishopCaptured = bishop?.status === "captured";
+  const pawnCaptured = pawn?.status === "captured";
+  const bishopMated = isCheckmated(next.pieces, bishop);
+  const pawnMated = isCheckmated(next.pieces, pawn);
+  if (pawnMated && pawn?.status === "active") {
+    pawn.attributes = { ...pawn.attributes, surrendered: true, checkmated: true };
+  }
+  const result = bishopCaptured ? BLACK_BISHOP_BATTLE_RESULT.ELIMINATION
+    : bishopMated ? BLACK_BISHOP_BATTLE_RESULT.CHECKMATE
+    : BLACK_BISHOP_BATTLE_RESULT.ACTIVE;
+  return {
+    ...next, result,
+    metadata: { ...next.metadata, pawnCaptured, pawnCheckmated: pawnMated },
+    status: result === BLACK_BISHOP_BATTLE_RESULT.ACTIVE ? next.status : BATTLE_STATUS.CHECKMATE,
+  };
+}
+export function chooseBlackBishopBotMove(battle) {
+  if (!battle || battle.turn !== PIECE_COLORS.BLACK) return null;
+  const enemies = ENEMIES.map((id) => getPieceById(battle.pieces, id))
+    .filter((piece) => piece?.status === "active" && !piece.attributes?.surrendered);
+  const options = enemies.flatMap((piece) => movesFor(battle.pieces, piece.id)
+    .map((destination) => ({ pieceId: piece.id, destination, capture: battle.pieces.some((other) =>
+      other.status === "active" && other.color === PIECE_COLORS.WHITE && other.position === destination) })));
+  if (!options.length) return null;
+  return options.find((move) => move.capture) ?? options[0];
+}
+export function updateBlackBishopBattleTimer(battle, now) {
+  const updated = updateBattleTimer(battle, now);
+  return updated.status === BATTLE_STATUS.TIME_EXPIRED
+    ? { ...updated, result: BLACK_BISHOP_BATTLE_RESULT.TIMEOUT } : updated;
+}
+export function getBlackBishopBattleTimer(battle, now) {
+  return getBattleTimerSnapshot(battle, now);
+}
+export function getBlackBishopBattleActivePieces(battle) {
+  return getActivePieces(battle.pieces);
+}
