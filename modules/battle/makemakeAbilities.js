@@ -125,22 +125,31 @@ export function performMakemakeAbility(battle, abilityId, params = {}) {
   } else if (abilityId === "ilusionismo") {
     const target = activePiece(pieces, params.pieceId);
     if (!target) throw new Error("Escolha uma peça ativa para copiar.");
-    requireEmptySquare(pieces, params.destination, files, ranks);
+    const requestedDestinations = Array.isArray(params.destinations)
+      ? params.destinations
+      : [params.destination];
+    const destinations = [...new Set(requestedDestinations.filter(Boolean))].slice(0, 2);
+    if (destinations.length < 1) throw new Error("Escolha pelo menos uma casa vazia para criar uma cópia.");
+    for (const square of destinations) requireEmptySquare(pieces, square, files, ranks);
     const originalPosition = target.position;
-    target.position = params.destination;
-    const illusion = {
-      id: `illusion-${target.id}-${Date.now()}`,
+    const positions = [originalPosition, ...destinations];
+    const truePosition = params.trueDestination && positions.includes(params.trueDestination)
+      ? params.trueDestination
+      : positions[Math.floor(Math.random() * positions.length)];
+    target.position = truePosition;
+    const illusions = positions.filter((square) => square !== truePosition).map((square, index) => ({
+      id: `illusion-${target.id}-${Date.now()}-${index}`,
       sourcePieceId: target.id,
       type: target.type,
       color: target.color,
       name: target.name,
-      position: originalPosition,
+      position: square,
       fake: true,
       createdBy: "makemake",
-    };
+    }));
     details.pieceId = target.id;
-    details.illusions = [illusion];
-    details.truePosition = params.destination;
+    details.illusions = illusions;
+    details.truePosition = truePosition;
     if (isMakemake(target)) {
       battle = { ...battle, metadata: { ...battle.metadata, darkBarriers: [], trappedPieceId: null } };
     }
