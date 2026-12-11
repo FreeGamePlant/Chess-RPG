@@ -50,6 +50,10 @@ function addBishopResultIndicators(battle, { bishopMated, pawnMated, pawnWasMate
         piece.attributes?.characterId === "makemake")
     ).map((piece) => piece.id);
     indicators.push({
+      symbol: "🌟", label: "Lance extraordinário: xeque-mate",
+      pieceIds: [winningPieceId], priority: 11, duration: 3000,
+    });
+    indicators.push({
       symbol: "💔", label: "Xeque-mate no Bispo Preto A",
       pieceIds: ["black-bishop-x9"], priority: 10, duration: 3000,
     });
