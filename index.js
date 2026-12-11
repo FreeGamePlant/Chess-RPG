@@ -31,7 +31,7 @@ import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInterac
 import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js";
 import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=bandoRename01";
 
-import { createCharacterModel } from "./modules/characters/characters.js?v=faceEyes01";
+import { createCharacterModel } from "./modules/characters/characters.js?v=idleAnimation02";
 import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, restoreCharacterInventories, getInventorySlotUpgradeCost, getItemStackUpgradeCost, getInventoryItemStackLimit, upgradeItemStackCapacity } from "./modules/inventory/inventory.js";
 import { getMovementSpeedMultiplier } from "./modules/progression/characterAttributes.js";
 import { createCharacterProgressionFromTotalXP, getTotalCharacterExperience, roundCharacterExperience } from "./modules/progression/characterProgression.js?v=xpCurve10";
@@ -2467,6 +2467,9 @@ function animate() {
   animationFrameId = window.requestAnimationFrame(animate);
   const deltaTime = clock.getDelta();
   updateGamepadControls(deltaTime);
+  const animationTime = clock.elapsedTime;
+  playerModel?.userData?.updateAnimation?.(animationTime);
+  companionModel?.userData?.updateAnimation?.(animationTime, companionModel.userData.aura ?? 10);
   let playerMoving = false;
 
   if (explorationSession?.status === "active" && !interfaceUI?.dialogs?.session) {
