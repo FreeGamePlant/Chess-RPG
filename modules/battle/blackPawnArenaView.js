@@ -29,6 +29,9 @@ function addArenaStyles() {
     .black-pawn-arena-help__box h2{font-size:14px;color:#f4d995}
     .black-pawn-arena-help__box button{display:block;margin:18px 0 0 auto;padding:10px 16px;border:3px solid #f0d69c;background:#9b7137;color:white;font:inherit;cursor:pointer}
     .black-pawn-arena-hud__status{margin-top:6px;color:#f4d995}
+    .battle-piece-warning-layer{position:fixed;inset:0;z-index:28;pointer-events:none;overflow:hidden}
+    .battle-piece-warning{position:absolute;transform:translate(-50%,-100%);font:30px/1 sans-serif;filter:drop-shadow(2px 3px 2px #08090d);animation:battle-warning-float 0.42s ease-out both;white-space:nowrap}
+    @keyframes battle-warning-float{from{opacity:0;translate:0 12px;scale:.7}to{opacity:1;translate:0 0;scale:1}}
   `;
   document.head.appendChild(style);
 }
@@ -176,6 +179,46 @@ export function createBlackPawnArenaView(THREE, {
     </div>
   `;
   viewport.append(hud, help);
+  const warningLayer = document.createElement("div");
+  warningLayer.className = "battle-piece-warning-layer";
+  viewport.append(warningLayer);
+  const activeWarnings = [];
+  let lastRenderedEvaluation = null;
+
+  function showMoveWarnings(evaluation) {
+    if (!evaluation || evaluation === lastRenderedEvaluation) return;
+    lastRenderedEvaluation = evaluation;
+    for (const warning of evaluation.indicators ?? []) {
+      for (const pieceId of warning.pieceIds ?? []) {
+        const model = pieceModels.get(pieceId);
+        if (!model) continue;
+        const element = document.createElement("span");
+        element.className = "battle-piece-warning";
+        element.textContent = warning.symbol;
+        element.title = warning.label ?? "";
+        warningLayer.append(element);
+        activeWarnings.push({ element, model, expiresAt: performance.now() + (warning.duration ?? 2600) });
+      }
+    }
+  }
+
+  function updateMoveWarnings() {
+    const now = performance.now();
+    const bounds = viewport.getBoundingClientRect();
+    for (let index = activeWarnings.length - 1; index >= 0; index -= 1) {
+      const warning = activeWarnings[index];
+      if (now >= warning.expiresAt || !warning.model.visible) {
+        warning.element.remove();
+        activeWarnings.splice(index, 1);
+        continue;
+      }
+      const projected = warning.model.position.clone();
+      projected.y += 2.35;
+      projected.project(camera);
+      warning.element.style.left = `${bounds.left + (projected.x * 0.5 + 0.5) * bounds.width}px`;
+      warning.element.style.top = `${bounds.top + (-projected.y * 0.5 + 0.5) * bounds.height}px`;
+    }
+  }
   const timerLabel = hud.querySelector("[data-timer]");
   const statusLabel = hud.querySelector("[data-status]");
   const tipsButton = hud.querySelector("button");
@@ -260,6 +303,7 @@ export function createBlackPawnArenaView(THREE, {
     }
     timerLabel.textContent = timerSnapshot?.formatted ?? "03:00";
     statusLabel.textContent = battle.turn === "white" ? "Turno: Joker Pawn / Makemake" : `Turno: ${enemyTurnLabel}`;
+    showMoveWarnings(battle.lastEvaluation);
     paintSelection();
   }
 
@@ -299,6 +343,7 @@ export function createBlackPawnArenaView(THREE, {
         }
       }
     }
+    updateMoveWarnings();
     if (moveAnimations.size === 0) {
       while (animationCallbacks.length) animationCallbacks.shift()();
     }
@@ -359,6 +404,8 @@ export function createBlackPawnArenaView(THREE, {
     closeHelp.removeEventListener("click", closeTips);
     hud.remove();
     help.remove();
+    warningLayer.remove();
+    activeWarnings.splice(0).forEach((warning) => warning.element.remove());
     scene.remove(group);
     group.traverse((object) => {
       object.geometry?.dispose?.();
