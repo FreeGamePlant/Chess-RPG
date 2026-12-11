@@ -1867,9 +1867,9 @@ function getPartyMembers() {
 }
 
 function getPartyFollowerSessions() {
+  // Somente aliados recrutados são seguidores. Joker Pawn e Makemake
+  // são protagonistas independentes e nunca entram nesta lista.
   return [
-    companionFollower,
-    jokerFollower,
     blackPawnFollower,
     blackBishopFollower,
     blackPawnBFollower,
