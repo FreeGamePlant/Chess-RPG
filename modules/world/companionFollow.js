@@ -191,7 +191,9 @@ export function createCompanionFollower(THREE, leader, follower, options = {}) {
     options: config,
     stepTarget: null,
     status: "active",
-    lastLeaderSquare: null,
+    lastLeaderSquare: options.board
+      ? getSquareAtPosition(THREE, options.board, leader.position)
+      : null,
   };
 
   if (session.options.getMovementSpeedMultiplier !== null &&
