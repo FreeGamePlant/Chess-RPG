@@ -40,7 +40,7 @@ export const KINGDOM_MAP_CONFIG = Object.freeze({
     Object.freeze({ a: "y16", b: "y13" }),
     Object.freeze({ a: "{10", b: "}10" }),
     // A saída natural de x8 cairia em u6 (lago); use u7, a casa livre ao lado.
-    Object.freeze({ a: "x8", b: "v7", exitA: "u7", exitB: "y9", orientationA: "horizontal", orientationB: "vertical" }),
+    Object.freeze({ a: "x8", b: "v7", exitA: "u7", exitB: "y9", orientationA: "horizontal", orientationB: "vertical", guardedBy: "x9", guardedApproachesA: Object.freeze(["w8", "y8"]) }),
   ]),
   wineWallCoordinates: Object.freeze(["v21","w21","x21","z21","{21","v20","w20","x20","z20","{20","v19","{19","v18","w18","w17","{17","x16","z16","{16","x15","y15","z15","x14","y14","z14","w13","x13","z13","{13","v12","{12","v11","{11","|11","}11","[11","v10","|10","[10","t9","u9","v9","{9","|9","}9","[9","s8","v8","w8","y8","z8","}8","[8","s7","w7","x7","y7","}7","[7","t6","u6","v6","w6","x6","}6","[6"]),
   groundCoins: Object.freeze(["m20", "p12", "n5", "c10", "}15"]),
@@ -127,6 +127,27 @@ export function getDoorExitCoordinate(enteredCoordinate, pair, rows = KINGDOM_MA
  * Acesso horizontal permite entrar pelas casas à esquerda/direita;
  * acesso vertical permite entrar pelas casas acima/abaixo.
  */
+/**
+ * Casas diagonais protegidas por uma peça que guarda a entrada de uma porta.
+ * Enquanto o guardião estiver no tabuleiro, essas casas não podem ser usadas
+ * para contornar sua posição e alcançar a porta pelo lado.
+ */
+export function isGuardedDoorApproach(coordinate, isPiecePresent, rows = KINGDOM_MAP_CONFIG.expectedSize.rows) {
+  const candidate = String(coordinate ?? "").toLowerCase();
+  for (const pair of KINGDOM_MAP_CONFIG.doorPairs) {
+    if (typeof isPiecePresent !== "function" || !pair.guardedBy) continue;
+    if (!isPiecePresent(pair.guardedBy)) continue;
+    const protectedApproaches = [
+      ...(pair.guardedApproachesA ?? []),
+      ...(pair.guardedApproachesB ?? []),
+    ];
+    if (protectedApproaches.some((entry) => String(entry).toLowerCase() === candidate)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function getDoorEntryOrientation(enteredCoordinate, rows = KINGDOM_MAP_CONFIG.expectedSize.rows) {
   const entered = String(enteredCoordinate ?? "").toLowerCase();
   for (const pair of KINGDOM_MAP_CONFIG.doorPairs) {
