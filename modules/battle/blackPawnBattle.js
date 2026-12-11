@@ -9,14 +9,14 @@ import {
   getPieceById,
   getActivePieces,
 } from "../chess/pieces.js";
-import { getPseudoLegalMoves } from "../chess/movement.js";
+import { getPseudoLegalMoves } from "../chess/movement.js?v=magicianMovement02";
 import {
   createBattle,
   performBattleMove,
   updateBattleTimer,
   getBattleTimerSnapshot,
   BATTLE_STATUS,
-} from "./battleSystem.js";
+} from "./battleSystem.js?v=makemakeAuraWarnings01";
 
 const FILES = "abcde";
 const RANKS = "12345";
