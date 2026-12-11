@@ -782,6 +782,10 @@ function createInterface() {
     root: app,
     autoAdvance: true,
     speechPauseMs: 420,
+    typingIntervalMs: 34,
+    onCharacter: (character, speaker) => {
+      audioEvents?.playVoice(speaker, character);
+    },
     onNode: (node, dialogueId) => {
       clearWorldInput(explorationController);
       setWorldControlsEnabled(explorationController, false);
