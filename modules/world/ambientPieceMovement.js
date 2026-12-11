@@ -235,6 +235,9 @@ export function createAmbientPieceMovement(board, tileOccupancy, options = {}) {
     tileOccupancy,
     random: options.random ?? Math.random,
     playSound: typeof options.playSound === "function" ? options.playSound : null,
+    // A composição do grupo é a fonte de verdade; userData é apenas um espelho
+    // visual e pode estar desatualizado após restaurações de campanha.
+    isAllied: typeof options.isAllied === "function" ? options.isAllied : null,
     options: {
       moveSpeed: options.moveSpeed ?? 3.2,
       knightSpeed: options.knightSpeed ?? 3.8,
@@ -247,7 +250,10 @@ export function createAmbientPieceMovement(board, tileOccupancy, options = {}) {
     status: "active",
   };
   for (const piece of board.pieces) {
-    if (!piece.model || (
+    const allied = piece.allegiance === "player" ||
+      piece.model?.userData?.recruited === true ||
+      session.isAllied?.(piece) === true;
+    if (allied || !piece.model || (
       STATIONARY_MAP_PIECES.includes(piece.coordinate) &&
       piece.model.userData?.ambientMovementEnabled !== true
     )) continue;
@@ -262,17 +268,27 @@ export function stopAmbientMovementForPiece(session, pieceId) {
   if (!session || !sessions.has(session) || session.status !== "active") return false;
   const piece = session.board.pieces.find((entry) => entry.id === pieceId);
   if (!piece) return false;
-  if (piece.ambientMove) {
-    piece.model.position.copy(piece.ambientMove.start);
-    if (piece.model.rotation && piece.ambientMove.somersault) {
-      piece.model.rotation.x = piece.ambientMove.originalRotationX;
-    }
-    cancelTileMove(session.tileOccupancy, piece.id);
-    piece.model.userData.ambientMoving = false;
-    piece.ambientMove = null;
-  }
+  cancelAmbientMove(session, piece);
   session.timers.delete(piece.id);
   return true;
+}
+
+function cancelAmbientMove(session, piece) {
+  if (!piece?.ambientMove) return false;
+  piece.model.position.copy(piece.ambientMove.start);
+  if (piece.model.rotation && piece.ambientMove.somersault) {
+    piece.model.rotation.x = piece.ambientMove.originalRotationX;
+  }
+  cancelTileMove(session.tileOccupancy, piece.id);
+  if (piece.model.userData) piece.model.userData.ambientMoving = false;
+  piece.ambientMove = null;
+  return true;
+}
+
+function isAlliedPiece(session, piece) {
+  return piece?.allegiance === "player" ||
+    piece?.model?.userData?.recruited === true ||
+    session.isAllied?.(piece) === true;
 }
 
 /** Atualiza uma peça por vez; cada movimento termina antes de outro ser iniciado. */
@@ -286,16 +302,10 @@ export function updateAmbientPieceMovement(session, deltaTime, options = {}) {
   const dt = Math.min(deltaTime, 0.1);
   let activeMoves = 0;
   for (const piece of session.board.pieces) {
-    if (piece.model?.userData?.recruited) {
-      if (piece.ambientMove) {
-        piece.model.position.copy(piece.ambientMove.start);
-        if (piece.model.rotation && piece.ambientMove.somersault) {
-          piece.model.rotation.x = piece.ambientMove.originalRotationX;
-        }
-        cancelTileMove(session.tileOccupancy, piece.id);
-        piece.model.userData.ambientMoving = false;
-        piece.ambientMove = null;
-      }
+    // Aliados nunca recebem decisões da IA de patrulha. Se o recrutamento
+    // acontecer durante um salto, a movimentação ambiente é cancelada aqui.
+    if (isAlliedPiece(session, piece)) {
+      cancelAmbientMove(session, piece);
       session.timers.delete(piece.id);
       continue;
     }
