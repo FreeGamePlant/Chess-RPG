@@ -551,7 +551,12 @@ export function createBlackPawnArenaView(THREE, {
     const intersections = raycaster.intersectObject(group, true);
     if (!intersections.length) return;
 
-    const hit = intersections[0].object;
+    // Efeitos visuais (ilusões, Aura e tentáculos) não devem bloquear cliques
+    // nas peças reais ou nas casas do tabuleiro.
+    const relevantHit = intersections.find(({ object }) =>
+      findBattlePiece(object) || object.userData?.arenaSquare
+    ) ?? intersections[0];
+    const hit = relevantHit.object;
     const hitPiece = findBattlePiece(hit);
     const destination = hitPiece?.userData.square ?? hit.userData.arenaSquare ?? null;
 
