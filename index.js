@@ -2765,7 +2765,8 @@ function moveGamepadFocus(direction) {
 }
 
 function focusFirstGamepadElement(container) {
-  const first = getGamepadFocusableElements(container)[0];
+  const elements = getGamepadFocusableElements(container);
+  const first = elements.find((element) => !element.classList.contains("chess-rpg-character-panel__close")) ?? elements[0];
   if (!first) return false;
   first.focus({ preventScroll: true });
   first.scrollIntoView?.({ block: "nearest", inline: "nearest" });
@@ -2973,7 +2974,14 @@ function updateGamepadControls(deltaTime) {
   if (!pad) {
     gamepadInputState.connectedIndex = null;
     gamepadInputState.previousButtons = [];
+    gamepadInputState.menuSelectionActive = false;
     if (gamepadInputState.cursorElement) gamepadInputState.cursorElement.hidden = true;
+    if (gamepadInputState.tileMarker) gamepadInputState.tileMarker.visible = false;
+    if (gamepadInputState.interactionMarker) gamepadInputState.interactionMarker.visible = false;
+    if (gamepadInputState.interactionLabel) gamepadInputState.interactionLabel.hidden = true;
+    const hint = document.getElementById("chess-rpg-gamepad-hint");
+    if (hint) hint.hidden = true;
+    gamepadInputState.interactionTarget = null;
     return;
   }
 
@@ -2982,6 +2990,8 @@ function updateGamepadControls(deltaTime) {
   const gamepadHint = document.getElementById("chess-rpg-gamepad-hint");
   if (gamepadHint) gamepadHint.hidden = false;
   if (gamepadInputState.cursorElement) gamepadInputState.cursorElement.hidden = false;
+  const gameState = getGameState();
+  if (gameState.current !== GAME_STATES.EXPLORATION || gameState.isPaused) return;
   const pressed = (index) => isGamepadButtonPressed(pad.buttons[index]);
   for (const index of [0, 1, 2, 3, 4, 5]) {
     if (pressed(index) && !gamepadInputState.previousButtons[index]) {
