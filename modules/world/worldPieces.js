@@ -13,7 +13,7 @@ import {
   hasCharacter,
 } from "../characters/characters.js";
 import { syncWorldBoardOccupancy } from "./worldBoard.js";
-import { createStandardChessPieceModel } from "../characters/standardChessPiece.js";
+import { createStandardChessPieceModel } from "../characters/standardChessPiece.js?v=pawnBishopShape02";
 
 export const WORLD_PIECE_DEFAULTS = Object.freeze({
   renderMode: "world",
