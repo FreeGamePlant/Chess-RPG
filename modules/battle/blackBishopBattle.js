@@ -8,7 +8,7 @@ import { getPseudoLegalMoves } from "../chess/movement.js?v=magicianMovement02";
 import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=abilities05";
 import {
   createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, BATTLE_STATUS,
-} from "./battleSystem.js?v=tacticalWarnings02";
+} from "./battleSystem.js?v=tacticalWarnings03";
 
 const FILES = "abcd";
 const RANKS = "1234";
