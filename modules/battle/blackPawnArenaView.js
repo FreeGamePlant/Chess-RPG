@@ -1,4 +1,4 @@
-// Renderização e interação por clique da arena 5x5 do Peão Preto.
+// Renderização e interação por clique das arenas de batalha configuráveis.
 
 import { createCharacterModel } from "../characters/characters.js";
 
