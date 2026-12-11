@@ -18,8 +18,8 @@ import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
 import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js";
 import { createWorldController, pressWorldKey, releaseWorldKey, clearWorldInput, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
-import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js";
-import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement } from "./modules/world/ambientPieceMovement.js?v=finishMoveBeforeRecruit01";
+import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=followOnLeaderMove01";
+import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=localPatrolZones01";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
@@ -49,7 +49,7 @@ import {
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js?v=makemakeSafeMate04";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=stauntonChessModels04";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=makemakeAbilitySelection01";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
@@ -1535,6 +1535,7 @@ function recruitBlackPawn({ silent = false, name = blackPawnStoryState.displayNa
 
   ensureCharacterInventory(characterInventories, "black-pawn-a", 2);
   grantBlackPawnStartingGCC();
+  stopAmbientMovementForPiece(ambientPieceMovement, mapPiece.id);
   unregisterTileOccupant(tileOccupancy, mapPiece.id);
   unregisterTileOccupant(tileOccupancy, `map-piece-${BLACK_PAWN_COORDINATE}`);
   registerTileOccupant(tileOccupancy, "black-pawn-a", model.position);
@@ -1607,6 +1608,7 @@ function recruitBlackBishopAndPawnB({
 
   const registerRecruitedMapPiece = (mapPiece, coordinate, characterId, displayName, type) => {
     const model = mapPiece.model;
+    stopAmbientMovementForPiece(ambientPieceMovement, mapPiece.id);
     unregisterTileOccupant(tileOccupancy, mapPiece.id);
     unregisterTileOccupant(tileOccupancy, `map-piece-${coordinate}`);
     registerTileOccupant(tileOccupancy, characterId, model.position);
@@ -2140,14 +2142,14 @@ function animate() {
   }
 
   if (explorationSession?.status === "active" && !interfaceUI?.dialogs?.session) {
-    const followers = activeCharacterId === "joker-pawn"
-      ? [companionFollower, blackPawnFollower]
-      : activeCharacterId === "makemake"
-        ? [jokerFollower, blackPawnFollower]
-        : [companionFollower, jokerFollower];
-    for (const follower of followers) {
-      if (follower) updateCompanionFollower(follower, deltaTime);
-    }
+    const followers = [
+      companionFollower,
+      jokerFollower,
+      blackPawnFollower,
+      blackBishopFollower,
+      blackPawnBFollower,
+    ].filter((follower) => follower && follower.follower !== activeCharacterModel);
+    for (const follower of followers) updateCompanionFollower(follower, deltaTime);
   }
   if (board?.status === "active" && activeCharacterModel) {
     board.group.updateWorldMatrix(true, false);
