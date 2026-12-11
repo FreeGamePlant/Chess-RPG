@@ -11,7 +11,7 @@ import {
   createMakemakeWorldModel,
   createMakemakeBattleModel,
   getMakemakeDefinition,
-} from "./makemake.js";
+} from "./makemake.js?v=makemakeScale15";
 import {
   createPawnWorldModel,
   createPawnBattleModel,
