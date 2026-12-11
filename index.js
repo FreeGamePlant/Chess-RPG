@@ -275,7 +275,7 @@ function purchaseBishopStock(choice) {
   choice.nextId = stockCleared ? "bishop-hidden-release" : offer.successNode;
   refreshGlobalGCC();
   refreshWorldStatusCharacterPanel(worldStatusDisplay);
-  audioEvents?.play("purchase");
+  audioEvents?.play("itemFound");
   showLootNotification("Compra realizada com sucesso!", "success");
   return true;
 }
