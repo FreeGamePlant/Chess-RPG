@@ -127,6 +127,30 @@ function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighb
         path.unshift({ column, row });
         cursor = previous.get(cursor);
       }
+
+      // Desdobra movimentos deslizantes em etapas de uma casa.
+      // Assim, uma torre/bispo/rainha/Jester/Magician anima um pulinho
+      // por quadrado, em vez de fazer um único salto longo.
+      if (profile.mode !== "jump" && path.length) {
+        const steppedPath = [];
+        let from = start;
+        for (const destination of path) {
+          const deltaColumn = destination.column - from.column;
+          const deltaRow = destination.row - from.row;
+          const distance = Math.max(Math.abs(deltaColumn), Math.abs(deltaRow));
+          const stepColumn = Math.sign(deltaColumn);
+          const stepRow = Math.sign(deltaRow);
+          for (let step = 1; step <= distance; step += 1) {
+            steppedPath.push({
+              column: from.column + stepColumn * step,
+              row: from.row + stepRow * step,
+            });
+          }
+          from = destination;
+        }
+        return steppedPath;
+      }
+
       return path;
     }
 
