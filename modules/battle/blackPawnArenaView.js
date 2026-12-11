@@ -36,8 +36,9 @@ function addArenaStyles() {
     .makemake-ability-button:disabled{opacity:.38;cursor:not-allowed}
     .makemake-ability-status{position:fixed;left:50%;bottom:66px;transform:translateX(-50%);z-index:29;padding:7px 10px;background:rgba(12,13,18,.9);color:#d8c5ff;font:9px/1.5 "Press Start 2P","Courier New",monospace;pointer-events:none;text-align:center}
 
-    .battle-piece-warning{position:absolute;transform:translate(-50%,-100%);font:30px/1 sans-serif;filter:drop-shadow(2px 3px 2px #08090d);animation:battle-warning-float 0.42s ease-out both;white-space:nowrap}
+    .battle-piece-warning{position:absolute;transform:translate(-50%,-100%);font:30px/1 sans-serif;filter:drop-shadow(2px 3px 2px #08090d);animation:battle-warning-float 0.42s ease-out both,battle-warning-sway 0.78s ease-in-out 0.42s infinite alternate;white-space:nowrap}
     @keyframes battle-warning-float{from{opacity:0;translate:0 12px;scale:.7}to{opacity:1;translate:0 0;scale:1}}
+    @keyframes battle-warning-sway{from{margin-left:-4px}to{margin-left:4px}}
   `;
   document.head.appendChild(style);
 }
