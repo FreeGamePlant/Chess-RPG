@@ -863,6 +863,7 @@ function createInterface() {
           text: node.text,
           object: speakerModel,
           animationDurationMs,
+          typingIntervalMs: 34,
           dismissible: false,
         });
       } else {
@@ -914,6 +915,8 @@ function createInterface() {
         text: spokenText,
         object: speakerModel,
         animationDurationMs,
+        typingIntervalMs: 34,
+        onCharacter: (character, speaker) => audioEvents?.playVoice(speaker, character),
         dismissible: false,
       });
       return animationDurationMs + 420;
