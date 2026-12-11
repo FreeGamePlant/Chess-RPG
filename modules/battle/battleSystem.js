@@ -18,6 +18,7 @@ import {
   resolveCombatMove,
 } from "./combat.js";
 import { evaluateChessMove } from "./moveEvaluation.js";
+import { createMakemakeAuraState, restoreMakemakeAuraForCapture } from "./makemakeAura.js";
 
 export const BATTLE_STATUS = Object.freeze({
   ACTIVE: "active",
@@ -156,6 +157,7 @@ export function createBattle({
     castlingRights: castlingRights ? structuredClone(castlingRights) : null,
     metadata: {
       ...metadata,
+      makemakeAura: createMakemakeAuraState(metadata.makemakeAura),
       participantCharacterIds,
       timeContributionSeconds,
       durationSeconds,
@@ -245,6 +247,12 @@ export function performBattleMove(
     moverColor: battle.turn,
   });
 
+  let makemakeAura = createMakemakeAuraState(battle.metadata?.makemakeAura);
+  const capturedByMakemake = piece.attributes?.characterId === "makemake" || piece.id === "makemake-battle";
+  if (capturedByMakemake && result.capturedPiece) {
+    makemakeAura = restoreMakemakeAuraForCapture(makemakeAura, result.capturedPiece.type);
+  }
+
   const historyEntry = {
     ...result.move,
     capturedPieceId: result.capturedPiece?.id ?? null,
@@ -263,6 +271,7 @@ export function performBattleMove(
     winner: position.winner,
     check: position.check,
     moveHistory: [...battle.moveHistory, historyEntry],
+    metadata: { ...battle.metadata, makemakeAura },
     lastEvaluation,
     updatedAt: Date.now(),
     lastMove: historyEntry,
@@ -302,7 +311,10 @@ export function getBattleSnapshot(battle) {
     castlingRights: battle.castlingRights
       ? structuredClone(battle.castlingRights)
       : null,
-    metadata: { ...battle.metadata },
+    metadata: {
+      ...battle.metadata,
+      makemakeAura: createMakemakeAuraState(battle.metadata?.makemakeAura),
+    },
   };
 }
 
