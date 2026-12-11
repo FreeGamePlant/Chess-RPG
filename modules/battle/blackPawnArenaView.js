@@ -160,6 +160,7 @@ export function createBlackPawnArenaView(THREE, {
       <div>${title}</div>
       <div class="black-pawn-arena-hud__timer" data-timer>03:00</div>
       <div class="black-pawn-arena-hud__status" data-status>Turno: Joker Pawn / Makemake</div>
+      <div class="black-pawn-arena-hud__status" data-aura>Aura de Makemake: 10/20</div>
     </div>
     <button class="black-pawn-arena-hud__tips" type="button">DICAS</button>
   `;
@@ -186,8 +187,10 @@ export function createBlackPawnArenaView(THREE, {
   let lastRenderedEvaluation = null;
 
   function showMoveWarnings(evaluation) {
-    if (!evaluation || evaluation === lastRenderedEvaluation) return;
-    lastRenderedEvaluation = evaluation;
+    if (!evaluation) return;
+    const evaluationToken = `${evaluation.analyzedAt ?? ""}:${evaluation.movedPieceId ?? ""}`;
+    if (evaluationToken === lastRenderedEvaluation) return;
+    lastRenderedEvaluation = evaluationToken;
     for (const warning of evaluation.indicators ?? []) {
       for (const pieceId of warning.pieceIds ?? []) {
         const model = pieceModels.get(pieceId);
@@ -221,6 +224,7 @@ export function createBlackPawnArenaView(THREE, {
   }
   const timerLabel = hud.querySelector("[data-timer]");
   const statusLabel = hud.querySelector("[data-status]");
+  const auraLabel = hud.querySelector("[data-aura]");
   const tipsButton = hud.querySelector("button");
   const closeHelp = help.querySelector("button");
   const openTips = () => { help.hidden = false; };
@@ -303,6 +307,8 @@ export function createBlackPawnArenaView(THREE, {
     }
     timerLabel.textContent = timerSnapshot?.formatted ?? "03:00";
     statusLabel.textContent = battle.turn === "white" ? "Turno: Joker Pawn / Makemake" : `Turno: ${enemyTurnLabel}`;
+    const aura = battle.metadata?.makemakeAura;
+    auraLabel.textContent = `Aura de Makemake: ${aura?.aura ?? 0}/${aura?.maximum ?? 20}`;
     showMoveWarnings(battle.lastEvaluation);
     paintSelection();
   }
