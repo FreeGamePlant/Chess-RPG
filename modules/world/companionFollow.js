@@ -246,6 +246,7 @@ export function updateCompanionFollower(session, deltaTime) {
     );
 
     let path = [];
+    let bestPathScore = Infinity;
     for (const candidate of targets) {
       if (isBlocked(session, candidate)) continue;
       const candidatePath = findPath(
@@ -255,9 +256,13 @@ export function updateCompanionFollower(session, deltaTime) {
         columns,
         rows
       );
-      if (candidatePath.length) {
+      if (!candidatePath.length) continue;
+      const offsetFromIdeal = Math.abs(candidate.column - target.column) +
+        Math.abs(candidate.row - target.row);
+      const score = candidatePath.length + offsetFromIdeal * 0.65;
+      if (score < bestPathScore) {
+        bestPathScore = score;
         path = candidatePath;
-        break;
       }
     }
     if (!path.length) return true;
