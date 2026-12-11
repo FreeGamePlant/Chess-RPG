@@ -96,6 +96,11 @@ function getPieceMovementProfile(actorId, direction) {
   if (actorId === "makemake") {
     return { maxDistance: direction.diagonal ? 1 : 2 };
   }
+  // Bispos percorrem apenas diagonais. O destino é escolhido pelo jogador;
+  // a rota é validada e executada em pulos individuais, casa por casa.
+  if (actorId === "black-bishop-a") {
+    return { maxDistance: direction.diagonal ? 7 : 0 };
+  }
   return { maxDistance: 1 };
 }
 
@@ -279,6 +284,10 @@ export function updateExploration(session, deltaTime) {
       movement.collision = { reason: "character-not-centered-on-board-square" };
     } else {
       const profile = getPieceMovementProfile(session.actorId, direction);
+      if (profile.maxDistance < 1) {
+        movement.blocked = true;
+        movement.collision = { reason: "bishop-must-move-diagonally" };
+      }
       if (session.pendingMove) profile.maxDistance = session.pendingMove.distance;
       const start = {
         x: character.position.x,
@@ -505,6 +514,7 @@ export function getExplorationAvailableMoves(session) {
   ];
   for (const [dx, dz] of directions) {
     const direction = { x: dx, z: dz, diagonal: Boolean(dx && dz) };
+    if (session.actorId === "black-bishop-a" && !direction.diagonal) continue;
     const profile = getPieceMovementProfile(session.actorId, direction);
     let previous = {
       x: session.character.position.x, y: session.character.position.y,
