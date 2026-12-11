@@ -837,7 +837,9 @@ function createInterface() {
                 ? dialogueNpcSpeakerModel ?? blackPawnModel
                 : null;
       const letterCount = [...node.text].filter((character) => /\p{L}/u.test(character)).length;
-      const animationDurationMs = Math.max(150, letterCount * 150);
+      const animationDurationMs = dialogueId === "black-pawn-b-interaction"
+        ? 1100
+        : Math.max(150, letterCount * 150);
 
       if (speechBubbles && speakerModel) {
         activeNarrativeBubbleId = speakerName === "joker pawn"
