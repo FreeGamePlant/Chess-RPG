@@ -52,6 +52,72 @@ function makeMaterial(THREE, color, extra = {}) {
   });
 }
 
+function createStandardChessPieceModel(THREE, type, options = {}) {
+  const model = new THREE.Group();
+  model.name = `Staunton-${type}`;
+  model.userData.characterId = type;
+  model.userData.renderMode = "chess-piece";
+  const primary = options.primaryColor ?? 0xe8e1d1;
+  const accent = options.accentColor ?? primary;
+  const bodyMaterial = new THREE.MeshStandardMaterial({ color: primary, roughness: 0.34, metalness: 0.08 });
+  const accentMaterial = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.3, metalness: 0.12 });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.53, 0.13, 32), accentMaterial);
+  base.position.y = 0.065;
+  model.add(base);
+  const profile = [
+    new THREE.Vector2(0, 0), new THREE.Vector2(0.34, 0), new THREE.Vector2(0.39, 0.055),
+    new THREE.Vector2(0.34, 0.11), new THREE.Vector2(0.27, 0.16), new THREE.Vector2(0.22, 0.23),
+    new THREE.Vector2(0.16, 0.34), new THREE.Vector2(0.13, 0.49), new THREE.Vector2(0.18, 0.56),
+    new THREE.Vector2(0.22, 0.62), new THREE.Vector2(0.17, 0.69), new THREE.Vector2(0.11, 0.74),
+    new THREE.Vector2(0, 0.76),
+  ];
+  const body = new THREE.Mesh(new THREE.LatheGeometry(profile, 32), bodyMaterial);
+  body.position.y = 0.13;
+  model.add(body);
+  const addMesh = (geometry, material, x, y, z) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    model.add(mesh);
+    return mesh;
+  };
+  if (type === "pawn") {
+    addMesh(new THREE.SphereGeometry(0.17, 20, 16), bodyMaterial, 0, 1.02, 0);
+  } else if (type === "bishop") {
+    addMesh(new THREE.SphereGeometry(0.105, 16, 12), accentMaterial, 0, 0.93, 0);
+    addMesh(new THREE.ConeGeometry(0.17, 0.32, 20), bodyMaterial, 0, 1.12, 0);
+    const slit = addMesh(new THREE.BoxGeometry(0.035, 0.2, 0.035), accentMaterial, 0, 1.12, 0);
+    slit.rotation.z = 0.42;
+  } else if (type === "rook") {
+    addMesh(new THREE.CylinderGeometry(0.2, 0.23, 0.25, 20), bodyMaterial, 0, 1.02, 0);
+    for (let index = 0; index < 4; index += 1) {
+      const angle = index * Math.PI / 2;
+      addMesh(new THREE.BoxGeometry(0.13, 0.13, 0.13), accentMaterial,
+        Math.cos(angle) * 0.17, 1.2, Math.sin(angle) * 0.17);
+    }
+  } else if (type === "queen") {
+    addMesh(new THREE.TorusGeometry(0.18, 0.045, 8, 24), accentMaterial, 0, 1.0, 0);
+    for (let index = 0; index < 5; index += 1) {
+      const angle = index * Math.PI * 2 / 5;
+      addMesh(new THREE.SphereGeometry(0.055, 12, 10), accentMaterial,
+        Math.cos(angle) * 0.17, 1.16, Math.sin(angle) * 0.17);
+    }
+  } else if (type === "king") {
+    addMesh(new THREE.BoxGeometry(0.09, 0.36, 0.09), accentMaterial, 0, 1.12, 0);
+    addMesh(new THREE.BoxGeometry(0.28, 0.09, 0.09), accentMaterial, 0, 1.17, 0);
+  } else if (type === "knight") {
+    const head = addMesh(new THREE.ConeGeometry(0.19, 0.48, 5), bodyMaterial, 0, 1.04, 0);
+    head.rotation.z = -0.35;
+    addMesh(new THREE.SphereGeometry(0.045, 10, 8), accentMaterial, 0.1, 1.12, 0.12);
+  }
+  model.scale.setScalar(options.scale ?? 1);
+  model.traverse((object) => {
+    if (object.isMesh) { object.castShadow = true; object.receiveShadow = true; }
+  });
+  return model;
+}
+
 export function createBlackPawnArenaView(THREE, {
   scene,
   camera,
@@ -147,12 +213,20 @@ export function createBlackPawnArenaView(THREE, {
   ];
 
   for (const entry of battleCharacters) {
-    // Usa o mesmo modelo visual do mapa, sem a base reduzida exclusiva do modo battle.
-    const model = createCharacterModel(THREE, entry.characterId, "world", {
-      primaryColor: entry.primaryColor,
-      accentColor: entry.accentColor,
-      scale: 1,
-    });
+    // Joker Pawn e Makemake mantêm seus modelos próprios; as demais peças usam
+    // silhuetas tridimensionais clássicas de xadrez (estilo Staunton).
+    const isSpecialCharacter = ["joker-pawn", "makemake"].includes(entry.characterId);
+    const model = isSpecialCharacter
+      ? createCharacterModel(THREE, entry.characterId, "world", {
+          primaryColor: entry.primaryColor,
+          accentColor: entry.accentColor,
+          scale: 1,
+        })
+      : createStandardChessPieceModel(THREE, entry.characterId, {
+          primaryColor: entry.primaryColor ?? 0xe8e1d1,
+          accentColor: entry.accentColor ?? entry.primaryColor ?? 0xe8e1d1,
+          scale: 1,
+        });
     model.name = entry.id;
     model.userData.battlePieceId = entry.id;
     model.traverse((child) => {
@@ -187,7 +261,7 @@ export function createBlackPawnArenaView(THREE, {
       <div>${title}</div>
       <div class="black-pawn-arena-hud__timer" data-timer>03:00</div>
       <div class="black-pawn-arena-hud__status" data-status>Turno: Joker Pawn / Makemake</div>
-      <div class="black-pawn-arena-hud__status" data-aura>Aura de Makemake: 10/20</div>
+      <div class="black-pawn-arena-hud__status" data-aura>Aura de Makemake: 10/10</div>
     </div>
     <button class="black-pawn-arena-hud__tips" type="button">DICAS</button>
   `;
@@ -384,7 +458,7 @@ export function createBlackPawnArenaView(THREE, {
     timerLabel.textContent = timerSnapshot?.formatted ?? "03:00";
     statusLabel.textContent = battle.turn === "white" ? "Turno: Joker Pawn / Makemake" : `Turno: ${enemyTurnLabel}`;
     const aura = battle.metadata?.makemakeAura;
-    auraLabel.textContent = `Aura de Makemake: ${aura?.aura ?? 0}/${aura?.maximum ?? 20}`;
+    auraLabel.textContent = `Aura de Makemake: ${aura?.aura ?? 0}/${aura?.maximum ?? 10}`;
     const makemakeModel = pieceModels.get("makemake-battle");
     auraCloud.visible = Boolean(makemakeModel?.visible && (aura?.aura ?? 0) > 0);
     if (makemakeModel) auraCloud.position.set(makemakeModel.position.x, 0, makemakeModel.position.z);
