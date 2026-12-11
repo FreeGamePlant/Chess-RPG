@@ -1173,7 +1173,9 @@ function startBlackBishopBattle() {
   camera.updateProjectionMatrix();
 
   activeBattleKind = "bishop";
-  blackPawnBattleState = createBlackBishopBattle();
+  blackPawnBattleState = createBlackBishopBattle({
+    pawnBCheckmated: blackPawnBStoryState.checkmated,
+  });
   blackPawnArenaView = createBlackPawnArenaView(THREE, {
     scene: world.scene,
     camera,
@@ -1208,6 +1210,7 @@ function startBlackBishopBattle() {
       try {
         const pawnBWasCheckmated = Boolean(blackPawnBattleState.metadata?.pawnCheckmated);
         blackPawnBattleState = playBlackBishopBattleMove(blackPawnBattleState, pieceId, destination);
+        if (blackPawnBattleState.metadata?.pawnCheckmated) blackPawnBStoryState.checkmated = true;
         if (!pawnBWasCheckmated && blackPawnBattleState.metadata?.pawnCheckmated) {
           showLootNotification("Xeque-mate no Peão Preto B! Ele se rendeu, mas o confronto continua contra o Bispo.", "info");
         }
@@ -1227,6 +1230,7 @@ function startBlackBishopBattle() {
               blackPawnBattleState = playBlackBishopBattleMove(
                 blackPawnBattleState, botMove.pieceId, botMove.destination
               );
+              if (blackPawnBattleState.metadata?.pawnCheckmated) blackPawnBStoryState.checkmated = true;
               if (!pawnBWasCheckmated && blackPawnBattleState.metadata?.pawnCheckmated) {
                 showLootNotification("Xeque-mate no Peão Preto B! Ele se rendeu, mas o confronto continua contra o Bispo.", "info");
               }
@@ -2196,6 +2200,7 @@ function getCurrentCampaignData() {
         interactionCount: blackPawnBStoryState.interactionCount,
         defeated: blackPawnBStoryState.defeated,
         recruited: blackPawnBStoryState.recruited,
+        checkmated: blackPawnBStoryState.checkmated,
         displayName: blackPawnBStoryState.displayName,
       },
     },
