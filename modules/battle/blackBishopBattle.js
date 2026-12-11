@@ -156,8 +156,8 @@ export function playBlackBishopMakemakeAbility(battle, abilityId, params = {}) {
   const next = performMakemakeAbility(battle, abilityId, params);
   const bishop = getPieceById(next.pieces, "black-bishop-x9");
   const pawn = getPieceById(next.pieces, "black-pawn-y10");
-  const bishopMated = isCheckmated(next.pieces, bishop);
-  const pawnMated = isCheckmated(next.pieces, pawn);
+  const bishopMated = isCheckmated(next, bishop);
+  const pawnMated = isCheckmated(next, pawn);
   if (pawnMated && pawn?.status === "active") {
     pawn.attributes = { ...pawn.attributes, surrendered: true, checkmated: true };
   }
