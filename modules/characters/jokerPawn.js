@@ -315,8 +315,37 @@ function createCharacterBody(THREE, options = {}) {
   die.rotation.set(0.12, 0.18, 0.08);
   addDicePips(THREE, die, black);
 
+  const eyeGlow = new THREE.PointLight(0xffffff, 0.28, 0.9);
+  eyeGlow.name = "jokerPawnSoftEyeGlow";
+  eyeGlow.position.set(0, 1.41, 0.38);
+  root.add(eyeGlow);
+  const diceGlow = new THREE.PointLight(0xaedfff, 0.55, 1.15);
+  diceGlow.name = "jokerPawnDiceGlow";
+  diceGlow.position.set(0.58, 1.6, 0.12);
+  staffObject.add(diceGlow);
+  const diceGlowMaterial = new THREE.MeshBasicMaterial({ color: 0xd8f4ff, transparent: true, opacity: 0.08 });
+  const diceHalo = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), diceGlowMaterial);
+  diceHalo.name = "diceSoftBlueHalo";
+  diceHalo.position.copy(die.position);
+  staffObject.add(diceHalo);
+
   root.userData.characterId = JOKER_PAWN.id;
   root.userData.visualStyle = "low-poly-3d-pixel-jester-pawn";
+  root.userData.updateAnimation = (timeSeconds) => {
+    const t = Number(timeSeconds) || 0;
+    // Piscadas lentas e desencontradas, sem alterar a geometria da cabeça.
+    const blink = (phase, duration = 0.22) => {
+      const cycle = (t + phase) % 5.8;
+      if (cycle > 5.8 - duration) return Math.max(0.08, Math.abs((cycle - (5.8 - duration / 2)) / (duration / 2)));
+      return 1;
+    };
+    blackEye.scale.y = 1.35 * blink(0);
+    whiteEye.scale.y = 1.35 * blink(0.12);
+    eyeGlow.intensity = 0.22 + Math.sin(t * 1.3) * 0.045;
+    diceGlow.intensity = 0.48 + Math.sin(t * 1.7) * 0.12;
+    diceHalo.material.opacity = 0.06 + (Math.sin(t * 1.7) + 1) * 0.025;
+    diceHalo.scale.setScalar(0.9 + (Math.sin(t * 1.7) + 1) * 0.08);
+  };
   return root;
 }
 
