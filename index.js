@@ -66,9 +66,9 @@ import {
 } from "./modules/narrative/pawnBlackBStory.js?v=interactionFast03";
 import { calculateBlackPawnEliminationXP, calculateBlackPawnCheckmateXP } from "./modules/battle/blackPawnRewards.js";
 import { createMenuSystem, openPauseMenu, closePauseMenu } from "./modules/interface/menus.js";
-import { createDialogSystem } from "./modules/interface/dialogs.js?v=defaultInput01";
+import { createDialogSystem, startDialogue } from "./modules/interface/dialogs.js?v=defaultInput01";
 import { createLetterbox } from "./modules/interface/letterbox.js";
-import { startDialogue } from "./modules/interface/dialogs.js";
+
 import {
   BLACK_PAWN_COORDINATE,
   createBlackPawnStoryState,
