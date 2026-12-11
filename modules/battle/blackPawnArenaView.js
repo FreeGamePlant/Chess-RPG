@@ -30,6 +30,12 @@ function addArenaStyles() {
     .black-pawn-arena-help__box button{display:block;margin:18px 0 0 auto;padding:10px 16px;border:3px solid #f0d69c;background:#9b7137;color:white;font:inherit;cursor:pointer}
     .black-pawn-arena-hud__status{margin-top:6px;color:#f4d995}
     .battle-piece-warning-layer{position:fixed;inset:0;z-index:28;pointer-events:none;overflow:hidden}
+    .makemake-ability-bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:29;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:min(94vw,900px);pointer-events:auto}
+    .makemake-ability-button{border:2px solid #9b75e8;background:rgba(20,16,35,.94);color:#f4eaff;padding:9px 11px;font:9px/1.4 "Press Start 2P","Courier New",monospace;cursor:pointer}
+    .makemake-ability-button[aria-pressed=true]{background:#5d3b91;border-color:#c9a8ff;box-shadow:0 0 12px #9b75e8}
+    .makemake-ability-button:disabled{opacity:.38;cursor:not-allowed}
+    .makemake-ability-status{position:fixed;left:50%;bottom:66px;transform:translateX(-50%);z-index:29;padding:7px 10px;background:rgba(12,13,18,.9);color:#d8c5ff;font:9px/1.5 "Press Start 2P","Courier New",monospace;pointer-events:none;text-align:center}
+
     .battle-piece-warning{position:absolute;transform:translate(-50%,-100%);font:30px/1 sans-serif;filter:drop-shadow(2px 3px 2px #08090d);animation:battle-warning-float 0.42s ease-out both;white-space:nowrap}
     @keyframes battle-warning-float{from{opacity:0;translate:0 12px;scale:.7}to{opacity:1;translate:0 0;scale:1}}
   `;
@@ -51,6 +57,7 @@ export function createBlackPawnArenaView(THREE, {
   renderer,
   viewport,
   onMove,
+  onAbility = null,
   getBattle,
   getLegalMoves,
   onTipsDismiss = () => {},
@@ -87,6 +94,8 @@ export function createBlackPawnArenaView(THREE, {
   const tiles = new Map();
   const tileMaterials = new Map();
   const pieceModels = new Map();
+  const illusionModels = new Map();
+  const illusionMarkers = new Map();
   const moveAnimations = new Map();
   const animationCallbacks = [];
   const baseColors = [0x3b3030, 0x171719];
@@ -180,6 +189,19 @@ export function createBlackPawnArenaView(THREE, {
     </div>
   `;
   viewport.append(hud, help);
+  const abilityBar = document.createElement("div");
+  abilityBar.className = "makemake-ability-bar";
+  abilityBar.innerHTML = `
+    <button class="makemake-ability-button" data-ability="tentaculada" type="button">Tentaculada · 3</button>
+    <button class="makemake-ability-button" data-ability="ilusionismo" type="button">Ilusionismo · 8</button>
+    <button class="makemake-ability-button" data-ability="extensaoSombria" type="button">Extensão Sombria · 6</button>
+    <button class="makemake-ability-button" data-ability="truque" type="button">Truque · 5</button>
+    <button class="makemake-ability-button" data-ability="aprisionamento" type="button">Aprisionamento · 7</button>
+  `;
+  const abilityStatus = document.createElement("div");
+  abilityStatus.className = "makemake-ability-status";
+  abilityStatus.hidden = true;
+  viewport.append(abilityBar, abilityStatus);
   const warningLayer = document.createElement("div");
   warningLayer.className = "battle-piece-warning-layer";
   viewport.append(warningLayer);
@@ -243,6 +265,39 @@ export function createBlackPawnArenaView(THREE, {
   const pointer = new THREE.Vector2();
   let selectedPieceId = null;
   let legalSquares = [];
+  let selectedAbilityId = null;
+  let abilityPieceId = null;
+
+  function updateAbilityButtons(battle) {
+    const aura = battle?.metadata?.makemakeAura?.aura ?? 0;
+    const costs = { tentaculada: 3, ilusionismo: 8, extensaoSombria: 6, truque: 5, aprisionamento: 7 };
+    for (const button of abilityBar.querySelectorAll("[data-ability]")) {
+      button.disabled = battle?.turn !== "white" || aura < costs[button.dataset.ability] || battle?.status !== "active";
+      button.setAttribute("aria-pressed", String(button.dataset.ability === selectedAbilityId));
+    }
+  }
+  function setAbilityStatus(message) {
+    abilityStatus.textContent = message;
+    abilityStatus.hidden = !message;
+  }
+  abilityBar.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-ability]");
+    if (!button || button.disabled) return;
+    selectedAbilityId = selectedAbilityId === button.dataset.ability ? null : button.dataset.ability;
+    abilityPieceId = null;
+    selectedPieceId = null;
+    legalSquares = [];
+    const messages = {
+      tentaculada: "Escolha uma peça e depois uma casa vazia alinhada.",
+      ilusionismo: "Escolha uma peça e uma casa vazia para criar uma cópia falsa.",
+      extensaoSombria: "Escolha o fim da barreira (até 3 casas de Makemake).",
+      truque: "Escolha uma casa vazia para teleportar Makemake.",
+      aprisionamento: "Escolha uma peça inimiga a até 3 casas.",
+    };
+    setAbilityStatus(selectedAbilityId ? messages[selectedAbilityId] : "");
+    updateAbilityButtons(getBattle());
+    paintSelection();
+  });
 
   function paintSelection() {
     for (const [square, material] of tileMaterials) {
@@ -309,6 +364,46 @@ export function createBlackPawnArenaView(THREE, {
     statusLabel.textContent = battle.turn === "white" ? "Turno: Joker Pawn / Makemake" : `Turno: ${enemyTurnLabel}`;
     const aura = battle.metadata?.makemakeAura;
     auraLabel.textContent = `Aura de Makemake: ${aura?.aura ?? 0}/${aura?.maximum ?? 20}`;
+    updateAbilityButtons(battle);
+    const liveIllusions = new Set((battle.metadata?.illusions ?? []).map((illusion) => illusion.id));
+    for (const illusion of battle.metadata?.illusions ?? []) {
+      let model = illusionModels.get(illusion.id);
+      if (!model) {
+        const source = battle.pieces.find((piece) => piece.id === illusion.sourcePieceId);
+        const characterId = source?.attributes?.characterId ?? illusion.type;
+        model = createCharacterModel(THREE, characterId, "world", {
+          scale: 0.9,
+          primaryColor: illusion.color === "white" ? 0xdedede : 0x252525,
+        });
+        model.name = illusion.id;
+        model.userData.isIllusion = true;
+        group.add(model);
+        illusionModels.set(illusion.id, model);
+        const marker = new THREE.Mesh(
+          new THREE.TorusGeometry(0.62, 0.045, 8, 28),
+          new THREE.MeshBasicMaterial({ color: 0x42a5ff, transparent: true, opacity: 0.95 })
+        );
+        marker.rotation.x = Math.PI / 2;
+        marker.visible = false;
+        group.add(marker);
+        illusionMarkers.set(illusion.id, marker);
+      }
+      const position = squareToWorld(illusion.position, arenaFiles, arenaRanks);
+      model.position.set(position.x, 0, position.z);
+      model.visible = true;
+      const marker = illusionMarkers.get(illusion.id);
+      if (marker) {
+        marker.position.set(position.x, 0.13, position.z);
+        marker.visible = selectedPieceId === "makemake-battle";
+      }
+    }
+    for (const [id, model] of illusionModels) {
+      if (!liveIllusions.has(id)) {
+        model.visible = false;
+        const marker = illusionMarkers.get(id);
+        if (marker) marker.visible = false;
+      }
+    }
     showMoveWarnings(battle.lastEvaluation);
     paintSelection();
   }
@@ -379,6 +474,43 @@ export function createBlackPawnArenaView(THREE, {
     const hitPiece = findBattlePiece(hit);
     const destination = hitPiece?.userData.square ?? hit.userData.arenaSquare ?? null;
 
+    if (selectedAbilityId && typeof onAbility === "function") {
+      const ability = selectedAbilityId;
+      if (ability === "tentaculada" || ability === "ilusionismo") {
+        if (!abilityPieceId) {
+          if (hitPiece) {
+            abilityPieceId = hitPiece.userData.battlePieceId;
+            setAbilityStatus("Agora escolha uma casa vazia.");
+          }
+          return;
+        }
+        if (destination && !hitPiece) {
+          onAbility(ability, { pieceId: abilityPieceId, destination });
+          selectedAbilityId = null;
+          abilityPieceId = null;
+          setAbilityStatus("");
+          updateAbilityButtons(getBattle());
+        }
+        return;
+      }
+      if (ability === "extensaoSombria" || ability === "truque") {
+        if (destination && !hitPiece) {
+          onAbility(ability, { destination });
+          selectedAbilityId = null;
+          setAbilityStatus("");
+          updateAbilityButtons(getBattle());
+        }
+        return;
+      }
+      if (ability === "aprisionamento" && hitPiece && hitPiece.userData.pieceColor === "black") {
+        onAbility(ability, { pieceId: hitPiece.userData.battlePieceId });
+        selectedAbilityId = null;
+        setAbilityStatus("");
+        updateAbilityButtons(getBattle());
+        return;
+      }
+    }
+
     if (selectedPieceId && destination && legalSquares.includes(destination)) {
       const movingId = selectedPieceId;
       selectedPieceId = null;
@@ -391,6 +523,9 @@ export function createBlackPawnArenaView(THREE, {
     if (hitPiece?.userData.pieceColor === "white") {
       selectedPieceId = hitPiece.userData.battlePieceId;
       legalSquares = getLegalMoves(battle, selectedPieceId);
+      for (const [id, marker] of illusionMarkers) {
+        marker.visible = selectedPieceId === "makemake-battle" && illusionModels.get(id)?.visible === true;
+      }
       paintSelection();
       return;
     }
@@ -411,7 +546,13 @@ export function createBlackPawnArenaView(THREE, {
     hud.remove();
     help.remove();
     warningLayer.remove();
+    abilityBar.remove();
+    abilityStatus.remove();
     activeWarnings.splice(0).forEach((warning) => warning.element.remove());
+    for (const model of illusionModels.values()) group.remove(model);
+    for (const marker of illusionMarkers.values()) group.remove(marker);
+    illusionModels.clear();
+    illusionMarkers.clear();
     scene.remove(group);
     group.traverse((object) => {
       object.geometry?.dispose?.();
