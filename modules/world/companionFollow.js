@@ -243,7 +243,7 @@ export function updateCompanionFollower(session, deltaTime) {
         session.followTarget = null;
         return false;
       }
-    } else if (!session.followTarget) {
+    } else if (!session.followTarget && !session.forceFollow) {
       return false;
     }
 
