@@ -213,6 +213,9 @@ export function createDialogSystem(options = {}) {
     session: null,
     status: "active",
     autoAdvanceTimer: null,
+    revealTimer: null,
+    isTyping: false,
+    revealComplete: true,
   };
 
   function finishDialogue(result = "closed", closeElement = true) {
@@ -224,6 +227,12 @@ export function createDialogSystem(options = {}) {
       globalThis.clearTimeout(system.autoAdvanceTimer);
       system.autoAdvanceTimer = null;
     }
+    if (system.revealTimer !== null) {
+      globalThis.clearTimeout(system.revealTimer);
+      system.revealTimer = null;
+    }
+    system.isTyping = false;
+    system.revealComplete = true;
     system.session = null;
 
     if (closeElement && element.open) {
@@ -247,15 +256,59 @@ export function createDialogSystem(options = {}) {
       globalThis.clearTimeout(system.autoAdvanceTimer);
       system.autoAdvanceTimer = null;
     }
+    if (system.revealTimer !== null) {
+      globalThis.clearTimeout(system.revealTimer);
+      system.revealTimer = null;
+    }
     system.speakerElement.textContent = node.speaker;
     const displayText = node.text.replace(/\{\{([\w-]+)\}\}/g, (_, key) => system.session?.inputValues?.[key] ?? "");
-    system.textElement.textContent = displayText;
+    system.textElement.textContent = "";
+    system.isTyping = true;
+    system.revealComplete = false;
     options.onNode?.({ ...node, text: displayText }, system.session?.dialogueId ?? null);
     system.choicesElement.replaceChildren();
 
     const hasChoices = (node.choices?.length ?? 0) > 0;
     system.element.dataset.mode = node.input ? "input" : hasChoices ? "choices" : "speaking";
     system.nextButton.hidden = true;
+
+    const characters = [...displayText];
+    let characterIndex = 0;
+    const typingIntervalMs = Number.isFinite(options.typingIntervalMs)
+      ? Math.max(12, options.typingIntervalMs)
+      : 34;
+    const finishTyping = () => {
+      system.isTyping = false;
+      system.revealComplete = true;
+      system.revealTimer = null;
+      for (const control of system.choicesElement.querySelectorAll("button, input")) {
+        control.disabled = false;
+      }
+      if (options.autoAdvance && !hasChoices && !node.input) {
+        const extraPause = Number.isFinite(options.speechPauseMs)
+          ? Math.max(0, options.speechPauseMs)
+          : 350;
+        system.autoAdvanceTimer = globalThis.setTimeout(() => {
+          system.autoAdvanceTimer = null;
+          handleNext();
+        }, extraPause);
+      }
+    };
+    const revealNextCharacter = () => {
+      if (!system.session || system.session.finished) return;
+      if (characterIndex >= characters.length) {
+        finishTyping();
+        return;
+      }
+      const character = characters[characterIndex++];
+      system.textElement.textContent += character;
+      if (/\p{L}/u.test(character)) {
+        options.onCharacter?.(character, node.speaker, system.session?.dialogueId ?? null);
+      }
+      const punctuationPause = /[,.!?;:…]/u.test(character) ? typingIntervalMs * 4 : 0;
+      system.revealTimer = globalThis.setTimeout(revealNextCharacter, typingIntervalMs + punctuationPause);
+    };
+    revealNextCharacter();
 
     for (const choice of node.choices ?? []) {
       const label = choice.label.replace(/\{\{([\w-]+)\}\}/g, (_, key) => system.session?.inputValues?.[key] ?? "");
@@ -267,6 +320,7 @@ export function createDialogSystem(options = {}) {
       );
 
       button.type = "button";
+      button.disabled = true;
       button.dataset.choiceId = choice.id;
       button.addEventListener("click", () => {
         if (!system.session || system.session.finished) return;
@@ -299,6 +353,7 @@ export function createDialogSystem(options = {}) {
       input.maxLength = Number.isInteger(node.input.maxLength) ? node.input.maxLength : 24;
       input.autocomplete = "off";
       input.required = true;
+      input.disabled = true;
       input.value = system.session?.inputValues?.[node.input.id] ?? "";
       input.setAttribute("aria-label", node.input.label ?? "Texto");
       input.addEventListener("keydown", (event) => {
@@ -312,6 +367,7 @@ export function createDialogSystem(options = {}) {
         node.input.submitLabel ?? "Confirmar"
       );
       submitButton.type = "button";
+      submitButton.disabled = true;
       const submitInput = () => {
         if (!system.session || system.session.finished) return;
         const value = input.value.trim().replace(/\s+/g, " ");
@@ -339,19 +395,6 @@ export function createDialogSystem(options = {}) {
       ? "Continuar"
       : "Encerrar conversa";
 
-    // Falas sem escolhas avançam sozinhas somente depois da animação do balão.
-    // Nós com escolhas/entrada permanecem aguardando a decisão do jogador.
-    if (options.autoAdvance && !hasChoices && !node.input) {
-      const letterCount = [...displayText].filter((character) => /\p{L}/u.test(character)).length;
-      const animationDuration = Math.max(150, letterCount * 150);
-      const extraPause = Number.isFinite(options.speechPauseMs)
-        ? Math.max(0, options.speechPauseMs)
-        : 350;
-      system.autoAdvanceTimer = globalThis.setTimeout(() => {
-        system.autoAdvanceTimer = null;
-        handleNext();
-      }, animationDuration + extraPause);
-    }
   }
 
   function moveToNode(nodeId, selectedChoiceId = null) {
@@ -368,6 +411,10 @@ export function createDialogSystem(options = {}) {
     if (system.autoAdvanceTimer !== null) {
       globalThis.clearTimeout(system.autoAdvanceTimer);
       system.autoAdvanceTimer = null;
+    }
+    if (system.revealTimer !== null) {
+      globalThis.clearTimeout(system.revealTimer);
+      system.revealTimer = null;
     }
     session.currentNodeId = node.id;
     session.selectedChoiceId = selectedChoiceId;
