@@ -109,6 +109,10 @@ let ambientPieceMovement = null;
 let jokerFollower;
 let blackPawnFollower;
 let blackPawnModel = null;
+let blackBishopModel = null;
+let blackBishopFollower = null;
+let blackPawnBModel = null;
+let blackPawnBFollower = null;
 let activeCharacterModel = null;
 let activeCharacterId = "joker-pawn";
 let controllingMakemake = false;
@@ -633,8 +637,13 @@ async function createScene() {
           });
           return;
         }
-        if (interaction.type === "dialogue" && interfaceUI?.dialogs) {
+        if ((interaction.type === "dialogue" || interaction.type === "recruitment") && interfaceUI?.dialogs) {
           startDialogue(interfaceUI.dialogs, interaction.dialogue);
+          return;
+        }
+        if (interaction.type === "battle") {
+          blackBishopStoryState.battlePending = true;
+          startBlackBishopBattle();
           return;
         }
         return;
@@ -1427,7 +1436,7 @@ function getActiveStatusId() {
 }
 
 function configurePartyFollowers() {
-  const sessions = [companionFollower, jokerFollower, blackPawnFollower].filter(Boolean);
+  const sessions = [companionFollower, jokerFollower, blackPawnFollower, blackBishopFollower, blackPawnBFollower].filter(Boolean);
   const following = sessions.filter((session) => session.follower !== activeCharacterModel);
   following.forEach((session, index) => {
     session.leader = activeCharacterModel;
@@ -1441,6 +1450,8 @@ function configurePartyFollowers() {
 
 function getActiveCharacterName() {
   return activeCharacterId === "black-pawn-a" ? blackPawnStoryState.displayName
+    : activeCharacterId === "black-bishop-a" ? blackBishopStoryState.displayName
+    : activeCharacterId === "black-pawn-b" ? blackBishopStoryState.pawnBName
     : activeCharacterId === "makemake" ? "Makemake" : "Joker Pawn";
 }
 
@@ -1451,6 +1462,12 @@ function switchControlledCharacter() {
     { id: "makemake", model: companionModel },
     ...(blackPawnStoryState.recruited && blackPawnModel
       ? [{ id: "black-pawn-a", model: blackPawnModel }]
+      : []),
+    ...(blackBishopStoryState.recruited && blackBishopModel
+      ? [{ id: "black-bishop-a", model: blackBishopModel }]
+      : []),
+    ...(blackBishopStoryState.pawnBRecruited && blackPawnBModel
+      ? [{ id: "black-pawn-b", model: blackPawnBModel }]
       : []),
   ];
   const currentIndex = party.findIndex((member) => member.id === activeCharacterId);
@@ -1782,6 +1799,12 @@ function getCurrentCampaignData() {
       ...(blackPawnStoryState.recruited && blackPawnModel
         ? { "black-pawn-a": captureCharacterTransform(blackPawnModel) }
         : {}),
+      ...(blackBishopStoryState.recruited && blackBishopModel
+        ? { "black-bishop-a": captureCharacterTransform(blackBishopModel) }
+        : {}),
+      ...(blackBishopStoryState.pawnBRecruited && blackPawnBModel
+        ? { "black-pawn-b": captureCharacterTransform(blackPawnBModel) }
+        : {}),
     },
     progression: getWorldStatusSnapshot(worldStatusDisplay),
     itemCatalog: getItemCatalogSnapshot(itemCatalog),
@@ -1812,6 +1835,16 @@ function getCurrentCampaignData() {
         defeated: blackBishopStoryState.defeated,
         checkmated: blackBishopStoryState.checkmated,
         recruited: blackBishopStoryState.recruited,
+        rewardsGranted: blackBishopStoryState.rewardsGranted,
+        pawnBRecruited: blackBishopStoryState.pawnBRecruited,
+        displayName: blackBishopStoryState.displayName,
+        pawnBName: blackBishopStoryState.pawnBName,
+      },
+      blackPawnB: {
+        interactionCount: blackPawnBStoryState.interactionCount,
+        defeated: blackPawnBStoryState.defeated,
+        recruited: blackPawnBStoryState.recruited,
+        displayName: blackPawnBStoryState.displayName,
       },
     },
     pieces: [],
@@ -1902,6 +1935,7 @@ function loadCurrentCampaign(notifications) {
 
     blackPawnStoryState = createBlackPawnStoryState(data.story?.blackPawn ?? {});
     blackBishopStoryState = createBlackBishopStoryState(data.story?.blackBishop ?? {});
+    blackPawnBStoryState = createBlackPawnBStoryState(data.story?.blackPawnB ?? {});
     if (blackPawnStoryState.defeated) removeBlackPawnFromWorld();
     if (blackBishopStoryState.released) {
       const bishopPiece = board?.pieces?.find((piece) => piece.coordinate === BLACK_BISHOP_COORDINATE);
