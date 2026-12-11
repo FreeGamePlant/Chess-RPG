@@ -38,7 +38,7 @@ export function createStandardChessPieceModel(THREE, type, options = {}) {
     add(new THREE.TorusGeometry(0.235, 0.045, 10, 28), accentMaterial, 0, 1.105, 0, { x: Math.PI / 2 });
     add(new THREE.SphereGeometry(0.32, 24, 18), bodyMaterial, 0, 1.39, 0);
   } else if (type === "bishop") {
-    // Silhueta Staunton: pé escalonado, haste fina, bojo arredondado e mitra.
+    // Corpo Staunton com pé largo, bojo e haste estreita.
     const bishopProfile = [
       new THREE.Vector2(0.46, 0.16), new THREE.Vector2(0.53, 0.21),
       new THREE.Vector2(0.51, 0.27), new THREE.Vector2(0.39, 0.33),
@@ -49,29 +49,48 @@ export function createStandardChessPieceModel(THREE, type, options = {}) {
       new THREE.Vector2(0.22, 1.4), new THREE.Vector2(0.16, 1.46),
     ];
     add(new THREE.LatheGeometry(bishopProfile, 40), bodyMaterial, 0, 0, 0);
-    // Anéis torneados que destacam a base e o colar do bispo.
     add(new THREE.TorusGeometry(0.405, 0.035, 10, 32), accentMaterial, 0, 0.34, 0, { x: Math.PI / 2 });
     add(new THREE.TorusGeometry(0.285, 0.035, 10, 32), accentMaterial, 0, 1.2, 0, { x: Math.PI / 2 });
-    add(new THREE.SphereGeometry(0.145, 24, 18), accentMaterial, 0, 1.48, 0);
-    // Mitra alta e afunilada, com ponta arredondada.
-    add(new THREE.ConeGeometry(0.205, 0.43, 24), bodyMaterial, 0, 1.77, 0);
-    add(new THREE.SphereGeometry(0.07, 18, 14), accentMaterial, 0, 2.0, 0);
-    // Fenda escura diagonal visível na face frontal da mitra.
-    const slit = add(new THREE.BoxGeometry(0.045, 0.3, 0.035), accentMaterial, 0, 1.77, 0.17);
+
+    // Cúpula arredondada e cortada na base.
+    add(new THREE.SphereGeometry(0.205, 28, 18, 0, Math.PI * 2, 0, Math.PI / 2), bodyMaterial, 0, 1.49, 0);
+    // Duas divisões triangulares: a frontal é maior e recebe a bolinha na ponta.
+    const frontMitra = add(new THREE.ConeGeometry(0.205, 0.49, 4), bodyMaterial, 0, 1.735, 0.105);
+    frontMitra.rotation.y = Math.PI / 4;
+    const rearMitra = add(new THREE.ConeGeometry(0.16, 0.34, 4), bodyMaterial, 0, 1.68, -0.135);
+    rearMitra.rotation.y = Math.PI / 4;
+    add(new THREE.SphereGeometry(0.075, 18, 14), accentMaterial, 0, 2.0, 0.105);
+    const slit = add(new THREE.BoxGeometry(0.035, 0.29, 0.035), accentMaterial, 0, 1.75, 0.285);
     slit.rotation.z = -0.48;
-  } else {
-    const profile = [
-      new THREE.Vector2(0,0),new THREE.Vector2(0.34,0),new THREE.Vector2(0.39,0.06),
-      new THREE.Vector2(0.33,0.12),new THREE.Vector2(0.26,0.18),new THREE.Vector2(0.2,0.28),
-      new THREE.Vector2(0.16,0.42),new THREE.Vector2(0.2,0.51),new THREE.Vector2(0.24,0.58),
-      new THREE.Vector2(0.2,0.66),new THREE.Vector2(0.13,0.72),new THREE.Vector2(0,0.76)
+  } else if (type === "rook") {
+    // Torre Staunton robusta, com fuste cilíndrico e coroa de ameias.
+    const rookProfile = [
+      new THREE.Vector2(0.46,0.16), new THREE.Vector2(0.53,0.22),
+      new THREE.Vector2(0.48,0.31), new THREE.Vector2(0.39,0.38),
+      new THREE.Vector2(0.35,0.52), new THREE.Vector2(0.34,1.38),
+      new THREE.Vector2(0.4,1.48), new THREE.Vector2(0.43,1.56),
     ];
-    add(new THREE.LatheGeometry(profile, 40), bodyMaterial, 0, 0.13, 0);
-  }
-  if (type === "rook") {
-    add(new THREE.CylinderGeometry(0.22,0.25,0.24,24),bodyMaterial,0,1.01,0);
-    add(new THREE.CylinderGeometry(0.27,0.27,0.08,24),accentMaterial,0,1.17,0);
-    for(let n=0;n<8;n++){const a=n*Math.PI/4;add(new THREE.BoxGeometry(0.12,0.15,0.13),bodyMaterial,Math.cos(a)*0.2,1.27,Math.sin(a)*0.2);}
+    add(new THREE.LatheGeometry(rookProfile, 36), bodyMaterial, 0, 0, 0);
+    add(new THREE.TorusGeometry(0.39,0.035,10,32), accentMaterial, 0, 0.38, 0, {x:Math.PI/2});
+    add(new THREE.CylinderGeometry(0.44,0.44,0.12,24), accentMaterial, 0, 1.57, 0);
+    add(new THREE.CylinderGeometry(0.39,0.39,0.12,24), bodyMaterial, 0, 1.69, 0);
+    for(let n=0;n<8;n++){
+      const a=n*Math.PI/4;
+      const block=add(new THREE.BoxGeometry(0.15,0.25,0.15),bodyMaterial,Math.cos(a)*0.3,1.86,Math.sin(a)*0.3);
+      block.rotation.y=a;
+    }
+  } else if (type === "horse") {
+    // Cavalo Staunton: pescoço arqueado, focinho e crina esculpidos.
+    const neck=add(new THREE.CylinderGeometry(0.22,0.34,0.94,18),bodyMaterial,0,0.98,0,{z:-0.25});
+    neck.rotation.x=-0.08;
+    add(new THREE.SphereGeometry(0.25,20,16),bodyMaterial,0,1.38,0.08);
+    add(new THREE.BoxGeometry(0.25,0.24,0.4),bodyMaterial,0,1.25,0.27,{x:-0.12});
+    add(new THREE.ConeGeometry(0.07,0.27,12),accentMaterial,-0.13,1.7,0.04,{z:-0.18});
+    add(new THREE.ConeGeometry(0.07,0.27,12),accentMaterial,0.13,1.7,0.04,{z:-0.18});
+    add(new THREE.SphereGeometry(0.045,12,10),accentMaterial,0.13,1.42,0.285);
+    for(let n=0;n<4;n++){
+      add(new THREE.ConeGeometry(0.085,0.22,8),accentMaterial,0,1.43-n*0.17,-0.19,{x:Math.PI/2});
+    }
   } else if (type === "queen") {
     add(new THREE.TorusGeometry(0.2,0.045,10,28),accentMaterial,0,1.0,0);
     add(new THREE.SphereGeometry(0.09,18,14),bodyMaterial,0,1.13,0);
@@ -80,17 +99,9 @@ export function createStandardChessPieceModel(THREE, type, options = {}) {
     add(new THREE.SphereGeometry(0.09,18,14),bodyMaterial,0,1.02,0);
     add(new THREE.BoxGeometry(0.09,0.36,0.09),accentMaterial,0,1.2,0);
     add(new THREE.BoxGeometry(0.29,0.09,0.09),accentMaterial,0,1.24,0);
-  } else if (type === "horse") {
-    // Cabeça de cavalo estilizada, inclinada para a frente.
-    add(new THREE.CylinderGeometry(0.13,0.19,0.38,16),bodyMaterial,0,0.96,0,{z:-0.34});
-    add(new THREE.BoxGeometry(0.22,0.34,0.16),bodyMaterial,0.02,1.15,0.02,{z:-0.42});
-    add(new THREE.ConeGeometry(0.07,0.2,12),accentMaterial,-0.08,1.38,0.02,{z:-0.2});
-    add(new THREE.ConeGeometry(0.07,0.2,12),accentMaterial,0.09,1.37,0.02,{z:-0.2});
-    add(new THREE.SphereGeometry(0.035,12,10),accentMaterial,0.12,1.18,0.105);
-    add(new THREE.TorusGeometry(0.13,0.035,8,18),accentMaterial,0,1.03,-0.02,{x:Math.PI/2});
   }
   // O bispo deve se destacar claramente das demais peças tradicionais.
-  if (type === "bishop") model.scale.setScalar(1.5);
+  if (["bishop", "rook", "horse"].includes(type)) model.scale.setScalar(1.5);
   model.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
   return model;
 }
