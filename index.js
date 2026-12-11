@@ -1245,6 +1245,112 @@ function recruitBlackPawn({ silent = false, name = blackPawnStoryState.displayNa
   return true;
 }
 
+function findMapPieceForRecruitment(coordinate) {
+  return board?.pieces?.find((piece) =>
+    piece.coordinate === coordinate ||
+    piece.id === `map-piece-${coordinate}` ||
+    piece.model?.userData?.pieceId === `map-piece-${coordinate}`
+  ) ?? null;
+}
+
+function recruitBlackBishopAndPawnB({
+  silent = false,
+  bishopName = blackBishopStoryState.displayName,
+  pawnBName = blackBishopStoryState.pawnBName,
+  includePawnB = !blackPawnBStoryState.defeated,
+} = {}) {
+  if (!characterInventories || !worldStatusDisplay || !board) return false;
+  const bishopMapPiece = findMapPieceForRecruitment(BLACK_BISHOP_COORDINATE);
+  const pawnBMapPiece = includePawnB ? findMapPieceForRecruitment("y10") : null;
+  if (!bishopMapPiece?.model || (includePawnB && !pawnBMapPiece?.model)) {
+    if (!silent) showLootNotification("Não foi possível localizar os dois modelos para concluir o recrutamento.", "warning");
+    return false;
+  }
+
+  const bishopDisplayName = String(bishopName ?? "Bispo Preto A").trim().replace(/\\s+/g, " ") || "Bispo Preto A";
+  const pawnDisplayName = String(pawnBName ?? "Peão Preto B").trim().replace(/\\s+/g, " ") || "Peão Preto B";
+
+  const registerRecruitedMapPiece = (mapPiece, coordinate, characterId, displayName, type) => {
+    const model = mapPiece.model;
+    unregisterTileOccupant(tileOccupancy, mapPiece.id);
+    unregisterTileOccupant(tileOccupancy, `map-piece-${coordinate}`);
+    registerTileOccupant(tileOccupancy, characterId, model.position);
+    model.name = displayName;
+    model.userData = {
+      ...model.userData,
+      pieceId: characterId,
+      characterId,
+      characterKey: displayName,
+      pieceType: type,
+      displayName,
+      interactable: false,
+      recruited: true,
+      ambientMovementEnabled: false,
+      speechHeight: 2.4,
+    };
+    registerWorldPieceStatus(worldStatusDisplay, {
+      id: characterId, object: model, name: displayName, type,
+    });
+    const follower = createCompanionFollower(THREE, activeCharacterModel ?? playerModel, model, {
+      board, tileOccupancy, actorId: characterId, limitations, canOccupyPosition,
+      stepSpeed: explorationController.moveSpeed, jumpHeight: type === "P" ? 0.32 : 0,
+      smoothness: 5,
+      getMovementSpeedMultiplier: () => getCharacterMovementMultiplier(characterId),
+    });
+    return { model, follower };
+  };
+
+  if (!blackBishopStoryState.rewardsGranted) {
+    ensureCharacterInventory(characterInventories, "black-bishop-a", 3);
+    const bishopCoins = 45 + (blackBishopStoryState.fishPurchased ? 3 : 0) +
+      (blackBishopStoryState.breadPurchased ? 2 : 0);
+    addInventoryItem(characterInventories, "black-bishop-a", itemCatalog, "gcc-coin", bishopCoins);
+    if (!blackBishopStoryState.fishPurchased) {
+      addInventoryItem(characterInventories, "black-bishop-a", itemCatalog, "fish", 2);
+    }
+    if (!blackBishopStoryState.breadPurchased) {
+      addInventoryItem(characterInventories, "black-bishop-a", itemCatalog, "bread", 1);
+    }
+    if (includePawnB) {
+      ensureCharacterInventory(characterInventories, "black-pawn-b", 2);
+      addInventoryItem(characterInventories, "black-pawn-b", itemCatalog, "gcc-coin", 10);
+    }
+    blackBishopStoryState.rewardsGranted = true;
+  }
+
+  if (!blackBishopStoryState.recruited || !blackBishopModel) {
+    const recruited = registerRecruitedMapPiece(
+      bishopMapPiece, BLACK_BISHOP_COORDINATE, "black-bishop-a", bishopDisplayName, "B"
+    );
+    blackBishopModel = recruited.model;
+    blackBishopFollower = recruited.follower;
+  }
+  blackBishopStoryState.displayName = bishopDisplayName;
+  blackBishopStoryState.recruited = true;
+  blackBishopStoryState.defeated = false;
+
+  if (includePawnB && (!blackBishopStoryState.pawnBRecruited || !blackPawnBModel)) {
+    const recruited = registerRecruitedMapPiece(
+      pawnBMapPiece, "y10", "black-pawn-b", pawnDisplayName, "P"
+    );
+    blackPawnBModel = recruited.model;
+    blackPawnBFollower = recruited.follower;
+    blackPawnBStoryState.recruited = true;
+    blackPawnBStoryState.displayName = pawnDisplayName;
+    blackBishopStoryState.pawnBRecruited = true;
+  }
+  configurePartyFollowers();
+  refreshGlobalGCC();
+  refreshWorldStatusCharacterPanel(worldStatusDisplay);
+  if (!silent) {
+    showLootNotification(includePawnB
+      ? `${bishopDisplayName} e ${pawnDisplayName} entraram no grupo! Os inventários dos dois foram adicionados.`
+      : `${bishopDisplayName} entrou no grupo! O Peão Preto B não estava disponível para recrutamento.`,
+      "success");
+  }
+  return true;
+}
+
 function awardBlackPawnEliminationRewards(battle) {
   const capture = [...(battle?.moveHistory ?? [])].reverse()
     .find((entry) => entry.capturedPieceId === "black-pawn-r14");
