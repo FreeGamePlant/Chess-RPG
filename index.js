@@ -1499,8 +1499,8 @@ function recruitBlackBishopAndPawnB({
     return false;
   }
 
-  const bishopDisplayName = String(bishopName ?? "Bispo Preto A").trim().replace(/\\s+/g, " ") || "Bispo Preto A";
-  const pawnDisplayName = String(pawnBName ?? "Peão Preto B").trim().replace(/\\s+/g, " ") || "Peão Preto B";
+  const bishopDisplayName = String(bishopName ?? "Bispo Preto A").trim().replace(/\s+/g, " ") || "Bispo Preto A";
+  const pawnDisplayName = String(pawnBName ?? "Peão Preto B").trim().replace(/\s+/g, " ") || "Peão Preto B";
 
   const registerRecruitedMapPiece = (mapPiece, coordinate, characterId, displayName, type) => {
     const model = mapPiece.model;
