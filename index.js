@@ -695,10 +695,19 @@ function createInterface() {
       // A opção escolhida é a fala do protagonista, não apenas um rótulo de botão.
       const rawLabel = String(choice.label ?? "").trim();
       const separator = rawLabel.indexOf(":");
-      if (separator < 0 || !speechBubbles) return 0;
-      const speakerLabel = rawLabel.slice(0, separator).trim();
-      const quotedText = rawLabel.slice(separator + 1).trim();
+      if (!speechBubbles) return 0;
+      // Ações são rótulos de interface, não falas. Só "speech" representa
+      // o que o personagem efetivamente pronuncia ao executar a ação.
+      if (choice.action && typeof choice.speech !== "string") return 0;
+      const speakerLabel = choice.action
+        ? "Joker Pawn"
+        : separator >= 0 ? rawLabel.slice(0, separator).trim() : "";
+      if (!speakerLabel) return 0;
+      const quotedText = choice.action
+        ? choice.speech
+        : rawLabel.slice(separator + 1).trim();
       const spokenText = quotedText.replace(/^["“]/, "").replace(/["”]$/, "");
+      if (!spokenText) return 0;
       const speakerName = speakerLabel.toLocaleLowerCase("pt-BR");
       if (!["joker pawn", "makemake", "peão preto"].includes(speakerName)) return 0;
       const speakerModel = speakerName === "joker pawn" ? playerModel
