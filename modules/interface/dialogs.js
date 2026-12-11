@@ -225,8 +225,8 @@ export function createDialogSystem(options = {}) {
       const input = system.choicesElement.querySelector(".chess-rpg-dialog__input");
       const keyboard = system.choicesElement.querySelector(".chess-rpg-dialog__virtual-keyboard");
       if (input) {
-        input.readOnly = system.gamepadMode;
-        input.inputMode = system.gamepadMode ? "none" : "text";
+        input.readOnly = false;
+        input.inputMode = "text";
       }
       if (keyboard) keyboard.hidden = !system.gamepadMode;
       if (system.gamepadMode && keyboard && !keyboard.hidden) {
@@ -372,12 +372,12 @@ export function createDialogSystem(options = {}) {
       input.type = "text";
       input.name = node.input.id;
       input.placeholder = node.input.placeholder ?? "Digite um nome";
-      input.maxLength = Number.isInteger(node.input.maxLength) ? node.input.maxLength : 24;
+      input.maxLength = 20;
       input.autocomplete = "off";
       input.required = true;
       input.disabled = true;
-      input.readOnly = system.gamepadMode;
-      input.inputMode = system.gamepadMode ? "none" : "text";
+      input.readOnly = false;
+      input.inputMode = "text";
       input.value = system.session?.inputValues?.[node.input.id] ?? "";
       input.setAttribute("aria-label", node.input.label ?? "Texto");
       input.addEventListener("keydown", (event) => {
@@ -389,37 +389,112 @@ export function createDialogSystem(options = {}) {
       const keyboard = createElement(document, "div", "chess-rpg-dialog__virtual-keyboard");
       keyboard.hidden = !system.gamepadMode;
       keyboard.setAttribute("aria-label", "Teclado virtual para escolher o nome");
-      const keyboardRows = [
-        [..."QWERTYUIOP"],
-        [..."ASDFGHJKL"],
-        [..."ZXCVBNM"],
-        ["Á", "É", "Í", "Ó", "Ú", "Ç"],
-        ["ESPAÇO", "APAGAR", "LIMPAR"],
-      ];
-      keyboardRows.forEach((row, rowIndex) => {
-        const rowElement = createElement(document, "div", "chess-rpg-dialog__virtual-keyboard-row");
-        row.forEach((key, columnIndex) => {
-          const keyButton = createElement(document, "button", "chess-rpg-button chess-rpg-dialog__virtual-key", key);
-          keyButton.type = "button";
-          keyButton.disabled = true;
-          keyButton.dataset.keyRow = String(rowIndex);
-          keyButton.dataset.keyColumn = String(columnIndex);
-          keyButton.dataset.virtualKey = key;
-          keyButton.addEventListener("click", () => {
-            if (!system.session || system.session.finished || input.disabled) return;
-            if (key === "APAGAR") input.value = [...input.value].slice(0, -1).join("");
-            else if (key === "LIMPAR") input.value = "";
-            else if (key === "ESPAÇO") {
-              if (input.value.length < input.maxLength) input.value += " ";
-            } else if (input.value.length < input.maxLength) input.value += key;
-            input.value = input.value.slice(0, input.maxLength);
-            input.setCustomValidity("");
-          });
-          rowElement.appendChild(keyButton);
-        });
-        keyboard.appendChild(rowElement);
-      });
 
+      const keyboardState = { mode: "letters", shift: false, caps: false };
+      const keyboardRows = [];
+      const modeRow = createElement(document, "div", "chess-rpg-dialog__virtual-keyboard-row chess-rpg-dialog__keyboard-modes");
+      const modes = [
+        ["ABC", "letters"], ["ÁÉÍ", "accented"], ["123", "numeric"], ["#+=", "symbols"],
+      ];
+      const allKeyboardButtons = [];
+      const makeKeyboardButton = (label, row, column, action, extraClass = "") => {
+        const button = createElement(document, "button", `chess-rpg-button chess-rpg-dialog__virtual-key ${extraClass}`.trim(), label);
+        button.type = "button";
+        button.disabled = true;
+        button.dataset.keyRow = String(row);
+        button.dataset.keyColumn = String(column);
+        button.dataset.virtualKey = label;
+        if (action) button.addEventListener("click", () => {
+          if (!system.session || system.session.finished || input.disabled) return;
+          action();
+        });
+        allKeyboardButtons.push(button);
+        return button;
+      };
+      const appendCharacter = (character) => {
+        if (input.value.length >= input.maxLength) return;
+        const start = input.selectionStart ?? input.value.length;
+        const end = input.selectionEnd ?? start;
+        input.setRangeText(character, start, end, "end");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      const renderKeyboard = () => {
+        keyboard.replaceChildren();
+        modeRow.replaceChildren();
+        modes.forEach(([label, mode], index) => {
+          const button = makeKeyboardButton(label, 0, index, () => {
+            keyboardState.mode = mode;
+            keyboardState.shift = false;
+            renderKeyboard();
+          }, keyboardState.mode === mode ? "chess-rpg-dialog__virtual-key--selected" : "");
+          modeRow.appendChild(button);
+        });
+        keyboard.appendChild(modeRow);
+
+        const rows = keyboardState.mode === "letters"
+          ? ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
+          : keyboardState.mode === "accented"
+            ? ["áàâãäåæ", "éèêëẽ", "íìîïóòôõö", "úùûüçñý"]
+            : keyboardState.mode === "numeric"
+              ? ["123", "456", "789", "0.,-"]
+              : ["!@#$%&*()", "[]{}<>", "+-=_/\\|", "?:;'\"~`"];
+        rows.forEach((characters, rowIndex) => {
+          const rowElement = createElement(document, "div", "chess-rpg-dialog__virtual-keyboard-row");
+          [...characters].forEach((character, columnIndex) => {
+            const upper = keyboardState.caps !== keyboardState.shift;
+            const displayed = upper ? character.toLocaleUpperCase() : character;
+            rowElement.appendChild(makeKeyboardButton(displayed, rowIndex + 1, columnIndex, () => {
+              appendCharacter(displayed);
+              if (keyboardState.shift && !keyboardState.caps) {
+                keyboardState.shift = false;
+                renderKeyboard();
+              }
+            }));
+          });
+          keyboard.appendChild(rowElement);
+        });
+
+        const modifierRow = createElement(document, "div", "chess-rpg-dialog__virtual-keyboard-row");
+        modifierRow.append(
+          makeKeyboardButton("SHIFT", 5, 0, () => { keyboardState.shift = !keyboardState.shift; renderKeyboard(); }, keyboardState.shift ? "chess-rpg-dialog__virtual-key--selected" : ""),
+          makeKeyboardButton("CAPS", 5, 1, () => { keyboardState.caps = !keyboardState.caps; renderKeyboard(); }, keyboardState.caps ? "chess-rpg-dialog__virtual-key--selected" : "")
+        );
+        keyboard.appendChild(modifierRow);
+
+        const utilityRow = createElement(document, "div", "chess-rpg-dialog__virtual-keyboard-row");
+        utilityRow.append(
+          makeKeyboardButton("ESPAÇO", 6, 0, () => appendCharacter(" ")),
+          makeKeyboardButton("APAGAR", 6, 1, () => {
+            const start = input.selectionStart ?? input.value.length;
+            const end = input.selectionEnd ?? start;
+            if (start !== end) input.setRangeText("", start, end, "end");
+            else if (start > 0) input.setRangeText("", start - 1, start, "end");
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+          }),
+          makeKeyboardButton("LIMPAR", 6, 2, () => {
+            input.value = "";
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+          })
+        );
+        keyboard.appendChild(utilityRow);
+      };
+      renderKeyboard();
+
+      input.addEventListener("input", () => {
+        if ([...input.value].length > input.maxLength) {
+          input.value = [...input.value].slice(0, input.maxLength).join("");
+        }
+      });
+      input.addEventListener("paste", (event) => {
+        event.preventDefault();
+        const pasted = event.clipboardData?.getData("text/plain") ?? "";
+        const start = input.selectionStart ?? input.value.length;
+        const end = input.selectionEnd ?? start;
+        const available = input.maxLength - (input.value.length - (end - start));
+        const clipped = [...pasted].slice(0, Math.max(0, available)).join("");
+        input.setRangeText(clipped, start, end, "end");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
       const submitButton = createElement(
         document, "button", "chess-rpg-button chess-rpg-button--primary",
         node.input.submitLabel ?? "Confirmar"
@@ -427,7 +502,7 @@ export function createDialogSystem(options = {}) {
       submitButton.type = "button";
       submitButton.disabled = true;
       submitButton.dataset.virtualSubmit = "true";
-      submitButton.dataset.keyRow = "5";
+      submitButton.dataset.keyRow = "7";
       submitButton.dataset.keyColumn = "1";
       const submitInput = () => {
         if (!system.session || system.session.finished) return;
