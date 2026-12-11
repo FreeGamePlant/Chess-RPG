@@ -482,9 +482,30 @@ export function createDialogSystem(options = {}) {
       renderKeyboard();
 
       keyboard.addEventListener("keydown", (event) => {
-        const isPaste = (event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === "v";
-        const isTextKey = event.key.length === 1 || event.key === "Backspace" || event.key === "Delete";
-        if (!event.altKey && (isPaste || isTextKey)) {
+        if (event.ctrlKey || event.metaKey) {
+          input.focus({ preventScroll: true });
+          return;
+        }
+        if (event.altKey) return;
+        if (event.key.length === 1) {
+          event.preventDefault();
+          appendCharacter(event.key);
+          input.focus({ preventScroll: true });
+        } else if (event.key === "Backspace") {
+          event.preventDefault();
+          const start = input.selectionStart ?? input.value.length;
+          const end = input.selectionEnd ?? start;
+          if (start !== end) input.setRangeText("", start, end, "end");
+          else if (start > 0) input.setRangeText("", start - 1, start, "end");
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          input.focus({ preventScroll: true });
+        } else if (event.key === "Delete") {
+          event.preventDefault();
+          const start = input.selectionStart ?? input.value.length;
+          const end = input.selectionEnd ?? start;
+          if (start !== end) input.setRangeText("", start, end, "end");
+          else if (start < input.value.length) input.setRangeText("", start, start + 1, "end");
+          input.dispatchEvent(new Event("input", { bubbles: true }));
           input.focus({ preventScroll: true });
         }
       });
