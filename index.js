@@ -1871,6 +1871,12 @@ function restorePartyPositions(savedPositions) {
     ...(blackPawnModel && blackPawnStoryState.recruited
       ? [{ id: "black-pawn-a", model: blackPawnModel }]
       : []),
+    ...(blackBishopModel && blackBishopStoryState.recruited
+      ? [{ id: "black-bishop-a", model: blackBishopModel }]
+      : []),
+    ...(blackPawnBModel && blackBishopStoryState.pawnBRecruited
+      ? [{ id: "black-pawn-b", model: blackPawnBModel }]
+      : []),
   ];
   const valid = party.map(({ id }) => [id, positions[id]])
     .filter(([, saved]) => saved?.position &&
@@ -2062,6 +2068,14 @@ function loadCurrentCampaign(notifications) {
       };
       restoreWorldStatusSnapshot(worldStatusDisplay, migratedProgression);
     }
+    if (blackBishopStoryState.recruited) {
+      recruitBlackBishopAndPawnB({
+        silent: true,
+        bishopName: blackBishopStoryState.displayName,
+        pawnBName: blackBishopStoryState.pawnBName,
+        includePawnB: blackBishopStoryState.pawnBRecruited,
+      });
+    }
     if (data.partyPositions) {
       restorePartyPositions(data.partyPositions);
     }
@@ -2074,12 +2088,16 @@ function loadCurrentCampaign(notifications) {
     refreshWorldStatusCharacterPanel(worldStatusDisplay);
 
     const savedActiveCharacter = data.activeCharacter === "black-pawn" ? "black-pawn-a" : data.activeCharacter;
-    if (["makemake", "joker-pawn", "black-pawn-a"].includes(savedActiveCharacter) &&
-        (savedActiveCharacter !== "black-pawn-a" || blackPawnStoryState.recruited)) {
+    if (["makemake", "joker-pawn", "black-pawn-a", "black-bishop-a", "black-pawn-b"].includes(savedActiveCharacter) &&
+        (savedActiveCharacter !== "black-pawn-a" || blackPawnStoryState.recruited) &&
+        (savedActiveCharacter !== "black-bishop-a" || blackBishopStoryState.recruited) &&
+        (savedActiveCharacter !== "black-pawn-b" || blackBishopStoryState.pawnBRecruited)) {
       activeCharacterId = savedActiveCharacter;
       controllingMakemake = activeCharacterId === "makemake";
       activeCharacterModel = activeCharacterId === "makemake" ? companionModel
-        : activeCharacterId === "black-pawn-a" ? blackPawnModel : playerModel;
+        : activeCharacterId === "black-pawn-a" ? blackPawnModel
+        : activeCharacterId === "black-bishop-a" ? blackBishopModel
+        : activeCharacterId === "black-pawn-b" ? blackPawnBModel : playerModel;
       configurePartyFollowers();
       if (explorationSession?.status === "active") {
         clearWorldInput(explorationController);
