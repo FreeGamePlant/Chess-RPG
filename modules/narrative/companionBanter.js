@@ -218,7 +218,9 @@ function buildCandidates(state, context, random = Math.random) {
   // O elenco ativo desbloqueia automaticamente as falas de cada personagem.
   const party = (context.partyMembers ?? [])
     .filter((member) => PARTY_BANTER[member.id] && member.name);
-  for (const initiator of party) {
+  // O pacote complementar de Joker Pawn e Makemake é desbloqueado ao entrar
+  // o primeiro aliado recrutável; sem recrutas, permanecem as falas originais.
+  if (party.length >= 3) for (const initiator of party) {
     const authored = PARTY_BANTER[initiator.id];
     const text = authored.lines[Math.floor(random() * authored.lines.length)];
     const responders = party.filter((member) => member.id !== initiator.id);
