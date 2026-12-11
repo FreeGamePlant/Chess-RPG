@@ -154,7 +154,7 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
   const bishopCaptured = bishop?.status === "captured";
   const pawnCaptured = pawn?.status === "captured";
   const bishopMated = isCheckmated(next, bishop);
-  const pawnMated = isCheckmated(next, pawn);
+  const pawnMated = pawnWasMated || isCheckmated(next, pawn);
   if (pawnMated && pawn?.status === "active") {
     pawn.attributes = { ...pawn.attributes, surrendered: true, checkmated: true };
   }
@@ -179,7 +179,7 @@ export function playBlackBishopMakemakeAbility(battle, abilityId, params = {}) {
   const bishop = getPieceById(next.pieces, "black-bishop-x9");
   const pawn = getPieceById(next.pieces, "black-pawn-y10");
   const bishopMated = isCheckmated(next, bishop);
-  const pawnMated = isCheckmated(next, pawn);
+  const pawnMated = pawnWasMated || isCheckmated(next, pawn);
   if (pawnMated && pawn?.status === "active") {
     pawn.attributes = { ...pawn.attributes, surrendered: true, checkmated: true };
   }
