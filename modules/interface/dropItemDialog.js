@@ -79,7 +79,8 @@ export function createDropItemDialog({ root = document.body, onConfirm, onClose 
       return;
     }
     quantity.setCustomValidity("");
-    onConfirm({ itemId: slot.itemId, quantity: amount, slotIndex: slot.slotIndex });
+    const result = onConfirm({ itemId: slot.itemId, quantity: amount, slotIndex: slot.slotIndex });
+    if (result === false || result?.removed < 1) return;
     close();
   }
   select.addEventListener("change", syncQuantity);
