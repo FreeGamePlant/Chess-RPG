@@ -502,8 +502,10 @@ async function createScene() {
         return;
       }
 
-      const isBlackPawnNpc = target.userData.coordinate === BLACK_PAWN_COORDINATE
-        && target.userData.pieceType === "P"
+      const isBlackPawnNpc = (
+        target.userData.pieceId === `map-piece-${BLACK_PAWN_COORDINATE}` ||
+        target.userData.coordinate === BLACK_PAWN_COORDINATE
+      ) && target.userData.pieceType === "P"
         && target.userData.color === "black";
       if (isBlackPawnNpc) {
         dialogueNpcSpeakerModel = target;
