@@ -269,6 +269,7 @@ export function createBlackPawnArenaView(THREE, {
   let legalSquares = [];
   let selectedAbilityId = null;
   let abilityPieceId = null;
+  let abilityDestinations = [];
 
   function updateAbilityButtons(battle) {
     const aura = battle?.metadata?.makemakeAura?.aura ?? 0;
@@ -287,6 +288,7 @@ export function createBlackPawnArenaView(THREE, {
     if (!button || button.disabled) return;
     selectedAbilityId = selectedAbilityId === button.dataset.ability ? null : button.dataset.ability;
     abilityPieceId = null;
+    abilityDestinations = [];
     selectedPieceId = null;
     legalSquares = [];
     const messages = {
@@ -528,14 +530,27 @@ export function createBlackPawnArenaView(THREE, {
         if (!abilityPieceId) {
           if (hitPiece) {
             abilityPieceId = hitPiece.userData.battlePieceId;
-            setAbilityStatus("Agora escolha uma casa vazia.");
+            setAbilityStatus(ability === "ilusionismo"
+              ? "Escolha duas casas vazias para embaralhar a peça e suas cópias."
+              : "Agora escolha uma casa vazia alinhada.");
           }
           return;
         }
         if (destination && !hitPiece) {
-          onAbility(ability, { pieceId: abilityPieceId, destination });
+          if (ability === "ilusionismo") {
+            if (abilityDestinations.includes(destination)) return;
+            abilityDestinations.push(destination);
+            if (abilityDestinations.length < 2) {
+              setAbilityStatus("Escolha mais uma casa vazia.");
+              return;
+            }
+            onAbility(ability, { pieceId: abilityPieceId, destinations: [...abilityDestinations] });
+          } else {
+            onAbility(ability, { pieceId: abilityPieceId, destination });
+          }
           selectedAbilityId = null;
           abilityPieceId = null;
+          abilityDestinations = [];
           setAbilityStatus("");
           updateAbilityButtons(getBattle());
         }
