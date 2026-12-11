@@ -663,8 +663,7 @@ async function createScene() {
     getInteractables: () => [
       ...board.pieces
         .filter((piece) => piece.allegiance !== "player" &&
-          piece.model?.userData?.recruited !== true &&
-          piece.model?.userData?.interactable !== false)
+          piece.model?.userData?.recruited !== true)
         .map((piece) => piece.model)
         .filter(Boolean),
       ...getChestLootInteractables(chestLootSystem),
@@ -1598,6 +1597,7 @@ function recruitBlackPawn({ silent = false, name = blackPawnStoryState.displayNa
     displayName: blackPawnStoryState.displayName,
     interactable: false,
     recruited: true,
+    ambientMovementEnabled: false,
     speechHeight: 2.4,
   };
   registerWorldPieceStatus(worldStatusDisplay, {
