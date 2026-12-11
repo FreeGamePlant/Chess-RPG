@@ -218,7 +218,9 @@ export function createDialogSystem(options = {}) {
     revealComplete: true,
     gamepadMode: false,
     setGamepadMode(active) {
-      system.gamepadMode = Boolean(active);
+      const nextMode = Boolean(active);
+      if (system.gamepadMode === nextMode) return;
+      system.gamepadMode = nextMode;
       system.element.dataset.gamepadKeyboard = String(system.gamepadMode);
       const input = system.choicesElement.querySelector(".chess-rpg-dialog__input");
       const keyboard = system.choicesElement.querySelector(".chess-rpg-dialog__virtual-keyboard");
@@ -300,6 +302,9 @@ export function createDialogSystem(options = {}) {
       system.revealTimer = null;
       for (const control of system.choicesElement.querySelectorAll("button, input")) {
         control.disabled = false;
+      }
+      if (node.input && system.gamepadMode) {
+        system.choicesElement.querySelector(".chess-rpg-dialog__virtual-key")?.focus({ preventScroll: true });
       }
       if (options.autoAdvance && !hasChoices && !node.input) {
         const extraPause = Number.isFinite(options.speechPauseMs)
@@ -422,6 +427,8 @@ export function createDialogSystem(options = {}) {
       submitButton.type = "button";
       submitButton.disabled = true;
       submitButton.dataset.virtualSubmit = "true";
+      submitButton.dataset.keyRow = "5";
+      submitButton.dataset.keyColumn = "1";
       const submitInput = () => {
         if (!system.session || system.session.finished) return;
         const value = input.value.trim().replace(/\s+/g, " ");
