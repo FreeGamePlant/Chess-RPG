@@ -72,6 +72,9 @@ function getPieceMoveDirections(pieceType, pieceColor) {
     case "makemake":
       return { directions: all, maxDistance: 2, mode: "magician" };
     case "B":
+    case "black-bishop-a":
+      // O Bispo mantém o movimento clássico também como acompanhante:
+      // somente diagonais, deslizando até encontrar um bloqueio.
       return { directions: diagonal, maxDistance: 7, mode: "slide" };
     case "R":
       return { directions: orthogonal, maxDistance: 7, mode: "slide" };
@@ -406,20 +409,20 @@ export function updateCompanionFollower(session, deltaTime) {
           const exitCoordinate = getPairedDoorExit(coordinate, rows);
           return exitCoordinate ? parseKingdomCoordinate(exitCoordinate, rows) : null;
         },
-        // A navegação de acompanhamento não é um turno de xadrez.
-        // Todas as peças podem dar passos de uma casa em qualquer direção
-        // para contornar obstáculos e alcançar o protagonista; as regras
-        // específicas de cada peça continuam exclusivas das batalhas.
-        {
-          directions: [
-            { column: 1, row: 0 }, { column: -1, row: 0 },
-            { column: 0, row: 1 }, { column: 0, row: -1 },
-            { column: 1, row: 1 }, { column: 1, row: -1 },
-            { column: -1, row: 1 }, { column: -1, row: -1 },
-          ],
-          maxDistance: 1,
-          mode: "step",
-        },
+        // O Bispo respeita suas diagonais também ao seguir o grupo.
+        // Os demais acompanhantes preservam a navegação livre em oito direções.
+        session.actorId === "black-bishop-a"
+          ? getPieceMoveDirections(session.actorId)
+          : {
+              directions: [
+                { column: 1, row: 0 }, { column: -1, row: 0 },
+                { column: 0, row: 1 }, { column: 0, row: -1 },
+                { column: 1, row: 1 }, { column: 1, row: -1 },
+                { column: -1, row: 1 }, { column: -1, row: -1 },
+              ],
+              maxDistance: 1,
+              mode: "step",
+            },
         (from, door) => {
           const coordinate = formatKingdomCoordinate(door.column, door.row, rows);
           const orientation = getDoorEntryOrientation(coordinate, rows);
