@@ -34,6 +34,7 @@ import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceSta
 import { createCharacterModel } from "./modules/characters/characters.js";
 import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, restoreCharacterInventories, getInventorySlotUpgradeCost, getItemStackUpgradeCost, getInventoryItemStackLimit, upgradeItemStackCapacity } from "./modules/inventory/inventory.js";
 import { getMovementSpeedMultiplier } from "./modules/progression/characterAttributes.js";
+import { createCharacterProgressionFromTotalXP, getTotalCharacterExperience, roundCharacterExperience } from "./modules/progression/characterProgression.js";
 import { createItemCatalog, createItemDefinition, getItemCatalogSnapshot, getItemDefinition, registerItemDefinition } from "./modules/inventory/items.js";
 import { addInventoryItem, countInventoryItem, getInventoryWeight, removeInventoryItem, setItemStackUpgradeLevel, getItemStackUpgradeLevel, ensureCharacterInventory } from "./modules/inventory/inventory.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
@@ -92,6 +93,12 @@ import {
   setBlackBishopPendingName,
   setBlackPawnBPendingNameForBishop,
 } from "./modules/narrative/bishopBlackAStory.js?v=jointRecruitment03";
+
+const RECRUITABLE_ENEMY_INITIAL_XP = Object.freeze({
+  "black-pawn-a": 50,
+  "black-pawn-b": 150,
+  "black-bishop-a": 350,
+});
 
 const app = document.querySelector("#app");
 const viewport = document.querySelector("#game-viewport");
@@ -1608,6 +1615,7 @@ function recruitBlackPawn({ silent = false, name = blackPawnStoryState.displayNa
     object: model,
     name: blackPawnStoryState.displayName,
     type: "P",
+    totalXP: RECRUITABLE_ENEMY_INITIAL_XP["black-pawn-a"],
   });
 
   blackPawnModel = model;
@@ -1621,6 +1629,11 @@ function recruitBlackPawn({ silent = false, name = blackPawnStoryState.displayNa
   renameWorldPieceStatus(worldStatusDisplay, "black-pawn-a", blackPawnStoryState.displayName);
   blackPawnStoryState.recruited = true;
   blackPawnStoryState.defeated = false;
+  let pawnATrainingReward = null;
+  if (!blackPawnStoryState.recruitmentTrainingXPGranted) {
+    pawnATrainingReward = awardRecruitmentTrainingXP("black-pawn-a", ["black-pawn-a"]);
+    blackPawnStoryState.recruitmentTrainingXPGranted = true;
+  }
   blackPawnStoryState.recruitmentAcceptedPending = false;
   refreshGlobalGCC();
   configurePartyFollowers();
@@ -1628,7 +1641,10 @@ function recruitBlackPawn({ silent = false, name = blackPawnStoryState.displayNa
   refreshWorldStatusCharacterPanel(worldStatusDisplay);
 
   if (!silent) {
-    showLootNotification(`${blackPawnStoryState.displayName} entrou para o grupo! Seu inventário individual já está disponível no sistema.`, "success");
+    const trainingText = pawnATrainingReward
+      ? ` Cada aliado recebeu ${pawnATrainingReward.xpPerAlly} XP pela ajuda no recrutamento.`
+      : "";
+    showLootNotification(`${blackPawnStoryState.displayName} entrou para o grupo! Seu inventário individual já está disponível no sistema.${trainingText}`, "success");
   }
   return true;
 }
@@ -1666,7 +1682,7 @@ function recruitBlackBishopAndPawnB({
   const bishopDisplayName = String(bishopName ?? "Bispo Preto A").trim().replace(/\s+/g, " ") || "Bispo Preto A";
   const pawnDisplayName = String(pawnBName ?? "Peão Preto B").trim().replace(/\s+/g, " ") || "Peão Preto B";
 
-  const registerRecruitedMapPiece = (mapPiece, coordinate, characterId, displayName, type) => {
+  const registerRecruitedMapPiece = (mapPiece, coordinate, characterId, displayName, type, totalXP) => {
     const model = mapPiece.model;
     stopAmbientMovementForPiece(ambientPieceMovement, mapPiece.id);
     mapPiece.allegiance = "player";
@@ -1687,7 +1703,7 @@ function recruitBlackBishopAndPawnB({
       speechHeight: 2.4,
     };
     registerWorldPieceStatus(worldStatusDisplay, {
-      id: characterId, object: model, name: displayName, type,
+      id: characterId, object: model, name: displayName, type, totalXP,
     });
     const follower = createCompanionFollower(THREE, activeCharacterModel ?? playerModel, model, {
       board, tileOccupancy, actorId: characterId, limitations, canOccupyPosition,
@@ -1719,7 +1735,8 @@ function recruitBlackBishopAndPawnB({
 
   if (!blackBishopStoryState.recruited || !blackBishopModel) {
     const recruited = registerRecruitedMapPiece(
-      bishopMapPiece, BLACK_BISHOP_COORDINATE, "black-bishop-a", bishopDisplayName, "B"
+      bishopMapPiece, BLACK_BISHOP_COORDINATE, "black-bishop-a", bishopDisplayName, "B",
+      RECRUITABLE_ENEMY_INITIAL_XP["black-bishop-a"]
     );
     blackBishopModel = recruited.model;
     blackBishopFollower = recruited.follower;
@@ -1727,10 +1744,17 @@ function recruitBlackBishopAndPawnB({
   blackBishopStoryState.displayName = bishopDisplayName;
   blackBishopStoryState.recruited = true;
   blackBishopStoryState.defeated = false;
+  const recruitmentTrainingRewards = [];
+  const newlyRecruitedIds = ["black-bishop-a", ...(recruitPawnB ? ["black-pawn-b"] : [])];
+  if (!blackBishopStoryState.bishopTrainingXPGranted) {
+    recruitmentTrainingRewards.push(awardRecruitmentTrainingXP("black-bishop-a", newlyRecruitedIds));
+    blackBishopStoryState.bishopTrainingXPGranted = true;
+  }
 
   if (recruitPawnB && (!blackBishopStoryState.pawnBRecruited || !blackPawnBModel)) {
     const recruited = registerRecruitedMapPiece(
-      pawnBMapPiece, "y10", "black-pawn-b", pawnDisplayName, "P"
+      pawnBMapPiece, "y10", "black-pawn-b", pawnDisplayName, "P",
+      RECRUITABLE_ENEMY_INITIAL_XP["black-pawn-b"]
     );
     blackPawnBModel = recruited.model;
     blackPawnBFollower = recruited.follower;
@@ -1738,13 +1762,20 @@ function recruitBlackBishopAndPawnB({
     blackPawnBStoryState.displayName = pawnDisplayName;
     blackBishopStoryState.pawnBRecruited = true;
   }
+  if (recruitPawnB && !blackBishopStoryState.pawnBTrainingXPGranted) {
+    recruitmentTrainingRewards.push(awardRecruitmentTrainingXP("black-pawn-b", newlyRecruitedIds));
+    blackBishopStoryState.pawnBTrainingXPGranted = true;
+  }
   configurePartyFollowers();
   refreshGlobalGCC();
   refreshWorldStatusCharacterPanel(worldStatusDisplay);
   if (!silent) {
+    const trainingText = recruitmentTrainingRewards.length
+      ? ` Recompensas de adestramento: ${recruitmentTrainingRewards.map((reward) => `${reward.xpPerAlly} XP por aliado`).join(" e ")}.`
+      : "";
     showLootNotification(recruitPawnB
-      ? `${bishopDisplayName} e ${pawnDisplayName} entraram no grupo! Os inventários dos dois foram adicionados.`
-      : `${bishopDisplayName} entrou no grupo! O Peão Preto B não estava disponível para recrutamento.`,
+      ? `${bishopDisplayName} e ${pawnDisplayName} entraram no grupo! Os inventários dos dois foram adicionados.${trainingText}`
+      : `${bishopDisplayName} entrou no grupo! O Peão Preto B não estava disponível para recrutamento.${trainingText}`,
       "success");
   }
   return true;
@@ -1960,6 +1991,29 @@ function getPartyMembers() {
   // Um aliado recrutado sem modelo é uma inconsistência real: não deve sumir
   // silenciosamente do ciclo Q nem dos sistemas de administração do grupo.
   return members.filter((member) => member.model?.position && member.model.visible !== false);
+}
+
+function awardRecruitmentTrainingXP(enemyCharacterId, excludedCharacterIds = []) {
+  const initialTotalXP = RECRUITABLE_ENEMY_INITIAL_XP[enemyCharacterId];
+  if (!Number.isFinite(initialTotalXP)) {
+    throw new Error(`XP inicial não configurado para ${enemyCharacterId}.`);
+  }
+  // Reconstrói nível + XP restante para calcular o total acumulado real.
+  const enemyProgression = createCharacterProgressionFromTotalXP(initialTotalXP);
+  const convertedTotalXP = getTotalCharacterExperience(enemyProgression);
+  const xpPerAlly = roundCharacterExperience(convertedTotalXP * 0.1);
+  const excluded = new Set(excludedCharacterIds);
+  const allocations = [];
+
+  for (const member of getPartyMembers()) {
+    if (excluded.has(member.id)) continue;
+    const statusId = member.id === "joker-pawn" ? "joker-pawn-player" : member.id;
+    addWorldPieceXP(worldStatusDisplay, statusId, xpPerAlly);
+    allocations.push({ characterId: member.id, xp: xpPerAlly });
+  }
+
+  refreshGlobalGCC();
+  return { enemyCharacterId, convertedTotalXP, xpPerAlly, allocations };
 }
 
 function getPartyFollowerSessions() {
@@ -2450,6 +2504,7 @@ function getCurrentCampaignData() {
         defeated: blackPawnStoryState.defeated,
         checkmated: blackPawnStoryState.checkmated,
         recruited: blackPawnStoryState.recruited,
+        recruitmentTrainingXPGranted: blackPawnStoryState.recruitmentTrainingXPGranted,
         gccGranted: blackPawnStoryState.gccGranted,
         gccGrantedAmount: blackPawnStoryState.gccGrantedAmount,
         displayName: blackPawnStoryState.displayName,
@@ -2466,6 +2521,8 @@ function getCurrentCampaignData() {
         defeated: blackBishopStoryState.defeated,
         checkmated: blackBishopStoryState.checkmated,
         recruited: blackBishopStoryState.recruited,
+        bishopTrainingXPGranted: blackBishopStoryState.bishopTrainingXPGranted,
+        pawnBTrainingXPGranted: blackBishopStoryState.pawnBTrainingXPGranted,
         rewardsGranted: blackBishopStoryState.rewardsGranted,
         pawnBRecruited: blackBishopStoryState.pawnBRecruited,
         displayName: blackBishopStoryState.displayName,
