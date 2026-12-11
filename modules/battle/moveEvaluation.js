@@ -183,6 +183,7 @@ export function evaluateChessMove({ beforePieces, afterPieces, movedPieceId, mov
       if (isCheckmate(after, enemyColor)) {
         const king = after.find((piece) => piece.color === enemyColor && piece.type === PIECE_TYPES.KING);
         indicators.push(indicator("💔", "Xeque-mate", [movedPieceId, king?.id], 10));
+        indicators.push(indicator("🌟", "Lance extraordinário: xeque-mate", [movedPieceId], 11));
         indicators.push(indicator("✴️", "Vitória", [movedPieceId, ...after.filter((piece) => piece.color === moverColor && isSpecialLeader(piece)).map((piece) => piece.id)], 10));
       } else if (isKingInCheck(after, enemyColor)) {
         const king = after.find((piece) => piece.color === enemyColor && piece.type === PIECE_TYPES.KING);
@@ -192,7 +193,7 @@ export function evaluateChessMove({ beforePieces, afterPieces, movedPieceId, mov
   }
 
   const threatenedLeaders = after.filter((piece) =>
-    piece.color === moverColor && SPECIAL_LEADERS.has(piece.type) &&
+    piece.color === moverColor && isSpecialLeader(piece) &&
     isAttacked(after, piece) && !isDefended(after, piece)
   );
   for (const leader of threatenedLeaders) {
