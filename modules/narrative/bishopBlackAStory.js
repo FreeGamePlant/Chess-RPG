@@ -89,6 +89,7 @@ function greeting(state) {
       node("door-bishop-growl", "Bispo Preto", "grrrrrrrr", "door-makemake-fire"),
       node("door-makemake-fire", "Makemake", "E depois... BOTAR FOGOOO", "door-bishop-battle"),
       node("door-bishop-battle", "Bispo Preto", "Vocês pediram, então terei que executar isto"),
+      node("trade-intro", "Bispo Preto", "Voltaram para ver as mercadorias? Pois bem, vejamos...", "trade-stock"),
       node("trade-question", "Bispo Preto", "Sim! Eu posso vender pão e peixe!", "trade-joker"),
       node("trade-joker", "Joker Pawn", "Faltou aquele suco de uva", "trade-bishop-juice"),
       node("trade-bishop-juice", "Bispo Preto", "Isso é pra quem é batizado", "trade-joker-boring"),
