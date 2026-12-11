@@ -187,7 +187,9 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
     : BLACK_BISHOP_BATTLE_RESULT.ACTIVE;
   const withWarnings = newlyMated
     ? addBishopResultIndicators(progressed, {
-        bishopMated, pawnMated, pawnWasMated: false, winningPieceId: pieceId,
+        bishopMated: bishopMated && !wasMated["black-bishop-x9"],
+        pawnMated: pawnMated && !wasMated["black-pawn-y10"],
+        pawnWasMated: wasMated["black-pawn-y10"], winningPieceId: pieceId,
       })
     : progressed;
   return {
@@ -221,7 +223,9 @@ export function playBlackBishopMakemakeAbility(battle, abilityId, params = {}) {
     : BLACK_BISHOP_BATTLE_RESULT.ACTIVE;
   const withWarnings = newlyMated
     ? addBishopResultIndicators(progressed, {
-        bishopMated, pawnMated, pawnWasMated: false, winningPieceId: "makemake-battle",
+        bishopMated: bishopMated && !wasMated["black-bishop-x9"],
+        pawnMated: pawnMated && !wasMated["black-pawn-y10"],
+        pawnWasMated: wasMated["black-pawn-y10"], winningPieceId: "makemake-battle",
       })
     : progressed;
   return {
