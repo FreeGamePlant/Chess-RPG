@@ -204,7 +204,10 @@ export function updateWorldSpeechBubbles(system, deltaTime = 1 / 60) {
 
 export function destroyWorldSpeechBubbles(system) {
   assertSystem(system);
-  for (const entry of system.bubbles.values()) entry.element.remove();
+  for (const entry of system.bubbles.values()) {
+    if (entry.typingTimer !== null) globalThis.clearTimeout(entry.typingTimer);
+    entry.element.remove();
+  }
   system.bubbles.clear();
   system.status = "disposed";
   systems.delete(system);
