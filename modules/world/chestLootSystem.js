@@ -118,6 +118,30 @@ function getCharacterBoardCoordinate(system, character) {
   return alphabet[column] + (system.board.rows - row);
 }
 
+function findAvailableDropCoordinate(system, character) {
+  const origin = getCharacterBoardCoordinate(system, character);
+  if (!origin) return null;
+  const alphabet = "abcdefghijklmnopqrstuvwxyz{|}~[]";
+  const originColumn = alphabet.indexOf(origin[0]);
+  const originRow = system.board.rows - Number(origin.slice(1));
+  const candidates = [];
+
+  for (let row = 0; row < system.board.rows; row += 1) {
+    for (let column = 0; column < system.board.columns; column += 1) {
+      const coordinate = alphabet[column] + (system.board.rows - row);
+      if (!system.board.getCell(coordinate)) continue;
+      if ([...system.droppedItems].some((item) => item.userData.coordinate === coordinate)) continue;
+      candidates.push({
+        coordinate,
+        distance: Math.abs(column - originColumn) + Math.abs(row - originRow),
+      });
+    }
+  }
+
+  candidates.sort((a, b) => a.distance - b.distance);
+  return candidates[0]?.coordinate ?? null;
+}
+
 function createGroundBag(system, definition, quantity) {
   const { THREE } = system;
   const bag = new THREE.Group();
@@ -458,16 +482,9 @@ export function dropInventoryItem(system, characterId, itemId, quantity = 1, slo
   if (!Number.isInteger(quantity) || quantity < 1) throw new RangeError("A quantidade descartada precisa ser positiva.");
   const character = system.getCharacterModel(characterId);
   if (!character?.position) throw new Error("Personagem não encontrado para descartar o item.");
-  const coordinate = getCharacterBoardCoordinate(system, character);
+  const coordinate = findAvailableDropCoordinate(system, character);
   if (!coordinate) {
-    throw new Error("Não foi possível determinar a casa onde o item seria descartado.");
-  }
-  const occupiedDrop = [...system.droppedItems].find(
-    (item) => item.userData.coordinate === coordinate
-  );
-  if (occupiedDrop) {
-    const occupiedName = system.getItemDefinition(occupiedDrop.userData.itemId).name;
-    system.notify?.(`Esta casa já está ocupada por um item: ${occupiedName} x${occupiedDrop.userData.quantity}.`, "warning");
+    system.notify?.("Não há uma casa livre no mapa para deixar este item.", "warning");
     return {
       itemId,
       requested: quantity,
@@ -475,7 +492,7 @@ export function dropInventoryItem(system, characterId, itemId, quantity = 1, slo
       remaining: quantity,
       complete: false,
       dropped: null,
-      reason: "square-occupied",
+      reason: "no-free-tile",
     };
   }
   const result = Number.isInteger(slotIndex)
