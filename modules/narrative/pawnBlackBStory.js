@@ -6,6 +6,7 @@ export function createBlackPawnBStoryState(snapshot = {}) {
     interactionCount: Math.max(0, Math.min(3, Number(snapshot.interactionCount) || 0)),
     defeated: Boolean(snapshot.defeated),
     recruited: Boolean(snapshot.recruited),
+    checkmated: Boolean(snapshot.checkmated),
     displayName: String(snapshot.displayName ?? "Peão Preto B"),
     pendingName: "",
   };
