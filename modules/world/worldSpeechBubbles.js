@@ -71,7 +71,7 @@ export function createWorldSpeechBubbles({ THREE, root, camera, renderer, onBubb
   return system;
 }
 
-export function showWorldSpeechBubble(system, { id, speaker, text, object, animationDurationMs, dismissible = true }) {
+export function showWorldSpeechBubble(system, { id, speaker, text, object, animationDurationMs, typingIntervalMs = 34, onCharacter, dismissible = true }) {
   assertSystem(system);
   if (!id || !object?.getWorldPosition || typeof text !== "string" || !text.trim()) {
     throw new TypeError("A fala precisa de id, texto e personagem 3D.");
@@ -94,7 +94,7 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
   name.className = "chess-rpg-world-bubble__speaker";
   name.textContent = String(speaker ?? "???");
   const content = document.createElement("span");
-  content.textContent = text;
+  content.textContent = "";
   bubble.append(name, content);
   system.root.appendChild(bubble);
   if (dismissible) {
@@ -112,17 +112,36 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
   const duration = Number.isFinite(animationDurationMs)
     ? Math.max(150, animationDurationMs)
     : Math.max(150, letterCount * 150);
-  system.bubbles.set(String(id), {
+  const entry = {
     element: bubble,
     object,
     text,
+    typingTimer: null,
     pulse: {
       elapsed: 0,
       duration,
       baseScale: object.scale?.clone?.() ?? null,
       lastOffset: 0,
     },
-  });
+  };
+  system.bubbles.set(String(id), entry);
+
+  const characters = [...text];
+  let characterIndex = 0;
+  const revealNext = () => {
+    if (system.bubbles.get(String(id)) !== entry) return;
+    if (characterIndex >= characters.length) {
+      entry.typingTimer = null;
+      return;
+    }
+    const character = characters[characterIndex++];
+    content.textContent += character;
+    if (/\\p{L}/u.test(character)) onCharacter?.(character, speaker);
+    const interval = Number.isFinite(typingIntervalMs) ? Math.max(12, typingIntervalMs) : 34;
+    const pause = /[,.!?;:…]/u.test(character) ? interval * 4 : 0;
+    entry.typingTimer = globalThis.setTimeout(revealNext, interval + pause);
+  };
+  revealNext();
   system.onBubbleVisibilityChange(String(id), true, object);
   updateWorldSpeechBubbles(system);
   return bubble;
@@ -132,6 +151,7 @@ export function hideWorldSpeechBubble(system, id) {
   assertSystem(system);
   const entry = system.bubbles.get(String(id));
   if (!entry) return false;
+  if (entry.typingTimer !== null) globalThis.clearTimeout(entry.typingTimer);
   entry.element.remove();
   if (entry.pulse?.baseScale && entry.object.scale) {
     entry.object.scale.copy(entry.pulse.baseScale);
