@@ -202,6 +202,7 @@ export function createExploration({
     status: "active",
     elapsedTime: 0,
     lastResult: null,
+    pendingMove: null,
   };
   explorationSessions.add(session);
   setWorldControlsEnabled(controller, true);
@@ -244,7 +245,7 @@ export function updateExploration(session, deltaTime) {
   if (dt === 0) return { updated: false, reason: "zero-delta" };
   updateWorld(session.world, dt);
 
-  const input = getWorldMovementDirection(session.controller, session.camera, session.THREE);
+  const input = session.pendingMove ? new session.THREE.Vector3(session.pendingMove.dx, 0, session.pendingMove.dz) : new session.THREE.Vector3();
   const movement = {
     moved: false, blocked: false, running: false, distance: 0,
     direction: { x: 0, z: 0 }, collision: null, stepCompleted: false,
@@ -277,6 +278,7 @@ export function updateExploration(session, deltaTime) {
       movement.collision = { reason: "character-not-centered-on-board-square" };
     } else {
       const profile = getPieceMovementProfile(session.actorId, direction);
+      if (session.pendingMove) profile.maxDistance = session.pendingMove.distance;
       const start = {
         x: character.position.x,
         y: character.position.y,
@@ -344,7 +346,7 @@ export function updateExploration(session, deltaTime) {
         travelled = distance;
       }
 
-      if (!destination) {
+      if (!destination || (session.pendingMove && destinationCoordinate !== session.pendingMove.coordinate)) {
         movement.blocked = true;
         movement.direction = { x: direction.x, z: direction.z };
         movement.collision = blockedReason ?? { reason: "no-reachable-square" };
@@ -369,6 +371,7 @@ export function updateExploration(session, deltaTime) {
             distance,
             travelledSquares: travelled,
           };
+          session.pendingMove = null;
         }
       }
     }
@@ -439,6 +442,61 @@ export function updateExploration(session, deltaTime) {
     movement,
   };
   return session.lastResult;
+}
+
+
+/** Retorna as casas alcançáveis pela peça atualmente controlada. */
+export function getExplorationAvailableMoves(session) {
+  assertSession(session);
+  const current = findCurrentSquare(session.THREE, session.board, session.character.position);
+  if (!current || session.status !== "active" || session.stepTarget) return [];
+  const moves = [];
+  const directions = [
+    [-1, -1], [0, -1], [1, -1], [-1, 0],
+    [1, 0], [-1, 1], [0, 1], [1, 1],
+  ];
+  for (const [dx, dz] of directions) {
+    const direction = { x: dx, z: dz, diagonal: Boolean(dx && dz) };
+    const profile = getPieceMovementProfile(session.actorId, direction);
+    let previous = {
+      x: session.character.position.x, y: session.character.position.y,
+      z: session.character.position.z,
+    };
+    for (let distance = 1; distance <= profile.maxDistance; distance += 1) {
+      const column = current.column + dx * distance;
+      const row = current.row + dz * distance;
+      if (column < 0 || column >= (session.board.columns ?? 8) ||
+          row < 0 || row >= (session.board.rows ?? 8)) break;
+      const coordinate = formatKingdomCoordinate(column, row, session.board.rows);
+      if (!coordinate || !session.board.isWalkable?.(coordinate) ||
+          session.board.isSquareOccupiedByPiece?.(coordinate)) break;
+      const position = session.board.getWorldPosition?.(coordinate, session.character.position.y);
+      if (!position || !canTravelToSquare(session, previous, position).allowed) break;
+      const key = session.tileOccupancy ? getTileKey(session.tileOccupancy, position) : null;
+      if (session.tileOccupancy && (!key ||
+          !isTileAvailable(session.tileOccupancy, session.actorId, key))) break;
+      moves.push({ coordinate, distance, column, row });
+      previous = position;
+    }
+  }
+  return moves;
+}
+
+/** Agenda o deslocamento para uma casa previamente validada. */
+export function requestExplorationMove(session, coordinate) {
+  assertSession(session);
+  const move = getExplorationAvailableMoves(session).find((entry) => entry.coordinate === coordinate);
+  if (!move) return false;
+  const current = findCurrentSquare(session.THREE, session.board, session.character.position);
+  const parsed = parseKingdomCoordinate(coordinate, session.board.rows);
+  if (!current || !parsed) return false;
+  session.pendingMove = {
+    coordinate,
+    distance: move.distance,
+    dx: Math.sign(parsed.column - current.column),
+    dz: Math.sign(parsed.row - current.row),
+  };
+  return true;
 }
 
 export function pauseExploration(session) {
