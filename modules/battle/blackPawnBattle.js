@@ -40,9 +40,9 @@ function getArenaMoves(pieces, pieceId) {
 }
 
 function isBlackPawnThreatened(battle, pawn, position = pawn.position) {
-  const pieces = battle.pieces.map((piece) =>
-    piece.id === pawn.id ? { ...piece, position } : piece
-  );
+  const pieces = battle.pieces
+    .filter((piece) => !(piece.color === PIECE_COLORS.WHITE && piece.status === "active" && piece.position === position))
+    .map((piece) => piece.id === pawn.id ? { ...piece, position } : piece);
   const simulatedBattle = { ...battle, pieces };
   return pieces.some((piece) => {
     if (piece.color !== PIECE_COLORS.WHITE || piece.status !== "active") return false;
