@@ -306,6 +306,7 @@ export function createBlackPawnArenaView(THREE, {
     abilityDestinations = [];
     selectedPieceId = null;
     legalSquares = [];
+    for (const marker of illusionMarkers.values()) marker.visible = false;
     const messages = {
       tentaculada: "Escolha uma peça e depois uma casa vazia alinhada.",
       ilusionismo: "Escolha uma peça e uma casa vazia para criar uma cópia falsa.",
@@ -631,6 +632,7 @@ export function createBlackPawnArenaView(THREE, {
 
     selectedPieceId = null;
     legalSquares = [];
+    for (const marker of illusionMarkers.values()) marker.visible = false;
     paintSelection();
   }
 
@@ -681,6 +683,7 @@ export function createBlackPawnArenaView(THREE, {
     clearSelection() {
       selectedPieceId = null;
       legalSquares = [];
+      for (const marker of illusionMarkers.values()) marker.visible = false;
       moveAnimations.clear();
       animationCallbacks.length = 0;
       paintSelection();
