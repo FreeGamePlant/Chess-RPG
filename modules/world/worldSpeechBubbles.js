@@ -108,7 +108,7 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
   }
 
   // 1,5 décimos de segundo por letra; espaços e pontuação não contam.
-  const letterCount = [...text].filter((character) => /\p{L}/u.test(character)).length;
+  const letterCount = [...text].filter((character) => Boolean(character) && character.toLocaleLowerCase() !== character.toLocaleUpperCase()).length;
   const duration = Number.isFinite(animationDurationMs)
     ? Math.max(150, animationDurationMs)
     : Math.max(150, letterCount * 150);
@@ -136,7 +136,7 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
     }
     const character = characters[characterIndex++];
     content.textContent += character;
-    if (/\\p{L}/u.test(character)) onCharacter?.(character, speaker);
+    if (Boolean(character) && character.toLocaleLowerCase() !== character.toLocaleUpperCase()) onCharacter?.(character, speaker);
     const interval = Number.isFinite(typingIntervalMs) ? Math.max(12, typingIntervalMs) : 34;
     const pause = /[,.!?;:…]/u.test(character) ? interval * 4 : 0;
     entry.typingTimer = globalThis.setTimeout(revealNext, interval + pause);
