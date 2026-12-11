@@ -874,3 +874,15 @@ button { font: inherit; }
   .chess-rpg-dialog__virtual-keyboard-row { gap: 3px; }
   .chess-rpg-dialog__virtual-key { min-height: 38px; padding: 5px 2px; font-size: 7px; }
 }
+
+.chess-rpg-dialog[data-mode="input"][data-gamepad-keyboard="true"] {
+  max-height: min(78vh, 680px);
+}
+.chess-rpg-dialog[data-mode="input"][data-gamepad-keyboard="true"] [data-virtual-submit] {
+  min-width: min(100%, 220px);
+}
+@media (max-width: 800px) {
+  .chess-rpg-dialog[data-mode="input"][data-gamepad-keyboard="true"] {
+    max-height: min(88dvh, 680px) !important;
+  }
+}
