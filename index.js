@@ -49,7 +49,7 @@ import {
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js?v=checkmateStreak01";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=checkmateProgressHud01";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=consoleBattleControls01";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
