@@ -122,6 +122,7 @@ let cameraController;
 let audioSystem;
 let audioEvents;
 let explorationMoveMarkers = [];
+let explorationMoveMarkersVisible = false;
 
 let lastFootstepTime = 0;
 let lastBlockedSoundTime = 0;
@@ -1902,9 +1903,8 @@ function restorePartyAfterDialogue() {
   for (const session of getPartyFollowerSessions()) {
     session.forceFollow = false;
     session.dialogueHold = false;
-    session.leader = activeCharacterModel;
-    resetCompanionFollower(session);
   }
+  configurePartyFollowers();
 }
 
 function updateDialogueParty(deltaTime) {
@@ -1947,24 +1947,38 @@ function updateDialogueParty(deltaTime) {
   }
 }
 
+function getNearestProtagonist(model) {
+  if (!model?.position || !playerModel?.position || !companionModel?.position) {
+    return activeCharacterModel ?? playerModel;
+  }
+  return model.position.distanceTo(playerModel.position) <=
+    model.position.distanceTo(companionModel.position)
+    ? playerModel
+    : companionModel;
+}
+
 function configurePartyFollowers() {
-  const sessions = [companionFollower, jokerFollower, blackPawnFollower, blackBishopFollower, blackPawnBFollower]
+  const sessions = [blackPawnFollower, blackBishopFollower, blackPawnBFollower]
     .filter((session) => session?.status === "active");
   const partyModels = new Set(getPartyMembers().map((member) => member.model));
-  const following = sessions.filter((session) =>
-    partyModels.has(session.follower) && session.follower !== activeCharacterModel
-  );
+  const following = sessions.filter((session) => partyModels.has(session.follower));
   following.forEach((session, index) => {
     const row = Math.floor(index / 2);
     const side = index % 2 === 0 ? -1 : 1;
     const tileSize = board?.tileSize ?? 2;
-    session.leader = activeCharacterModel;
+    session.leader = getNearestProtagonist(session.follower);
     session.options.distance = tileSize * (1 + row * 0.8);
     session.options.lateralOffset = following.length > 1
       ? side * tileSize * (row === 0 ? 1 : 1.25)
       : 0;
     resetCompanionFollower(session);
   });
+  // Joker Pawn e Makemake não seguem um ao outro.
+  for (const session of [companionFollower, jokerFollower]) {
+    if (!session || session.status !== "active") continue;
+    session.leader = session.follower === companionModel ? playerModel : companionModel;
+    resetCompanionFollower(session);
+  }
 }
 
 function getActiveCharacterName() {
@@ -2175,11 +2189,16 @@ function animate() {
   if (explorationSession?.status === "active" && interfaceUI?.dialogs?.session) {
     updateDialogueParty(deltaTime);
   } else if (explorationSession?.status === "active") {
-    const followers = getPartyFollowerSessions()
-      .filter((follower) => follower.follower !== activeCharacterModel);
+    const followers = getPartyFollowerSessions().filter((follower) =>
+      follower.follower !== playerModel && follower.follower !== companionModel
+    );
     for (const follower of followers) {
       follower.forceFollow = false;
-      follower.leader = activeCharacterModel;
+      const nearestLeader = getNearestProtagonist(follower.follower);
+      if (follower.leader !== nearestLeader) {
+        follower.leader = nearestLeader;
+        resetCompanionFollower(follower);
+      }
       updateCompanionFollower(follower, deltaTime);
     }
   }
@@ -2527,7 +2546,7 @@ function clearExplorationMoveMarkers() {
 
 function refreshExplorationMoveMarkers() {
   clearExplorationMoveMarkers();
-  if (!explorationSession || explorationSession.status !== "active") return;
+  if (!explorationMoveMarkersVisible || !explorationSession || explorationSession.status !== "active") return;
   const moves = getExplorationAvailableMoves(explorationSession);
   for (const move of moves) {
     const position = board.getWorldPosition(move.coordinate);
@@ -2615,7 +2634,14 @@ function setupExplorationClickControls() {
       }
       const member = party.find((entry) => entry.model === root);
       if (member) {
+        if (member.id === activeCharacterId) {
+          explorationMoveMarkersVisible = !explorationMoveMarkersVisible;
+          refreshExplorationMoveMarkers();
+          return;
+        }
         if (member.id !== activeCharacterId) {
+          explorationMoveMarkersVisible = false;
+          clearExplorationMoveMarkers();
           activeCharacterId = member.id;
           activeCharacterModel = member.model;
           controllingMakemake = member.id === "makemake";
@@ -2640,9 +2666,12 @@ function setupExplorationClickControls() {
       ? getCoordinateFromHit(hitWithCoordinate.object)
       : getCoordinateFromGround();
 
-    if (!coordinate) return;
+    if (!coordinate || !explorationMoveMarkersVisible) return;
     const requested = requestExplorationMove(explorationSession, coordinate);
-    if (requested) clearExplorationMoveMarkers();
+    if (requested) {
+      explorationMoveMarkersVisible = false;
+      clearExplorationMoveMarkers();
+    }
   });
 }
 
