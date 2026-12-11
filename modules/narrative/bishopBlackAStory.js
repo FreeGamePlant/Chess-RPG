@@ -18,6 +18,10 @@ export function createBlackBishopStoryState(snapshot = {}) {
     defeated: Boolean(snapshot.defeated),
     checkmated: Boolean(snapshot.checkmated),
     recruited: Boolean(snapshot.recruited),
+    displayName: String(snapshot.displayName ?? "Bispo Preto A"),
+    pendingName: "",
+    pawnBName: String(snapshot.pawnBName ?? "Peão Preto B"),
+    pendingPawnBName: "",
     battlePending: false,
     lastNodeId: null,
   };
@@ -201,4 +205,53 @@ export function markBlackBishopPurchase(state, purchaseId) {
   }
   if (state.fishPurchased && state.breadPurchased) state.stockCleared = true;
   return state.stockCleared;
+}
+
+export function getBlackBishopRecruitmentDialogue({ includePawnB = true } = {}) {
+  const nodes = [
+    node("bishop-recruit-offer", "Bispo Preto", "Ok, eu e ele nos rendemos, se quiser, posso acompanhar vocês, achei bem interessante a forma com que vocês trabalham!", null, [
+      choice("bishop-recruit-accept", "Aceitar", "bishop-recruit-warning"),
+      choice("bishop-recruit-decline", "Não aceitar", "bishop-recruit-declined"),
+    ]),
+    node("bishop-recruit-warning", "Makemake", includePawnB
+      ? "Aviso: ao aceitar, o Bispo Preto e o Peão Preto B entrarão juntos no grupo. Os dois precisarão de um nome."
+      : "Aviso: ao aceitar, o Bispo Preto entrará no grupo e precisará de um nome.", "bishop-name-entry"),
+    {
+      id: "bishop-name-entry", speaker: "Joker Pawn",
+      text: "Como devemos chamar o Bispo?",
+      input: { id: "blackBishopName", label: "Nome do Bispo", placeholder: "Ex.: Bispo Preto A",
+        maxLength: 24, submitLabel: "Continuar", nextId: "bishop-name-confirm" },
+    },
+    node("bishop-name-confirm", "Makemake", 'Então será "{{blackBishopName}}". Confirmar?', null, [
+      choice("bishop-name-confirm-yes", "Confirmar", "bishop-name-accepted"),
+      choice("bishop-name-edit", "Escolher outro nome", "bishop-name-entry"),
+    ]),
+    node("bishop-name-accepted", "Bispo Preto", "Obrigado por me receberem!", includePawnB ? "pawn-b-joins" : "bishop-recruitment-end"),
+    ...(includePawnB ? [
+      node("pawn-b-joins", "Peão Preto B", "Sim, eu também vou junto nessa!", "pawn-b-name-entry"),
+      {
+        id: "pawn-b-name-entry", speaker: "Joker Pawn",
+        text: "E como devemos chamar o Peão Preto B?",
+        input: { id: "blackPawnBName", label: "Nome do Peão Preto B", placeholder: "Ex.: Peão Preto B",
+          maxLength: 24, submitLabel: "Continuar", nextId: "pawn-b-name-confirm" },
+      },
+      node("pawn-b-name-confirm", "Makemake", 'Então será "{{blackPawnBName}}". Confirmar?', null, [
+        choice("pawn-b-name-confirm-yes", "Confirmar", "bishop-recruitment-end"),
+        choice("pawn-b-name-edit", "Escolher outro nome", "pawn-b-name-entry"),
+      ]),
+    ] : []),
+    node("bishop-recruitment-end", "Joker Pawn", "Eba! Mais dois amigos para o grupo!"),
+    node("bishop-recruit-declined", "Bispo Preto", "Compreendo. Continuaremos por aqui."),
+  ];
+  return { id: "black-bishop-recruitment", startId: "bishop-recruit-offer", nodes };
+}
+
+export function setBlackBishopPendingName(state, value) {
+  state.pendingName = String(value ?? "").trim().replace(/\\s+/g, " ").slice(0, 24);
+  return state.pendingName;
+}
+
+export function setBlackPawnBPendingNameForBishop(state, value) {
+  state.pendingPawnBName = String(value ?? "").trim().replace(/\\s+/g, " ").slice(0, 24);
+  return state.pendingPawnBName;
 }
