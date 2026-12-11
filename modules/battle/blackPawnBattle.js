@@ -79,7 +79,7 @@ function createInitialPieces() {
   ];
 }
 
-export function createBlackPawnBattle({ now } = {}) {
+export function createBlackPawnBattle({ now, makemakeAura = null } = {}) {
   const pieces = createInitialPieces();
   const battle = createBattle({
     id: "black-pawn-r14",
@@ -87,6 +87,7 @@ export function createBlackPawnBattle({ now } = {}) {
     firstTurn: PIECE_COLORS.WHITE,
     metadata: {
       participantCharacterIds: ["joker-pawn", "makemake"],
+      makemakeAura: makemakeAura ?? undefined,
       durationSeconds: 180,
       arenaId: "black-pawn-r14-arena",
       boardSize: BOARD_SIZE,
