@@ -1973,10 +1973,13 @@ function configurePartyFollowers() {
       : 0;
     resetCompanionFollower(session);
   });
-  // Joker Pawn e Makemake não seguem um ao outro.
+  // O protagonista que não está sendo controlado acompanha o controlado.
+  // Assim, Makemake segue Joker Pawn e Joker Pawn segue Makemake conforme
+  // a seleção atual, sem transformar o personagem controlado em seguidor.
   for (const session of [companionFollower, jokerFollower]) {
     if (!session || session.status !== "active") continue;
-    session.leader = session.follower === companionModel ? playerModel : companionModel;
+    if (session.follower === activeCharacterModel) continue;
+    session.leader = activeCharacterModel ?? playerModel;
     resetCompanionFollower(session);
   }
 }
@@ -2189,9 +2192,19 @@ function animate() {
   if (explorationSession?.status === "active" && interfaceUI?.dialogs?.session) {
     updateDialogueParty(deltaTime);
   } else if (explorationSession?.status === "active") {
-    const followers = getPartyFollowerSessions().filter((follower) =>
-      follower.follower !== playerModel && follower.follower !== companionModel
-    );
+    // Mantém a dupla protagonista junta: somente o protagonista não controlado
+    // executa a rotina de acompanhamento do personagem atualmente selecionado.
+    for (const protagonistFollower of [companionFollower, jokerFollower]) {
+      if (!protagonistFollower || protagonistFollower.status !== "active" ||
+          protagonistFollower.follower === activeCharacterModel) continue;
+      if (protagonistFollower.leader !== activeCharacterModel) {
+        protagonistFollower.leader = activeCharacterModel;
+        resetCompanionFollower(protagonistFollower);
+      }
+      protagonistFollower.forceFollow = false;
+      updateCompanionFollower(protagonistFollower, deltaTime);
+    }
+    const followers = getPartyFollowerSessions();
     for (const follower of followers) {
       follower.forceFollow = false;
       const nearestLeader = getNearestProtagonist(follower.follower);
