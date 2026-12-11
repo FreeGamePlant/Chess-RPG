@@ -7,7 +7,6 @@
 
 import { updateWorld } from "./world.js";
 import {
-  getWorldMovementDirection,
   setWorldControlsEnabled,
 } from "./controlWorld.js";
 import { canOccupyPosition } from "./worldLimitationsBoxes.js";
