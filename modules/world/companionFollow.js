@@ -54,16 +54,68 @@ function getLeaderForward(leader) {
     : { column: 0, row: Math.sign(z) };
 }
 
-function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighbor = null) {
+function getPieceMoveDirections(pieceType, pieceColor) {
+  const all = [
+    { column: 1, row: 0 }, { column: -1, row: 0 },
+    { column: 0, row: 1 }, { column: 0, row: -1 },
+    { column: 1, row: 1 }, { column: 1, row: -1 },
+    { column: -1, row: 1 }, { column: -1, row: -1 },
+  ];
+  const orthogonal = all.filter((direction) => Boolean(direction.column) !== Boolean(direction.row));
+  const diagonal = all.filter((direction) => direction.column && direction.row);
+  switch (pieceType) {
+    case "JP":
+    case "joker-pawn":
+    case "joker-pawn-player":
+      return { directions: all, maxDistance: 3, mode: "slide" };
+    case "M":
+    case "makemake":
+      return { directions: all, maxDistance: 2, mode: "magician" };
+    case "B":
+      return { directions: diagonal, maxDistance: 7, mode: "slide" };
+    case "R":
+      return { directions: orthogonal, maxDistance: 7, mode: "slide" };
+    case "Q":
+    case "D":
+      return { directions: all, maxDistance: 7, mode: "slide" };
+    case "N":
+      return {
+        directions: [
+          { column: 1, row: 2 }, { column: 2, row: 1 },
+          { column: 2, row: -1 }, { column: 1, row: -2 },
+          { column: -1, row: -2 }, { column: -2, row: -1 },
+          { column: -2, row: 1 }, { column: -1, row: 2 },
+        ],
+        maxDistance: 1,
+        mode: "jump",
+      };
+    case "P":
+      // Peões aliados avançam uma casa por vez; para peças pretas,
+      // a direção de avanço no mapa é para linhas de índice crescente.
+      return { directions: [{ column: 0, row: pieceColor === "w" ? -1 : 1 }], maxDistance: 1, mode: "pawn" };
+    case "K":
+      return { directions: all, maxDistance: 1, mode: "step" };
+    default:
+      return { directions: all, maxDistance: 1, mode: "step" };
+  }
+}
+
+function shuffleMoves(moves) {
+  for (let index = moves.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [moves[index], moves[swapIndex]] = [moves[swapIndex], moves[index]];
+  }
+  return moves;
+}
+
+function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighbor = null, movement = null) {
   const key = (square) => `${square.column},${square.row}`;
   const queue = [start];
   const previous = new Map([[key(start), null]]);
-  const directions = [
-    { column: 1, row: 0 },
-    { column: -1, row: 0 },
-    { column: 0, row: 1 },
-    { column: 0, row: -1 },
-  ];
+  const profile = movement ?? { directions: [
+    { column: 1, row: 0 }, { column: -1, row: 0 },
+    { column: 0, row: 1 }, { column: 0, row: -1 },
+  ], maxDistance: 1, mode: "step" };
 
   while (queue.length) {
     const current = queue.shift();
@@ -78,20 +130,42 @@ function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighb
       return path;
     }
 
-    for (const direction of directions) {
-      const next = {
-        column: current.column + direction.column,
-        row: current.row + direction.row,
-      };
-      if (next.column < 0 || next.column >= columns || next.row < 0 || next.row >= rows) continue;
+    const neighbors = [];
+    for (const direction of profile.directions) {
+      const limit = profile.mode === "magician" && direction.column && direction.row
+        ? 1
+        : profile.maxDistance;
+      for (let distance = 1; distance <= limit; distance += 1) {
+        const next = {
+          column: current.column + direction.column * distance,
+          row: current.row + direction.row * distance,
+        };
+        if (next.column < 0 || next.column >= columns || next.row < 0 || next.row >= rows) break;
+        if (profile.mode !== "jump" && distance > 1) {
+          const previousSquare = {
+            column: current.column + direction.column * (distance - 1),
+            row: current.row + direction.row * (distance - 1),
+          };
+          if (blocked(previousSquare)) break;
+        }
+        if (blocked(next)) {
+          if (profile.mode === "jump") continue;
+          break;
+        }
+        neighbors.push(next);
+      }
+    }
+
+    // A IA varia tanto a direção quanto a distância do salto quando existem
+    // vários destinos legais no mesmo trajeto.
+    shuffleMoves(neighbors);
+    for (const next of neighbors) {
       const nextKey = key(next);
-      if (previous.has(nextKey) || blocked(next)) continue;
+      if (previous.has(nextKey)) continue;
       previous.set(nextKey, key(current));
       queue.push(next);
     }
 
-    // Uma porta aberta cria uma ligação de caminho até a casa de saída.
-    // A animação continua entrando na porta e o mapa faz o teleporte real.
     const portalExit = getPortalNeighbor?.(current);
     if (portalExit &&
         portalExit.column >= 0 && portalExit.column < columns &&
@@ -105,7 +179,6 @@ function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighb
   }
   return [];
 }
-
 function releaseDefeatedPieceOccupant(session, coordinate, tileKey) {
   if (!session.tileOccupancy || !tileKey) return;
   const occupantId = session.tileOccupancy.occupants.get(tileKey);
@@ -299,7 +372,11 @@ export function updateCompanionFollower(session, deltaTime) {
           if (board.getCell?.(coordinate)?.decor !== "gateOpen") return null;
           const exitCoordinate = getPairedDoorExit(coordinate, rows);
           return exitCoordinate ? parseKingdomCoordinate(exitCoordinate, rows) : null;
-        }
+        },
+        getPieceMoveDirections(
+          session.follower.userData?.pieceType ?? session.actorId,
+          session.follower.userData?.color ?? "b"
+        )
       );
       if (!candidatePath.length) continue;
       const offsetFromIdeal = Math.abs(candidate.column - preferred.column) +
