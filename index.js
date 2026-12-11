@@ -736,6 +736,28 @@ function createInterface() {
   initializeGame();
   letterbox = createLetterbox(app);
 
+  // Em celulares, permite recolher a HUD para liberar a visão do cenário.
+  const mobileUiToggle = document.createElement("button");
+  mobileUiToggle.id = "mobile-ui-toggle";
+  mobileUiToggle.type = "button";
+  mobileUiToggle.textContent = "☰ UI";
+  mobileUiToggle.setAttribute("aria-label", "Ocultar interface do jogo");
+  mobileUiToggle.setAttribute("aria-pressed", "false");
+  mobileUiToggle.addEventListener("click", () => {
+    const collapsed = app.classList.toggle("mobile-ui-collapsed");
+    mobileUiToggle.textContent = collapsed ? "＋ UI" : "☰ UI";
+    mobileUiToggle.setAttribute("aria-pressed", String(collapsed));
+    mobileUiToggle.setAttribute(
+      "aria-label",
+      collapsed ? "Mostrar interface do jogo" : "Ocultar interface do jogo"
+    );
+    if (collapsed) {
+      document.getElementById("chess-rpg-character-panel")?.setAttribute("hidden", "");
+      document.getElementById("chess-rpg-inventory-panel")?.setAttribute("hidden", "");
+    }
+  });
+  app.appendChild(mobileUiToggle);
+
   const dialogs = createDialogSystem({
     root: app,
     autoAdvance: true,
