@@ -5,6 +5,24 @@
  */
 
 const systems = new WeakSet();
+const blackRookDialogueHistory = new WeakMap();
+
+const BLACK_ROOK_A_LINES = Object.freeze([
+  "Olá, saiam daqui",
+  "Hm, o seu bando não me bota medo ainda",
+  "Eu não saio daqui nem que a vaca tussa",
+  "Sair? não, não mesmo, esse é o meu dever, ficar aqui",
+  "A única coisa que tenho medo é de cavalos, e não de um mágico e um bobo da corte",
+]);
+
+function getBlackRookAReaction(entity) {
+  const history = blackRookDialogueHistory.get(entity) ?? [];
+  const available = BLACK_ROOK_A_LINES.filter((line) => !history.slice(-3).includes(line));
+  const choices = available.length ? available : BLACK_ROOK_A_LINES;
+  const line = choices[Math.floor(Math.random() * choices.length)];
+  blackRookDialogueHistory.set(entity, [...history, line].slice(-3));
+  return line;
+}
 
 function assertSystem(system) {
   if (!system || !systems.has(system) || system.status !== "active") {
