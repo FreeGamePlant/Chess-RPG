@@ -38,7 +38,7 @@ import { createItemCatalog, createItemDefinition, getItemCatalogSnapshot, getIte
 import { addInventoryItem, countInventoryItem, getInventoryWeight, removeInventoryItem, setItemStackUpgradeLevel, getItemStackUpgradeLevel, ensureCharacterInventory } from "./modules/inventory/inventory.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
 import { createGameAudioEvents } from "./modules/audio/audioEvents.js";
-import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattleTimer } from "./modules/battle/battleSystem.js";
+import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattleTimer } from "./modules/battle/battleSystem.js?v=makemakeAuraWarnings01";
 import { BATTLE_TYPES } from "./modules/battle/combat.js";
 import {
   createBlackPawnBattle,
@@ -47,8 +47,8 @@ import {
   chooseBlackPawnBotMove,
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
-} from "./modules/battle/blackPawnBattle.js";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=dynamicArena4x4d";
+} from "./modules/battle/blackPawnBattle.js?v=makemakeAuraWarnings01";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=dynamicArena4x4e";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
@@ -56,7 +56,7 @@ import {
   chooseBlackBishopBotMove,
   updateBlackBishopBattleTimer,
   getBlackBishopBattleTimer,
-} from "./modules/battle/blackBishopBattle.js?v=dualEnemy4x4c";
+} from "./modules/battle/blackBishopBattle.js?v=dualEnemy4x4d";
 import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
