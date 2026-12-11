@@ -158,23 +158,23 @@ export function evaluateChessMove({ beforePieces, afterPieces, movedPieceId, mov
     indicators.push(indicator("🗻", "Rainha adversária ameaçada", [threat.target.id, threat.attacker.id], 5));
   }
 
-  const enemyForks = findForks(after, enemyColor);
+  const enemyForks = findForks(after, "black");
   for (const fork of enemyForks) {
-    const targets = fork.targets.filter((piece) => piece.color === moverColor);
+    const targets = fork.targets.filter((piece) => piece.color === "white");
     if (targets.length >= 2) {
       indicators.push(indicator("❗🍴", "Garfada do inimigo", [fork.attacker.id, ...targets.map((piece) => piece.id)], 5));
     }
   }
 
-  const ownForks = findForks(after, moverColor);
+  const ownForks = findForks(after, "white");
   for (const fork of ownForks) {
-    const targets = fork.targets.filter((piece) => piece.color === enemyColor);
+    const targets = fork.targets.filter((piece) => piece.color === "black");
     if (targets.length >= 2) {
       indicators.push(indicator("🍴", "Oportunidade de garfada", [fork.attacker.id, ...targets.map((piece) => piece.id)], 4));
     }
   }
 
-  for (const threatened of after.filter((piece) => piece.color === moverColor && isAttacked(after, piece) && !isDefended(after, piece))) {
+  for (const threatened of after.filter((piece) => isAttacked(after, piece) && !isDefended(after, piece))) {
     indicators.push(indicator("💀", "Peça ameaçada sem defesa", [threatened.id], 4));
   }
 
@@ -193,7 +193,7 @@ export function evaluateChessMove({ beforePieces, afterPieces, movedPieceId, mov
   }
 
   const threatenedLeaders = after.filter((piece) =>
-    piece.color === moverColor && isSpecialLeader(piece) &&
+    isSpecialLeader(piece) &&
     isAttacked(after, piece) && !isDefended(after, piece)
   );
   for (const leader of threatenedLeaders) {
@@ -211,32 +211,32 @@ export function evaluateChessMove({ beforePieces, afterPieces, movedPieceId, mov
   const givesCheck = hasBothKings(after) && (() => {
     try { return isKingInCheck(after, enemyColor); } catch { return false; }
   })();
-  const ownPotentialForksBefore = findPotentialForks(before, moverColor);
-  const ownPotentialForksAfter = findPotentialForks(after, moverColor);
-  const enemyPotentialForks = findPotentialForks(after, enemyColor);
+  const ownPotentialForksBefore = findPotentialForks(before, "white");
+  const ownPotentialForksAfter = findPotentialForks(after, "white");
+  const enemyPotentialForks = findPotentialForks(after, "black");
   if (enemyPotentialForks.length) {
     const fork = enemyPotentialForks[0];
     indicators.push(indicator("❗❗🍴", "Possível garfada do inimigo no próximo lance",
       [fork.attacker.id, ...fork.targets.map((piece) => piece.id)], 6));
-    if (!movedTargets.length && capturedValue === 0) {
+    if (moverColor === "white" && !movedTargets.length && capturedValue === 0) {
       indicators.push(indicator("❓🍴", "O lance não evitou uma possível garfada",
         [movedPieceId, ...fork.targets.map((piece) => piece.id)], 5));
     }
   }
-  if (ownPotentialForksBefore.length && !ownPotentialForksAfter.length && ownForks.length === 0) {
+  if (moverColor === "white" && ownPotentialForksBefore.length && !ownPotentialForksAfter.length && ownForks.length === 0) {
     const fork = ownPotentialForksBefore[0];
     indicators.push(indicator("❌🍴", "Oportunidade de garfada perdida",
       [fork.attacker.id, ...fork.targets.map((piece) => piece.id)], 4));
   }
 
-  if (movedBefore?.type === PIECE_TYPES.PAWN && movedPiece?.type === PIECE_TYPES.QUEEN &&
+  if (movedPiece?.color === "white" && movedBefore?.type === PIECE_TYPES.PAWN && movedPiece?.type === PIECE_TYPES.QUEEN &&
       !isAttacked(after, movedPiece)) {
     indicators.push(indicator("👑", "Promoção segura para rainha", [movedPiece.id], 7));
   }
 
-  const immediateMate = findImmediateMateThreat(after, enemyColor, moverColor);
+  const immediateMate = findImmediateMateThreat(after, "black", "white");
   if (immediateMate) {
-    const leaders = after.filter((piece) => piece.color === moverColor && isSpecialLeader(piece));
+    const leaders = after.filter((piece) => piece.color === "white" && isSpecialLeader(piece));
     const king = immediateMate.king;
     indicators.push(indicator("⚠️", "O adversário pode aplicar xeque-mate no próximo lance",
       [king?.id, ...leaders.map((piece) => piece.id)], 10));
