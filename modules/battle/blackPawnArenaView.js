@@ -787,6 +787,7 @@ export function createBlackPawnArenaView(THREE, {
       const clickedPieceId = hitPiece.userData.battlePieceId;
       selectedPieceId = selectedPieceId === clickedPieceId ? null : clickedPieceId;
       legalSquares = selectedPieceId ? getLegalMoves(battle, selectedPieceId) : [];
+      selectedDestinationIndex = legalSquares.length ? 0 : -1;
       updateAbilityButtons(battle);
       for (const [id, marker] of illusionMarkers) {
         marker.visible = selectedPieceId === "makemake-battle" && illusionModels.get(id)?.visible === true;
@@ -797,6 +798,7 @@ export function createBlackPawnArenaView(THREE, {
 
     selectedPieceId = null;
     legalSquares = [];
+    selectedDestinationIndex = -1;
     for (const marker of illusionMarkers.values()) marker.visible = false;
     updateAbilityButtons(battle);
     paintSelection();
