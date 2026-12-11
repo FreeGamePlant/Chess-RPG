@@ -27,7 +27,7 @@ import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } fro
 import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js?v=doorGuardZone01";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
-import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=alliedInteractionGuard01";
+import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=blackRookGuard01";
 import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js";
 import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=bandoRename01";
 
@@ -778,6 +778,18 @@ async function createScene() {
         return;
       }
 
+      const isBlackRookANpc = target.userData?.coordinate === "~5" &&
+        target.userData?.pieceType === "R" && target.userData?.color === "black";
+      if (isBlackRookANpc) {
+        showWorldSpeechBubble(speechBubbles, {
+          id: "black-rook-a",
+          speaker: "Torre Preta A",
+          text,
+          object: target,
+        });
+        return;
+      }
+
       const isBlackBishopNpc = (
         target.userData.pieceId === `map-piece-${BLACK_BISHOP_COORDINATE}` ||
         target.userData.coordinate === BLACK_BISHOP_COORDINATE
@@ -857,7 +869,7 @@ async function createScene() {
       const id = target.userData.pieceId ?? target.userData.characterId ?? target.uuid;
       showWorldSpeechBubble(speechBubbles, {
         id,
-        speaker: id === "makemake" ? "Makemake" : target.userData.characterId ?? "Peça",
+        speaker: id === "makemake" ? "Makemake" : target.userData.coordinate === "~5" ? "Torre Preta A" : target.userData.characterId ?? "Peça",
         text,
         object: target,
       });
