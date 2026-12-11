@@ -95,13 +95,14 @@ function nextTurn(battle, pieces, abilityId, details, aura) {
 export function performMakemakeAbility(battle, abilityId, params = {}) {
   if (!battle || battle.status !== "active") throw new Error("A batalha não está ativa.");
   if (battle.turn !== PIECE_COLORS.WHITE) throw new Error("Makemake só pode usar poderes no turno aliado.");
-  const makemake = battle.pieces.find((piece) => piece.status === "active" && isMakemake(piece));
-  if (!makemake) throw new Error("Makemake não está presente nesta batalha.");
+  const makemakeId = battle.pieces.find((piece) => piece.status === "active" && isMakemake(piece))?.id;
+  if (!makemakeId) throw new Error("Makemake não está presente nesta batalha.");
   if (!Object.hasOwn(MAKEMAKE_ABILITIES, abilityId)) throw new Error("Poder de Makemake desconhecido.");
 
   const files = battle.board?.files ?? "abcde";
   const ranks = battle.board?.ranks ?? "12345";
   const pieces = battle.pieces.map((piece) => ({ ...piece, attributes: { ...piece.attributes } }));
+  const makemake = activePiece(pieces, makemakeId);
   const aura = spendMakemakeAura(battle.metadata?.makemakeAura, abilityId);
   const details = {};
 
