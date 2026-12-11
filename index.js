@@ -1028,10 +1028,12 @@ function createInterface() {
     onConfirm: ({ itemId, quantity, slotIndex }) => {
       try {
         const characterId = dropDialogCharacterId ?? getActiveCharacterId();
-        dropInventoryItem(chestLootSystem, characterId, itemId, quantity, slotIndex);
+        const result = dropInventoryItem(chestLootSystem, characterId, itemId, quantity, slotIndex);
         refreshWorldStatusCharacterPanel(worldStatusDisplay);
+        return result?.removed > 0 ? result : false;
       } catch (error) {
         showLootNotification(error.message, "warning");
+        return false;
       }
     },
     onClose: () => {
