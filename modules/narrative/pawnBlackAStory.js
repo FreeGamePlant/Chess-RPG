@@ -33,8 +33,8 @@ function node(id, speaker, text, nextId = null, choices = undefined) {
   return { id, speaker, text, ...(nextId ? { nextId } : {}), ...(choices ? { choices } : {}) };
 }
 
-function choice(id, label, nextId) {
-  return { id, label, nextId };
+function choice(id, label, nextId, options = {}) {
+  return { id, label, nextId, ...options };
 }
 
 function firstGreeting() {
@@ -60,8 +60,11 @@ function firstGreeting() {
       node("gang-makemake", "Makemake", "hm..", "gang-pawn"),
       node("gang-pawn", "Peão Preto", "Pois então, vão incomodar eles, e não eu, diferente deles eu não tenho nada pra oferecer pra vocês, caiam fora daqui.", "arrogant-claim"),
       node("arrogant-claim", "Makemake", "Você tem algo sim.", null, [
-        choice("stay-silent", "Joker Pawn: ficar calado", "silent-what"),
-        choice("interrupt", "Joker Pawn: agir antes", "leave-what"),
+        choice("stay-silent", "Ficar Calado", "silent-what", { action: true, speech: "..." }),
+        choice("interrupt", "Agir antes", "leave-pawn-what", {
+          action: true,
+          speech: "Makemake, vamos sair daqui.",
+        }),
       ]),
       node("silent-what", "Peão Preto", "O quê?", "silent-makemake"),
       node("silent-makemake", "Makemake", "Você é arrogante.", "silent-insult"),
