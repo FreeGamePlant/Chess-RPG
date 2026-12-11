@@ -2299,6 +2299,14 @@ function loadCurrentCampaign(notifications) {
     if (blackPawnStoryState.recruited || blackPawnStoryState.recruitmentAcceptedPending) {
       recruitBlackPawn({ silent: true, name: blackPawnStoryState.displayName });
     }
+    if (blackBishopStoryState.recruited) {
+      recruitBlackBishopAndPawnB({
+        silent: true,
+        bishopName: blackBishopStoryState.displayName,
+        pawnBName: blackBishopStoryState.pawnBName,
+        includePawnB: blackBishopStoryState.pawnBRecruited,
+      });
+    }
     if (data.progression) {
       const migratedProgression = {
         ...data.progression,
@@ -2307,14 +2315,6 @@ function loadCurrentCampaign(notifications) {
         ),
       };
       restoreWorldStatusSnapshot(worldStatusDisplay, migratedProgression);
-    }
-    if (blackBishopStoryState.recruited) {
-      recruitBlackBishopAndPawnB({
-        silent: true,
-        bishopName: blackBishopStoryState.displayName,
-        pawnBName: blackBishopStoryState.pawnBName,
-        includePawnB: blackBishopStoryState.pawnBRecruited,
-      });
     }
     if (data.partyPositions) {
       restorePartyPositions(data.partyPositions);
