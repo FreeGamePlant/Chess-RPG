@@ -37,14 +37,18 @@ function createInitialPieces() {
     createPiece({ id: "black-bishop-x9", type: PIECE_TYPES.BISHOP, color: PIECE_COLORS.BLACK,
       position: "c4", name: "Bispo Preto A", attributes: { arenaId: "black-bishop-x9-arena" } }),
     createPiece({ id: "black-pawn-y10", type: PIECE_TYPES.PAWN, color: PIECE_COLORS.BLACK,
-      position: "b4", name: "Peão Preto B", attributes: { arenaId: "black-bishop-x9-arena" } }),
+      position: "b4", name: "Peão Preto B", attributes: {
+      arenaId: "black-bishop-x9-arena",
+      surrendered: Boolean(pawnBCheckmated),
+      checkmated: Boolean(pawnBCheckmated),
+    } }),
     createPiece({ id: "joker-pawn-battle", type: PIECE_TYPES.JESTER, color: PIECE_COLORS.WHITE,
       position: "b1", name: "Joker Pawn", attributes: { characterId: "joker-pawn", arenaId: "black-bishop-x9-arena" } }),
     createPiece({ id: "makemake-battle", type: PIECE_TYPES.MAGICIAN, color: PIECE_COLORS.WHITE,
       position: "c1", name: "Makemake", attributes: { characterId: "makemake", arenaId: "black-bishop-x9-arena" } }),
   ];
 }
-export function createBlackBishopBattle({ now } = {}) {
+export function createBlackBishopBattle({ now, pawnBCheckmated = false } = {}) {
   const battle = createBattle({
     id: "black-bishop-x9",
     pieces: createInitialPieces(),
