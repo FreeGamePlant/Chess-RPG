@@ -23,16 +23,37 @@ export function createLetterbox(root) {
   const wait = (ms) => new Promise(resolve => globalThis.setTimeout(resolve, ms));
   return {
     element,
-    showCinematic(duration = 2600) {
-      element.classList.add("is-cinematic");
+    showCinematic(duration = 2600, intensity = 0.65) {
+      this.setTension(intensity);
       if (timer !== null) globalThis.clearTimeout(timer);
       timer = globalThis.setTimeout(() => {
-        element.classList.remove("is-cinematic");
+        this.clearTension();
         timer = null;
       }, Math.max(0, duration));
     },
-    close() {
+    setTension(intensity = 0.65) {
+      const level = Math.max(0, Math.min(1, Number(intensity) || 0));
+      if (level <= 0) {
+        this.clearTension();
+        return;
+      }
+      if (timer !== null) {
+        globalThis.clearTimeout(timer);
+        timer = null;
+      }
+      element.style.setProperty("--bar-height", `${5 + level * 6}vh`);
+      element.classList.add("is-cinematic");
+    },
+    clearTension() {
+      if (timer !== null) {
+        globalThis.clearTimeout(timer);
+        timer = null;
+      }
       element.classList.remove("is-cinematic");
+      element.style.removeProperty("--bar-height");
+    },
+    close() {
+      this.clearTension();
       element.classList.add("is-closed");
     },
     async openAfter(delay = 700) {
