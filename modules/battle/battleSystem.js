@@ -17,6 +17,7 @@ import {
   BATTLE_TYPES,
   resolveCombatMove,
 } from "./combat.js";
+import { evaluateChessMove } from "./moveEvaluation.js";
 
 export const BATTLE_STATUS = Object.freeze({
   ACTIVE: "active",
@@ -237,6 +238,13 @@ export function performBattleMove(
     options.onAudioEvent?.("check");
   }
 
+  const lastEvaluation = evaluateChessMove({
+    beforePieces: battle.pieces,
+    afterPieces: result.pieces,
+    movedPieceId: pieceId,
+    moverColor: battle.turn,
+  });
+
   const historyEntry = {
     ...result.move,
     capturedPieceId: result.capturedPiece?.id ?? null,
@@ -255,6 +263,7 @@ export function performBattleMove(
     winner: position.winner,
     check: position.check,
     moveHistory: [...battle.moveHistory, historyEntry],
+    lastEvaluation,
     updatedAt: Date.now(),
     lastMove: historyEntry,
   };
