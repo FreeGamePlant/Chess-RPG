@@ -13,6 +13,8 @@ export const GAME_AUDIO_EVENTS = Object.freeze({
   BLOCKED: "blocked",
   DIALOGUE: "dialogue",
   PIECE_MOVE: "pieceMove",
+  MAP_PIECE_HOP: "mapPieceHop",
+  MAP_ROOK_SLIDE: "mapRookSlide",
   CAPTURE: "capture",
   CHECK: "check",
   CHECKMATE: "checkmate",
