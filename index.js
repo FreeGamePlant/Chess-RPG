@@ -2469,6 +2469,8 @@ function animate() {
   updateGamepadControls(deltaTime);
   const animationTime = clock.elapsedTime;
   playerModel?.userData?.updateAnimation?.(animationTime);
+  const liveMakemakeAura = blackPawnBattleState?.metadata?.makemakeAura?.aura;
+  if (Number.isFinite(liveMakemakeAura)) companionModel.userData.aura = Math.max(0, liveMakemakeAura);
   companionModel?.userData?.updateAnimation?.(animationTime, companionModel.userData.aura ?? 10);
   let playerMoving = false;
 
