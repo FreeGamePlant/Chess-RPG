@@ -19,7 +19,7 @@ import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js"
 import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js";
 import { createWorldController, pressWorldKey, releaseWorldKey, clearWorldInput, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js";
-import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement } from "./modules/world/ambientPieceMovement.js?v=rooksOnly01";
+import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement } from "./modules/world/ambientPieceMovement.js?v=ambientMotion02";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
@@ -365,6 +365,10 @@ async function createScene() {
   }
   ambientPieceMovement = createAmbientPieceMovement(board, tileOccupancy, {
     moveSpeed: 3.2,
+    knightSpeed: 3.8,
+    pawnJumpHeight: 0.32,
+    knightJumpHeight: 1.35,
+    playSound: (eventName, soundOptions) => audioEvents?.play(eventName, soundOptions),
   });
   companionFollower = createCompanionFollower(THREE, playerModel, companionModel, {
     board, tileOccupancy, actorId: "makemake", limitations, canOccupyPosition,
