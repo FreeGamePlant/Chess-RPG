@@ -173,7 +173,7 @@ let itemCatalog = null;
 let chestLootSystem = null;
 let dropItemDialog = null;
 let dropDialogCharacterId = null;
-let letterbox = null;
+let letterbox = null;\nlet battleVictoryPresentationPending = false;
 let cinematicOriginalFov = null;
 let cinematicCameraTimer = null;
 let dialogueFocusModel = null;
