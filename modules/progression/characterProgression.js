@@ -6,8 +6,14 @@ export const PROGRESSION_CONFIG = Object.freeze({
   startingXP: 0,
   startingXPToNext: 100,
   startingMasteryPoints: 0,
-  xpGrowthRate: 1.25,
+  xpGrowthRate: 1.1,
 });
+
+export function roundCharacterExperience(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) throw new RangeError("O XP precisa ser um número finito.");
+  return Math.round((number + Number.EPSILON) * 100) / 100;
+}
 
 function validateProgression(progression) {
   if (!progression || typeof progression !== "object") {
@@ -33,8 +39,8 @@ function validateProgression(progression) {
 export function createCharacterProgression(values = {}) {
   const progression = {
     level: values.level ?? PROGRESSION_CONFIG.startingLevel,
-    xp: values.xp ?? PROGRESSION_CONFIG.startingXP,
-    xpToNext: values.xpToNext ?? PROGRESSION_CONFIG.startingXPToNext,
+    xp: roundCharacterExperience(values.xp ?? PROGRESSION_CONFIG.startingXP),
+    xpToNext: roundCharacterExperience(values.xpToNext ?? PROGRESSION_CONFIG.startingXPToNext),
     masteryPoints: values.masteryPoints ?? values.upPoints ?? PROGRESSION_CONFIG.startingMasteryPoints,
     timeContributionLevel: values.timeContributionLevel ?? 0,
   };
@@ -52,13 +58,14 @@ export function addCharacterExperience(progression, amount) {
     throw new RangeError("A quantidade de XP precisa ser finita e não negativa.");
   }
 
-  progression.xp += value;
+  const roundedValue = roundCharacterExperience(value);
+  progression.xp = roundCharacterExperience(progression.xp + roundedValue);
   let levelsGained = 0;
 
-  while (progression.xp >= progression.xpToNext) {
-    progression.xp -= progression.xpToNext;
+  while (progression.xp + 1e-9 >= progression.xpToNext) {
+    progression.xp = roundCharacterExperience(progression.xp - progression.xpToNext);
     progression.level += 1;
-    progression.xpToNext = Math.ceil(
+    progression.xpToNext = roundCharacterExperience(
       progression.xpToNext * PROGRESSION_CONFIG.xpGrowthRate
     );
     progression.masteryPoints += 1;
@@ -68,8 +75,38 @@ export function addCharacterExperience(progression, amount) {
   return {
     ...getCharacterProgressionSnapshot(progression),
     levelsGained,
-    xpAdded: value,
+    xpAdded: roundedValue,
   };
+}
+
+// Converte XP total acumulado em nível, XP restante e maestria inicial.
+export function createCharacterProgressionFromTotalXP(totalXP) {
+  let remainingXP = roundCharacterExperience(totalXP);
+  if (remainingXP < 0) throw new RangeError("O XP total não pode ser negativo.");
+  let level = PROGRESSION_CONFIG.startingLevel;
+  let xpToNext = PROGRESSION_CONFIG.startingXPToNext;
+  let masteryPoints = PROGRESSION_CONFIG.startingMasteryPoints;
+
+  while (remainingXP + 1e-9 >= xpToNext) {
+    remainingXP = roundCharacterExperience(remainingXP - xpToNext);
+    level += 1;
+    masteryPoints += 1;
+    xpToNext = roundCharacterExperience(xpToNext * PROGRESSION_CONFIG.xpGrowthRate);
+  }
+
+  return createCharacterProgression({ level, xp: remainingXP, xpToNext, masteryPoints });
+}
+
+// Reconstrói o XP total, incluindo os requisitos de todos os níveis anteriores.
+export function getTotalCharacterExperience(progression) {
+  validateProgression(progression);
+  let totalXP = progression.xp;
+  let requirement = PROGRESSION_CONFIG.startingXPToNext;
+  for (let currentLevel = PROGRESSION_CONFIG.startingLevel; currentLevel < progression.level; currentLevel += 1) {
+    totalXP += requirement;
+    requirement = roundCharacterExperience(requirement * PROGRESSION_CONFIG.xpGrowthRate);
+  }
+  return roundCharacterExperience(totalXP);
 }
 
 export function getCharacterProgressionSnapshot(progression) {
