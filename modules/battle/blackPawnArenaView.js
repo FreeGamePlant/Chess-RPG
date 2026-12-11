@@ -5,12 +5,12 @@ import { createCharacterModel } from "../characters/characters.js";
 const FILES = "abcde";
 const TILE_SIZE = 2;
 
-function squareToWorld(square) {
-  const file = FILES.indexOf(square[0]);
+function squareToWorld(square, files = FILES, ranks = "12345") {
+  const file = files.indexOf(square[0]);
   const rank = Number(square[1]) - 1;
   return {
-    x: (file - 2) * TILE_SIZE,
-    z: (2 - rank) * TILE_SIZE,
+    x: (file - (files.length - 1) / 2) * TILE_SIZE,
+    z: ((ranks.length - 1) / 2 - rank) * TILE_SIZE,
   };
 }
 
@@ -51,6 +51,10 @@ export function createBlackPawnArenaView(THREE, {
   getBattle,
   getLegalMoves,
   onTipsDismiss = () => {},
+  battleCharacters: configuredBattleCharacters = null,
+  title = "CONFRONTO: PEÃO PRETO",
+  enemyTurnLabel = "Peão Preto",
+  tipsLines = null,
 }) {
   if (!THREE?.Group || !scene || !camera || !renderer || !viewport) {
     throw new TypeError("A arena precisa de Three.js, cena, câmera, renderer e viewport.");
@@ -61,8 +65,13 @@ export function createBlackPawnArenaView(THREE, {
 
   addArenaStyles();
 
+  const initialBattle = getBattle();
+  const arenaFiles = initialBattle?.board?.files ?? FILES;
+  const arenaRanks = initialBattle?.board?.ranks ?? "12345";
+  const boardWidth = arenaFiles.length * TILE_SIZE;
+  const boardDepth = arenaRanks.length * TILE_SIZE;
   const group = new THREE.Group();
-  group.name = "BlackPawnArena5x5";
+  group.name = `ChessBattleArena-${arenaFiles.length}x${arenaRanks.length}`;
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(200, 200),
     new THREE.MeshBasicMaterial({ color: 0x000000 })
@@ -79,10 +88,10 @@ export function createBlackPawnArenaView(THREE, {
   const animationCallbacks = [];
   const baseColors = [0x3b3030, 0x171719];
 
-  for (let rank = 5; rank >= 1; rank -= 1) {
-    for (let file = 0; file < 5; file += 1) {
-      const square = FILES[file] + rank;
-      const { x, z } = squareToWorld(square);
+  for (let rank = arenaRanks.length; rank >= 1; rank -= 1) {
+    for (let file = 0; file < arenaFiles.length; file += 1) {
+      const square = arenaFiles[file] + rank;
+      const { x, z } = squareToWorld(square, arenaFiles, arenaRanks);
       const material = makeMaterial(THREE, baseColors[(file + rank) % 2]);
       const tile = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.22, 1.96), material);
       tile.position.set(x, -0.11, z);
@@ -96,7 +105,7 @@ export function createBlackPawnArenaView(THREE, {
   }
 
   const frame = new THREE.Mesh(
-    new THREE.BoxGeometry(10.25, 0.28, 10.25),
+    new THREE.BoxGeometry(boardWidth + 0.25, 0.28, boardDepth + 0.25),
     makeMaterial(THREE, 0x5b4328)
   );
   frame.position.y = -0.29;
@@ -116,7 +125,7 @@ export function createBlackPawnArenaView(THREE, {
   overhead.name = "BlackPawnArenaOverheadLight";
   group.add(overhead);
 
-  const battleCharacters = [
+  const battleCharacters = configuredBattleCharacters ?? [
     { id: "joker-pawn-battle", characterId: "joker-pawn" },
     { id: "makemake-battle", characterId: "makemake" },
     { id: "black-pawn-r14", characterId: "pawn", primaryColor: 0x181818, accentColor: 0x050505 },
@@ -145,7 +154,7 @@ export function createBlackPawnArenaView(THREE, {
   hud.className = "black-pawn-arena-hud";
   hud.innerHTML = `
     <div class="black-pawn-arena-hud__panel">
-      <div>CONFRONTO: PEÃO PRETO</div>
+      <div>${title}</div>
       <div class="black-pawn-arena-hud__timer" data-timer>03:00</div>
       <div class="black-pawn-arena-hud__status" data-status>Turno: Joker Pawn / Makemake</div>
     </div>
@@ -154,12 +163,15 @@ export function createBlackPawnArenaView(THREE, {
   const help = document.createElement("div");
   help.className = "black-pawn-arena-help";
   help.hidden = false;
+  const helpContent = (tipsLines ?? [
+    "1. Elimine o Peão Preto: capture a peça dele para vencer.",
+    "2. Xeque-mate: deixe o Peão Preto sem movimentos legais enquanto ele estiver sob ameaça.",
+    "Você tem 3 minutos. Se o tempo acabar, a batalha termina em empate.",
+  ]).map((line) => `<p>${line}</p>`).join("");
   help.innerHTML = `
     <div class="black-pawn-arena-help__box" role="dialog" aria-modal="true" aria-label="Dicas da batalha">
       <h2>ANTES DE COMEÇAR: COMO VENCER</h2>
-      <p>1. Elimine o Peão Preto: capture a peça dele para vencer.</p>
-      <p>2. Xeque-mate: deixe o Peão Preto sem movimentos legais enquanto ele estiver sob ameaça.</p>
-      <p>Você tem 3 minutos. Se o tempo acabar, a batalha termina em empate.</p>
+      ${helpContent}
       <button type="button">ENTENDI</button>
     </div>
   `;
@@ -189,7 +201,7 @@ export function createBlackPawnArenaView(THREE, {
     for (const [square, material] of tileMaterials) {
       const selected = square === pieceModels.get(selectedPieceId)?.userData.square;
       const legal = legalSquares.includes(square);
-      material.color.setHex(selected ? 0xd5a84f : legal ? 0x6d8d58 : baseColors[(FILES.indexOf(square[0]) + Number(square[1])) % 2]);
+      material.color.setHex(selected ? 0xd5a84f : legal ? 0x6d8d58 : baseColors[(arenaFiles.indexOf(square[0]) + Number(square[1])) % 2]);
     }
   }
 
@@ -203,14 +215,14 @@ export function createBlackPawnArenaView(THREE, {
         moveAnimations.delete(piece.id);
         continue;
       }
-      const destination = squareToWorld(piece.position);
+      const destination = squareToWorld(piece.position, arenaFiles, arenaRanks);
       if (!model.userData.square) {
         model.position.set(destination.x, 0, destination.z);
       } else if (model.userData.square !== piece.position) {
         const fromSquare = model.userData.square;
-        const fromFile = FILES.indexOf(fromSquare[0]);
+        const fromFile = arenaFiles.indexOf(fromSquare[0]);
         const fromRank = Number(fromSquare[1]);
-        const toFile = FILES.indexOf(piece.position[0]);
+        const toFile = arenaFiles.indexOf(piece.position[0]);
         const toRank = Number(piece.position[1]);
         const fileDelta = toFile - fromFile;
         const rankDelta = toRank - fromRank;
@@ -223,7 +235,7 @@ export function createBlackPawnArenaView(THREE, {
         for (let step = 0; step < diagonalSteps; step += 1) {
           file += fileStep;
           rank += rankStep;
-          waypoints.push(squareToWorld(FILES[file] + rank));
+          waypoints.push(squareToWorld(arenaFiles[file] + rank, arenaFiles, arenaRanks));
         }
         while (file !== toFile) {
           file += fileStep;
@@ -247,7 +259,7 @@ export function createBlackPawnArenaView(THREE, {
       model.userData.pieceColor = piece.color;
     }
     timerLabel.textContent = timerSnapshot?.formatted ?? "03:00";
-    statusLabel.textContent = battle.turn === "white" ? "Turno: Joker Pawn / Makemake" : "Turno: Peão Preto";
+    statusLabel.textContent = battle.turn === "white" ? "Turno: Joker Pawn / Makemake" : `Turno: ${enemyTurnLabel}`;
     paintSelection();
   }
 
