@@ -1548,7 +1548,7 @@ function recruitBlackPawn({ silent = false, name = blackPawnStoryState.displayNa
     return false;
   }
 
-  const mapPiece = board.pieces?.find((piece) => piece.coordinate === BLACK_PAWN_COORDINATE);
+  const mapPiece = findMapPieceForRecruitment(BLACK_PAWN_COORDINATE);
   const model = mapPiece?.model;
   if (!model) {
     blackPawnStoryState.recruitmentAcceptedPending = true;
@@ -1607,10 +1607,13 @@ function recruitBlackPawn({ silent = false, name = blackPawnStoryState.displayNa
 }
 
 function findMapPieceForRecruitment(coordinate) {
+  const expectedId = `map-piece-${coordinate}`;
   return board?.pieces?.find((piece) =>
     piece.coordinate === coordinate ||
-    piece.id === `map-piece-${coordinate}` ||
-    piece.model?.userData?.pieceId === `map-piece-${coordinate}`
+    piece.id === expectedId ||
+    piece.model?.userData?.coordinate === coordinate ||
+    piece.model?.userData?.pieceId === expectedId ||
+    piece.model?.userData?.characterId === expectedId
   ) ?? null;
 }
 
@@ -1623,9 +1626,14 @@ function recruitBlackBishopAndPawnB({
   if (!characterInventories || !worldStatusDisplay || !board) return false;
   const bishopMapPiece = findMapPieceForRecruitment(BLACK_BISHOP_COORDINATE);
   const pawnBMapPiece = includePawnB ? findMapPieceForRecruitment("y10") : null;
-  if (!bishopMapPiece?.model || (includePawnB && !pawnBMapPiece?.model)) {
-    if (!silent) showLootNotification("Não foi possível localizar os dois modelos para concluir o recrutamento.", "warning");
+  if (!bishopMapPiece?.model) {
+    if (!silent) showLootNotification("Não foi possível localizar o modelo do Bispo Preto para concluir o recrutamento.", "warning");
     return false;
+  }
+  // O recrutamento do Bispo não pode falhar porque o Peão B está ausente.
+  const recruitPawnB = Boolean(includePawnB && pawnBMapPiece?.model);
+  if (includePawnB && !recruitPawnB && !silent) {
+    showLootNotification("O Bispo entrará no grupo, mas não foi possível localizar o Peão Preto B.", "warning");
   }
 
   const bishopDisplayName = String(bishopName ?? "Bispo Preto A").trim().replace(/\s+/g, " ") || "Bispo Preto A";
@@ -1664,7 +1672,7 @@ function recruitBlackBishopAndPawnB({
   };
 
   ensureCharacterInventory(characterInventories, "black-bishop-a", 3);
-  if (includePawnB) ensureCharacterInventory(characterInventories, "black-pawn-b", 2);
+  if (recruitPawnB) ensureCharacterInventory(characterInventories, "black-pawn-b", 2);
 
   if (!blackBishopStoryState.rewardsGranted) {
     const bishopCoins = 45 + (blackBishopStoryState.fishPurchased ? 3 : 0) +
@@ -1676,7 +1684,7 @@ function recruitBlackBishopAndPawnB({
     if (!blackBishopStoryState.breadPurchased) {
       addInventoryItem(characterInventories, "black-bishop-a", itemCatalog, "bread", 1);
     }
-    if (includePawnB) {
+    if (recruitPawnB) {
       addInventoryItem(characterInventories, "black-pawn-b", itemCatalog, "gcc-coin", 10);
     }
     blackBishopStoryState.rewardsGranted = true;
@@ -1693,7 +1701,7 @@ function recruitBlackBishopAndPawnB({
   blackBishopStoryState.recruited = true;
   blackBishopStoryState.defeated = false;
 
-  if (includePawnB && (!blackBishopStoryState.pawnBRecruited || !blackPawnBModel)) {
+  if (recruitPawnB && (!blackBishopStoryState.pawnBRecruited || !blackPawnBModel)) {
     const recruited = registerRecruitedMapPiece(
       pawnBMapPiece, "y10", "black-pawn-b", pawnDisplayName, "P"
     );
@@ -1707,7 +1715,7 @@ function recruitBlackBishopAndPawnB({
   refreshGlobalGCC();
   refreshWorldStatusCharacterPanel(worldStatusDisplay);
   if (!silent) {
-    showLootNotification(includePawnB
+    showLootNotification(recruitPawnB
       ? `${bishopDisplayName} e ${pawnDisplayName} entraram no grupo! Os inventários dos dois foram adicionados.`
       : `${bishopDisplayName} entrou no grupo! O Peão Preto B não estava disponível para recrutamento.`,
       "success");
