@@ -54,7 +54,7 @@ function getLeaderForward(leader) {
     : { column: 0, row: Math.sign(z) };
 }
 
-function findPath(start, target, blocked, columns = 8, rows = 8) {
+function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighbor = null) {
   const key = (square) => `${square.column},${square.row}`;
   const queue = [start];
   const previous = new Map([[key(start), null]]);
@@ -88,6 +88,19 @@ function findPath(start, target, blocked, columns = 8, rows = 8) {
       if (previous.has(nextKey) || blocked(next)) continue;
       previous.set(nextKey, key(current));
       queue.push(next);
+    }
+
+    // Uma porta aberta cria uma ligação de caminho até a casa de saída.
+    // A animação continua entrando na porta e o mapa faz o teleporte real.
+    const portalExit = getPortalNeighbor?.(current);
+    if (portalExit &&
+        portalExit.column >= 0 && portalExit.column < columns &&
+        portalExit.row >= 0 && portalExit.row < rows) {
+      const portalKey = key(portalExit);
+      if (!previous.has(portalKey) && !blocked(portalExit)) {
+        previous.set(portalKey, key(current));
+        queue.push(portalExit);
+      }
     }
   }
   return [];
@@ -254,7 +267,13 @@ export function updateCompanionFollower(session, deltaTime) {
         candidate,
         (square) => isBlocked(session, square),
         columns,
-        rows
+        rows,
+        (square) => {
+          const coordinate = formatKingdomCoordinate(square.column, square.row, rows);
+          if (board.getCell?.(coordinate)?.decor !== "gateOpen") return null;
+          const exitCoordinate = getPairedDoorExit(coordinate, rows);
+          return exitCoordinate ? parseKingdomCoordinate(exitCoordinate, rows) : null;
+        }
       );
       if (!candidatePath.length) continue;
       const offsetFromIdeal = Math.abs(candidate.column - target.column) +
