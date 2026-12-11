@@ -1572,7 +1572,7 @@ function finishBlackBishopBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState || activeBattleKind !== "bishop") return;
   if (result === "checkmate" && !battleVictoryPresentationPending) {
     battleVictoryPresentationPending = true;
-    blackPawnArenaView.showVictoryPresentation("Vitória de Joker Pawn e Makemake! recrutamento disponível!");
+    blackPawnArenaView.showVictoryPresentation("VITÓRIA! Joker Pawn e Makemake venceram!\nRecrutamento disponível!", 5);
     // A contagem começa imediatamente; a animação continua em paralelo.
     // O encerramento sincroniza a posição final antes de destruir a arena.
     globalThis.setTimeout(() => { finishBlackBishopBattle(result); }, 5000);
@@ -1969,7 +1969,7 @@ function finishBlackPawnBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState) return;
   if (result === "checkmate" && !battleVictoryPresentationPending) {
     battleVictoryPresentationPending = true;
-    blackPawnArenaView.showVictoryPresentation("Vitória de Joker Pawn e Makemake! recrutamento disponível!");
+    blackPawnArenaView.showVictoryPresentation("VITÓRIA! Joker Pawn e Makemake venceram!\nRecrutamento disponível!", 5);
     // A contagem começa imediatamente; a animação continua em paralelo.
     // O encerramento sincroniza a posição final antes de destruir a arena.
     globalThis.setTimeout(() => { finishBlackPawnBattle(result); }, 5000);
