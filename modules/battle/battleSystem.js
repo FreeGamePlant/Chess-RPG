@@ -278,6 +278,29 @@ export function performBattleMove(
   };
 }
 
+// Passa o turno quando o lado ativo não possui nenhuma ação disponível
+// por um efeito temporário, como o Aprisionamento de Makemake.
+export function skipBattleTurn(battle, reason = "temporarilyBlocked") {
+  if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) {
+    throw new Error("Não é possível passar o turno de uma batalha inativa.");
+  }
+  const skippedColor = battle.turn;
+  const nextTurn = getOppositeColor(skippedColor);
+  const historyEntry = {
+    type: "pass",
+    reason,
+    playedBy: skippedColor,
+    turnNumber: battle.moveHistory.length + 1,
+    timestamp: Date.now(),
+  };
+  return {
+    ...battle,
+    turn: nextTurn,
+    moveHistory: [...battle.moveHistory, historyEntry],
+    updatedAt: Date.now(),
+  };
+}
+
 // Encerra uma batalha por abandono ou por uma condição externa do cenário.
 export function endBattle(battle, reason = BATTLE_STATUS.ABANDONED) {
   if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) {
