@@ -222,25 +222,44 @@ export function updateCompanionFollower(session, deltaTime) {
       row: leaderSquare.row - forward.row * distanceInTiles + side.row * lateralInTiles,
     };
 
-    // Mantém o acompanhante dentro do tabuleiro e evita tentar ocupar
-    // a mesma casa do protagonista.
-    if (target.column < 0 || target.column >= (board.columns ?? 8) || target.row < 0 || target.row >= (board.rows ?? 8)) {
-      return true;
+    // Primeiro tenta a posição ideal atrás do líder. Se ela estiver
+    // ocupada ou isolada por obstáculos, avalia casas vizinhas livres.
+    // Assim o aliado contorna peças, paredes e usa os portais abertos.
+    const columns = board.columns ?? 8;
+    const rows = board.rows ?? 8;
+    const targets = [];
+    for (let radius = 0; radius <= 2; radius += 1) {
+      for (let dc = -radius; dc <= radius; dc += 1) {
+        for (let dr = -radius; dr <= radius; dr += 1) {
+          if (Math.max(Math.abs(dc), Math.abs(dr)) !== radius) continue;
+          const candidate = { column: target.column + dc, row: target.row + dr };
+          if (candidate.column < 0 || candidate.column >= columns ||
+              candidate.row < 0 || candidate.row >= rows ||
+              (candidate.column === leaderSquare.column && candidate.row === leaderSquare.row)) continue;
+          targets.push(candidate);
+        }
+      }
     }
-
-    // Se o destino desejado está ocupado/reservado, Makemake espera.
-    // Não tenta contornar o protagonista nem recalcula rotas aleatórias.
-    const targetPosition = getSquareWorldPosition(THREE, board, target, follower.position.y);
-    const targetKey = session.tileOccupancy ? getTileKey(session.tileOccupancy, targetPosition) : null;
-    if (session.tileOccupancy && (!targetKey || !isTileAvailable(session.tileOccupancy, session.actorId, targetKey))) return true;
-
-    const path = findPath(
-      followerSquare,
-      target,
-      (square) => isBlocked(session, square),
-      board.columns ?? 8,
-      board.rows ?? 8
+    targets.sort((a, b) =>
+      (Math.abs(a.column - target.column) + Math.abs(a.row - target.row)) -
+      (Math.abs(b.column - target.column) + Math.abs(b.row - target.row))
     );
+
+    let path = [];
+    for (const candidate of targets) {
+      if (isBlocked(session, candidate)) continue;
+      const candidatePath = findPath(
+        followerSquare,
+        candidate,
+        (square) => isBlocked(session, square),
+        columns,
+        rows
+      );
+      if (candidatePath.length) {
+        path = candidatePath;
+        break;
+      }
+    }
     if (!path.length) return true;
 
     const nextSquare = path[0];
