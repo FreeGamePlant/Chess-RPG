@@ -46,7 +46,7 @@ function isCheckmated(battle, target) {
 }
 function isStalemated(battle, target) {
   return target?.status === "active" &&
-    movesFor(battle.pieces, target.id).length === 0 &&
+    filterMakemakeAbilityRestrictions(battle, target.id, movesFor(battle.pieces, target.id)).length === 0 &&
     !isThreatened(battle, target);
 }
 function updateCheckmateProgress(battle, newlyMated) {
