@@ -1544,6 +1544,13 @@ function getAmbientBanterContext(playerMoving) {
 }
 
 function updateAmbientBanter(deltaTime, playerMoving) {
+  if (interfaceUI?.dialogs?.session) {
+    if (ambientBanterBubbleId && speechBubbles) {
+      hideWorldSpeechBubble(speechBubbles, ambientBanterBubbleId);
+      ambientBanterBubbleId = null;
+    }
+    return;
+  }
   if (!speechBubbles || !explorationSession || explorationSession.status !== "active") return;
   const line = updateCompanionBanter(
     companionBanterState,
