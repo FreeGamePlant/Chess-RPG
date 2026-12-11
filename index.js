@@ -48,7 +48,7 @@ import {
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=dynamicArena4x4";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
@@ -89,7 +89,7 @@ import {
   getBlackBishopRecruitmentDialogue,
   setBlackBishopPendingName,
   setBlackPawnBPendingNameForBishop,
-} from "./modules/narrative/bishopBlackAStory.js?v=1d2f438";
+} from "./modules/narrative/bishopBlackAStory.js?v=jointRecruitment02";
 
 const app = document.querySelector("#app");
 const viewport = document.querySelector("#game-viewport");
@@ -1204,7 +1204,11 @@ function startBlackBishopBattle() {
     },
     onMove: (pieceId, destination) => {
       try {
+        const pawnBWasCheckmated = Boolean(blackPawnBattleState.metadata?.pawnCheckmated);
         blackPawnBattleState = playBlackBishopBattleMove(blackPawnBattleState, pieceId, destination);
+        if (!pawnBWasCheckmated && blackPawnBattleState.metadata?.pawnCheckmated) {
+          showLootNotification("Xeque-mate no Peão Preto B! Ele se rendeu, mas o confronto continua contra o Bispo.", "info");
+        }
         blackPawnArenaView?.update(blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState));
         if (blackPawnBattleState.result !== "active") {
           finishBlackBishopBattle(blackPawnBattleState.result);
@@ -1217,9 +1221,13 @@ function startBlackBishopBattle() {
             try {
               const botMove = chooseBlackBishopBotMove(blackPawnBattleState);
               if (!botMove) return;
+              const pawnBWasCheckmated = Boolean(blackPawnBattleState.metadata?.pawnCheckmated);
               blackPawnBattleState = playBlackBishopBattleMove(
                 blackPawnBattleState, botMove.pieceId, botMove.destination
               );
+              if (!pawnBWasCheckmated && blackPawnBattleState.metadata?.pawnCheckmated) {
+                showLootNotification("Xeque-mate no Peão Preto B! Ele se rendeu, mas o confronto continua contra o Bispo.", "info");
+              }
               blackPawnArenaView.update(
                 blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState)
               );
