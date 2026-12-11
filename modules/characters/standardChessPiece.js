@@ -76,7 +76,7 @@ export function createStandardChessPieceModel(THREE, type, options = {}) {
     add(new THREE.CylinderGeometry(0.39,0.39,0.12,24), bodyMaterial, 0, 1.69, 0);
     for(let n=0;n<8;n++){
       const a=n*Math.PI/4;
-      const block=add(new THREE.BoxGeometry(0.15,0.25,0.15),bodyMaterial,Math.cos(a)*0.3,1.86,Math.sin(a)*0.3);
+      const block=add(new THREE.BoxGeometry(0.15,0.25,0.15),bodyMaterial,Math.cos(a)*0.3,1.95,Math.sin(a)*0.3);
       block.rotation.y=a;
     }
   } else if (type === "horse") {
@@ -85,8 +85,8 @@ export function createStandardChessPieceModel(THREE, type, options = {}) {
     neck.rotation.x=-0.08;
     add(new THREE.SphereGeometry(0.25,20,16),bodyMaterial,0,1.38,0.08);
     add(new THREE.BoxGeometry(0.25,0.24,0.4),bodyMaterial,0,1.25,0.27,{x:-0.12});
-    add(new THREE.ConeGeometry(0.07,0.27,12),accentMaterial,-0.13,1.7,0.04,{z:-0.18});
-    add(new THREE.ConeGeometry(0.07,0.27,12),accentMaterial,0.13,1.7,0.04,{z:-0.18});
+    add(new THREE.ConeGeometry(0.07,0.27,12),accentMaterial,-0.13,1.94,0.04,{z:-0.18});
+    add(new THREE.ConeGeometry(0.07,0.27,12),accentMaterial,0.13,1.94,0.04,{z:-0.18});
     add(new THREE.SphereGeometry(0.045,12,10),accentMaterial,0.13,1.42,0.285);
     for(let n=0;n<4;n++){
       add(new THREE.ConeGeometry(0.085,0.22,8),accentMaterial,0,1.43-n*0.17,-0.19,{x:Math.PI/2});
