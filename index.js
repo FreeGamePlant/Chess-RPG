@@ -29,7 +29,7 @@ import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorl
 import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=alliedInteractionGuard01";
 import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js";
-import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=pieceTypeXP02";
+import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=bandoRename01";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
 import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, restoreCharacterInventories, getInventorySlotUpgradeCost, getItemStackUpgradeCost, getInventoryItemStackLimit, upgradeItemStackCapacity } from "./modules/inventory/inventory.js";
@@ -81,7 +81,7 @@ import {
 } from "./modules/narrative/pawnBlackAStory.js?v=excludePawnB01";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
-import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=ce91a62";
+import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=partyBanter01";
 import {
   BLACK_BISHOP_COORDINATE,
   createBlackBishopStoryState,
@@ -2327,6 +2327,10 @@ function getAmbientBanterContext(playerMoving) {
     blackPawnAlive: Boolean(blackPawnStoryState.recruited && blackPawnModel?.parent && blackPawnModel.visible && !blackPawnStoryState.defeated),
     blackPawnMoving,
     blackPawnName: blackPawnStoryState.displayName,
+    partyMembers: getPartyMembers().map((member) => ({
+      id: member.id,
+      name: getPartyMemberDisplayName(member.id),
+    })),
     dialogueActive: Boolean(interfaceUI?.dialogs?.session),
     battleActive: Boolean(blackPawnArenaView),
     paused: Boolean(getGameState().isPaused),
@@ -2355,9 +2359,20 @@ function updateAmbientBanter(deltaTime, playerMoving) {
   }
   const speaker = String(line.speaker ?? "");
   const normalized = speaker.toLocaleLowerCase("pt-BR");
-  const object = normalized === "makemake" ? companionModel
-    : normalized === "joker pawn" ? playerModel
-    : blackPawnModel;
+  const characterId = line.characterId ??
+    (normalized === "makemake" ? "makemake"
+      : normalized === "joker pawn" ? "joker-pawn"
+      : normalized === blackPawnStoryState.displayName.toLocaleLowerCase("pt-BR") ? "black-pawn-a"
+      : normalized === blackBishopStoryState.displayName.toLocaleLowerCase("pt-BR") ? "black-bishop-a"
+      : normalized === blackBishopStoryState.pawnBName.toLocaleLowerCase("pt-BR") ? "black-pawn-b"
+      : null);
+  const object = ({
+    "joker-pawn": playerModel,
+    makemake: companionModel,
+    "black-pawn-a": blackPawnModel,
+    "black-bishop-a": blackBishopModel,
+    "black-pawn-b": blackPawnBModel,
+  })[characterId] ?? null;
   if (!object?.parent) return;
   if (ambientBanterBubbleId) hideWorldSpeechBubble(speechBubbles, ambientBanterBubbleId);
   if (activeNarrativeBubbleId) return;
