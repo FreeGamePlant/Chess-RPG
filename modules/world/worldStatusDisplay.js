@@ -50,6 +50,17 @@ function installStyles(document) {
       pointer-events: none;
     }
     .chess-rpg-gcc__coin { color: #f4c64e; font-size: 15px; }
+    .chess-rpg-hud__economy {
+      display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+    }
+    .chess-rpg-followers {
+      display: flex; align-items: center; gap: 8px;
+      min-height: 38px; padding: 8px 12px; color: #d9f0ff; background: #171d2a;
+      border: 3px solid #78a9c8; box-shadow: 4px 4px 0 #090c13;
+      font: 8px/1.5 "Press Start 2P", monospace;
+      pointer-events: none;
+    }
+    .chess-rpg-followers__icon { color: #8ed0f4; font-size: 13px; }
     .chess-rpg-character-button {
       min-width: 48px; min-height: 46px; padding: 7px 10px;
       border: 3px solid #d9b86c; border-radius: 0;
@@ -186,6 +197,19 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   coin.textContent = "●";
   const amount = document.createElement("span");
   currency.append(coin, amount);
+
+  const economy = document.createElement("div");
+  economy.className = "chess-rpg-hud__economy";
+  const followers = document.createElement("div");
+  followers.className = "chess-rpg-followers";
+  followers.setAttribute("aria-live", "polite");
+  const followersIcon = document.createElement("span");
+  followersIcon.className = "chess-rpg-followers__icon";
+  followersIcon.textContent = "♟";
+  const followersAmount = document.createElement("span");
+  followersAmount.textContent = "Seguidores: 0";
+  followers.append(followersIcon, followersAmount);
+  economy.append(currency, followers);
 
   const characterButton = document.createElement("button");
   characterButton.type = "button";
@@ -574,11 +598,11 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     characterButton.focus();
   });
 
-  hud.append(currency, characterButton, inventoryButton);
+  hud.append(economy, characterButton, inventoryButton);
   root.append(hud, characterPanel, inventoryPanel);
 
   const display = {
-    THREE, root, camera, renderer, hud, currency, amount,
+    THREE, root, camera, renderer, hud, currency, amount, followers, followersAmount,
     characterButton, characterPanel, setPanelOpen, inventoryButton, inventoryPanel, setInventoryPanelOpen, statNodes,
     slotsValue, slotsCostValue, upgradeSlotsButton, upgradeMessage,
     strengthValue, strengthCostValue, upgradeStrengthButton,
@@ -990,6 +1014,13 @@ export function unregisterWorldPieceStatus(display, id) {
   entry.element.remove();
   display.entries.delete(String(id));
   return true;
+}
+
+export function setWorldFollowerCount(display, amount) {
+  validate(display);
+  const value = Math.max(0, Math.floor(Number(amount) || 0));
+  display.followersAmount.textContent = `Seguidores: ${value}`;
+  return value;
 }
 
 export function addWorldGCC(display, amount) {
