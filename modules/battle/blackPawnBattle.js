@@ -25,6 +25,7 @@ const BOARD_SIZE = 5;
 
 export const BLACK_PAWN_BATTLE_RESULT = Object.freeze({
   ACTIVE: "active",
+  STALEMATE: "stalemate",
   ELIMINATION: "elimination",
   CHECKMATE: "checkmate",
   TIMEOUT: "timeout",
@@ -62,7 +63,23 @@ function getBlackPawnSafeMoves(battle, pawn) {
 }
 
 function isBlackPawnCheckmated(battle, pawn) {
-  return pawn?.status === "active" && getBlackPawnSafeMoves(battle, pawn).length === 0;
+  return pawn?.status === "active" &&
+    isBlackPawnThreatened(battle, pawn) &&
+    getBlackPawnSafeMoves(battle, pawn).length === 0;
+}
+
+function isBlackPawnStalemated(battle, pawn) {
+  return pawn?.status === "active" &&
+    getArenaMoves(battle.pieces, pawn.id).length === 0 &&
+    !isBlackPawnThreatened(battle, pawn);
+}
+
+function updateCheckmateProgress(battle, wasMated, isMated) {
+  if (!isMated || wasMated) return battle;
+  const progress = battle.metadata?.checkmateProgress ?? { count: 0, required: 2 };
+  const count = Math.min(progress.required, (progress.count ?? 0) + 1);
+  return { ...battle, metadata: { ...battle.metadata,
+    checkmateProgress: { ...progress, count } } };
 }
 
 function isPlayerDefeated(battle) {
@@ -134,6 +151,7 @@ export function createBlackPawnBattle({ now, makemakeAura = null } = {}) {
       durationSeconds: 180,
       arenaId: "black-pawn-r14-arena",
       boardSize: BOARD_SIZE,
+      checkmateProgress: { count: 0, required: 2 },
     },
   });
 
@@ -167,6 +185,9 @@ export function playBlackPawnBattleMove(battle, pieceId, destination, options = 
     throw new Error("Movimento ilegal ou fora dos limites da arena.");
   }
 
+  const pawnBeforeMove = getPieceById(battle.pieces, "black-pawn-r14");
+  const wasMated = battle.turn === PIECE_COLORS.WHITE &&
+    isBlackPawnCheckmated(battle, pawnBeforeMove);
   const moved = performBattleMove(battle, pieceId, destination, options);
   const released = releaseMakemakeEffectsAfterMove(moved, pieceId);
   const next = released.metadata?.illusions?.some((illusion) => illusion.position === destination)
@@ -184,17 +205,24 @@ export function playBlackPawnBattleMove(battle, pieceId, destination, options = 
     };
   }
   const blackPawn = getPieceById(next.pieces, "black-pawn-r14");
-  const result = isPlayerDefeated(next)
+  const isMated = isBlackPawnCheckmated(next, blackPawn);
+  const isStalemated = isBlackPawnStalemated(next, blackPawn);
+  const progressed = battle.turn === PIECE_COLORS.WHITE
+    ? updateCheckmateProgress(next, wasMated, isMated)
+    : next;
+  const progress = progressed.metadata?.checkmateProgress ?? { count: 0, required: 2 };
+  const result = isPlayerDefeated(progressed)
     ? BLACK_PAWN_BATTLE_RESULT.DEFEAT
     : blackPawn?.status === "captured"
       ? BLACK_PAWN_BATTLE_RESULT.ELIMINATION
-      : isBlackPawnCheckmated(next, blackPawn)
-        ? BLACK_PAWN_BATTLE_RESULT.CHECKMATE
-        : BLACK_PAWN_BATTLE_RESULT.ACTIVE;
-
-  const completed = result === BLACK_PAWN_BATTLE_RESULT.CHECKMATE
-    ? addPawnCheckmateIndicators(next, "black-pawn-r14", pieceId)
-    : next;
+      : isStalemated
+        ? BLACK_PAWN_BATTLE_RESULT.STALEMATE
+        : progress.count >= progress.required
+          ? BLACK_PAWN_BATTLE_RESULT.CHECKMATE
+          : BLACK_PAWN_BATTLE_RESULT.ACTIVE;
+  const completed = battle.turn === PIECE_COLORS.WHITE && !wasMated && isMated
+    ? addPawnCheckmateIndicators(progressed, "black-pawn-r14", pieceId)
+    : progressed;
   return {
     ...completed,
     result,
@@ -207,18 +235,26 @@ export function playBlackPawnBattleMove(battle, pieceId, destination, options = 
 // a primeira jogada válida. A arena continua sendo estritamente 5x5.
 export function playBlackPawnMakemakeAbility(battle, abilityId, params = {}) {
   if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) throw new Error("A batalha do Peão Preto não está ativa.");
+  const pawnBeforeAbility = getPieceById(battle.pieces, "black-pawn-r14");
+  const wasMated = isBlackPawnCheckmated(battle, pawnBeforeAbility);
   const next = performMakemakeAbility(battle, abilityId, params);
   const pawn = getPieceById(next.pieces, "black-pawn-r14");
-  const result = isPlayerDefeated(next)
+  const isMated = isBlackPawnCheckmated(next, pawn);
+  const isStalemated = isBlackPawnStalemated(next, pawn);
+  const progressed = updateCheckmateProgress(next, wasMated, isMated);
+  const progress = progressed.metadata?.checkmateProgress ?? { count: 0, required: 2 };
+  const result = isPlayerDefeated(progressed)
     ? BLACK_PAWN_BATTLE_RESULT.DEFEAT
     : pawn?.status === "captured"
       ? BLACK_PAWN_BATTLE_RESULT.ELIMINATION
-      : isBlackPawnCheckmated(next, pawn)
-        ? BLACK_PAWN_BATTLE_RESULT.CHECKMATE
-        : BLACK_PAWN_BATTLE_RESULT.ACTIVE;
-  const completed = result === BLACK_PAWN_BATTLE_RESULT.CHECKMATE
-    ? addPawnCheckmateIndicators(next, "black-pawn-r14", "makemake-battle")
-    : next;
+      : isStalemated
+        ? BLACK_PAWN_BATTLE_RESULT.STALEMATE
+        : progress.count >= progress.required
+          ? BLACK_PAWN_BATTLE_RESULT.CHECKMATE
+          : BLACK_PAWN_BATTLE_RESULT.ACTIVE;
+  const completed = !wasMated && isMated
+    ? addPawnCheckmateIndicators(progressed, "black-pawn-r14", "makemake-battle")
+    : progressed;
   return { ...completed, result, status: result === BLACK_PAWN_BATTLE_RESULT.ACTIVE ? BATTLE_STATUS.ACTIVE
     : result === BLACK_PAWN_BATTLE_RESULT.DEFEAT ? BATTLE_STATUS.ABANDONED : BATTLE_STATUS.CHECKMATE };
 }
@@ -228,7 +264,8 @@ export function chooseBlackPawnBotMove(battle) {
   if (!pawn || pawn.status !== "active" || battle.turn !== PIECE_COLORS.BLACK) return null;
 
   const moves = getArenaMoves(battle.pieces, pawn.id);
-  const availableMoves = getBlackPawnSafeMoves(battle, pawn);
+  const safeMoves = getBlackPawnSafeMoves(battle, pawn);
+  const availableMoves = safeMoves.length ? safeMoves : moves;
   if (!availableMoves.length) return null;
 
   const capture = availableMoves.find((square) =>
