@@ -6,7 +6,7 @@
  */
 
 import { getTileKey, isTileAvailable, reserveTileMove, completeTileMove, cancelTileMove, unregisterTileOccupant, teleportTileOccupant } from "./tileOccupancy.js";
-import { formatKingdomCoordinate, getPairedDoorExit } from "./kingdomMapConfig.js";
+import { formatKingdomCoordinate, parseKingdomCoordinate, getPairedDoorExit } from "./kingdomMapConfig.js";
 
 const sessions = new WeakSet();
 
