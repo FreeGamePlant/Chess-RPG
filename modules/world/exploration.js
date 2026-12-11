@@ -82,12 +82,22 @@ function findCurrentSquare(THREE, board, position) {
   return offset <= board.tileSize * 0.45 ? { column, row } : null;
 }
 
-function getCardinalDirection(inputDirection) {
+function getGridDirection(inputDirection) {
   if (inputDirection.lengthSq() === 0) return null;
-  if (Math.abs(inputDirection.x) > Math.abs(inputDirection.z)) {
-    return { column: Math.sign(inputDirection.x), row: 0, x: Math.sign(inputDirection.x), z: 0 };
+  const x = Math.abs(inputDirection.x) < 0.2 ? 0 : Math.sign(inputDirection.x);
+  const z = Math.abs(inputDirection.z) < 0.2 ? 0 : Math.sign(inputDirection.z);
+  if (!x && !z) return null;
+  return { column: x, row: z, x, z, diagonal: Boolean(x && z) };
+}
+
+function getPieceMovementProfile(actorId, direction) {
+  if (actorId === "joker-pawn" || actorId === "joker-pawn-player") {
+    return { maxDistance: 3 };
   }
-  return { column: 0, row: Math.sign(inputDirection.z), x: 0, z: Math.sign(inputDirection.z) };
+  if (actorId === "makemake") {
+    return { maxDistance: direction.diagonal ? 1 : 2 };
+  }
+  return { maxDistance: 1 };
 }
 
 function canTravelToSquare(session, start, target) {
@@ -224,7 +234,7 @@ export function switchExplorationCharacter(session, character, actorId) {
   return true;
 }
 
-/** Atualiza a exploração; passos são sempre de uma casa cardinal por vez. */
+/** Atualiza a exploração respeitando o alcance e as direções da peça controlada. */
 export function updateExploration(session, deltaTime) {
   assertSession(session);
   if (session.status !== "active") return { updated: false, reason: "session-inactive" };
@@ -255,58 +265,109 @@ export function updateExploration(session, deltaTime) {
     (running ? session.controller.runMultiplier : 1) *
     movementMultiplier;
 
-  // Só inicia um novo passo quando o anterior terminou: pressionar duas
-  // direções simultaneamente nunca produz deslocamento diagonal.
+  // Cada personagem usa seu próprio padrão de movimento de xadrez.
+  // O trajeto é validado casa por casa para impedir atravessar peças, terreno
+  // bloqueado, portas ou obstáculos; somente a casa final recebe reserva.
   if (!session.stepTarget && input.lengthSq() > 0) {
-    const direction = getCardinalDirection(input);
+    const direction = getGridDirection(input);
     const currentSquare = findCurrentSquare(session.THREE, board, character.position);
 
-    if (!currentSquare) {
+    if (!currentSquare || !direction) {
       movement.blocked = true;
       movement.collision = { reason: "character-not-centered-on-board-square" };
     } else {
-      const nextColumn = currentSquare.column + direction.column;
-      const nextRow = currentSquare.row + direction.row;
+      const profile = getPieceMovementProfile(session.actorId, direction);
+      const start = {
+        x: character.position.x,
+        y: character.position.y,
+        z: character.position.z,
+      };
+      let destination = null;
+      let destinationCoordinate = null;
+      let previousPosition = start;
+      let blockedReason = null;
+      let travelled = 0;
 
-      const nextCoordinate = (board.columns && board.rows)
-        ? formatKingdomCoordinate(nextColumn, nextRow, board.rows)
-        : null;
-      const outsideGrid = nextColumn < 0 || nextColumn >= (board.columns ?? 8) || nextRow < 0 || nextRow >= (board.rows ?? 8);
-      const blockedTerrain = !outsideGrid && typeof board.isWalkable === "function" && nextCoordinate && !board.isWalkable(nextCoordinate);
-      if (outsideGrid || blockedTerrain) {
+      for (let distance = 1; distance <= profile.maxDistance; distance += 1) {
+        const column = currentSquare.column + direction.column * distance;
+        const row = currentSquare.row + direction.row * distance;
+        const outsideGrid = column < 0 || column >= (board.columns ?? 8) ||
+          row < 0 || row >= (board.rows ?? 8);
+        if (outsideGrid) {
+          blockedReason = { reason: "board-boundary" };
+          break;
+        }
+
+        const coordinate = formatKingdomCoordinate(column, row, board.rows);
+        if (!coordinate || !board.isWalkable?.(coordinate)) {
+          blockedReason = { reason: "terrain-blocked", coordinate };
+          break;
+        }
+
+        const candidate = board.getWorldPosition?.(coordinate, character.position.y);
+        if (!candidate) {
+          blockedReason = { reason: "destination-unavailable", coordinate };
+          break;
+        }
+
+        const cell = board.getCell?.(coordinate);
+        if (cell?.decor === "gateOpen" && distance > 1) {
+          blockedReason = { reason: "door-must-be-entered-directly", coordinate };
+          break;
+        }
+
+        const collision = canTravelToSquare(session, previousPosition, candidate);
+        if (!collision.allowed) {
+          blockedReason = collision;
+          break;
+        }
+
+        if (board.isSquareOccupiedByPiece?.(coordinate)) {
+          blockedReason = { reason: "tile-occupied-by-piece", coordinate };
+          break;
+        }
+
+        const candidateKey = session.tileOccupancy
+          ? getTileKey(session.tileOccupancy, candidate)
+          : null;
+        if (session.tileOccupancy) {
+          releaseDefeatedPieceOccupant(session, coordinate, candidateKey);
+          if (!candidateKey || !isTileAvailable(session.tileOccupancy, session.actorId, candidateKey)) {
+            blockedReason = { reason: "tile-occupied-or-reserved", coordinate, tile: candidateKey };
+            break;
+          }
+        }
+
+        destination = candidate;
+        destinationCoordinate = coordinate;
+        previousPosition = candidate;
+        travelled = distance;
+      }
+
+      if (!destination) {
         movement.blocked = true;
         movement.direction = { x: direction.x, z: direction.z };
-        movement.collision = { reason: blockedTerrain ? "terrain-blocked" : "board-boundary", coordinate: nextCoordinate };
+        movement.collision = blockedReason ?? { reason: "no-reachable-square" };
       } else {
-        const destination = getSquareWorldPosition(
-          session.THREE, board, nextColumn, nextRow, character.position.y
-        );
-        const start = {
-          x: character.position.x,
-          y: character.position.y,
-          z: character.position.z,
-        };
-        const collision = canTravelToSquare(session, start, destination);
-        const doorAccess = collision.allowed ? canEnterPairedDoor(session, nextCoordinate) : { allowed: true };
+        const destinationKey = session.tileOccupancy
+          ? getTileKey(session.tileOccupancy, destination)
+          : null;
+        const reserved = !session.tileOccupancy ||
+          Boolean(destinationKey && reserveTileMove(session.tileOccupancy, session.actorId, destinationKey));
 
-        const destinationKey = session.tileOccupancy ? getTileKey(session.tileOccupancy, destination) : null;
-        const reserved = collision.allowed && doorAccess.allowed &&
-          (!session.tileOccupancy || Boolean(destinationKey && reserveTileMove(session.tileOccupancy, session.actorId, destinationKey)));
-
-        if (!collision.allowed || !doorAccess.allowed || !reserved) {
+        if (!reserved) {
           movement.blocked = true;
           movement.direction = { x: direction.x, z: direction.z };
-          movement.collision = !collision.allowed ? collision
-            : !doorAccess.allowed ? { allowed: false, ...doorAccess }
-            : { allowed: false, reason: "tile-occupied-or-reserved", tile: destinationKey };
+          movement.collision = { reason: "tile-occupied-or-reserved", tile: destinationKey };
         } else {
           const distance = Math.hypot(destination.x - start.x, destination.z - start.z);
           session.stepTarget = {
             start, destination, direction,
-            destinationCoordinate: nextCoordinate,
+            destinationCoordinate,
             duration: distance / Math.max(speed, 0.01),
             elapsed: 0,
             distance,
+            travelledSquares: travelled,
           };
         }
       }
