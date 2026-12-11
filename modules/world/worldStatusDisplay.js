@@ -8,7 +8,7 @@ import {
   getCharacterProgressionSnapshot,
   restoreCharacterProgression,
   upgradeCharacterTimeContribution,
-} from "../progression/characterProgression.js";
+} from "../progression/characterProgression.js?v=xpCurve10";
 import {
   getInventorySnapshot,
   getInventorySlotUpgradeCost,
