@@ -1787,7 +1787,7 @@ function finishBlackPawnBattle(result) {
 }
 
 function handleGameStateChange(state, ui) {
-  mobileControls?.setVisible(state.current === GAME_STATES.EXPLORATION && !state.isPaused);
+  if (state.current !== GAME_STATES.EXPLORATION || state.isPaused) clearExplorationMoveMarkers();
   const wasPaused = previousGameState.isPaused;
   const previousState = previousGameState.current;
 
@@ -1817,6 +1817,7 @@ function handleGameStateChange(state, ui) {
           ),
         },
       });
+      refreshExplorationMoveMarkers();
       notify(ui.notifications, "Joker Pawn e Makemake chegaram ao Reino do Xadrez.", {
         type: NOTIFICATION_TYPES.SUCCESS,
         title: "Aventura iniciada",
@@ -2168,6 +2169,7 @@ function animate() {
   if (explorationSession?.status === "active" && !interfaceUI?.dialogs?.session) {
     const result = updateExploration(explorationSession, deltaTime);
     playerMoving = Boolean(result?.movement?.moved);
+    if (result?.movement?.stepCompleted) refreshExplorationMoveMarkers();
     if (
       result?.movement?.moved &&
       explorationSession.elapsedTime - lastFootstepTime >= (result.movement.running ? 0.27 : 0.42)
