@@ -167,7 +167,8 @@ function recruitmentOffer() {
         input: {
           id: "blackPawnName",
           label: "Novo nome do Peão Preto",
-          placeholder: "Ex.: Peão Preto A",
+          placeholder: "Peão Preto A",
+          defaultValue: "Peão Preto A",
           maxLength: 24,
           submitLabel: "Continuar",
           nextId: "rename-confirm",
