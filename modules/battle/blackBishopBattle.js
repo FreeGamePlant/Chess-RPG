@@ -16,7 +16,7 @@ const BOARD_SIZE = 4;
 const ENEMIES = ["black-bishop-x9", "black-pawn-y10"];
 
 export const BLACK_BISHOP_BATTLE_RESULT = Object.freeze({
-  ACTIVE: "active", ELIMINATION: "elimination", CHECKMATE: "checkmate", TIMEOUT: "timeout", DEFEAT: "defeat",
+  ACTIVE: "active", STALEMATE: "stalemate", ELIMINATION: "elimination", CHECKMATE: "checkmate", TIMEOUT: "timeout", DEFEAT: "defeat",
 });
 
 function isArenaSquare(square) {
@@ -40,7 +40,21 @@ function getSafeMoves(battle, target) {
   return moves.filter((destination) => !isThreatened(battle, target, destination));
 }
 function isCheckmated(battle, target) {
-  return target?.status === "active" && getSafeMoves(battle, target).length === 0;
+  return target?.status === "active" &&
+    isThreatened(battle, target) &&
+    getSafeMoves(battle, target).length === 0;
+}
+function isStalemated(battle, target) {
+  return target?.status === "active" &&
+    movesFor(battle.pieces, target.id).length === 0 &&
+    !isThreatened(battle, target);
+}
+function updateCheckmateProgress(battle, newlyMated) {
+  if (!newlyMated) return battle;
+  const progress = battle.metadata?.checkmateProgress ?? { count: 0, required: 5 };
+  const count = Math.min(progress.required, (progress.count ?? 0) + 1);
+  return { ...battle, metadata: { ...battle.metadata,
+    checkmateProgress: { ...progress, count } } };
 }
 function isPlayerDefeated(battle) {
   return ["joker-pawn-battle", "makemake-battle"].some((id) =>
@@ -92,8 +106,8 @@ function createInitialPieces({ pawnBCheckmated = false, pawnBDefeated = false } 
     createPiece({ id: "black-pawn-y10", type: PIECE_TYPES.PAWN, color: PIECE_COLORS.BLACK,
       position: "b4", name: "Peão Preto B", attributes: {
       arenaId: "black-bishop-x9-arena",
-      surrendered: Boolean(pawnBCheckmated),
-      checkmated: Boolean(pawnBCheckmated),
+      surrendered: false,
+      checkmated: false,
     } }),
     createPiece({ id: "joker-pawn-battle", type: PIECE_TYPES.JESTER, color: PIECE_COLORS.WHITE,
       position: "b1", name: "Joker Pawn", attributes: { characterId: "joker-pawn", arenaId: "black-bishop-x9-arena" } }),
@@ -119,7 +133,8 @@ export function createBlackBishopBattle({
       durationSeconds: 180, arenaId: "black-bishop-x9-arena", boardSize: BOARD_SIZE,
       enemyPieceIds: ENEMIES,
       pawnCaptured: Boolean(pawnBDefeated),
-      pawnCheckmated: Boolean(pawnBCheckmated),
+      pawnCheckmated: false,
+      checkmateProgress: { count: 0, required: 5 },
     },
   });
   if (Number.isFinite(now)) {
@@ -132,8 +147,7 @@ export function createBlackBishopBattle({
 export function getBlackBishopBattleLegalMoves(battle, pieceId) {
   if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) return [];
   const piece = getPieceById(battle.pieces, pieceId);
-  if (!piece || piece.color !== battle.turn || piece.status !== "active" ||
-      piece.attributes?.surrendered) return [];
+  if (!piece || piece.color !== battle.turn || piece.status !== "active") return [];
   return filterMakemakeAbilityRestrictions(battle, pieceId, movesFor(battle.pieces, pieceId));
 }
 export function playBlackBishopBattleMove(battle, pieceId, destination, options = {}) {
@@ -142,7 +156,10 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
   if (!getBlackBishopBattleLegalMoves(battle, pieceId).includes(destination)) {
     throw new Error("Movimento ilegal ou fora dos limites da arena.");
   }
-  const pawnWasMated = Boolean(battle.metadata?.pawnCheckmated);
+  const wasMated = Object.fromEntries(ENEMIES.map((id) => {
+    const target = getPieceById(battle.pieces, id);
+    return [id, isCheckmated(battle, target)];
+  }));
   const moved = performBattleMove(battle, pieceId, destination, options);
   const released = releaseMakemakeEffectsAfterMove(moved, pieceId);
   const next = released.metadata?.illusions?.some((illusion) => illusion.position === destination)
@@ -154,47 +171,66 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
   const bishopCaptured = bishop?.status === "captured";
   const pawnCaptured = pawn?.status === "captured";
   const bishopMated = isCheckmated(next, bishop);
-  const pawnMated = pawnWasMated || isCheckmated(next, pawn);
-  if (pawnMated && pawn?.status === "active") {
-    pawn.attributes = { ...pawn.attributes, surrendered: true, checkmated: true };
-  }
-  const result = isPlayerDefeated(next) ? BLACK_BISHOP_BATTLE_RESULT.DEFEAT
+  const pawnMated = isCheckmated(next, pawn);
+  const newlyMated = [bishop, pawn].some((target) =>
+    target?.status === "active" && isCheckmated(next, target) && !wasMated[target.id]
+  );
+  const progressed = battle.turn === PIECE_COLORS.WHITE
+    ? updateCheckmateProgress(next, newlyMated)
+    : next;
+  const stalemated = [bishop, pawn].some((target) => isStalemated(progressed, target));
+  const progress = progressed.metadata?.checkmateProgress ?? { count: 0, required: 5 };
+  const result = isPlayerDefeated(progressed) ? BLACK_BISHOP_BATTLE_RESULT.DEFEAT
     : bishopCaptured ? BLACK_BISHOP_BATTLE_RESULT.ELIMINATION
-    : bishopMated ? BLACK_BISHOP_BATTLE_RESULT.CHECKMATE
+    : stalemated ? BLACK_BISHOP_BATTLE_RESULT.STALEMATE
+    : progress.count >= progress.required ? BLACK_BISHOP_BATTLE_RESULT.CHECKMATE
     : BLACK_BISHOP_BATTLE_RESULT.ACTIVE;
-  const withWarnings = addBishopResultIndicators(next, {
-    bishopMated, pawnMated, pawnWasMated, winningPieceId: pieceId,
-  });
+  const withWarnings = newlyMated
+    ? addBishopResultIndicators(progressed, {
+        bishopMated, pawnMated, pawnWasMated: false, winningPieceId: pieceId,
+      })
+    : progressed;
   return {
     ...withWarnings, result,
-    metadata: { ...withWarnings.metadata, pawnCaptured, pawnCheckmated: pawnMated },
+    metadata: { ...withWarnings.metadata, pawnCaptured, pawnCheckmated: false },
     status: result === BLACK_BISHOP_BATTLE_RESULT.ACTIVE ? BATTLE_STATUS.ACTIVE
       : result === BLACK_BISHOP_BATTLE_RESULT.DEFEAT ? BATTLE_STATUS.ABANDONED : BATTLE_STATUS.CHECKMATE,
   };
 }
 export function playBlackBishopMakemakeAbility(battle, abilityId, params = {}) {
   if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) throw new Error("A batalha do Bispo Preto não está ativa.");
-  const pawnWasMated = Boolean(battle.metadata?.pawnCheckmated);
+  const wasMated = Object.fromEntries(ENEMIES.map((id) => {
+    const target = getPieceById(battle.pieces, id);
+    return [id, isCheckmated(battle, target)];
+  }));
   const next = performMakemakeAbility(battle, abilityId, params);
   const bishop = getPieceById(next.pieces, "black-bishop-x9");
   const pawn = getPieceById(next.pieces, "black-pawn-y10");
   const bishopMated = isCheckmated(next, bishop);
-  const pawnMated = pawnWasMated || isCheckmated(next, pawn);
-  if (pawnMated && pawn?.status === "active") {
-    pawn.attributes = { ...pawn.attributes, surrendered: true, checkmated: true };
-  }
-  const result = isPlayerDefeated(next) ? BLACK_BISHOP_BATTLE_RESULT.DEFEAT
+  const pawnMated = isCheckmated(next, pawn);
+  const newlyMated = [bishop, pawn].some((target) =>
+    target?.status === "active" && isCheckmated(next, target) && !wasMated[target.id]
+  );
+  const progressed = updateCheckmateProgress(next, newlyMated);
+  const stalemated = [bishop, pawn].some((target) => isStalemated(progressed, target));
+  const progress = progressed.metadata?.checkmateProgress ?? { count: 0, required: 5 };
+  const result = isPlayerDefeated(progressed) ? BLACK_BISHOP_BATTLE_RESULT.DEFEAT
     : bishop?.status === "captured" ? BLACK_BISHOP_BATTLE_RESULT.ELIMINATION
-    : bishopMated ? BLACK_BISHOP_BATTLE_RESULT.CHECKMATE
+    : stalemated ? BLACK_BISHOP_BATTLE_RESULT.STALEMATE
+    : progress.count >= progress.required ? BLACK_BISHOP_BATTLE_RESULT.CHECKMATE
     : BLACK_BISHOP_BATTLE_RESULT.ACTIVE;
-  const withWarnings = addBishopResultIndicators(next, {
-    bishopMated, pawnMated, pawnWasMated, winningPieceId: "makemake-battle",
-  });
-  return { ...withWarnings, result, metadata: { ...withWarnings.metadata, pawnCaptured: pawn?.status === "captured", pawnCheckmated: pawnMated },
+  const withWarnings = newlyMated
+    ? addBishopResultIndicators(progressed, {
+        bishopMated, pawnMated, pawnWasMated: false, winningPieceId: "makemake-battle",
+      })
+    : progressed;
+  return {
+    ...withWarnings, result,
+    metadata: { ...withWarnings.metadata, pawnCaptured: pawn?.status === "captured", pawnCheckmated: false },
     status: result === BLACK_BISHOP_BATTLE_RESULT.ACTIVE ? BATTLE_STATUS.ACTIVE
-      : result === BLACK_BISHOP_BATTLE_RESULT.DEFEAT ? BATTLE_STATUS.ABANDONED : BATTLE_STATUS.CHECKMATE };
+      : result === BLACK_BISHOP_BATTLE_RESULT.DEFEAT ? BATTLE_STATUS.ABANDONED : BATTLE_STATUS.CHECKMATE,
+  };
 }
-
 export function chooseBlackBishopBotMove(battle) {
   if (!battle || battle.turn !== PIECE_COLORS.BLACK) return null;
   const enemies = ENEMIES.map((id) => getPieceById(battle.pieces, id))
@@ -217,11 +253,12 @@ export function chooseBlackBishopBotMove(battle) {
     return !simulatedBishop || simulatedBishop.status !== "active" ||
       getSafeMoves(simulatedBattle, simulatedBishop).length > 0;
   });
-  if (!safeOptions.length) return null;
-  const capture = safeOptions.find((move) => move.capture);
-  const decoy = safeOptions.find((move) => move.decoy);
+  const availableOptions = safeOptions.length ? safeOptions : options;
+  if (!availableOptions.length) return null;
+  const capture = availableOptions.find((move) => move.capture);
+  const decoy = availableOptions.find((move) => move.decoy);
   if (capture && decoy) return Math.random() < 0.5 ? decoy : capture;
-  return decoy ?? capture ?? safeOptions[0];
+  return decoy ?? capture ?? availableOptions[0];
 }
 export function updateBlackBishopBattleTimer(battle, now) {
   const updated = updateBattleTimer(battle, now);
