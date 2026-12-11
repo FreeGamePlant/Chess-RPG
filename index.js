@@ -48,7 +48,7 @@ import {
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=dynamicArena4x4c";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=dynamicArena4x4d";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
@@ -60,7 +60,7 @@ import {
 import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
-} from "./modules/narrative/pawnBlackBStory.js";
+} from "./modules/narrative/pawnBlackBStory.js?v=interactionFast02";
 import { calculateBlackPawnEliminationXP, calculateBlackPawnCheckmateXP } from "./modules/battle/blackPawnRewards.js";
 import { createMenuSystem, openPauseMenu, closePauseMenu } from "./modules/interface/menus.js";
 import { createDialogSystem } from "./modules/interface/dialogs.js";
