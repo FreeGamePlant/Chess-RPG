@@ -190,6 +190,7 @@ export function createCompanionFollower(THREE, leader, follower, options = {}) {
     canOccupyPosition: options.canOccupyPosition ?? null,
     options: config,
     stepTarget: null,
+    followTarget: null,
     status: "active",
     lastLeaderSquare: options.board
       ? getSquareAtPosition(THREE, options.board, leader.position)
@@ -417,6 +418,10 @@ export function resetCompanionFollower(session) {
     if (session.tileOccupancy) cancelTileMove(session.tileOccupancy, session.actorId);
     session.stepTarget = null;
   }
+  session.followTarget = null;
+  session.lastLeaderSquare = session.board
+    ? getSquareAtPosition(session.THREE, session.board, session.leader.position)
+    : null;
   return true;
 }
 
