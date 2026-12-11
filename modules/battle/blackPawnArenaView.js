@@ -185,7 +185,7 @@ export function createBlackPawnArenaView(THREE, {
   let prisonMarker = null;
   const moveAnimations = new Map();
   const animationCallbacks = [];
-  const baseColors = [0x3b3030, 0x171719];
+  const baseColors = [0xf2f2ee, 0x17191d];
 
   for (let rank = arenaRanks.length; rank >= 1; rank -= 1) {
     for (let file = 0; file < arenaFiles.length; file += 1) {
@@ -205,7 +205,7 @@ export function createBlackPawnArenaView(THREE, {
 
   const frame = new THREE.Mesh(
     new THREE.BoxGeometry(boardWidth + 0.25, 0.28, boardDepth + 0.25),
-    makeMaterial(THREE, 0x5b4328)
+    makeMaterial(THREE, 0x303238)
   );
   frame.position.y = -0.29;
   frame.name = "BlackPawnArenaFrame";
