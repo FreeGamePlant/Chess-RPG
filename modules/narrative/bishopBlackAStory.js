@@ -18,6 +18,8 @@ export function createBlackBishopStoryState(snapshot = {}) {
     defeated: Boolean(snapshot.defeated),
     checkmated: Boolean(snapshot.checkmated),
     recruited: Boolean(snapshot.recruited),
+    rewardsGranted: Boolean(snapshot.rewardsGranted),
+    pawnBRecruited: Boolean(snapshot.pawnBRecruited),
     displayName: String(snapshot.displayName ?? "Bispo Preto A"),
     pendingName: "",
     pawnBName: String(snapshot.pawnBName ?? "Peão Preto B"),
@@ -174,6 +176,7 @@ export function getBlackBishopInteraction(state, distanceBand, options = {}) {
   if (state.defeated || state.recruited || state.released) return { type: "inactive" };
   if (state.battlePending) return { type: "battle" };
   if (distanceBand !== "perto") return { type: "silent", text: "..." };
+  if (state.checkmated) return { type: "recruitment", dialogue: getBlackBishopRecruitmentDialogue(options) };
   return { type: "dialogue", dialogue: getBlackBishopDialogue(state, options) };
 }
 
