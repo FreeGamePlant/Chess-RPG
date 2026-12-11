@@ -830,9 +830,13 @@ function createInterface() {
         ? playerModel
         : speakerName === "makemake"
           ? companionModel
-          : speakerName === "peão preto" || speakerName === "peão preto a" || speakerName === "peão preto b" || speakerName === "bispo preto"
-            ? dialogueNpcSpeakerModel ?? blackPawnModel
-            : null;
+          : speakerName === "bispo preto"
+            ? blackBishopModel ?? findMapPieceForRecruitment(BLACK_BISHOP_COORDINATE)?.model ?? dialogueNpcSpeakerModel
+            : speakerName === "peão preto b"
+              ? blackPawnBModel ?? findMapPieceForRecruitment("y10")?.model
+              : speakerName === "peão preto" || speakerName === "peão preto a"
+                ? dialogueNpcSpeakerModel ?? blackPawnModel
+                : null;
       const letterCount = [...node.text].filter((character) => /\p{L}/u.test(character)).length;
       const animationDurationMs = Math.max(150, letterCount * 150);
 
