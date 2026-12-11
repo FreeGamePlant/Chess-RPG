@@ -56,11 +56,11 @@ import {
   chooseBlackBishopBotMove,
   updateBlackBishopBattleTimer,
   getBlackBishopBattleTimer,
-} from "./modules/battle/blackBishopBattle.js?v=dualEnemy4x4";
+} from "./modules/battle/blackBishopBattle.js?v=dualEnemy4x4b";
 import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
-} from "./modules/narrative/pawnBlackBStory.js?v=interactionFast02";
+} from "./modules/narrative/pawnBlackBStory.js?v=interactionFast03";
 import { calculateBlackPawnEliminationXP, calculateBlackPawnCheckmateXP } from "./modules/battle/blackPawnRewards.js";
 import { createMenuSystem, openPauseMenu, closePauseMenu } from "./modules/interface/menus.js";
 import { createDialogSystem } from "./modules/interface/dialogs.js";
