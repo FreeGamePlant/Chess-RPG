@@ -1061,6 +1061,7 @@ function startBlackPawnBattle() {
   }
   camera.updateProjectionMatrix();
 
+  activeBattleKind = "pawn";
   blackPawnBattleState = createBlackPawnBattle();
   blackPawnArenaView = createBlackPawnArenaView(THREE, {
     scene: world.scene,
@@ -1129,6 +1130,206 @@ function startBlackPawnBattle() {
   );
   letterbox?.openAfter(950);
   return true;
+}
+
+function startBlackBishopBattle() {
+  if (blackPawnArenaView || !world || !cameraController || !renderer) return false;
+  blackBishopStoryState.battlePending = false;
+  const camera = cameraController.camera;
+  const controls = cameraController.controls;
+  blackPawnBattleRestoreState = {
+    worldVisible: world.root.visible,
+    background: world.scene.background?.clone?.() ?? world.scene.background,
+    cameraPosition: camera.position.clone(),
+    cameraQuaternion: camera.quaternion.clone(),
+    cameraFov: camera.fov,
+    cameraUp: camera.up.clone(),
+    controlsEnabled: controls?.enabled ?? false,
+    controlsTarget: controls?.target?.clone?.() ?? new THREE.Vector3(),
+    playerPosition: playerModel.position.clone(),
+    companionPosition: companionModel.position.clone(),
+  };
+  clearWorldInput(explorationController);
+  setWorldControlsEnabled(explorationController, false);
+  letterbox?.close();
+  setGameState(GAME_STATES.BATTLE);
+  world.root.visible = false;
+  world.scene.background = new THREE.Color(0x000000);
+  if (controls) controls.enabled = false;
+  camera.up.set(0, 1, 0);
+  camera.position.set(0, 12, 9);
+  camera.fov = 43;
+  camera.lookAt(0, 0, 0);
+  if (controls?.target) {
+    controls.target.set(0, 0, 0);
+    controls.update();
+  }
+  camera.updateProjectionMatrix();
+
+  activeBattleKind = "bishop";
+  blackPawnBattleState = createBlackBishopBattle();
+  blackPawnArenaView = createBlackPawnArenaView(THREE, {
+    scene: world.scene,
+    camera,
+    renderer,
+    viewport,
+    title: "CONFRONTO: BISPO PRETO A",
+    enemyTurnLabel: "Bispo Preto / Peão Preto B",
+    battleCharacters: [
+      { id: "joker-pawn-battle", characterId: "joker-pawn" },
+      { id: "makemake-battle", characterId: "makemake" },
+      { id: "black-bishop-x9", characterId: "bishop", primaryColor: 0x181818, accentColor: 0x050505 },
+      { id: "black-pawn-y10", characterId: "pawn", primaryColor: 0x202020, accentColor: 0x080808 },
+    ],
+    tipsLines: [
+      "1. A arena possui 4×4 casas e dois adversários.",
+      "2. Eliminar o Bispo encerra o confronto e libera a passagem.",
+      "3. Dar xeque-mate no Bispo faz ele se render; se o Peão B continuar vivo, ele se rende junto e pode ser recrutado com o Bispo.",
+      "4. Se o Peão B for capturado, ele não poderá entrar no grupo.",
+      "Você tem 3 minutos. Se o tempo acabar, o confronto termina em empate.",
+    ],
+    getBattle: () => blackPawnBattleState,
+    getLegalMoves: (battle, pieceId) => getBlackBishopBattleLegalMoves(battle, pieceId),
+    onTipsDismiss: () => {
+      if (!blackPawnBattleState?.metadata) return;
+      const now = globalThis.performance?.now?.() ?? Date.now();
+      const durationSeconds = blackPawnBattleState.metadata.durationSeconds ?? 180;
+      blackPawnBattleState.metadata.timerStartedAt = now;
+      blackPawnBattleState.metadata.timerDeadline = now + durationSeconds * 1000;
+      blackPawnArenaView?.update(blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState, now));
+    },
+    onMove: (pieceId, destination) => {
+      try {
+        blackPawnBattleState = playBlackBishopBattleMove(blackPawnBattleState, pieceId, destination);
+        blackPawnArenaView?.update(blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState));
+        if (blackPawnBattleState.result !== "active") {
+          finishBlackBishopBattle(blackPawnBattleState.result);
+          return;
+        }
+        if (blackPawnBattleState.turn === "black") {
+          blackPawnArenaView?.afterAnimations(() => {
+            if (!blackPawnArenaView || activeBattleKind !== "bishop" ||
+                blackPawnBattleState?.result !== "active" || blackPawnBattleState.turn !== "black") return;
+            try {
+              const botMove = chooseBlackBishopBotMove(blackPawnBattleState);
+              if (!botMove) return;
+              blackPawnBattleState = playBlackBishopBattleMove(
+                blackPawnBattleState, botMove.pieceId, botMove.destination
+              );
+              blackPawnArenaView.update(
+                blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState)
+              );
+              if (blackPawnBattleState.result !== "active") {
+                finishBlackBishopBattle(blackPawnBattleState.result);
+              }
+            } catch (error) {
+              showLootNotification(error.message, "warning");
+            }
+          });
+        }
+      } catch (error) {
+        showLootNotification(error.message, "warning");
+      }
+    },
+  });
+  blackPawnArenaView.update(blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState));
+  letterbox?.openAfter(950);
+  return true;
+}
+
+function removeBishopFromWorld() {
+  const mapPiece = findMapPieceForRecruitment(BLACK_BISHOP_COORDINATE);
+  if (mapPiece?.model) {
+    mapPiece.model.visible = false;
+    mapPiece.model.parent?.remove(mapPiece.model);
+    mapPiece.model = null;
+  }
+  if (mapPiece) {
+    const coordinate = mapPiece.coordinate ?? BLACK_BISHOP_COORDINATE;
+    const parsed = parseKingdomCoordinate(coordinate, board.mapData.rows);
+    if (parsed) {
+      const index = parsed.row * board.mapData.cols + parsed.column;
+      if (board.mapData.cells[index]?.piece) board.mapData.cells[index].piece = null;
+    }
+  }
+  unregisterTileOccupant(tileOccupancy, "map-piece-" + BLACK_BISHOP_COORDINATE);
+  blackBishopStoryState.defeated = true;
+  blackBishopStoryState.battlePending = false;
+}
+
+function startBlackBishopPostBattleDialogue(result, battle) {
+  if (!interfaceUI?.dialogs) return;
+  if (result === "elimination") {
+    startDialogue(interfaceUI.dialogs, {
+      id: "black-bishop-elimination-result",
+      startId: "makemake-bishop-win",
+      nodes: [
+        { id: "makemake-bishop-win", speaker: "Makemake", text: "Finalmente abrimos passagem..." },
+      ],
+    });
+    return;
+  }
+  if (result === "checkmate") {
+    const includePawnB = !battle?.metadata?.pawnCaptured;
+    blackBishopStoryState.checkmated = true;
+    blackPawnBStoryState.defeated = !includePawnB;
+    startDialogue(interfaceUI.dialogs, getBlackBishopRecruitmentDialogue({ includePawnB }));
+  }
+}
+
+function finishBlackBishopBattle(result) {
+  if (!blackPawnArenaView || !blackPawnBattleRestoreState || activeBattleKind !== "bishop") return;
+  letterbox?.close();
+  const completedBattle = blackPawnBattleState;
+  let postBattleMessage = null;
+  if (result === "timeout") {
+    blackBishopStoryState.battlePending = true;
+    postBattleMessage = "Tempo esgotado! O confronto terminou em empate. O Bispo poderá ser desafiado novamente.";
+  } else if (result === "elimination") {
+    blackBishopStoryState.battlePending = false;
+    removeBishopFromWorld();
+    if (completedBattle?.metadata?.pawnCaptured) blackPawnBStoryState.defeated = true;
+    postBattleMessage = "Vitória por captura! O Bispo Preto foi eliminado e a passagem ficou livre.";
+  } else if (result === "checkmate") {
+    blackBishopStoryState.battlePending = false;
+    blackBishopStoryState.checkmated = true;
+    postBattleMessage = completedBattle?.metadata?.pawnCaptured
+      ? "Xeque-mate! O Bispo se rendeu, mas o Peão Preto B foi capturado."
+      : "Xeque-mate! O Bispo se rendeu e o Peão Preto B também vai se juntar à rendição.";
+  }
+
+  blackPawnArenaView.destroy();
+  blackPawnArenaView = null;
+  blackPawnBattleState = null;
+  activeBattleKind = "pawn";
+  const saved = blackPawnBattleRestoreState;
+  blackPawnBattleRestoreState = null;
+  playerModel.position.copy(saved.playerPosition);
+  companionModel.position.copy(saved.companionPosition);
+  world.root.visible = saved.worldVisible;
+  world.scene.background = saved.background;
+  const restoredCamera = cameraController.camera;
+  restoredCamera.position.copy(saved.cameraPosition);
+  restoredCamera.quaternion.copy(saved.cameraQuaternion);
+  restoredCamera.up.copy(saved.cameraUp);
+  if (Number.isFinite(saved.cameraFov) && restoredCamera.isPerspectiveCamera) restoredCamera.fov = saved.cameraFov;
+  restoredCamera.updateProjectionMatrix();
+  if (cameraController.controls) {
+    cameraController.controls.enabled = saved.controlsEnabled;
+    cameraController.controls.target.copy(saved.controlsTarget);
+    cameraController.controls.update();
+  }
+  setCameraFollowTarget(cameraController, activeCharacterModel);
+  setGameState(GAME_STATES.EXPLORATION);
+  setWorldControlsEnabled(explorationController, false);
+  if (postBattleMessage) showLootNotification(postBattleMessage, result === "timeout" ? "warning" : "success");
+  letterbox?.openAfter(1000).then(() => {
+    if (result === "elimination" || result === "checkmate") {
+      startBlackBishopPostBattleDialogue(result, completedBattle);
+    } else if (explorationSession?.status === "active" && !getGameState().isPaused) {
+      setWorldControlsEnabled(explorationController, true);
+    }
+  });
 }
 
 function getBlackPawnWorldStatusId(battlePieceId) {
