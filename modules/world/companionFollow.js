@@ -342,10 +342,12 @@ export function updateCompanionFollower(session, deltaTime) {
     // A distância é verificada continuamente, não apenas quando o líder
     // muda de casa. Isso também inicia a perseguição após troca de controle
     // ou reposicionamento do grupo com o protagonista parado.
+    // O seguidor procura ficar adjacente ao protagonista, em vez de parar
+    // a duas casas e parecer que abandonou o grupo.
     const withinFollowArea = Math.max(
       Math.abs(followerSquare.column - leaderSquare.column),
       Math.abs(followerSquare.row - leaderSquare.row)
-    ) <= 2;
+    ) <= 1;
     if (withinFollowArea) {
       session.followTarget = null;
       return false;
@@ -404,10 +406,20 @@ export function updateCompanionFollower(session, deltaTime) {
           const exitCoordinate = getPairedDoorExit(coordinate, rows);
           return exitCoordinate ? parseKingdomCoordinate(exitCoordinate, rows) : null;
         },
-        getPieceMoveDirections(
-          session.follower.userData?.pieceType ?? session.actorId,
-          session.follower.userData?.color ?? "b"
-        ),
+        // A navegação de acompanhamento não é um turno de xadrez.
+        // Todas as peças podem dar passos de uma casa em qualquer direção
+        // para contornar obstáculos e alcançar o protagonista; as regras
+        // específicas de cada peça continuam exclusivas das batalhas.
+        {
+          directions: [
+            { column: 1, row: 0 }, { column: -1, row: 0 },
+            { column: 0, row: 1 }, { column: 0, row: -1 },
+            { column: 1, row: 1 }, { column: 1, row: -1 },
+            { column: -1, row: 1 }, { column: -1, row: -1 },
+          ],
+          maxDistance: 1,
+          mode: "step",
+        },
         (from, door) => {
           const coordinate = formatKingdomCoordinate(door.column, door.row, rows);
           const orientation = getDoorEntryOrientation(coordinate, rows);
