@@ -1943,13 +1943,16 @@ function getPartyFollowerSessions() {
 
 function stagePartyForDialogue(speakerModel) {
   if (!speakerModel?.position) return false;
+  const speakerChanged = dialogueFocusModel !== speakerModel;
   dialogueFocusModel = speakerModel;
   setCameraFollowTarget(cameraController, speakerModel);
   for (const session of getPartyFollowerSessions()) {
     if (session.follower === speakerModel) continue;
-    session.leader = speakerModel;
-    session.forceFollow = true;
-    resetCompanionFollower(session);
+    if (speakerChanged || session.leader !== speakerModel || !session.forceFollow) {
+      session.leader = speakerModel;
+      session.forceFollow = true;
+      resetCompanionFollower(session);
+    }
   }
   return true;
 }
