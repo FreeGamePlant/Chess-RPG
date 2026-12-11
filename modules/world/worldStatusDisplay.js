@@ -228,6 +228,25 @@ function validate(display) {
   }
 }
 
+export function setWorldStatusBattleMode(display, active) {
+  validate(display);
+  const battleMode = Boolean(active);
+  display.battleMode = battleMode;
+  display.hud.style.display = battleMode ? "none" : "";
+  if (battleMode) {
+    display.setPanelOpen(false);
+    display.setInventoryPanelOpen(false);
+    display.setBandoPanelOpen(false);
+    display.characterPanel.hidden = true;
+    display.inventoryPanel.hidden = true;
+    display.bandoPanel.hidden = true;
+    display.characterButton.setAttribute("aria-expanded", "false");
+    display.inventoryButton.setAttribute("aria-expanded", "false");
+    display.bandoButton.setAttribute("aria-expanded", "false");
+  }
+  return battleMode;
+}
+
 export function createWorldStatusDisplay({ THREE, root, camera, renderer, initialGCC = 0 }) {
   if (!THREE?.Vector3 || !root?.ownerDocument || !camera || !renderer?.domElement) {
     throw new TypeError("Three.js, root, câmera e renderer são necessários para o HUD.");
