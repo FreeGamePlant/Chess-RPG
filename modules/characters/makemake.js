@@ -222,7 +222,7 @@ export function createMakemakeWorldModel(THREE, options = {}) {
   const model = createFigure(THREE, options);
   model.name = "MakemakeWorldModel";
   model.userData.renderMode = "world";
-  model.scale.setScalar(options.scale ?? 1);
+  model.scale.setScalar(options.scale ?? 1.5);
   return model;
 }
 
@@ -248,7 +248,7 @@ export function createMakemakeBattleModel(THREE, options = {}) {
   character.position.y = 0.16;
   character.scale.setScalar(0.55);
   model.add(character);
-  model.scale.setScalar(options.scale ?? 1);
+  model.scale.setScalar(options.scale ?? 1.5);
   return model;
 }
 
