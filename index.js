@@ -1779,10 +1779,13 @@ function configurePartyFollowers() {
   const sessions = [companionFollower, jokerFollower, blackPawnFollower, blackBishopFollower, blackPawnBFollower].filter(Boolean);
   const following = sessions.filter((session) => session.follower !== activeCharacterModel);
   following.forEach((session, index) => {
+    const row = Math.floor(index / 2);
+    const side = index % 2 === 0 ? -1 : 1;
+    const tileSize = board?.tileSize ?? 2;
     session.leader = activeCharacterModel;
-    session.options.distance = board?.tileSize ?? 2;
+    session.options.distance = tileSize * (1 + row * 0.8);
     session.options.lateralOffset = following.length > 1
-      ? (index === 0 ? -1 : 1) * (board?.tileSize ?? 2)
+      ? side * tileSize * (row === 0 ? 1 : 1.25)
       : 0;
     resetCompanionFollower(session);
   });
