@@ -156,21 +156,29 @@ function createFigure(THREE, options = {}) {
     [Math.PI / 2, 0, 0]
   );
 
-  // Orelhas triangulares vermelhas.
+  // Orelhas em pivôs independentes para pequenos movimentos naturais.
+  const leftEarRig = new THREE.Group();
+  leftEarRig.name = "leftEarRig";
+  leftEarRig.position.set(-0.2, 1.78, 0);
+  root.add(leftEarRig);
   const leftEar = addMesh(
-    THREE, root,
+    THREE, leftEarRig,
     new THREE.ConeGeometry(0.13, 0.43, 4),
     red,
     "leftFoxEar",
-    [-0.2, 1.78, 0]
+    [0, 0, 0]
   );
   leftEar.rotation.z = 0.12;
+  const rightEarRig = new THREE.Group();
+  rightEarRig.name = "rightEarRig";
+  rightEarRig.position.set(0.2, 1.78, 0);
+  root.add(rightEarRig);
   const rightEar = addMesh(
-    THREE, root,
+    THREE, rightEarRig,
     new THREE.ConeGeometry(0.13, 0.43, 4),
     red,
     "rightFoxEar",
-    [0.2, 1.78, 0]
+    [0, 0, 0]
   );
   rightEar.rotation.z = -0.12;
 
