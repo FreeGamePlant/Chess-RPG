@@ -270,7 +270,7 @@ export function createBlackPawnArenaView(THREE, {
   help.hidden = false;
   const helpContent = (tipsLines ?? [
     "1. Elimine o Peão Preto: capture a peça dele para vencer.",
-    "2. Xeque-mate: deixe o Peão Preto sem movimentos legais enquanto ele estiver sob ameaça.",
+    "2. Xeque-mate: o Peão Preto perde quando não existe nenhuma casa segura para onde possa se mover.",
     "Você tem 3 minutos. Se o tempo acabar, a batalha termina em empate.",
   ]).map((line) => `<p>${line}</p>`).join("");
   help.innerHTML = `
