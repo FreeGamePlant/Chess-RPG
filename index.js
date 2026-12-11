@@ -38,7 +38,7 @@ import { createItemCatalog, createItemDefinition, getItemCatalogSnapshot, getIte
 import { addInventoryItem, countInventoryItem, getInventoryWeight, removeInventoryItem, setItemStackUpgradeLevel, getItemStackUpgradeLevel, ensureCharacterInventory } from "./modules/inventory/inventory.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
 import { createGameAudioEvents } from "./modules/audio/audioEvents.js";
-import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattleTimer } from "./modules/battle/battleSystem.js?v=makemakeAuraWarnings01";
+import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattleTimer, skipBattleTurn } from "./modules/battle/battleSystem.js?v=makemakeAbilities02";
 import { BATTLE_TYPES } from "./modules/battle/combat.js";
 import {
   createBlackPawnBattle,
@@ -1109,7 +1109,11 @@ function startBlackPawnBattle() {
                 blackPawnBattleState.turn !== "black") return;
             try {
               const botDestination = chooseBlackPawnBotMove(blackPawnBattleState);
-              if (!botDestination) return;
+              if (!botDestination) {
+                blackPawnBattleState = skipBattleTurn(blackPawnBattleState, "imprisonment");
+                blackPawnArenaView.update(blackPawnBattleState, getBlackPawnBattleTimer(blackPawnBattleState));
+                return;
+              }
               blackPawnBattleState = playBlackPawnBattleMove(
                 blackPawnBattleState,
                 "black-pawn-r14",
@@ -1253,7 +1257,11 @@ function startBlackBishopBattle() {
                 blackPawnBattleState?.result !== "active" || blackPawnBattleState.turn !== "black") return;
             try {
               const botMove = chooseBlackBishopBotMove(blackPawnBattleState);
-              if (!botMove) return;
+              if (!botMove) {
+                blackPawnBattleState = skipBattleTurn(blackPawnBattleState, "imprisonment");
+                blackPawnArenaView.update(blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState));
+                return;
+              }
               const pawnBWasCheckmated = Boolean(blackPawnBattleState.metadata?.pawnCheckmated);
               blackPawnBattleState = playBlackBishopBattleMove(
                 blackPawnBattleState, botMove.pieceId, botMove.destination
