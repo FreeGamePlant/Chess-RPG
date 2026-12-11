@@ -11,7 +11,7 @@ export const MAGICIAN_CHARACTER = Object.freeze({
   movementProfile: "magician",
   resource: "aura",
   description:
-    "Classe Magician: movimenta-se até três casas nas quatro direções retas e uma casa nas quatro diagonais.",
+    "Classe Magician: movimenta-se até duas casas na horizontal/vertical e uma casa em cada diagonal.",
 });
 
 function validateThree(THREE) {
