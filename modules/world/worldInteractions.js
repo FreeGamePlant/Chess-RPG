@@ -15,6 +15,10 @@ function assertSystem(system) {
 function getInteractableObject(object) {
   let current = object;
   while (current) {
+    // Peças recrutadas deixam de ser NPCs clicáveis. A verificação precede
+    // pieceId porque ele continua existindo para raycasting e identificação.
+    if (current.userData?.recruited === true ||
+        current.userData?.allegiance === "player") return null;
     if (current.userData?.interactable || current.userData?.pieceId) return current;
     current = current.parent;
   }
