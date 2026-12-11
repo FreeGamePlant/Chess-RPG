@@ -3,7 +3,7 @@
 
 export const MAKEMAKE_AURA = Object.freeze({
   starting: 10,
-  defaultMaximum: 20,
+  defaultMaximum: 10,
   maximumUpgrade: 5,
   masteryUpgradeCost: 1,
   captureRewards: Object.freeze({
