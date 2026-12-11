@@ -90,9 +90,14 @@ function getPieceMoveDirections(pieceType, pieceColor) {
         mode: "jump",
       };
     case "P":
-      // Peões aliados avançam uma casa por vez; para peças pretas,
-      // a direção de avanço no mapa é para linhas de índice crescente.
-      return { directions: [{ column: 0, row: pieceColor === "w" ? -1 : 1 }], maxDistance: 1, mode: "pawn" };
+      // Durante o acompanhamento, o peão continua avançando uma casa por
+      // etapa, mas pode recuar para alcançar o grupo quando o líder fica
+      // do outro lado. Isso é comportamento de navegação, não ataque.
+      return {
+        directions: [{ column: 0, row: 1 }, { column: 0, row: -1 }],
+        maxDistance: 1,
+        mode: "pawn",
+      };
     case "K":
       return { directions: all, maxDistance: 1, mode: "step" };
     default:
