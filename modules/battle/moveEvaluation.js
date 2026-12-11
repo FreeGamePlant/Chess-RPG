@@ -96,18 +96,23 @@ export function evaluateChessMove({ beforePieces, afterPieces, movedPieceId, mov
   const indicators = [];
 
   const captured = before.filter((piece) =>
-    piece.color === enemyColor && !after.some((next) => next.id === piece.id && next.status === "active")
+    !after.some((next) => next.id === piece.id && next.status === "active")
   );
   for (const lost of captured) {
-    if (lost.type === PIECE_TYPES.QUEEN) {
+    // O jogador controla o lado branco; o aviso de perda da rainha
+    // acompanha a rainha aliada mesmo quando o adversário faz a captura.
+    if (lost.color === "white" && lost.type === PIECE_TYPES.QUEEN) {
       indicators.push(indicator("🛘", "Rainha aliada eliminada", [lost.id], 5));
     }
   }
 
-  if (movedPiece) {
-    const attackedByMover = attacksFrom(after, movedPiece);
-    const enemyQueen = attackedByMover.find((piece) => piece.type === PIECE_TYPES.QUEEN);
-    if (enemyQueen) indicators.push(indicator("🗻", "Rainha adversária ameaçada", [enemyQueen.id, movedPiece.id], 5));
+  const alliedQueenThreats = after
+    .filter((piece) => piece.color === "white")
+    .flatMap((attacker) => attacksFrom(after, attacker)
+      .filter((target) => target.color === "black" && target.type === PIECE_TYPES.QUEEN)
+      .map((target) => ({ attacker, target })));
+  for (const threat of alliedQueenThreats) {
+    indicators.push(indicator("🗻", "Rainha adversária ameaçada", [threat.target.id, threat.attacker.id], 5));
   }
 
   const enemyForks = findForks(after, enemyColor);
