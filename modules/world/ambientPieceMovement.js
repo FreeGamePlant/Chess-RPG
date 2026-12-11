@@ -142,8 +142,14 @@ function finishMove(session, piece, move) {
       piece.model.position.set(exitPosition.x, exitPosition.y, exitPosition.z);
       finalCoordinate = exitCoordinate;
     } else {
+      // A reserva da casa de origem precisa ser restaurada se a saída do
+      // portal ficar indisponível no último instante.
+      const originKey = getTileKey(session.tileOccupancy, move.start);
+      if (originKey) teleportTileOccupant(session.tileOccupancy, piece.id, originKey);
       piece.model.position.copy(move.start);
-      cancelTileMove(session.tileOccupancy, piece.id);
+      piece.coordinate = move.fromCoordinate;
+      piece.model.userData.coordinate = move.fromCoordinate;
+      piece.model.userData.ambientMoving = false;
       piece.ambientMove = null;
       return false;
     }
