@@ -288,12 +288,15 @@ function getPartyMemberDisplayName(characterId) {
   return characterId;
 }
 
-function getUniquePartyDisplayName(requestedName, characterId) {
+function getUniquePartyDisplayName(requestedName, characterId, reservedNames = []) {
   const base = String(requestedName ?? "").trim().replace(/\\s+/g, " ").slice(0, 24) || "Peça";
   const key = (value) => String(value).normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR");
-  const used = new Set(getPartyMembers()
-    .filter((member) => member.id !== characterId)
-    .map((member) => key(getPartyMemberDisplayName(member.id))));
+  const used = new Set([
+    ...getPartyMembers()
+      .filter((member) => member.id !== characterId)
+      .map((member) => key(getPartyMemberDisplayName(member.id))),
+    ...reservedNames.map(key),
+  ]);
   if (!used.has(key(base))) return base;
   for (let suffix = 2; suffix < 100; suffix += 1) {
     const ending = " " + suffix;
@@ -1673,7 +1676,7 @@ function recruitBlackPawn({ silent = false, name = blackPawnStoryState.displayNa
     stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42, smoothness: 5,
     getMovementSpeedMultiplier: () => getCharacterMovementMultiplier("black-pawn-a"),
   });
-  blackPawnStoryState.displayName = String(name ?? blackPawnStoryState.displayName).trim().replace(/\s+/g, " ") || "Peão Preto";
+  blackPawnStoryState.displayName = getUniquePartyDisplayName(name ?? blackPawnStoryState.displayName, "black-pawn-a");
   model.userData.displayName = blackPawnStoryState.displayName;
   renameWorldPieceStatus(worldStatusDisplay, "black-pawn-a", blackPawnStoryState.displayName);
   blackPawnStoryState.recruited = true;
@@ -1728,8 +1731,10 @@ function recruitBlackBishopAndPawnB({
     showLootNotification("O Bispo entrará no grupo, mas não foi possível localizar o Peão Preto B.", "warning");
   }
 
-  const bishopDisplayName = String(bishopName ?? "Bispo Preto A").trim().replace(/\s+/g, " ") || "Bispo Preto A";
-  const pawnDisplayName = String(pawnBName ?? "Peão Preto B").trim().replace(/\s+/g, " ") || "Peão Preto B";
+  const bishopDisplayName = getUniquePartyDisplayName(bishopName ?? "Bispo Preto A", "black-bishop-a");
+  const pawnDisplayName = recruitPawnB
+    ? getUniquePartyDisplayName(pawnBName ?? "Peão Preto B", "black-pawn-b", [bishopDisplayName])
+    : String(pawnBName ?? "Peão Preto B").trim().replace(/\s+/g, " ") || "Peão Preto B";
 
   const registerRecruitedMapPiece = (mapPiece, coordinate, characterId, displayName, type, totalXP) => {
     const model = mapPiece.model;
