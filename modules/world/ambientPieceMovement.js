@@ -61,7 +61,7 @@ function isDestinationAvailable(session, piece, coordinate) {
 function getCandidateDestinations(session, piece) {
   const board = session.board;
   const current = parseKingdomCoordinate(piece.coordinate, board.rows);
-  if (!current) return [];
+  if (!current || !["P", "N", "R"].includes(piece.type)) return [];
   const candidates = new Map();
   const add = (column, row) => {
     const coordinate = coordinateAt(column, row, board);
@@ -78,17 +78,12 @@ function getCandidateDestinations(session, piece) {
     return [...candidates.values()];
   }
 
-  if (piece.type === "P" || piece.type === "K") {
-    const directions = piece.type === "P" ? DIRECTIONS : DIRECTIONS;
-    for (const [dc, dr] of directions) add(current.column + dc, current.row + dr);
+  if (piece.type === "P") {
+    for (const [dc, dr] of DIRECTIONS) add(current.column + dc, current.row + dr);
     return [...candidates.values()];
   }
 
-  const rays = piece.type === "R"
-    ? DIRECTIONS.slice(0, 4)
-    : piece.type === "B"
-      ? DIRECTIONS.slice(4)
-      : DIRECTIONS;
+  const rays = DIRECTIONS.slice(0, 4);
 
   for (const [dc, dr] of rays) {
     for (let distance = 1; distance < 8; distance += 1) {
@@ -106,6 +101,27 @@ function getCandidateDestinations(session, piece) {
   return [...candidates.values()];
 }
 
+function chooseDestination(session, piece, destinations) {
+  if (!destinations.length) return null;
+  if (piece.type !== "R") return destinations[Math.floor(session.random() * destinations.length)];
+  const current = parseKingdomCoordinate(piece.coordinate, session.board.rows);
+  if (!current) return null;
+  const directions = new Map();
+  for (const coordinate of destinations) {
+    const target = parseKingdomCoordinate(coordinate, session.board.rows);
+    if (!target) continue;
+    const key = `${Math.sign(target.column - current.column)},${Math.sign(target.row - current.row)}`;
+    if (!directions.has(key)) directions.set(key, []);
+    directions.get(key).push({ coordinate, distance: Math.max(Math.abs(target.column - current.column), Math.abs(target.row - current.row)) });
+  }
+  const choices = [...directions.values()];
+  if (!choices.length) return null;
+  const direction = choices[Math.floor(session.random() * choices.length)];
+  direction.sort((a, b) => a.distance - b.distance);
+  const distance = 1 + Math.floor(session.random() * direction.length);
+  return direction.find((entry) => entry.distance === distance)?.coordinate ?? null;
+}
+
 function startMove(session, piece, destinationCoordinate) {
   const board = session.board;
   const destination = board.getWorldPosition(destinationCoordinate, piece.model.position.y);
@@ -114,20 +130,25 @@ function startMove(session, piece, destinationCoordinate) {
 
   const start = piece.model.position.clone();
   const distance = Math.hypot(destination.x - start.x, destination.z - start.z);
+  const isKnight = piece.type === "N";
+  const isRook = piece.type === "R";
+  const somersault = isKnight && session.random() < 0.1;
   piece.ambientMove = {
-    start,
-    destination,
-    destinationCoordinate,
-    elapsed: 0,
-    duration: Math.max(0.18, distance / session.options.moveSpeed),
+    start, destination, destinationCoordinate, elapsed: 0,
+    duration: Math.max(0.18, distance / (isKnight ? session.options.knightSpeed : session.options.moveSpeed)),
     fromCoordinate: piece.coordinate,
+    jumpHeight: isRook ? 0 : isKnight ? session.options.knightJumpHeight : session.options.pawnJumpHeight,
+    somersault,
+    originalRotationX: piece.model.rotation?.x ?? 0,
   };
+  session.playSound?.(isRook ? "mapRookSlide" : "mapPieceHop", { volume: isKnight ? 1 : 0.72 });
   return true;
 }
 
 function finishMove(session, piece, move) {
   const board = session.board;
   piece.model.position.set(move.destination.x, move.destination.y, move.destination.z);
+  if (piece.model.rotation && move.somersault) piece.model.rotation.x = move.originalRotationX;
   completeTileMove(session.tileOccupancy, piece.id);
 
   let finalCoordinate = move.destinationCoordinate;
@@ -147,6 +168,7 @@ function finishMove(session, piece, move) {
       const originKey = getTileKey(session.tileOccupancy, move.start);
       if (originKey) teleportTileOccupant(session.tileOccupancy, piece.id, originKey);
       piece.model.position.copy(move.start);
+      if (piece.model.rotation && move.somersault) piece.model.rotation.x = move.originalRotationX;
       piece.coordinate = move.fromCoordinate;
       piece.model.userData.coordinate = move.fromCoordinate;
       piece.model.userData.ambientMoving = false;
@@ -170,8 +192,12 @@ export function createAmbientPieceMovement(board, tileOccupancy, options = {}) {
     board,
     tileOccupancy,
     random: options.random ?? Math.random,
+    playSound: typeof options.playSound === "function" ? options.playSound : null,
     options: {
       moveSpeed: options.moveSpeed ?? 3.2,
+      knightSpeed: options.knightSpeed ?? 3.8,
+      pawnJumpHeight: options.pawnJumpHeight ?? 0.32,
+      knightJumpHeight: options.knightJumpHeight ?? 1.35,
       minInterval: 10,
       maxInterval: 20,
     },
@@ -205,10 +231,13 @@ export function updateAmbientPieceMovement(session, deltaTime, options = {}) {
       move.elapsed = Math.min(move.duration, move.elapsed + dt);
       const progress = move.duration > 0 ? move.elapsed / move.duration : 1;
       const eased = progress * progress * (3 - 2 * progress);
-      const jump = Math.sin(progress * Math.PI) * 0.38;
+      const jump = Math.sin(progress * Math.PI) * move.jumpHeight;
       piece.model.position.x = move.start.x + (move.destination.x - move.start.x) * eased;
       piece.model.position.z = move.start.z + (move.destination.z - move.start.z) * eased;
       piece.model.position.y = move.start.y + jump;
+      if (move.somersault && piece.model.rotation) {
+        piece.model.rotation.x = move.originalRotationX + Math.PI * 2 * eased;
+      }
       const dx = move.destination.x - move.start.x;
       const dz = move.destination.z - move.start.z;
       if (piece.model.rotation && Math.abs(dx) + Math.abs(dz) > 0.001) {
@@ -228,8 +257,8 @@ export function updateAmbientPieceMovement(session, deltaTime, options = {}) {
 
     const destinations = getCandidateDestinations(session, piece);
     if (destinations.length) {
-      const destination = destinations[Math.floor(session.random() * destinations.length)];
-      startMove(session, piece, destination);
+      const destination = chooseDestination(session, piece, destinations);
+      if (destination) startMove(session, piece, destination);
       if (piece.ambientMove) {
         piece.model.userData.ambientMoving = true;
         activeMoves += 1;
