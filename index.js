@@ -2552,21 +2552,67 @@ function setupExplorationClickControls() {
   const pointer = new THREE.Vector2();
   const canvas = renderer.domElement;
   canvas.style.cursor = "pointer";
-  canvas.addEventListener("click", (event) => {
-    if (getGameState().current !== GAME_STATES.EXPLORATION ||
+
+  const getCoordinateFromHit = (object) => {
+    let current = object;
+    while (current) {
+      if (typeof current.userData?.coordinate === "string") {
+        return current.userData.coordinate;
+      }
+      current = current.parent;
+    }
+    return null;
+  };
+
+  const getCoordinateFromGround = () => {
+    if (!board?.group || !board?.getWorldPosition) return null;
+    board.group.updateWorldMatrix(true, false);
+    const referenceCoordinate = "a" + board.rows;
+    const referencePosition = board.getWorldPosition(referenceCoordinate);
+    if (!referencePosition) return null;
+
+    const ground = new THREE.Plane(
+      new THREE.Vector3(0, 1, 0),
+      -referencePosition.y
+    );
+    const intersection = new THREE.Vector3();
+    if (!raycaster.ray.intersectPlane(ground, intersection)) return null;
+
+    const local = board.group.worldToLocal(intersection.clone());
+    const column = Math.round(local.x / board.tileSize + (board.columns - 1) / 2);
+    const row = Math.round(local.z / board.tileSize + (board.rows - 1) / 2);
+    if (column < 0 || column >= board.columns || row < 0 || row >= board.rows) {
+      return null;
+    }
+
+    const alphabet = "abcdefghijklmnopqrstuvwxyz{|}~[]";
+    return alphabet[column] ? alphabet[column] + (board.rows - row) : null;
+  };
+
+  canvas.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 ||
+        getGameState().current !== GAME_STATES.EXPLORATION ||
         getGameState().isPaused || interfaceUI?.dialogs?.session ||
         !explorationSession || explorationSession.status !== "active") return;
+
     const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
     pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    cameraController.camera.updateMatrixWorld(true);
     raycaster.setFromCamera(pointer, cameraController.camera);
 
     const party = getPartyMembers();
-    const characterHits = raycaster.intersectObjects(party.map((member) => member.model), true);
+    const characterHits = raycaster.intersectObjects(
+      party.map((member) => member.model), true
+    );
     const selectedHit = characterHits.find((hit) => hit.object.visible !== false);
     if (selectedHit) {
       let root = selectedHit.object;
-      while (root.parent && !party.some((member) => member.model === root)) root = root.parent;
+      while (root.parent && !party.some((member) => member.model === root)) {
+        root = root.parent;
+      }
       const member = party.find((entry) => entry.model === root);
       if (member) {
         if (member.id !== activeCharacterId) {
@@ -2587,9 +2633,14 @@ function setupExplorationClickControls() {
     const mapHits = raycaster.intersectObjects(
       [...board.cells.values(), ...board.pieceGroup.children], true
     );
-    const hit = mapHits.find((entry) => entry.object.userData?.coordinate);
-    if (!hit) return;
-    const coordinate = hit.object.userData.coordinate;
+    const hitWithCoordinate = mapHits.find((entry) =>
+      getCoordinateFromHit(entry.object)
+    );
+    const coordinate = hitWithCoordinate
+      ? getCoordinateFromHit(hitWithCoordinate.object)
+      : getCoordinateFromGround();
+
+    if (!coordinate) return;
     const requested = requestExplorationMove(explorationSession, coordinate);
     if (requested) clearExplorationMoveMarkers();
   });
