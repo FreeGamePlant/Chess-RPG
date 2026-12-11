@@ -1269,6 +1269,24 @@ function removeBishopFromWorld() {
   blackBishopStoryState.battlePending = false;
 }
 
+function removePawnBFromWorld() {
+  const mapPiece = findMapPieceForRecruitment("y10");
+  if (mapPiece?.model) {
+    mapPiece.model.visible = false;
+    mapPiece.model.parent?.remove(mapPiece.model);
+    mapPiece.model = null;
+  }
+  if (mapPiece) {
+    const parsed = parseKingdomCoordinate(mapPiece.coordinate ?? "y10", board.mapData.rows);
+    if (parsed) {
+      const index = parsed.row * board.mapData.cols + parsed.column;
+      if (board.mapData.cells[index]?.piece) board.mapData.cells[index].piece = null;
+    }
+  }
+  unregisterTileOccupant(tileOccupancy, "map-piece-y10");
+  blackPawnBStoryState.defeated = true;
+}
+
 function startBlackBishopPostBattleDialogue(result, battle) {
   if (!interfaceUI?.dialogs) return;
   if (result === "elimination") {
@@ -1300,11 +1318,12 @@ function finishBlackBishopBattle(result) {
   } else if (result === "elimination") {
     blackBishopStoryState.battlePending = false;
     removeBishopFromWorld();
-    if (completedBattle?.metadata?.pawnCaptured) blackPawnBStoryState.defeated = true;
+    if (completedBattle?.metadata?.pawnCaptured) removePawnBFromWorld();
     postBattleMessage = "Vitória por captura! O Bispo Preto foi eliminado e a passagem ficou livre.";
   } else if (result === "checkmate") {
     blackBishopStoryState.battlePending = false;
     blackBishopStoryState.checkmated = true;
+    if (completedBattle?.metadata?.pawnCaptured) removePawnBFromWorld();
     postBattleMessage = completedBattle?.metadata?.pawnCaptured
       ? "Xeque-mate! O Bispo se rendeu, mas o Peão Preto B foi capturado."
       : "Xeque-mate! O Bispo se rendeu e o Peão Preto B também vai se juntar à rendição.";
