@@ -5,6 +5,7 @@ import {
   PIECE_TYPES, PIECE_COLORS, createPiece, getPieceById, getActivePieces,
 } from "../chess/pieces.js";
 import { getPseudoLegalMoves } from "../chess/movement.js?v=magicianMovement02";
+import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=abilities01";
 import {
   createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, BATTLE_STATUS,
 } from "./battleSystem.js?v=makemakeAuraWarnings01";
@@ -80,7 +81,7 @@ export function getBlackBishopBattleLegalMoves(battle, pieceId) {
   const piece = getPieceById(battle.pieces, pieceId);
   if (!piece || piece.color !== battle.turn || piece.status !== "active" ||
       piece.attributes?.surrendered) return [];
-  return movesFor(battle.pieces, pieceId);
+  return filterMakemakeAbilityRestrictions(battle, pieceId, movesFor(battle.pieces, pieceId));
 }
 export function playBlackBishopBattleMove(battle, pieceId, destination, options = {}) {
   if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) throw new Error("A batalha do Bispo Preto não está ativa.");
@@ -88,7 +89,8 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
   if (!getBlackBishopBattleLegalMoves(battle, pieceId).includes(destination)) {
     throw new Error("Movimento ilegal ou fora dos limites da arena.");
   }
-  const next = performBattleMove(battle, pieceId, destination, options);
+  const moved = performBattleMove(battle, pieceId, destination, options);
+  const next = releaseMakemakeEffectsAfterMove(moved, pieceId);
   const bishop = getPieceById(next.pieces, "black-bishop-x9");
   const pawn = getPieceById(next.pieces, "black-pawn-y10");
   const bishopCaptured = bishop?.status === "captured";
@@ -107,11 +109,28 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
     status: result === BLACK_BISHOP_BATTLE_RESULT.ACTIVE ? BATTLE_STATUS.ACTIVE : BATTLE_STATUS.CHECKMATE,
   };
 }
+export function playBlackBishopMakemakeAbility(battle, abilityId, params = {}) {
+  if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) throw new Error("A batalha do Bispo Preto não está ativa.");
+  const next = performMakemakeAbility(battle, abilityId, params);
+  const bishop = getPieceById(next.pieces, "black-bishop-x9");
+  const pawn = getPieceById(next.pieces, "black-pawn-y10");
+  const bishopMated = isCheckmated(next.pieces, bishop);
+  const pawnMated = isCheckmated(next.pieces, pawn);
+  if (pawnMated && pawn?.status === "active") {
+    pawn.attributes = { ...pawn.attributes, surrendered: true, checkmated: true };
+  }
+  const result = bishop?.status === "captured" ? BLACK_BISHOP_BATTLE_RESULT.ELIMINATION
+    : bishopMated ? BLACK_BISHOP_BATTLE_RESULT.CHECKMATE
+    : BLACK_BISHOP_BATTLE_RESULT.ACTIVE;
+  return { ...next, result, metadata: { ...next.metadata, pawnCaptured: pawn?.status === "captured", pawnCheckmated: pawnMated },
+    status: result === BLACK_BISHOP_BATTLE_RESULT.ACTIVE ? BATTLE_STATUS.ACTIVE : BATTLE_STATUS.CHECKMATE };
+}
+
 export function chooseBlackBishopBotMove(battle) {
   if (!battle || battle.turn !== PIECE_COLORS.BLACK) return null;
   const enemies = ENEMIES.map((id) => getPieceById(battle.pieces, id))
     .filter((piece) => piece?.status === "active" && !piece.attributes?.surrendered);
-  const options = enemies.flatMap((piece) => movesFor(battle.pieces, piece.id)
+  const options = enemies.flatMap((piece) => filterMakemakeAbilityRestrictions(battle, piece.id, movesFor(battle.pieces, piece.id))
     .map((destination) => ({ pieceId: piece.id, destination, capture: battle.pieces.some((other) =>
       other.status === "active" && other.color === PIECE_COLORS.WHITE && other.position === destination) })));
   if (!options.length) return null;
