@@ -237,8 +237,8 @@ function createFigure(THREE, options = {}) {
     });
     eyeGlow.color.setHex(auraActive ? 0x9b42ff : 0xffffff);
     eyeGlow.intensity = auraActive ? 0.75 : 0.16;
-    eye.material.emissive.setHex(auraActive ? 0x8c2cff : 0xffffff);
-    eye.material.emissiveIntensity = auraActive ? 1.25 : 0.35;
+    eye.emissive.setHex(auraActive ? 0x8c2cff : 0xffffff);
+    eye.emissiveIntensity = auraActive ? 1.25 : 0.35;
     tailRig.rotation.x = Math.sin(t * 1.15) * 0.16;
     tailRig.rotation.y = Math.sin(t * 0.8) * 0.12;
     leftEarRig.rotation.z = 0.12 + Math.sin(t * 1.25) * 0.055;
