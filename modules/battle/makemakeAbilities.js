@@ -2,7 +2,7 @@
 // Regras exclusivas dos cinco poderes de Makemake.
 
 import { PIECE_COLORS } from "../chess/pieces.js";
-import { spendMakemakeAura } from "./makemakeAura.js";
+import { spendMakemakeAura } from "./makemakeAura.js?v=auraSystem03";
 
 export const MAKEMAKE_ABILITIES = Object.freeze({
   tentaculada: Object.freeze({ name: "Tentaculada", cost: 3 }),
