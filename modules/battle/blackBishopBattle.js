@@ -33,6 +33,40 @@ function isCheckmated(pieces, target) {
   return target?.status === "active" && movesFor(pieces, target.id).length === 0 &&
     isThreatened(pieces, target);
 }
+function addBishopResultIndicators(battle, { bishopMated, pawnMated, pawnWasMated, winningPieceId }) {
+  const indicators = [];
+  if (pawnMated && !pawnWasMated) {
+    indicators.push({
+      symbol: "💔", label: "Xeque-mate no Peão Preto B",
+      pieceIds: ["black-pawn-y10"], priority: 10, duration: 3000,
+    });
+  }
+  if (bishopMated) {
+    const winners = battle.pieces.filter((piece) =>
+      piece.color === PIECE_COLORS.WHITE &&
+      (piece.id === winningPieceId || piece.attributes?.characterId === "joker-pawn" ||
+        piece.attributes?.characterId === "makemake")
+    ).map((piece) => piece.id);
+    indicators.push({
+      symbol: "💔", label: "Xeque-mate no Bispo Preto A",
+      pieceIds: ["black-bishop-x9"], priority: 10, duration: 3000,
+    });
+    indicators.push({
+      symbol: "✴️", label: "Vitória",
+      pieceIds: [...new Set(winners)], priority: 10, duration: 3000,
+    });
+  }
+  return indicators.length ? {
+    ...battle,
+    lastEvaluation: {
+      ...(battle.lastEvaluation ?? {}),
+      indicators: [...(battle.lastEvaluation?.indicators ?? []), ...indicators],
+      analyzedAt: Date.now(),
+      movedPieceId: winningPieceId,
+    },
+  } : battle;
+}
+
 function createInitialPieces({ pawnBCheckmated = false, pawnBDefeated = false } = {}) {
   return [
     createPiece({ id: "black-bishop-x9", type: PIECE_TYPES.BISHOP, color: PIECE_COLORS.BLACK,
@@ -90,6 +124,7 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
   if (!getBlackBishopBattleLegalMoves(battle, pieceId).includes(destination)) {
     throw new Error("Movimento ilegal ou fora dos limites da arena.");
   }
+  const pawnWasMated = Boolean(battle.metadata?.pawnCheckmated);
   const moved = performBattleMove(battle, pieceId, destination, options);
   const next = releaseMakemakeEffectsAfterMove(moved, pieceId);
   const bishop = getPieceById(next.pieces, "black-bishop-x9");
@@ -104,14 +139,18 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
   const result = bishopCaptured ? BLACK_BISHOP_BATTLE_RESULT.ELIMINATION
     : bishopMated ? BLACK_BISHOP_BATTLE_RESULT.CHECKMATE
     : BLACK_BISHOP_BATTLE_RESULT.ACTIVE;
+  const withWarnings = addBishopResultIndicators(next, {
+    bishopMated, pawnMated, pawnWasMated, winningPieceId: pieceId,
+  });
   return {
-    ...next, result,
-    metadata: { ...next.metadata, pawnCaptured, pawnCheckmated: pawnMated },
+    ...withWarnings, result,
+    metadata: { ...withWarnings.metadata, pawnCaptured, pawnCheckmated: pawnMated },
     status: result === BLACK_BISHOP_BATTLE_RESULT.ACTIVE ? BATTLE_STATUS.ACTIVE : BATTLE_STATUS.CHECKMATE,
   };
 }
 export function playBlackBishopMakemakeAbility(battle, abilityId, params = {}) {
   if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) throw new Error("A batalha do Bispo Preto não está ativa.");
+  const pawnWasMated = Boolean(battle.metadata?.pawnCheckmated);
   const next = performMakemakeAbility(battle, abilityId, params);
   const bishop = getPieceById(next.pieces, "black-bishop-x9");
   const pawn = getPieceById(next.pieces, "black-pawn-y10");
@@ -123,7 +162,10 @@ export function playBlackBishopMakemakeAbility(battle, abilityId, params = {}) {
   const result = bishop?.status === "captured" ? BLACK_BISHOP_BATTLE_RESULT.ELIMINATION
     : bishopMated ? BLACK_BISHOP_BATTLE_RESULT.CHECKMATE
     : BLACK_BISHOP_BATTLE_RESULT.ACTIVE;
-  return { ...next, result, metadata: { ...next.metadata, pawnCaptured: pawn?.status === "captured", pawnCheckmated: pawnMated },
+  const withWarnings = addBishopResultIndicators(next, {
+    bishopMated, pawnMated, pawnWasMated, winningPieceId: "makemake-battle",
+  });
+  return { ...withWarnings, result, metadata: { ...withWarnings.metadata, pawnCaptured: pawn?.status === "captured", pawnCheckmated: pawnMated },
     status: result === BLACK_BISHOP_BATTLE_RESULT.ACTIVE ? BATTLE_STATUS.ACTIVE : BATTLE_STATUS.CHECKMATE };
 }
 
