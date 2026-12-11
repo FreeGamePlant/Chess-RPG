@@ -826,10 +826,11 @@ function createInterface() {
       }
       audioEvents?.play("dialogue");
       noteBlackPawnDialogueNode(blackPawnStoryState, node, dialogueId);
-      if (dialogueId === "black-bishop-a-greeting") {
-        if (dialogueId === "black-bishop-a-greeting" || dialogueId === "black-bishop-recruitment") {
+      if (
+        dialogueId === "black-bishop-a-greeting" ||
+        dialogueId === "black-bishop-recruitment"
+      ) {
         noteBlackBishopDialogueNode(blackBishopStoryState, node);
-      }
       }
 
       if (activeNarrativeBubbleId && speechBubbles) {
@@ -1925,14 +1926,17 @@ function getPartyMembers() {
 }
 
 function getPartyFollowerSessions() {
-  // Somente aliados recrutados são seguidores. Joker Pawn e Makemake
-  // são protagonistas independentes e nunca entram nesta lista.
-  return [
-    blackPawnFollower,
-    blackBishopFollower,
-    blackPawnBFollower,
-  ].filter((session) => session?.status === "active" &&
-    getPartyMembers().some((member) => member.model === session.follower));
+  // A lista de seguidores é derivada diretamente dos aliados recrutados.
+  // Não depende do ciclo de seleção/controlabilidade da equipe.
+  const recruitedModels = [
+    blackPawnStoryState.recruited ? blackPawnModel : null,
+    blackBishopStoryState.recruited ? blackBishopModel : null,
+    (blackPawnBStoryState.recruited || blackBishopStoryState.pawnBRecruited)
+      ? blackPawnBModel : null,
+  ].filter(Boolean);
+  return [blackPawnFollower, blackBishopFollower, blackPawnBFollower]
+    .filter((session) => session?.status === "active" &&
+      recruitedModels.includes(session.follower));
 }
 
 function stagePartyForDialogue(speakerModel) {
@@ -2016,10 +2020,7 @@ function getNearestProtagonist(model) {
 }
 
 function configurePartyFollowers() {
-  const sessions = [blackPawnFollower, blackBishopFollower, blackPawnBFollower]
-    .filter((session) => session?.status === "active");
-  const partyModels = new Set(getPartyMembers().map((member) => member.model));
-  const following = sessions.filter((session) => partyModels.has(session.follower));
+  const following = getPartyFollowerSessions();
   following.forEach((session, index) => {
     const row = Math.floor(index / 2);
     const side = index % 2 === 0 ? -1 : 1;
