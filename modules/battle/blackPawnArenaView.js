@@ -398,7 +398,7 @@ export function createBlackPawnArenaView(THREE, {
   let selectedDestinationIndex = -1;
   let selectedAbilityId = null;
   let inputFrozen = false;
-  let victoryBanner = null;\n  let inputFrozen = false;\n  let victoryBanner = null;
+  let victoryBanner = null;
   let abilityPieceId = null;
   let abilityDestinations = [];
 
