@@ -1596,7 +1596,7 @@ function recruitBlackBishopAndPawnB({
     });
     const follower = createCompanionFollower(THREE, activeCharacterModel ?? playerModel, model, {
       board, tileOccupancy, actorId: characterId, limitations, canOccupyPosition,
-      stepSpeed: explorationController.moveSpeed, jumpHeight: type === "P" ? 0.32 : 0,
+      stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42,
       smoothness: 5,
       getMovementSpeedMultiplier: () => getCharacterMovementMultiplier(characterId),
     });
