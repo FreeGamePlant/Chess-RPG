@@ -107,7 +107,9 @@ function saleChoices(state) {
   const choices = [];
   if (!state.fishPurchased) choices.push(choice("bishop-price-fish", 'Makemake: "Quanto custa os 2 peixes?"', "fish-price"));
   if (!state.breadPurchased) choices.push(choice("bishop-price-bread", 'Makemake: "Quanto custa o pão?"', "bread-price"));
-  if (!state.stockCleared) choices.push(choice("bishop-price-bundle", 'Makemake: "Quanto custa no total?"', "bundle-price"));
+  if (!state.fishPurchased && !state.breadPurchased) {
+    choices.push(choice("bishop-price-bundle", 'Makemake: "Quanto custa no total?"', "bundle-price"));
+  }
   choices.push(choice("bishop-sale-exit", "Sair daqui", "sale-exit", { action: true, speaker: "Makemake", speech: "Vamos indo." }));
   return choices;
 }
@@ -127,7 +129,9 @@ export function getBlackBishopDialogue(state) {
     node("fish-purchased", "Bispo Preto", "Aqui estão os dois peixes.", "trade-menu-after-fish"),
     node("trade-menu-after-fish", "Bispo Preto", "O que mais desejam?", null, [
       ...(!state.breadPurchased ? [choice("bishop-price-bread", 'Makemake: "Quanto custa o pão?"', "bread-price")] : []),
-      ...(!state.stockCleared ? [choice("bishop-price-bundle", 'Makemake: "Quanto custa no total?"', "bundle-price")] : []),
+      ...(!state.fishPurchased && !state.breadPurchased
+        ? [choice("bishop-price-bundle", 'Makemake: "Quanto custa no total?"', "bundle-price")]
+        : []),
       choice("bishop-sale-exit", "Sair daqui", "sale-exit", { action: true, speaker: "Makemake", speech: "Vamos indo." }),
     ]),
     priceNode("bread-price", "2", "1 pão", "buy-bishop-bread", "bread-purchased"),
@@ -140,6 +144,10 @@ export function getBlackBishopDialogue(state) {
     priceNode("bundle-price", "5", "2 peixes e 1 pão", "buy-bishop-bundle", "bundle-purchased"),
     node("bundle-purchased", "Bispo Preto", "Aqui estão os dois peixes e o pão.", "bishop-hidden-release"),
     node("sale-exit", "Makemake", "Vamos sair daqui."),
+    node("purchase-error", "Bispo Preto", "Não posso concluir essa venda. Verifiquem as moedas e o espaço no inventário.", null, [
+      choice("bishop-error-back", "Voltar ao menu de vendas", "trade-menu"),
+      choice("bishop-error-exit", "Sair daqui", "sale-exit", { action: true, speaker: "Makemake", speech: "Vamos indo." }),
+    ]),
     node("bishop-hidden-release", "Bispo Preto", "Finalmente me livrei do peso que colocaram em mim...", "release-makemake"),
     node("release-makemake", "Makemake", "Como assim?", "release-bishop"),
     node("release-bishop", "Bispo Preto", "Agora posso me movimentar pelo tabuleiro livremente sem carregar coisas, obrigado por ajudarem!", "release-joker"),
