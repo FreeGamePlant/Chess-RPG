@@ -196,7 +196,7 @@ export function setBlackPawnPendingName(state, value) {
 }
 
 export function noteBlackPawnDialogueNode(state, node, dialogueId) {
-  if (dialogueId?.startsWith("black-pawn-") && node?.id) state.lastNodeId = node.id;
+  if (dialogueId?.startsWith("black-pawn-") && dialogueId !== "black-pawn-b-interaction" && node?.id) state.lastNodeId = node.id;
 }
 
 export function getBlackPawnInteraction(state, distanceBand) {
