@@ -48,7 +48,7 @@ import {
   chooseBlackPawnBotMove,
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
-} from "./modules/battle/blackPawnBattle.js?v=makemakeAbilities09";
+} from "./modules/battle/blackPawnBattle.js?v=makemakeAbilities10";
 import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=makemakeAbilitiesUI09";
 import {
   createBlackBishopBattle,
