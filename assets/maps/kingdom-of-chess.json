@@ -3252,7 +3252,10 @@
     {
       "base": true,
       "decor": null,
-      "piece": null
+      "piece": {
+        "color": "b",
+        "type": "R"
+      }
     },
     {
       "base": true,
