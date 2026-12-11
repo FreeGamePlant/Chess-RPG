@@ -80,6 +80,7 @@ import {
   setBlackPawnPendingName,
 } from "./modules/narrative/pawnBlackAStory.js?v=defaultPawnName01";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
+import { getWhitePawnChiefDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=whitePawnGang01";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
 import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=partyBanter01";
 import {
@@ -776,6 +777,23 @@ async function createScene() {
       const lootInteraction = interactWithChestLoot(chestLootSystem, target);
       if (lootInteraction.handled) {
         refreshWorldStatusCharacterPanel(worldStatusDisplay);
+        return;
+      }
+
+      const targetCoordinate = String(target.userData?.coordinate ?? "");
+      const isWhitePawnGuard = target.userData?.pieceType === "P" && target.userData?.color === "white";
+      if (isWhitePawnGuard) {
+        if (targetCoordinate === "b10") {
+          dialogueNpcSpeakerModel = target;
+          startDialogue(interfaceUI.dialogs, getWhitePawnChiefDialogue());
+        } else {
+          showWorldSpeechBubble(speechBubbles, {
+            id: `white-pawn-guard-${targetCoordinate}`,
+            speaker: "Peão Branco",
+            text: getWhitePawnSilentReaction(),
+            object: target,
+          });
+        }
         return;
       }
 
