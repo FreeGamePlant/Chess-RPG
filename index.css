@@ -886,3 +886,22 @@ button { font: inherit; }
     max-height: min(88dvh, 680px) !important;
   }
 }
+
+
+/* Modos e modificadores do teclado virtual híbrido. */
+.chess-rpg-dialog__keyboard-modes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.chess-rpg-dialog__virtual-key--selected {
+  border-color: #fff0a8;
+  background: #8b642f;
+  color: #fff8dc;
+  box-shadow: inset 0 0 0 1px #fff0a8;
+}
+.chess-rpg-dialog__keyboard-modes .chess-rpg-dialog__virtual-key,
+.chess-rpg-dialog__virtual-key[data-virtual-key="SHIFT"],
+.chess-rpg-dialog__virtual-key[data-virtual-key="CAPS"] {
+  font-size: clamp(8px, 1.1vw, 11px);
+  font-weight: 700;
+}
