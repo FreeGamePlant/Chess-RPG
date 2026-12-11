@@ -61,6 +61,54 @@ function installStyles(document) {
       pointer-events: none;
     }
     .chess-rpg-followers__icon { color: #8ed0f4; font-size: 13px; }
+    .chess-rpg-bando-button { width:100%; min-height:38px; border-color:#a98bd8; color:#e8dcff; }
+    .chess-rpg-bando-panel {
+      position:fixed; z-index:29; top:76px; left:16px;
+      width:min(720px,calc(100vw - 32px)); max-height:min(76vh,650px);
+      overflow:auto; padding:16px; border:3px solid #a98bd8;
+      background:rgba(20,23,35,.98); color:#f4f1e9;
+      box-shadow:5px 5px 0 #090c13; font:8px/1.7 "Press Start 2P",monospace;
+    }
+    .chess-rpg-bando-panel[hidden] { display:none; }
+    .chess-rpg-bando-panel__header {
+      display:flex; align-items:center; justify-content:space-between;
+      gap:12px; margin-bottom:14px; color:#e8dcff;
+    }
+    .chess-rpg-bando-panel__title { margin:0; font-size:11px; }
+    .chess-rpg-bando-panel__close {
+      min-width:34px; min-height:34px; border:2px solid #a98bd8;
+      background:#292f3c; color:#fff; cursor:pointer;
+      font:10px "Press Start 2P",monospace;
+    }
+    .chess-rpg-bando-grid {
+      position:relative; display:grid; grid-template-columns:repeat(auto-fill,minmax(132px,1fr));
+      gap:10px; min-height:150px;
+    }
+    .chess-rpg-bando-preview-layer {
+      position:absolute; inset:0; z-index:1; pointer-events:none; overflow:hidden;
+    }
+    .chess-rpg-bando-preview-layer canvas {
+      display:block; width:100%; height:100%; pointer-events:none;
+    }
+    .chess-rpg-bando-slot {
+      position:relative; z-index:0; min-height:170px; overflow:hidden;
+      border:2px solid rgba(169,139,216,.65); background:rgba(38,43,60,.62);
+    }
+    .chess-rpg-bando-slot__name,.chess-rpg-bando-slot__level {
+      position:absolute; z-index:2; left:5px; right:5px; text-align:center;
+      text-shadow:2px 2px #090c13; pointer-events:none;
+    }
+    .chess-rpg-bando-slot__name { top:6px; color:#fff0bd; font-size:7px; overflow-wrap:anywhere; }
+    .chess-rpg-bando-slot__level { top:24px; color:#d6c0ff; font-size:6px; }
+    .chess-rpg-bando-empty {
+      grid-column:1/-1; padding:18px; border:2px dashed rgba(169,139,216,.45);
+      color:#b9bdc8; text-align:center; line-height:2;
+    }
+    @media (max-width:520px) {
+      .chess-rpg-bando-panel { top:68px; left:8px; width:calc(100vw - 16px); padding:10px; }
+      .chess-rpg-bando-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .chess-rpg-bando-slot { min-height:145px; }
+    }
     .chess-rpg-character-button {
       min-width: 48px; min-height: 46px; padding: 7px 10px;
       border: 3px solid #d9b86c; border-radius: 0;
@@ -209,7 +257,38 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   const followersAmount = document.createElement("span");
   followersAmount.textContent = "Seguidores: 0";
   followers.append(followersIcon, followersAmount);
-  economy.append(currency, followers);
+  const bandoButton = document.createElement("button");
+  bandoButton.type = "button";
+  bandoButton.className = "chess-rpg-character-button chess-rpg-bando-button";
+  bandoButton.textContent = "♟ BANDO";
+  bandoButton.setAttribute("aria-label", "Abrir painel do Bando");
+  bandoButton.setAttribute("aria-controls", "chess-rpg-bando-panel");
+  bandoButton.setAttribute("aria-expanded", "false");
+
+  economy.append(currency, followers, bandoButton);
+
+  const bandoPanel = document.createElement("section");
+  bandoPanel.id = "chess-rpg-bando-panel";
+  bandoPanel.className = "chess-rpg-bando-panel";
+  bandoPanel.hidden = true;
+  bandoPanel.setAttribute("role", "region");
+  const bandoHeader = document.createElement("div");
+  bandoHeader.className = "chess-rpg-bando-panel__header";
+  const bandoTitle = document.createElement("h2");
+  bandoTitle.className = "chess-rpg-bando-panel__title";
+  bandoTitle.textContent = "BANDO";
+  const bandoCloseButton = document.createElement("button");
+  bandoCloseButton.type = "button";
+  bandoCloseButton.className = "chess-rpg-bando-panel__close";
+  bandoCloseButton.textContent = "X";
+  bandoCloseButton.setAttribute("aria-label", "Fechar painel do Bando");
+  bandoHeader.append(bandoTitle, bandoCloseButton);
+  const bandoGrid = document.createElement("div");
+  bandoGrid.className = "chess-rpg-bando-grid";
+  const bandoPreviewLayer = document.createElement("div");
+  bandoPreviewLayer.className = "chess-rpg-bando-preview-layer";
+  bandoGrid.appendChild(bandoPreviewLayer);
+  bandoPanel.append(bandoHeader, bandoGrid);
 
   const characterButton = document.createElement("button");
   characterButton.type = "button";
@@ -496,6 +575,16 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     );
   };
 
+  const setBandoPanelOpen = (open) => {
+    bandoPanel.hidden = !open;
+    if (open) {
+      setPanelOpen(false);
+      setInventoryPanelOpen(false);
+      syncBandoSlots(display);
+    }
+    bandoButton.setAttribute("aria-expanded", String(open));
+  };
+
   inventorySlots.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-drop-slot]");
     if (!button || !display.activeCharacterId || typeof display.onDropInventoryItem !== "function") return;
@@ -597,13 +686,25 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     setPanelOpen(false);
     characterButton.focus();
   });
+  bandoButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    setBandoPanelOpen(bandoPanel.hidden);
+  });
+  bandoCloseButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    setBandoPanelOpen(false);
+    bandoButton.focus();
+  });
 
   hud.append(economy, characterButton, inventoryButton);
-  root.append(hud, characterPanel, inventoryPanel);
+  root.append(hud, characterPanel, inventoryPanel, bandoPanel);
 
   const display = {
     THREE, root, camera, renderer, hud, currency, amount, followers, followersAmount,
     characterButton, characterPanel, setPanelOpen, inventoryButton, inventoryPanel, setInventoryPanelOpen, statNodes,
+    bandoButton, bandoPanel, bandoGrid, bandoPreviewLayer, setBandoPanelOpen,
+    bandoMembers: [], bandoSlots: new Map(), bandoPreviewRenderer: null,
+    bandoPreviewScene: null, bandoPreviewCamera: null, bandoPreviewLight: null,
     slotsValue, slotsCostValue, upgradeSlotsButton, upgradeMessage,
     strengthValue, strengthCostValue, upgradeStrengthButton,
     strengthMessage, getMovementStats: null, onUpgradeStrength: null,
@@ -621,6 +722,148 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   displays.add(display);
   renderCurrency(display);
   return display;
+}
+
+function ensureBandoPreviewRenderer(display) {
+  if (display.bandoPreviewRenderer) return display.bandoPreviewRenderer;
+  const renderer = new display.THREE.WebGLRenderer({ alpha: true, antialias: false });
+  renderer.setPixelRatio(Math.min(1.5, display.root.ownerDocument.defaultView?.devicePixelRatio ?? 1));
+  renderer.setClearColor(0x000000, 0);
+  renderer.domElement.setAttribute("aria-hidden", "true");
+  display.bandoPreviewLayer.appendChild(renderer.domElement);
+  const scene = new display.THREE.Scene();
+  scene.add(new display.THREE.AmbientLight(0xffffff, 1.7));
+  const keyLight = new display.THREE.DirectionalLight(0xffffff, 2.2);
+  keyLight.position.set(3, 5, 4);
+  scene.add(keyLight);
+  const fillLight = new display.THREE.DirectionalLight(0x9cbcff, 0.8);
+  fillLight.position.set(-4, 2, -3);
+  scene.add(fillLight);
+  display.bandoPreviewRenderer = renderer;
+  display.bandoPreviewScene = scene;
+  display.bandoPreviewCamera = new display.THREE.PerspectiveCamera(32, 1, 0.1, 100);
+  return renderer;
+}
+
+function createBandoPreview(display, member) {
+  const model = member.object.clone(true);
+  model.position.set(0, 0, 0);
+  model.rotation.set(0, 0, 0);
+  model.scale.copy(member.object.scale);
+  const box = new display.THREE.Box3().setFromObject(model);
+  const size = box.getSize(new display.THREE.Vector3());
+  const center = box.getCenter(new display.THREE.Vector3());
+  const height = Math.max(size.y, size.x, size.z, 0.001);
+  const scale = 1.55 / height;
+  model.scale.multiplyScalar(scale);
+  model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+  model.traverse?.((child) => {
+    if (child.isMesh) {
+      child.castShadow = false;
+      child.receiveShadow = false;
+    }
+  });
+  return model;
+}
+
+function syncBandoSlots(display) {
+  const members = display.bandoMembers;
+  const wanted = new Set(members.map((member) => member.id));
+  for (const [id, slot] of display.bandoSlots) {
+    if (wanted.has(id)) continue;
+    slot.element.remove();
+    display.bandoPreviewScene?.remove(slot.model);
+    display.bandoSlots.delete(id);
+  }
+  if (!members.length) {
+    if (!display.bandoEmpty) {
+      display.bandoEmpty = display.root.ownerDocument.createElement("p");
+      display.bandoEmpty.className = "chess-rpg-bando-empty";
+      display.bandoEmpty.textContent = "Ainda não há peças no Bando.";
+    }
+    display.bandoGrid.appendChild(display.bandoEmpty);
+    return;
+  }
+  display.bandoEmpty?.remove();
+  ensureBandoPreviewRenderer(display);
+  for (const member of members) {
+    let slot = display.bandoSlots.get(member.id);
+    if (!slot) {
+      const element = display.root.ownerDocument.createElement("article");
+      element.className = "chess-rpg-bando-slot";
+      const name = display.root.ownerDocument.createElement("span");
+      name.className = "chess-rpg-bando-slot__name";
+      const level = display.root.ownerDocument.createElement("span");
+      level.className = "chess-rpg-bando-slot__level";
+      element.append(name, level);
+      display.bandoGrid.appendChild(element);
+      const model = createBandoPreview(display, member);
+      slot = { element, name, level, model, source: member.object };
+      display.bandoSlots.set(member.id, slot);
+    } else if (slot.source !== member.object) {
+      display.bandoPreviewScene?.remove(slot.model);
+      slot.model = createBandoPreview(display, member);
+      slot.source = member.object;
+    }
+    slot.name.textContent = member.name;
+    slot.level.textContent = `NÍVEL ${member.level}`;
+    slot.element.dataset.characterId = member.id;
+  }
+  // Mantém o canvas como primeiro filho, atrás dos cartões e dos nomes.
+  if (display.bandoPreviewLayer.parentElement !== display.bandoGrid) {
+    display.bandoGrid.prepend(display.bandoPreviewLayer);
+  }
+}
+
+export function setWorldBandoMembers(display, members) {
+  validate(display);
+  display.bandoMembers = Array.isArray(members)
+    ? members.filter((member) => member?.id && member.object?.clone && member.object?.position)
+      .map((member) => ({
+        id: String(member.id),
+        name: String(member.name ?? member.id),
+        level: Math.max(1, Math.floor(Number(member.level) || 1)),
+        object: member.object,
+      }))
+    : [];
+  if (!display.bandoPanel.hidden) syncBandoSlots(display);
+  return display.bandoMembers.length;
+}
+
+function renderBandoPreviews(display) {
+  if (display.bandoPanel.hidden || !display.bandoMembers.length) return;
+  const renderer = ensureBandoPreviewRenderer(display);
+  const layerRect = display.bandoPreviewLayer.getBoundingClientRect();
+  const width = Math.max(1, Math.floor(layerRect.width));
+  const height = Math.max(1, Math.floor(layerRect.height));
+  if (!width || !height) return;
+  if (renderer.domElement.width !== width || renderer.domElement.height !== height) {
+    renderer.setSize(width, height, false);
+  }
+  renderer.setScissorTest(true);
+  renderer.setClearColor(0x000000, 0);
+  const now = (display.root.ownerDocument.defaultView?.performance?.now?.() ?? Date.now()) * 0.001;
+  for (const member of display.bandoMembers) {
+    const slot = display.bandoSlots.get(member.id);
+    if (!slot) continue;
+    const rect = slot.element.getBoundingClientRect();
+    const x = Math.max(0, Math.floor(rect.left - layerRect.left));
+    const top = Math.max(0, Math.floor(rect.top - layerRect.top));
+    const w = Math.max(1, Math.min(width - x, Math.floor(rect.width)));
+    const h = Math.max(1, Math.min(height - top, Math.floor(rect.height)));
+    if (x >= width || top >= height || w <= 0 || h <= 0) continue;
+    renderer.setViewport(x, height - top - h, w, h);
+    renderer.setScissor(x, height - top - h, w, h);
+    slot.model.rotation.y = now * 0.7;
+    display.bandoPreviewScene.add(slot.model);
+    display.bandoPreviewCamera.aspect = w / h;
+    display.bandoPreviewCamera.position.set(0, 1.15, 4.6);
+    display.bandoPreviewCamera.lookAt(0, 0.82, 0);
+    display.bandoPreviewCamera.updateProjectionMatrix();
+    renderer.render(display.bandoPreviewScene, display.bandoPreviewCamera);
+    display.bandoPreviewScene.remove(slot.model);
+  }
+  renderer.setScissorTest(false);
 }
 
 function renderCurrency(display) {
@@ -1072,6 +1315,7 @@ export function addWorldPieceXP(display, id, amount) {
 
 export function updateWorldStatusDisplay(display) {
   validate(display);
+  renderBandoPreviews(display);
   const point = display.vector;
   const rect = display.renderer.domElement.getBoundingClientRect();
   for (const entry of display.entries.values()) {
@@ -1146,6 +1390,11 @@ export function destroyWorldStatusDisplay(display) {
   display.hud.remove();
   display.characterPanel.remove();
   display.inventoryPanel.remove();
+  display.bandoPanel.remove();
+  display.bandoPreviewRenderer?.dispose?.();
+  display.bandoPreviewRenderer?.domElement?.remove?.();
+  display.bandoPreviewRenderer = null;
+  display.bandoSlots.clear();
   display.status = "disposed";
   displays.delete(display);
   return true;
