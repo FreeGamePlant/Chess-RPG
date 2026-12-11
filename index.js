@@ -1952,6 +1952,7 @@ function stagePartyForDialogue(speakerModel) {
     if (speakerChanged || session.leader !== speakerModel || !session.forceFollow) {
       session.leader = speakerModel;
       session.forceFollow = true;
+      session.dialogueHold = false;
       resetCompanionFollower(session);
     }
   }
@@ -1966,6 +1967,7 @@ function restorePartyAfterDialogue() {
   }
   for (const session of getPartyFollowerSessions()) {
     session.forceFollow = false;
+    session.dialogueHold = false;
     session.leader = activeCharacterModel;
     resetCompanionFollower(session);
   }
@@ -1980,6 +1982,22 @@ function updateDialogueParty(deltaTime) {
     if (session.follower === dialogueFocusModel || !partyModels.has(session.follower)) continue;
     session.leader = dialogueFocusModel;
     session.forceFollow = true;
+
+    // Durante diálogos, os aliados só se aproximam até o raio 5x5.
+    // Ao entrar nessa área, interrompem o caminho e permanecem parados;
+    // as animações de idle/expressão continuam sendo atualizadas pelo jogo.
+    const withinDialogueRadius = getBanterTileDistance(
+      session.follower, dialogueFocusModel
+    ) <= 2;
+    if (withinDialogueRadius) {
+      if (!session.dialogueHold) {
+        resetCompanionFollower(session);
+        session.dialogueHold = true;
+      }
+      continue;
+    }
+
+    session.dialogueHold = false;
     updateCompanionFollower(session, deltaTime);
   }
   for (const { model } of party) {
