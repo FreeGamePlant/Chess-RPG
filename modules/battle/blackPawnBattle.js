@@ -38,16 +38,20 @@ function getArenaMoves(pieces, pieceId) {
   return getPseudoLegalMoves(pieces, pieceId).filter(isArenaSquare);
 }
 
-function isBlackPawnThreatened(pieces, pawn) {
-  return pieces.some((piece) => {
+function isBlackPawnThreatened(battle, pawn) {
+  return battle.pieces.some((piece) => {
     if (piece.color !== PIECE_COLORS.WHITE || piece.status !== "active") return false;
-    return getArenaMoves(pieces, piece.id).includes(pawn.position);
+    const moves = filterMakemakeAbilityRestrictions(
+      battle, piece.id, getArenaMoves(battle.pieces, piece.id)
+    );
+    return moves.includes(pawn.position);
   });
 }
 
-function isBlackPawnCheckmated(pieces, pawn) {
-  return getArenaMoves(pieces, pawn.id).length === 0 &&
-    isBlackPawnThreatened(pieces, pawn);
+function isBlackPawnCheckmated(battle, pawn) {
+  return filterMakemakeAbilityRestrictions(
+    battle, pawn.id, getArenaMoves(battle.pieces, pawn.id)
+  ).length === 0 && isBlackPawnThreatened(battle, pawn);
 }
 
 function addPawnCheckmateIndicators(battle, targetId, winningPieceId) {
@@ -160,7 +164,7 @@ export function playBlackPawnBattleMove(battle, pieceId, destination, options = 
   const blackPawn = getPieceById(next.pieces, "black-pawn-r14");
   const result = blackPawn?.status === "captured"
     ? BLACK_PAWN_BATTLE_RESULT.ELIMINATION
-    : isBlackPawnCheckmated(next.pieces, blackPawn)
+    : isBlackPawnCheckmated(next, blackPawn)
       ? BLACK_PAWN_BATTLE_RESULT.CHECKMATE
       : BLACK_PAWN_BATTLE_RESULT.ACTIVE;
 
@@ -182,7 +186,7 @@ export function playBlackPawnMakemakeAbility(battle, abilityId, params = {}) {
   const pawn = getPieceById(next.pieces, "black-pawn-r14");
   const result = pawn?.status === "captured"
     ? BLACK_PAWN_BATTLE_RESULT.ELIMINATION
-    : isBlackPawnCheckmated(next.pieces, pawn)
+    : isBlackPawnCheckmated(next, pawn)
       ? BLACK_PAWN_BATTLE_RESULT.CHECKMATE
       : BLACK_PAWN_BATTLE_RESULT.ACTIVE;
   const completed = result === BLACK_PAWN_BATTLE_RESULT.CHECKMATE
