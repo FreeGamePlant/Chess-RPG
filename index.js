@@ -2050,17 +2050,25 @@ function getActiveCharacterName() {
     : activeCharacterId === "makemake" ? "Makemake" : "Joker Pawn";
 }
 
-function switchControlledCharacter() {
+function switchControlledCharacter(direction = 1) {
   if (explorationSession?.status !== "active") return false;
   const party = getPartyMembers();
+  if (party.length < 2) return false;
   const currentIndex = party.findIndex((member) => member.id === activeCharacterId);
-  const next = party[(currentIndex + 1) % party.length];
+  const baseIndex = currentIndex < 0 ? 0 : currentIndex;
+  const nextIndex = (baseIndex + (direction < 0 ? -1 : 1) + party.length) % party.length;
+  const next = party[nextIndex];
   if (!next?.model) return false;
 
   clearWorldInput(explorationController);
+  explorationMoveMarkersVisible = false;
+  clearExplorationMoveMarkers();
+  if (gamepadInputState.tileMarker) gamepadInputState.tileMarker.visible = false;
   activeCharacterId = next.id;
   controllingMakemake = activeCharacterId === "makemake";
   activeCharacterModel = next.model;
+  gamepadInputState.interactionTarget = null;
+  setGamepadInteractionTarget(null);
   configurePartyFollowers();
   switchExplorationCharacter(explorationSession, activeCharacterModel, activeCharacterId);
   setCameraFollowTarget(cameraController, activeCharacterModel);
@@ -2959,6 +2967,7 @@ function confirmGamepadAction() {
 
   if (gamepadInputState.menuSelectionActive) {
     gamepadInputState.menuSelectionActive = false;
+    updateGamepadMenuSelectionVisual();
     if (gamepadInputState.menuChoice === 0) {
       worldStatusDisplay?.characterButton?.click();
       globalThis.requestAnimationFrame?.(() => focusFirstGamepadElement(worldStatusDisplay?.characterPanel));
@@ -3000,6 +3009,23 @@ function confirmGamepadAction() {
   return false;
 }
 
+function updateGamepadMenuSelectionVisual() {
+  const characterButton = worldStatusDisplay?.characterButton;
+  const inventoryButton = worldStatusDisplay?.inventoryButton;
+  characterButton?.classList.toggle("gamepad-menu-highlight", gamepadInputState.menuSelectionActive && gamepadInputState.menuChoice === 0);
+  inventoryButton?.classList.toggle("gamepad-menu-highlight", gamepadInputState.menuSelectionActive && gamepadInputState.menuChoice === 1);
+  const hint = document.getElementById("chess-rpg-gamepad-hint");
+  if (!hint) return;
+  if (gamepadInputState.menuSelectionActive) {
+    const labels = ["PEÇAS", "INVENTÁRIO", "FECHAR PAINÉIS"];
+    hint.textContent = `B: ◀ ${labels[gamepadInputState.menuChoice]} ▶  •  X: SELECIONAR`;
+    hint.dataset.menuChoice = String(gamepadInputState.menuChoice);
+  } else {
+    hint.textContent = "B: MENU  •  LB/RB: TROCAR PERSONAGEM  •  X: CONFIRMAR";
+    delete hint.dataset.menuChoice;
+  }
+}
+
 function handleGamepadButton(index) {
   const state = getGameState();
   const inDialogue = Boolean(interfaceUI?.dialogs?.session);
@@ -3027,8 +3053,7 @@ function handleGamepadButton(index) {
     if (state.current === GAME_STATES.EXPLORATION && !state.isPaused) {
       gamepadInputState.menuChoice = (gamepadInputState.menuChoice + 1) % 3;
       gamepadInputState.menuSelectionActive = true;
-      const hint = document.getElementById("chess-rpg-gamepad-hint");
-      if (hint) hint.textContent = ["B: PEÇAS", "B: INVENTÁRIO", "B: FECHAR UI"][gamepadInputState.menuChoice];
+      updateGamepadMenuSelectionVisual();
       return true;
     }
   }
@@ -3058,7 +3083,12 @@ function updateGamepadControls(deltaTime) {
   gamepadInputState.connectedIndex = pad.index;
   interfaceUI?.dialogs?.setGamepadMode?.(true);
   const gamepadHint = document.getElementById("chess-rpg-gamepad-hint");
-  if (gamepadHint) gamepadHint.hidden = false;
+  if (gamepadHint) {
+    gamepadHint.hidden = false;
+    if (!gamepadInputState.menuSelectionActive) {
+      gamepadHint.textContent = "B: MENU  •  LB/RB: TROCAR PERSONAGEM  •  X: CONFIRMAR";
+    }
+  }
   if (gamepadInputState.cursorElement) gamepadInputState.cursorElement.hidden = false;
   const gameState = getGameState();
   const pressed = (index) => isGamepadButtonPressed(pad.buttons[index]);
@@ -3161,13 +3191,21 @@ function updateGamepadControls(deltaTime) {
     return;
   }
 
-  for (const index of [0, 1, 2, 3, 4, 5]) {
+  for (const index of [0, 1, 2, 3, 4, 5, 6, 7]) {
     if (pressed(index) && !gamepadInputState.previousButtons[index]) {
-      if (index === 4 || index === 5) {
+      if (index === 4) {
+        if (!gamepadInputState.menuSelectionActive && !interfaceUI?.dialogs?.session) {
+          switchControlledCharacter(-1);
+        }
+      } else if (index === 5) {
+        if (!gamepadInputState.menuSelectionActive && !interfaceUI?.dialogs?.session) {
+          switchControlledCharacter(1);
+        }
+      } else if (index === 6 || index === 7) {
         const controls = cameraController?.controls;
         if (controls?.target) {
           const offset = cameraController.camera.position.clone().sub(controls.target);
-          offset.multiplyScalar(index === 4 ? 0.94 : 1.06);
+          offset.multiplyScalar(index === 6 ? 0.94 : 1.06);
           const distance = THREE.MathUtils.clamp(offset.length(), 3, 16);
           offset.setLength(distance);
           cameraController.camera.position.copy(controls.target).add(offset);
