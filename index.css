@@ -718,3 +718,56 @@ button { font: inherit; }
   .chess-rpg-dialog { max-height: 48dvh !important; }
   .chess-rpg-mobile-controls { transform: scale(.68); }
 }
+
+
+/* Cursor e indicador de interação do controle. */
+#chess-rpg-gamepad-cursor {
+  position: fixed;
+  z-index: 42;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #f4d995;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(12, 16, 24, .75), 0 0 12px rgba(244, 217, 149, .85);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+#chess-rpg-gamepad-cursor::before,
+#chess-rpg-gamepad-cursor::after {
+  content: "";
+  position: absolute;
+  background: #fff0bd;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+#chess-rpg-gamepad-cursor::before { width: 2px; height: 32px; }
+#chess-rpg-gamepad-cursor::after { width: 32px; height: 2px; }
+#chess-rpg-gamepad-interaction {
+  position: fixed;
+  z-index: 43;
+  transform: translate(-50%, -100%);
+  padding: 6px 8px;
+  border: 2px solid #f4d995;
+  background: rgba(18, 23, 34, .96);
+  color: #fff0bd;
+  box-shadow: 3px 3px 0 #090c13;
+  font: 8px/1.4 "Press Start 2P", monospace;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#chess-rpg-gamepad-hint {
+  position: fixed;
+  z-index: 44;
+  right: 12px;
+  bottom: 12px;
+  padding: 8px 10px;
+  border: 2px solid #9b8356;
+  background: rgba(23, 29, 42, .94);
+  color: #fff0bd;
+  font: 7px/1.5 "Press Start 2P", monospace;
+  pointer-events: none;
+}
+#chess-rpg-gamepad-hint[hidden],
+#chess-rpg-gamepad-interaction[hidden],
+#chess-rpg-gamepad-cursor[hidden] { display: none !important; }
