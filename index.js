@@ -29,7 +29,7 @@ import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorl
 import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js";
 import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js";
-import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=makemakeTribute02";
+import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=makemakeTribute02";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
 import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, restoreCharacterInventories, getInventorySlotUpgradeCost, getItemStackUpgradeCost, getInventoryItemStackLimit, upgradeItemStackCapacity } from "./modules/inventory/inventory.js";
@@ -261,8 +261,24 @@ function getTotalCarriedGCC() {
 
 function refreshGlobalGCC() {
   if (!worldStatusDisplay) return 0;
-  setWorldFollowerCount(worldStatusDisplay, Math.max(0, getPartyCharacterIds().length - 2));
+  const party = getPartyMembers();
+  setWorldFollowerCount(worldStatusDisplay, Math.max(0, party.length - 2));
+  setWorldBandoMembers(worldStatusDisplay, party.map((member) => {
+    const statusId = member.id === "joker-pawn" ? "joker-pawn-player" : member.id;
+    let level = 1;
+    try { level = getWorldPieceStatus(worldStatusDisplay, statusId).level; } catch {}
+    return { id: member.id, name: getPartyMemberDisplayName(member.id), level, object: member.model };
+  }));
   return setWorldGCC(worldStatusDisplay, getTotalCarriedGCC());
+}
+
+function getPartyMemberDisplayName(characterId) {
+  if (characterId === "joker-pawn") return "Joker Pawn";
+  if (characterId === "makemake") return "Makemake";
+  if (characterId === "black-pawn-a") return blackPawnStoryState.displayName;
+  if (characterId === "black-bishop-a") return blackBishopStoryState.displayName;
+  if (characterId === "black-pawn-b") return blackBishopStoryState.pawnBName || blackPawnBStoryState.displayName;
+  return characterId;
 }
 
 function purchaseBishopStock(choice) {
@@ -2783,7 +2799,9 @@ function moveGamepadFocus(direction) {
     ? worldStatusDisplay.inventoryPanel
     : !worldStatusDisplay?.characterPanel?.hidden
       ? worldStatusDisplay.characterPanel
-      : null;
+      : !worldStatusDisplay?.bandoPanel?.hidden
+        ? worldStatusDisplay.bandoPanel
+        : null;
   const container = dialog ? interfaceUI.dialogs.choicesElement : panel;
   if (!container) return false;
   const elements = getGamepadFocusableElements(container);
@@ -2986,8 +3004,13 @@ function confirmGamepadAction() {
       globalThis.requestAnimationFrame?.(() => focusFirstGamepadElement(worldStatusDisplay?.inventoryPanel));
       return true;
     }
+    if (gamepadInputState.menuChoice === 2) {
+      worldStatusDisplay?.bandoButton?.click();
+      return true;
+    }
     worldStatusDisplay?.setPanelOpen?.(false);
     worldStatusDisplay?.setInventoryPanelOpen?.(false);
+    worldStatusDisplay?.setBandoPanelOpen?.(false);
     return true;
   }
 
@@ -3018,14 +3041,19 @@ function confirmGamepadAction() {
 }
 
 function updateGamepadMenuSelectionVisual() {
-  const characterButton = worldStatusDisplay?.characterButton;
-  const inventoryButton = worldStatusDisplay?.inventoryButton;
-  characterButton?.classList.toggle("gamepad-menu-highlight", gamepadInputState.menuSelectionActive && gamepadInputState.menuChoice === 0);
-  inventoryButton?.classList.toggle("gamepad-menu-highlight", gamepadInputState.menuSelectionActive && gamepadInputState.menuChoice === 1);
+  const buttons = [
+    worldStatusDisplay?.characterButton,
+    worldStatusDisplay?.inventoryButton,
+    worldStatusDisplay?.bandoButton,
+  ];
+  buttons.forEach((button, index) =>
+    button?.classList.toggle("gamepad-menu-highlight",
+      gamepadInputState.menuSelectionActive && gamepadInputState.menuChoice === index)
+  );
   const hint = document.getElementById("chess-rpg-gamepad-hint");
   if (!hint) return;
   if (gamepadInputState.menuSelectionActive) {
-    const labels = ["PEÇAS", "INVENTÁRIO", "FECHAR PAINÉIS"];
+    const labels = ["PEÇAS", "INVENTÁRIO", "BANDO", "FECHAR PAINÉIS"];
     hint.textContent = `B: ◀ ${labels[gamepadInputState.menuChoice]} ▶  •  X: SELECIONAR`;
     hint.dataset.menuChoice = String(gamepadInputState.menuChoice);
   } else {
@@ -3038,7 +3066,8 @@ function handleGamepadButton(index) {
   const state = getGameState();
   const inDialogue = Boolean(interfaceUI?.dialogs?.session);
   const panelOpen = !worldStatusDisplay?.characterPanel?.hidden
-    || !worldStatusDisplay?.inventoryPanel?.hidden;
+    || !worldStatusDisplay?.inventoryPanel?.hidden
+    || !worldStatusDisplay?.bandoPanel?.hidden;
 
   // Xbox layout: A=0, B=1, X=2, Y=3; LB=4, RB=5.
   if (index === 2) return confirmGamepadAction(); // X: confirmar
@@ -3059,7 +3088,7 @@ function handleGamepadButton(index) {
       return moveGamepadFocus(1);
     }
     if (state.current === GAME_STATES.EXPLORATION && !state.isPaused) {
-      gamepadInputState.menuChoice = (gamepadInputState.menuChoice + 1) % 3;
+      gamepadInputState.menuChoice = (gamepadInputState.menuChoice + 1) % 4;
       gamepadInputState.menuSelectionActive = true;
       updateGamepadMenuSelectionVisual();
       return true;
