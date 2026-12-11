@@ -2397,6 +2397,8 @@ function cleanup() {
   if (companionFollower) stopCompanionFollower(companionFollower);
   if (jokerFollower) stopCompanionFollower(jokerFollower);
   if (blackPawnFollower) stopCompanionFollower(blackPawnFollower);
+  if (blackBishopFollower) stopCompanionFollower(blackBishopFollower);
+  if (blackPawnBFollower) stopCompanionFollower(blackPawnBFollower);
   if (worldInteractions) destroyWorldInteractionSystem(worldInteractions);
   if (chestLootSystem) destroyChestLootSystem(chestLootSystem);
   dropItemDialog?.destroy();
