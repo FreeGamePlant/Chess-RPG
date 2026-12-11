@@ -172,6 +172,7 @@ export function noteBlackBishopDialogueNode(state, currentNode) {
 
 export function getBlackBishopInteraction(state, distanceBand, options = {}) {
   if (state.defeated || state.recruited || state.released) return { type: "inactive" };
+  if (state.battlePending) return { type: "battle" };
   if (distanceBand !== "perto") return { type: "silent", text: "..." };
   return { type: "dialogue", dialogue: getBlackBishopDialogue(state, options) };
 }
