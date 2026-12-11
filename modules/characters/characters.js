@@ -6,7 +6,7 @@ import {
   createJokerPawnWorldModel,
   createJokerPawnBattleModel,
   getJokerPawnDefinition,
-} from "./jokerPawn.js";
+} from "./jokerPawn.js?v=faceEyes01";
 import {
   createMakemakeWorldModel,
   createMakemakeBattleModel,
