@@ -15,6 +15,15 @@ export const GAME_AUDIO_PRESETS = Object.freeze({
   blocked: [{ frequency: 145, duration: 0.11, wave: "square" }],
   dialogue: [{ frequency: 523.25, duration: 0.09, wave: "sine" }],
   pieceMove: [{ frequency: 294, duration: 0.07, wave: "triangle" }],
+  mapPieceHop: [
+    { frequency: 185, duration: 0.045, wave: "triangle" },
+    { frequency: 330, duration: 0.055, wave: "sine" },
+  ],
+  mapRookSlide: [
+    { frequency: 118, duration: 0.11, wave: "sawtooth" },
+    { frequency: 92, duration: 0.13, wave: "sawtooth" },
+    { frequency: 68, duration: 0.09, wave: "triangle" },
+  ],
   capture: [{ frequency: 196, duration: 0.1, wave: "triangle" }, { frequency: 147, duration: 0.13, wave: "sine" }],
   check: [{ frequency: 740, duration: 0.1, wave: "square" }],
   checkmate: [{ frequency: 659.25, duration: 0.12, wave: "triangle" }, { frequency: 523.25, duration: 0.14, wave: "triangle" }, { frequency: 392, duration: 0.28, wave: "triangle" }],
