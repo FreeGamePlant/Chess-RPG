@@ -523,6 +523,8 @@ export function createBlackPawnArenaView(THREE, {
         }
       }
     }
+    const movingMakemake = pieceModels.get("makemake-battle");
+    if (movingMakemake) auraCloud.position.set(movingMakemake.position.x, 0, movingMakemake.position.z);
     updateMoveWarnings();
     if (moveAnimations.size === 0) {
       while (animationCallbacks.length) animationCallbacks.shift()();
