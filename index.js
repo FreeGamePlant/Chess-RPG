@@ -2323,8 +2323,7 @@ function getBanterTileDistance(first, second) {
 }
 
 function getAmbientBanterContext(playerMoving) {
-  const partyModels = [playerModel, companionModel];
-  if (blackPawnStoryState.recruited && blackPawnModel?.parent && blackPawnModel.visible) partyModels.push(blackPawnModel);
+  const partyModels = getPartyMembers().map((member) => member.model);
   const blackPawnMoving = Boolean(
     blackPawnModel?.position &&
     lastBanterPawnPosition &&
