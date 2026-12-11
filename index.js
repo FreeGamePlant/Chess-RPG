@@ -2533,10 +2533,14 @@ function animate() {
       paused: Boolean(interfaceUI?.dialogs?.session || blackPawnArenaView || getGameState().isPaused),
     });
   }
-  if (blackPawnArenaView && blackPawnBattleState?.result === "active") {
+  if (blackPawnArenaView) {
+    // As animações precisam continuar mesmo depois de o estado da batalha
+    // virar CHECKMATE: a última jogada ainda precisa chegar à casa de destino
+    // para liberar o callback que inicia a apresentação de vitória.
     blackPawnArenaView.updateAnimations(deltaTime);
-    // O relógio só começa depois que o jogador fecha as duas dicas iniciais.
-    if (!blackPawnArenaView.isTipsOpen()) {
+
+    // O relógio e as regras de timeout só rodam enquanto a batalha está ativa.
+    if (blackPawnBattleState?.result === "active" && !blackPawnArenaView.isTipsOpen()) {
       const now = globalThis.performance?.now?.() ?? Date.now();
       if (activeBattleKind === "bishop") {
         blackPawnBattleState = updateBlackBishopBattleTimer(blackPawnBattleState, now);
