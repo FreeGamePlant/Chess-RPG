@@ -46,6 +46,11 @@ export function getInteractionContext(player, target, tileSize = 2) {
 }
 
 export function resolveWorldPieceReaction(entity, context) {
+  // Aliados não são NPCs interagíveis. Retorna null para impedir falas padrão
+  // de peões, bispos ou qualquer outro tipo após o recrutamento.
+  if (entity.userData?.recruited === true || entity.userData?.allegiance === "player") {
+    return null;
+  }
   const id = String(entity.userData?.pieceId ?? entity.userData?.characterId ?? "");
   const { distanceBand, relativeDirection } = context;
 
