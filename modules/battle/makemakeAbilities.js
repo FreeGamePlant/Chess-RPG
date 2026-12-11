@@ -114,10 +114,14 @@ export function performMakemakeAbility(battle, abilityId, params = {}) {
     if (path.slice(0, -1).some((square) => occupantAt(pieces, square))) {
       throw new Error("O tentáculo não pode atravessar outra peça.");
     }
+    const previousPosition = target.position;
     target.position = params.destination;
     details.pieceId = target.id;
-    details.from = params.from ?? null;
+    details.from = previousPosition;
     details.destination = params.destination;
+    if (isMakemake(target)) {
+      battle = { ...battle, metadata: { ...battle.metadata, darkBarriers: [], trappedPieceId: null } };
+    }
   } else if (abilityId === "ilusionismo") {
     const target = activePiece(pieces, params.pieceId);
     if (!target) throw new Error("Escolha uma peça ativa para copiar.");
