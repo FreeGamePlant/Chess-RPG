@@ -225,7 +225,7 @@ export function getBlackBishopRecruitmentDialogue({ includePawnB = true } = {}) 
     {
       id: "bishop-name-entry", speaker: "Joker Pawn",
       text: "Como devemos chamar o Bispo?",
-      input: { id: "blackBishopName", label: "Nome do Bispo", placeholder: "Ex.: Bispo Preto A",
+      input: { id: "blackBishopName", label: "Nome do Bispo", placeholder: "Bispo Preto A", defaultValue: "Bispo Preto A",
         maxLength: 24, submitLabel: "Continuar", nextId: "bishop-name-confirm" },
     },
     node("bishop-name-confirm", "Makemake", 'Então será "{{blackBishopName}}". Confirmar?', null, [
@@ -238,7 +238,7 @@ export function getBlackBishopRecruitmentDialogue({ includePawnB = true } = {}) 
       {
         id: "pawn-b-name-entry", speaker: "Joker Pawn",
         text: "E como devemos chamar o Peão Preto B?",
-        input: { id: "blackPawnBName", label: "Nome do Peão Preto B", placeholder: "Ex.: Peão Preto B",
+        input: { id: "blackPawnBName", label: "Nome do Peão Preto B", placeholder: "Peão Preto B", defaultValue: "Peão Preto B",
           maxLength: 24, submitLabel: "Continuar", nextId: "pawn-b-name-confirm" },
       },
       node("pawn-b-name-confirm", "Makemake", 'Então será "{{blackPawnBName}}". Confirmar?', null, [
