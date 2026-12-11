@@ -49,7 +49,7 @@ import {
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js?v=makemakeSafeMate04";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=makemakeAbilitySelection02";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=makemakeCardDeck01";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
@@ -1068,7 +1068,7 @@ function startBlackPawnBattle() {
   if (controls) controls.enabled = false;
 
   camera.up.set(0, 1, 0);
-  camera.position.set(0, 13.5, 10.5);
+  camera.position.set(0, 11.5, 14.5);
   camera.fov = 43;
   camera.lookAt(0, 0, 0);
   if (controls?.target) {
@@ -1208,7 +1208,7 @@ function startBlackBishopBattle() {
   world.scene.background = new THREE.Color(0x000000);
   if (controls) controls.enabled = false;
   camera.up.set(0, 1, 0);
-  camera.position.set(0, 12, 9);
+  camera.position.set(0, 10.5, 13.5);
   camera.fov = 43;
   camera.lookAt(0, 0, 0);
   if (controls?.target) {
