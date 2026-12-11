@@ -49,7 +49,7 @@ import {
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js?v=makemakeAbilities08";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=makemakeAbilitiesUI07";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=makemakeAbilitiesUI08";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
