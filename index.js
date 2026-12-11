@@ -1266,9 +1266,9 @@ function startBlackBishopBattle() {
     ],
     tipsLines: [
       "1. A arena possui 4×4 casas e dois adversários.",
-      "2. Eliminar o Bispo encerra o confronto e libera a passagem.",
-      "3. Xeque-mate: o Bispo perde quando não existe nenhuma casa segura para onde possa se mover.",
-      "4. Dar xeque-mate no Bispo faz ele se render; se o Peão B continuar vivo, ele se rende junto e pode ser recrutado com o Bispo.",
+      "2. Você precisa conseguir 5 xeques-mates consecutivos para vencer. A barra superior mostra seu progresso.",
+      "3. Depois de cada xeque-mate, os adversários ainda podem se movimentar e tentar escapar.",
+      "4. Afogamento também vence imediatamente: deixe um adversário sem movimentos possíveis e sem estar ameaçado.",
       "5. Se o Peão B for capturado, ele não poderá entrar no grupo.",
       "Você tem 3 minutos. Se o tempo acabar, o confronto termina em empate.",
     ],
