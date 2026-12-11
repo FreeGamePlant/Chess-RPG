@@ -44,19 +44,21 @@ import {
   createBlackPawnBattle,
   getBlackPawnBattleLegalMoves,
   playBlackPawnBattleMove,
+  playBlackPawnMakemakeAbility,
   chooseBlackPawnBotMove,
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
-} from "./modules/battle/blackPawnBattle.js?v=makemakeAuraWarnings01";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=dynamicArena4x4e";
+} from "./modules/battle/blackPawnBattle.js?v=makemakeAbilities01";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=makemakeAbilitiesUI01";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
   playBlackBishopBattleMove,
+  playBlackBishopMakemakeAbility,
   chooseBlackBishopBotMove,
   updateBlackBishopBattleTimer,
   getBlackBishopBattleTimer,
-} from "./modules/battle/blackBishopBattle.js?v=dualEnemy4x4d";
+} from "./modules/battle/blackBishopBattle.js?v=makemakeAbilities01";
 import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
@@ -1129,6 +1131,28 @@ function startBlackPawnBattle() {
         showLootNotification(error.message, "warning");
       }
     },
+    onAbility: (abilityId, params) => {
+      try {
+        blackPawnBattleState = playBlackPawnMakemakeAbility(blackPawnBattleState, abilityId, params);
+        blackPawnArenaView?.update(blackPawnBattleState, getBlackPawnBattleTimer(blackPawnBattleState));
+        if (blackPawnBattleState.result !== "active") {
+          finishBlackPawnBattle(blackPawnBattleState.result);
+          return;
+        }
+        if (blackPawnBattleState.turn === "black") {
+          blackPawnArenaView?.afterAnimations(() => {
+            if (!blackPawnArenaView || blackPawnBattleState?.result !== "active" || blackPawnBattleState.turn !== "black") return;
+            try {
+              const botDestination = chooseBlackPawnBotMove(blackPawnBattleState);
+              if (!botDestination) return;
+              blackPawnBattleState = playBlackPawnBattleMove(blackPawnBattleState, "black-pawn-r14", botDestination);
+              blackPawnArenaView.update(blackPawnBattleState, getBlackPawnBattleTimer(blackPawnBattleState));
+              if (blackPawnBattleState.result !== "active") finishBlackPawnBattle(blackPawnBattleState.result);
+            } catch (error) { showLootNotification(error.message, "warning"); }
+          });
+        }
+      } catch (error) { showLootNotification(error.message, "warning"); }
+    },
   });
   blackPawnArenaView.update(
     blackPawnBattleState,
@@ -1255,6 +1279,38 @@ function startBlackBishopBattle() {
       } catch (error) {
         showLootNotification(error.message, "warning");
       }
+    },
+    onAbility: (abilityId, params) => {
+      try {
+        const pawnBWasCheckmated = Boolean(blackPawnBattleState.metadata?.pawnCheckmated);
+        blackPawnBattleState = playBlackBishopMakemakeAbility(blackPawnBattleState, abilityId, params);
+        if (blackPawnBattleState.metadata?.pawnCheckmated) blackPawnBStoryState.checkmated = true;
+        if (!pawnBWasCheckmated && blackPawnBattleState.metadata?.pawnCheckmated) {
+          showLootNotification("Xeque-mate no Peão Preto B! Ele se rendeu, mas o confronto continua contra o Bispo.", "info");
+        }
+        blackPawnArenaView?.update(blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState));
+        if (blackPawnBattleState.result !== "active") {
+          finishBlackBishopBattle(blackPawnBattleState.result);
+          return;
+        }
+        if (blackPawnBattleState.turn === "black") {
+          blackPawnArenaView?.afterAnimations(() => {
+            if (!blackPawnArenaView || activeBattleKind !== "bishop" || blackPawnBattleState?.result !== "active" || blackPawnBattleState.turn !== "black") return;
+            try {
+              const botMove = chooseBlackBishopBotMove(blackPawnBattleState);
+              if (!botMove) return;
+              const pawnWasMated = Boolean(blackPawnBattleState.metadata?.pawnCheckmated);
+              blackPawnBattleState = playBlackBishopBattleMove(blackPawnBattleState, botMove.pieceId, botMove.destination);
+              if (blackPawnBattleState.metadata?.pawnCheckmated) blackPawnBStoryState.checkmated = true;
+              if (!pawnWasMated && blackPawnBattleState.metadata?.pawnCheckmated) {
+                showLootNotification("Xeque-mate no Peão Preto B! Ele se rendeu, mas o confronto continua contra o Bispo.", "info");
+              }
+              blackPawnArenaView.update(blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState));
+              if (blackPawnBattleState.result !== "active") finishBlackBishopBattle(blackPawnBattleState.result);
+            } catch (error) { showLootNotification(error.message, "warning"); }
+          });
+        }
+      } catch (error) { showLootNotification(error.message, "warning"); }
     },
   });
   blackPawnArenaView.update(blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState));
