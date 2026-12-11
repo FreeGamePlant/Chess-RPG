@@ -2855,6 +2855,7 @@ function cycleGamepadInteractionTarget() {
   const allies = new Set(getPartyMembers().map((member) => member.model));
   const candidates = worldInteractions.getInteractables()
     .filter((target) => target?.position && target.visible !== false
+      && typeof target.userData?.pieceId === "string"
       && !allies.has(target)
       && target.userData?.characterId !== "makemake"
       && target.userData?.pieceId !== "makemake")
@@ -2955,7 +2956,10 @@ function handleGamepadButton(index) {
     return cycleGamepadInteractionTarget();
   }
   if (index === 1) {
-    if (inDialogue) return moveGamepadFocus(1);
+    if (inDialogue) {
+      gamepadInputState.menuSelectionActive = false;
+      return moveGamepadFocus(1);
+    }
     if (state.current === GAME_STATES.EXPLORATION && !state.isPaused) {
       gamepadInputState.menuChoice = (gamepadInputState.menuChoice + 1) % 3;
       gamepadInputState.menuSelectionActive = true;
