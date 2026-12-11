@@ -49,6 +49,18 @@ import {
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js";
 import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js";
+import {
+  createBlackBishopBattle,
+  getBlackBishopBattleLegalMoves,
+  playBlackBishopBattleMove,
+  chooseBlackBishopBotMove,
+  updateBlackBishopBattleTimer,
+  getBlackBishopBattleTimer,
+} from "./modules/battle/blackBishopBattle.js";
+import {
+  createBlackPawnBStoryState,
+  getBlackPawnBInteraction,
+} from "./modules/narrative/pawnBlackBStory.js";
 import { calculateBlackPawnEliminationXP, calculateBlackPawnCheckmateXP } from "./modules/battle/blackPawnRewards.js";
 import { createMenuSystem, openPauseMenu, closePauseMenu } from "./modules/interface/menus.js";
 import { createDialogSystem } from "./modules/interface/dialogs.js";
@@ -74,7 +86,10 @@ import {
   noteBlackBishopDialogueNode,
   completeBlackBishopDialogue,
   markBlackBishopPurchase,
-} from "./modules/narrative/bishopBlackAStory.js?v=356052b";
+  getBlackBishopRecruitmentDialogue,
+  setBlackBishopPendingName,
+  setBlackPawnBPendingNameForBishop,
+} from "./modules/narrative/bishopBlackAStory.js?v=1d2f438";
 
 const app = document.querySelector("#app");
 const viewport = document.querySelector("#game-viewport");
@@ -118,6 +133,8 @@ let lastBanterPawnPosition = null;
 let worldInteractions = null;
 let blackPawnStoryState = createBlackPawnStoryState();
 let blackBishopStoryState = createBlackBishopStoryState();
+let blackPawnBStoryState = createBlackPawnBStoryState();
+let activeBattleKind = "pawn";
 let blackPawnBattleState = null;
 let blackPawnArenaView = null;
 let blackPawnBattleRestoreState = null;
@@ -652,6 +669,22 @@ async function createScene() {
         }
         return;
       }
+      const isBlackPawnBNpc = (
+        target.userData.pieceId === "map-piece-y10" ||
+        target.userData.coordinate === "y10"
+      ) && target.userData.pieceType === "P" && target.userData.color === "black";
+      if (isBlackPawnBNpc) {
+        const interaction = getBlackPawnBInteraction(blackPawnBStoryState, context.distanceBand);
+        if (interaction.type === "speech" || interaction.type === "silent") {
+          showWorldSpeechBubble(speechBubbles, {
+            id: "black-pawn-y10",
+            speaker: "Peão Preto B",
+            text: interaction.text,
+            object: target,
+          });
+        }
+        return;
+      }
       const id = target.userData.pieceId ?? target.userData.characterId ?? target.uuid;
       showWorldSpeechBubble(speechBubbles, {
         id,
@@ -774,7 +807,9 @@ function createInterface() {
       audioEvents?.play("dialogue");
       noteBlackPawnDialogueNode(blackPawnStoryState, node, dialogueId);
       if (dialogueId === "black-bishop-a-greeting") {
+        if (dialogueId === "black-bishop-a-greeting" || dialogueId === "black-bishop-recruitment") {
         noteBlackBishopDialogueNode(blackBishopStoryState, node);
+      }
       }
 
       if (activeNarrativeBubbleId && speechBubbles) {
@@ -785,7 +820,7 @@ function createInterface() {
         ? playerModel
         : speakerName === "makemake"
           ? companionModel
-          : speakerName === "peão preto" || speakerName === "peão preto a" || speakerName === "bispo preto"
+          : speakerName === "peão preto" || speakerName === "peão preto a" || speakerName === "peão preto b" || speakerName === "bispo preto"
             ? dialogueNpcSpeakerModel ?? blackPawnModel
             : null;
       const letterCount = [...node.text].filter((character) => /\p{L}/u.test(character)).length;
@@ -798,7 +833,9 @@ function createInterface() {
             ? "makemake"
             : speakerName === "bispo preto"
               ? "black-bishop-x9"
-              : "black-pawn-r14";
+              : speakerName === "peão preto b"
+                ? "black-pawn-y10"
+                : "black-pawn-r14";
         showWorldSpeechBubble(speechBubbles, {
           id: activeNarrativeBubbleId,
           speaker: node.speaker,
@@ -845,7 +882,8 @@ function createInterface() {
       }
       const bubbleId = speakerName === "joker pawn" ? "joker-pawn-player"
         : speakerName === "makemake" ? "makemake"
-        : speakerName === "bispo preto" ? "black-bishop-x9" : "black-pawn-r14";
+        : speakerName === "bispo preto" ? "black-bishop-x9"
+        : speakerName === "peão preto b" ? "black-pawn-y10" : "black-pawn-r14";
       activeNarrativeBubbleId = bubbleId;
       const letterCount = [...spokenText].filter((character) => character.trim().length > 0).length;
       const animationDurationMs = Math.max(150, letterCount * 150);
@@ -862,6 +900,12 @@ function createInterface() {
     onInputSubmit: (value, dialogueId) => {
       if (dialogueId === "black-pawn-recruitment-offer") {
         setBlackPawnPendingName(blackPawnStoryState, value);
+      } else if (dialogueId === "black-bishop-recruitment") {
+        if (value && interfaceUI?.dialogs?.session?.currentNodeId === "bishop-name-entry") {
+          setBlackBishopPendingName(blackBishopStoryState, value);
+        } else {
+          setBlackPawnBPendingNameForBishop(blackBishopStoryState, value);
+        }
       }
     },
     onComplete: (dialogueId, result) => {
@@ -894,6 +938,24 @@ function createInterface() {
         }
         return;
       }
+      if (dialogueId === "black-bishop-recruitment" && result === "completed") {
+        const lastNodeId = blackBishopStoryState.lastNodeId;
+        blackBishopStoryState.lastNodeId = null;
+        if (lastNodeId === "bishop-recruitment-end") {
+          recruitBlackBishopAndPawnB({
+            bishopName: blackBishopStoryState.pendingName,
+            pawnBName: blackBishopStoryState.pendingPawnBName,
+          });
+          blackBishopStoryState.pendingName = "";
+          blackBishopStoryState.pendingPawnBName = "";
+        } else if (lastNodeId === "bishop-recruit-declined") {
+          showLootNotification("O Bispo e o Peão Preto B continuarão no Reino.", "info");
+        }
+        if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) {
+          setWorldControlsEnabled(explorationController, true);
+        }
+        return;
+      }
       if (dialogueId === "black-bishop-a-greeting") {
         if (result === "completed" || result === "closed" || result === "dismissed") {
           blackBishopStoryState.salesOpened = true;
@@ -911,7 +973,7 @@ function createInterface() {
           showLootNotification("O Bispo Preto foi libertado e agora pode se mover pelas diagonais!", "success");
         }
         if (bishopOutcome.startBattle) {
-          showLootNotification("O confronto com o Bispo Preto ainda precisa de sua arena própria.", "warning");
+          startBlackBishopBattle();
         }
         if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) {
           setWorldControlsEnabled(explorationController, true);
