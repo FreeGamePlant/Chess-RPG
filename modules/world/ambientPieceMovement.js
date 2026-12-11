@@ -269,6 +269,13 @@ export function stopAmbientMovementForPiece(session, pieceId) {
   const piece = session.board.pieces.find((entry) => entry.id === pieceId);
   if (!piece) return false;
   cancelAmbientMove(session, piece);
+  piece.allegiance = "player";
+  if (piece.model?.userData) {
+    piece.model.userData.recruited = true;
+    piece.model.userData.interactable = false;
+    piece.model.userData.ambientMovementEnabled = false;
+    piece.model.userData.ambientMoving = false;
+  }
   session.timers.delete(piece.id);
   return true;
 }
