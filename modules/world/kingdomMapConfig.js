@@ -122,6 +122,39 @@ export function getDoorExitCoordinate(enteredCoordinate, pair, rows = KINGDOM_MA
   );
 }
 
+/**
+ * Retorna o eixo pelo qual uma porta pode ser acessada.
+ * Acesso horizontal permite entrar pelas casas à esquerda/direita;
+ * acesso vertical permite entrar pelas casas acima/abaixo.
+ */
+export function getDoorEntryOrientation(enteredCoordinate, rows = KINGDOM_MAP_CONFIG.expectedSize.rows) {
+  const entered = String(enteredCoordinate ?? "").toLowerCase();
+  for (const pair of KINGDOM_MAP_CONFIG.doorPairs) {
+    let source;
+    let destination;
+    let explicitOrientation;
+    if (entered === pair.a.toLowerCase()) {
+      source = parseKingdomCoordinate(pair.a, rows);
+      destination = parseKingdomCoordinate(pair.b, rows);
+      explicitOrientation = pair.orientationA;
+    } else if (entered === pair.b.toLowerCase()) {
+      source = parseKingdomCoordinate(pair.b, rows);
+      destination = parseKingdomCoordinate(pair.a, rows);
+      explicitOrientation = pair.orientationB;
+    } else {
+      continue;
+    }
+    if (explicitOrientation === "horizontal" || explicitOrientation === "vertical") {
+      return explicitOrientation;
+    }
+    if (!source || !destination) return null;
+    if (source.row === destination.row) return "horizontal";
+    if (source.column === destination.column) return "vertical";
+    return null;
+  }
+  return null;
+}
+
 export function getPairedDoorExit(enteredCoordinate, rows = KINGDOM_MAP_CONFIG.expectedSize.rows) {
   for (const pair of KINGDOM_MAP_CONFIG.doorPairs) {
     const exit = getDoorExitCoordinate(enteredCoordinate, pair, rows);
