@@ -151,7 +151,11 @@ export function playBlackPawnBattleMove(battle, pieceId, destination, options = 
   }
 
   const moved = performBattleMove(battle, pieceId, destination, options);
-  const next = releaseMakemakeEffectsAfterMove(moved, pieceId);
+  const released = releaseMakemakeEffectsAfterMove(moved, pieceId);
+  const next = released.metadata?.illusions?.some((illusion) => illusion.position === destination)
+    ? { ...released, metadata: { ...released.metadata,
+        illusions: released.metadata.illusions.filter((illusion) => illusion.position !== destination) } }
+    : released;
   const movedBlackPawn = pieceId === "black-pawn-r14"
     ? getPieceById(next.pieces, "black-pawn-r14")
     : null;
@@ -201,19 +205,20 @@ export function chooseBlackPawnBotMove(battle) {
   if (!pawn || pawn.status !== "active" || battle.turn !== PIECE_COLORS.BLACK) return null;
 
   const moves = getArenaMoves(battle.pieces, pawn.id);
-  if (moves.length === 0) return null;
-
-  const capture = moves.find((square) =>
-    battle.pieces.some((piece) =>
-      piece.status === "active" &&
-      piece.color === PIECE_COLORS.WHITE &&
-      piece.position === square
-    )
-  );
-  if (capture) return capture;
-
   const availableMoves = filterMakemakeAbilityRestrictions(battle, pawn.id, moves);
   if (!availableMoves.length) return null;
+
+  const capture = availableMoves.find((square) =>
+    battle.pieces.some((piece) =>
+      piece.status === "active" && piece.color === PIECE_COLORS.WHITE && piece.position === square
+    )
+  );
+  const decoy = availableMoves.find((square) =>
+    battle.metadata?.illusions?.some((illusion) => illusion.position === square)
+  );
+  if (capture && decoy) return Math.random() < 0.5 ? decoy : capture;
+  if (decoy) return decoy;
+  if (capture) return capture;
   const direction = pawn.attributes?.movementDirection ?? -1;
   return [...availableMoves].sort((a, b) =>
     direction * (Number(b[1]) - Number(a[1]))
