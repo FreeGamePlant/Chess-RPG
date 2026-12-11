@@ -9,7 +9,7 @@ import {
   KINGDOM_MAP_CONFIG,
 } from "./kingdomMapConfig.js";
 import { hasCharacter } from "../characters/characters.js";
-import { createStandardChessPieceModel } from "../characters/standardChessPiece.js?v=stauntonRefine03";
+import { createStandardChessPieceModel } from "../characters/standardChessPiece.js?v=stauntonRefine04";
 
 const CHARACTER_BY_TYPE = Object.freeze({ P: "pawn", N: "horse", B: "bishop", R: "rook", Q: "queen", K: "king" });
 
