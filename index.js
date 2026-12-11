@@ -29,7 +29,7 @@ import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorl
 import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=alliedInteractionGuard01";
 import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js";
-import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=makemakeTribute02";
+import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=makemakeTribute02";
 
 import { createCharacterModel } from "./modules/characters/characters.js";
 import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, restoreCharacterInventories, getInventorySlotUpgradeCost, getItemStackUpgradeCost, getInventoryItemStackLimit, upgradeItemStackCapacity } from "./modules/inventory/inventory.js";
@@ -1101,6 +1101,7 @@ function startBlackPawnBattle() {
   setWorldControlsEnabled(explorationController, false);
   letterbox?.close();
   setGameState(GAME_STATES.BATTLE);
+  setWorldStatusBattleMode(worldStatusDisplay, true);
   world.root.visible = false;
   world.scene.background = new THREE.Color(0x000000);
   if (controls) controls.enabled = false;
@@ -1242,6 +1243,7 @@ function startBlackBishopBattle() {
   setWorldControlsEnabled(explorationController, false);
   letterbox?.close();
   setGameState(GAME_STATES.BATTLE);
+  setWorldStatusBattleMode(worldStatusDisplay, true);
   world.root.visible = false;
   world.scene.background = new THREE.Color(0x000000);
   if (controls) controls.enabled = false;
@@ -1499,6 +1501,7 @@ function finishBlackBishopBattle(result) {
   }
   setCameraFollowTarget(cameraController, activeCharacterModel);
   setGameState(GAME_STATES.EXPLORATION);
+  setWorldStatusBattleMode(worldStatusDisplay, false);
   setWorldControlsEnabled(explorationController, false);
   if (postBattleMessage) showLootNotification(postBattleMessage, (result === "timeout" || result === "defeat") ? "warning" : "success");
   letterbox?.openAfter(1000).then(() => {
@@ -1864,6 +1867,7 @@ function finishBlackPawnBattle(result) {
   }
   setCameraFollowTarget(cameraController, activeCharacterModel);
   setGameState(GAME_STATES.EXPLORATION);
+  setWorldStatusBattleMode(worldStatusDisplay, false);
   setWorldControlsEnabled(explorationController, false);
   if (postBattleMessage) {
     showLootNotification(postBattleMessage, (result === "timeout" || result === "defeat") ? "warning" : "success");
