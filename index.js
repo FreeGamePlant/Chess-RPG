@@ -27,7 +27,7 @@ import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } fro
 import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
-import { createWorldInteractionSystem, destroyWorldInteractionSystem } from "./modules/world/worldInteractions.js";
+import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js";
 import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js";
 import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=makemakeTribute02";
 
@@ -123,6 +123,20 @@ let audioSystem;
 let audioEvents;
 let explorationMoveMarkers = [];
 let explorationMoveMarkersVisible = false;
+const gamepadInputState = {
+  previousButtons: [],
+  cursor: null,
+  cursorElement: null,
+  tileMarker: null,
+  interactionMarker: null,
+  interactionLabel: null,
+  interactionTarget: null,
+  menuChoice: 0,
+  menuFocusIndex: -1,
+  navigationCooldown: 0,
+  connectedIndex: null,
+  lastCoordinate: null,
+};
 
 let lastFootstepTime = 0;
 let lastBlockedSoundTime = 0;
@@ -757,6 +771,11 @@ function createInterface() {
     }
   });
   app.appendChild(mobileUiToggle);
+  const gamepadHint = document.createElement("div");
+  gamepadHint.id = "chess-rpg-gamepad-hint";
+  gamepadHint.textContent = "B: PEÇAS";
+  gamepadHint.hidden = true;
+  app.appendChild(gamepadHint);
 
   const dialogs = createDialogSystem({
     root: app,
@@ -2189,6 +2208,7 @@ function animate() {
 
   animationFrameId = window.requestAnimationFrame(animate);
   const deltaTime = clock.getDelta();
+  updateGamepadControls(deltaTime);
   let playerMoving = false;
 
   if (explorationSession?.status === "active" && !interfaceUI?.dialogs?.session) {
@@ -2710,6 +2730,349 @@ function setupExplorationClickControls() {
   });
 }
 
+
+function isGamepadButtonPressed(button) {
+  return Boolean(button && (button.pressed || button.value > 0.55));
+}
+
+function getGamepadFocusableElements(container) {
+  if (!container) return [];
+  return [...container.querySelectorAll(
+    'button:not(:disabled), select:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+  )].filter((element) => !element.hidden && element.getAttribute("aria-hidden") !== "true"
+    && element.getClientRects().length > 0);
+}
+
+function moveGamepadFocus(direction) {
+  const dialog = interfaceUI?.dialogs?.session ? interfaceUI.dialogs.element : null;
+  const panel = !worldStatusDisplay?.inventoryPanel?.hidden
+    ? worldStatusDisplay.inventoryPanel
+    : !worldStatusDisplay?.characterPanel?.hidden
+      ? worldStatusDisplay.characterPanel
+      : null;
+  const container = dialog ?? panel;
+  if (!container) return false;
+  const elements = getGamepadFocusableElements(container);
+  if (!elements.length) return false;
+  let index = elements.indexOf(document.activeElement);
+  if (index < 0) index = direction > 0 ? -1 : 0;
+  index = (index + direction + elements.length) % elements.length;
+  elements[index].focus({ preventScroll: true });
+  elements[index].scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  gamepadInputState.menuFocusIndex = index;
+  return true;
+}
+
+function focusFirstGamepadElement(container) {
+  const first = getGamepadFocusableElements(container)[0];
+  if (!first) return false;
+  first.focus({ preventScroll: true });
+  first.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  return true;
+}
+
+function getGamepadBoardCoordinate(raycaster) {
+  if (!board?.group || !board?.getWorldPosition) return null;
+  const hits = raycaster.intersectObjects(
+    [...board.cells.values(), ...board.pieceGroup.children], true
+  );
+  for (const hit of hits) {
+    let current = hit.object;
+    while (current) {
+      if (typeof current.userData?.coordinate === "string") return current.userData.coordinate;
+      current = current.parent;
+    }
+  }
+
+  const reference = board.getWorldPosition("a" + board.rows);
+  if (!reference) return null;
+  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -reference.y);
+  const intersection = new THREE.Vector3();
+  if (!raycaster.ray.intersectPlane(plane, intersection)) return null;
+  const local = board.group.worldToLocal(intersection.clone());
+  const column = Math.round(local.x / board.tileSize + (board.columns - 1) / 2);
+  const row = Math.round(local.z / board.tileSize + (board.rows - 1) / 2);
+  if (column < 0 || column >= board.columns || row < 0 || row >= board.rows) return null;
+  const alphabet = "abcdefghijklmnopqrstuvwxyz{|}~[]";
+  return alphabet[column] ? alphabet[column] + (board.rows - row) : null;
+}
+
+function ensureGamepadVisuals() {
+  if (!gamepadInputState.cursor) {
+    gamepadInputState.cursor = new THREE.Vector2(0, 0);
+    const cursor = document.createElement("div");
+    cursor.id = "chess-rpg-gamepad-cursor";
+    cursor.setAttribute("aria-hidden", "true");
+    app.appendChild(cursor);
+    gamepadInputState.cursorElement = cursor;
+  }
+  if (!gamepadInputState.tileMarker) {
+    gamepadInputState.tileMarker = new THREE.Mesh(
+      new THREE.RingGeometry(board.tileSize * 0.31, board.tileSize * 0.43, 24),
+      new THREE.MeshBasicMaterial({
+        color: 0xf4d995, transparent: true, opacity: 0.98,
+        side: THREE.DoubleSide, depthWrite: false,
+      })
+    );
+    gamepadInputState.tileMarker.rotation.x = -Math.PI / 2;
+    gamepadInputState.tileMarker.visible = false;
+    world.layers.effects.add(gamepadInputState.tileMarker);
+  }
+  if (!gamepadInputState.interactionMarker) {
+    gamepadInputState.interactionMarker = new THREE.Mesh(
+      new THREE.TorusGeometry(0.72, 0.075, 6, 20),
+      new THREE.MeshBasicMaterial({ color: 0xffd76b, depthTest: false })
+    );
+    gamepadInputState.interactionMarker.visible = false;
+    world.layers.effects.add(gamepadInputState.interactionMarker);
+  }
+  if (!gamepadInputState.interactionLabel) {
+    const label = document.createElement("div");
+    label.id = "chess-rpg-gamepad-interaction";
+    label.textContent = "X • INTERAGIR";
+    label.hidden = true;
+    app.appendChild(label);
+    gamepadInputState.interactionLabel = label;
+  }
+}
+
+function setGamepadInteractionTarget(target) {
+  gamepadInputState.interactionTarget = target ?? null;
+  if (!target) {
+    if (gamepadInputState.interactionMarker) gamepadInputState.interactionMarker.visible = false;
+    if (gamepadInputState.interactionLabel) gamepadInputState.interactionLabel.hidden = true;
+    return;
+  }
+  ensureGamepadVisuals();
+  gamepadInputState.interactionMarker.visible = true;
+  gamepadInputState.interactionLabel.hidden = false;
+}
+
+function cycleGamepadInteractionTarget() {
+  if (!worldInteractions || !activeCharacterModel || interfaceUI?.dialogs?.session) return false;
+  const allies = new Set(getPartyMembers().map((member) => member.model));
+  const candidates = worldInteractions.getInteractables()
+    .filter((target) => target?.position && target.visible !== false
+      && !allies.has(target)
+      && target.userData?.characterId !== "makemake"
+      && target.userData?.pieceId !== "makemake")
+    .sort((a, b) => activeCharacterModel.position.distanceTo(a.position)
+      - activeCharacterModel.position.distanceTo(b.position));
+  if (!candidates.length) {
+    setGamepadInteractionTarget(null);
+    return false;
+  }
+  const currentIndex = candidates.indexOf(gamepadInputState.interactionTarget);
+  const target = candidates[(currentIndex + 1) % candidates.length];
+  setGamepadInteractionTarget(target);
+  return true;
+}
+
+function confirmGamepadInteraction() {
+  const target = gamepadInputState.interactionTarget;
+  if (!target || !worldInteractions || !activeCharacterModel) return false;
+  const context = getInteractionContext(activeCharacterModel, target, board.tileSize);
+  const text = resolveWorldPieceReaction(target, context);
+  setGamepadInteractionTarget(null);
+  worldInteractions.onInteract({ target, context, text });
+  return true;
+}
+
+function confirmGamepadAction() {
+  const dialogs = interfaceUI?.dialogs;
+  if (dialogs?.session) {
+    const focused = dialogs.choicesElement.querySelector("button:focus");
+    if (focused && !focused.disabled) focused.click();
+    else if (dialogs.element.dataset.mode === "choices") {
+      focusFirstGamepadElement(dialogs.choicesElement);
+    } else if (!dialogs.nextButton.hidden) dialogs.nextButton.click();
+    return true;
+  }
+
+  const panel = !worldStatusDisplay?.inventoryPanel?.hidden
+    ? worldStatusDisplay.inventoryPanel
+    : !worldStatusDisplay?.characterPanel?.hidden
+      ? worldStatusDisplay.characterPanel
+      : null;
+  if (panel) {
+    const focused = panel.querySelector(":focus");
+    if (focused && !focused.disabled) focused.click();
+    else focusFirstGamepadElement(panel);
+    return true;
+  }
+
+  if (gamepadInputState.menuChoice === 0) {
+    worldStatusDisplay?.characterButton?.click();
+    globalThis.requestAnimationFrame?.(() => focusFirstGamepadElement(worldStatusDisplay?.characterPanel));
+    return true;
+  }
+  if (gamepadInputState.menuChoice === 1) {
+    worldStatusDisplay?.inventoryButton?.click();
+    globalThis.requestAnimationFrame?.(() => focusFirstGamepadElement(worldStatusDisplay?.inventoryPanel));
+    return true;
+  }
+  if (gamepadInputState.menuChoice === 2) {
+    worldStatusDisplay?.setPanelOpen?.(false);
+    worldStatusDisplay?.setInventoryPanelOpen?.(false);
+    return true;
+  }
+
+  if (gamepadInputState.interactionTarget) return confirmGamepadInteraction();
+  if (explorationSession?.status === "active" && explorationMoveMarkersVisible
+      && gamepadInputState.lastCoordinate) {
+    const requested = requestExplorationMove(explorationSession, gamepadInputState.lastCoordinate);
+    if (requested) {
+      explorationMoveMarkersVisible = false;
+      clearExplorationMoveMarkers();
+      gamepadInputState.tileMarker.visible = false;
+    }
+    return Boolean(requested);
+  }
+  return false;
+}
+
+function handleGamepadButton(index) {
+  const state = getGameState();
+  const inDialogue = Boolean(interfaceUI?.dialogs?.session);
+  const panelOpen = !worldStatusDisplay?.characterPanel?.hidden
+    || !worldStatusDisplay?.inventoryPanel?.hidden;
+
+  // Xbox layout: A=0, B=1, X=2, Y=3; LB=4, RB=5.
+  if (index === 2) return confirmGamepadAction(); // X: confirmar
+  if (index === 0 && state.current === GAME_STATES.EXPLORATION && !inDialogue && !panelOpen) {
+    explorationMoveMarkersVisible = !explorationMoveMarkersVisible;
+    refreshExplorationMoveMarkers();
+    if (!explorationMoveMarkersVisible && gamepadInputState.tileMarker) {
+      gamepadInputState.tileMarker.visible = false;
+    }
+    return true;
+  }
+  if (index === 3 && state.current === GAME_STATES.EXPLORATION && !inDialogue && !panelOpen) {
+    return cycleGamepadInteractionTarget();
+  }
+  if (index === 1) {
+    if (inDialogue) return moveGamepadFocus(1);
+    if (state.current === GAME_STATES.EXPLORATION && !state.isPaused) {
+      gamepadInputState.menuChoice = (gamepadInputState.menuChoice + 1) % 3;
+      const hint = document.getElementById("chess-rpg-gamepad-hint");
+      if (hint) hint.textContent = ["B: PEÇAS", "B: INVENTÁRIO", "B: FECHAR UI"][gamepadInputState.menuChoice];
+      return true;
+    }
+  }
+  return false;
+}
+
+function updateGamepadControls(deltaTime) {
+  const pads = globalThis.navigator?.getGamepads?.();
+  if (!pads) return;
+  const pad = [...pads].find((candidate) => candidate?.connected);
+  if (!pad) {
+    gamepadInputState.connectedIndex = null;
+    gamepadInputState.previousButtons = [];
+    if (gamepadInputState.cursorElement) gamepadInputState.cursorElement.hidden = true;
+    return;
+  }
+
+  ensureGamepadVisuals();
+  gamepadInputState.connectedIndex = pad.index;
+  if (gamepadInputState.cursorElement) gamepadInputState.cursorElement.hidden = false;
+  const pressed = (index) => isGamepadButtonPressed(pad.buttons[index]);
+  for (const index of [0, 1, 2, 3, 4, 5]) {
+    if (pressed(index) && !gamepadInputState.previousButtons[index]) {
+      if (index === 4 || index === 5) {
+        const controls = cameraController?.controls;
+        if (controls?.target) {
+          const offset = cameraController.camera.position.clone().sub(controls.target);
+          offset.multiplyScalar(index === 4 ? 0.94 : 1.06);
+          const distance = THREE.MathUtils.clamp(offset.length(), 3, 16);
+          offset.setLength(distance);
+          cameraController.camera.position.copy(controls.target).add(offset);
+          controls.update();
+        }
+      } else {
+        handleGamepadButton(index);
+      }
+    }
+    gamepadInputState.previousButtons[index] = pressed(index);
+  }
+
+  const dialogOpen = Boolean(interfaceUI?.dialogs?.session);
+  const panelOpen = !worldStatusDisplay?.characterPanel?.hidden
+    || !worldStatusDisplay?.inventoryPanel?.hidden;
+  const leftX = Math.abs(pad.axes[0] ?? 0) > 0.16 ? pad.axes[0] : 0;
+  const leftY = Math.abs(pad.axes[1] ?? 0) > 0.16 ? pad.axes[1] : 0;
+  const rightX = Math.abs(pad.axes[2] ?? 0) > 0.16 ? pad.axes[2] : 0;
+  const rightY = Math.abs(pad.axes[3] ?? 0) > 0.16 ? pad.axes[3] : 0;
+  const dpadUp = pressed(12), dpadDown = pressed(13), dpadLeft = pressed(14), dpadRight = pressed(15);
+
+  if (dialogOpen || panelOpen) {
+    if (gamepadInputState.navigationCooldown > 0) {
+      gamepadInputState.navigationCooldown = Math.max(0, gamepadInputState.navigationCooldown - deltaTime);
+    } else {
+      const navX = Math.abs(rightX) > 0.45 ? rightX : leftX;
+      const navY = Math.abs(rightY) > 0.45 ? rightY : leftY;
+      const direction = dpadDown || dpadRight || navX > 0.55 || navY > 0.55 ? 1
+        : dpadUp || dpadLeft || navX < -0.55 || navY < -0.55 ? -1 : 0;
+      if (direction) {
+        moveGamepadFocus(direction);
+        gamepadInputState.navigationCooldown = 0.22;
+      }
+    }
+    return;
+  }
+
+  // Analógico esquerdo: orbita a câmera como o arrasto do botão direito do mouse.
+  if (!dialogOpen && !panelOpen && (leftX || leftY) && cameraController?.controls?.target) {
+    const controls = cameraController.controls;
+    const offset = cameraController.camera.position.clone().sub(controls.target);
+    const spherical = new THREE.Spherical().setFromVector3(offset);
+    spherical.theta -= leftX * 2.35 * deltaTime;
+    spherical.phi = THREE.MathUtils.clamp(spherical.phi + leftY * 1.9 * deltaTime, 0.12, Math.PI * 0.49);
+    cameraController.camera.position.copy(controls.target).add(
+      new THREE.Vector3().setFromSpherical(spherical)
+    );
+    cameraController.camera.lookAt(controls.target);
+    controls.update();
+  }
+
+  // Analógico direito: cursor virtual que aponta para casas no tabuleiro.
+  if (rightX || rightY) {
+    gamepadInputState.cursor.x = THREE.MathUtils.clamp(gamepadInputState.cursor.x + rightX * 1.35 * deltaTime, -0.96, 0.96);
+    gamepadInputState.cursor.y = THREE.MathUtils.clamp(gamepadInputState.cursor.y - rightY * 1.35 * deltaTime, -0.92, 0.92);
+  }
+  const cursor = gamepadInputState.cursor;
+  if (cursor) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    gamepadInputState.cursorElement.style.left = (rect.left + (cursor.x * 0.5 + 0.5) * rect.width) + "px";
+    gamepadInputState.cursorElement.style.top = (rect.top + (-cursor.y * 0.5 + 0.5) * rect.height) + "px";
+    const raycaster = gamepadInputState.raycaster ??= new THREE.Raycaster();
+    cameraController.camera.updateMatrixWorld(true);
+    raycaster.setFromCamera(cursor, cameraController.camera);
+    const coordinate = getGamepadBoardCoordinate(raycaster);
+    gamepadInputState.lastCoordinate = coordinate;
+    if (coordinate && gamepadInputState.tileMarker) {
+      const position = board.getWorldPosition(coordinate);
+      gamepadInputState.tileMarker.position.set(position.x, position.y + 0.045, position.z);
+      gamepadInputState.tileMarker.visible = explorationMoveMarkersVisible;
+    } else if (gamepadInputState.tileMarker) {
+      gamepadInputState.tileMarker.visible = false;
+    }
+  }
+
+  if (gamepadInputState.interactionTarget?.position) {
+    const target = gamepadInputState.interactionTarget;
+    gamepadInputState.interactionMarker.position.set(
+      target.position.x, target.position.y + Number(target.userData?.speechHeight ?? 2.2) + 0.3,
+      target.position.z
+    );
+    const projected = gamepadInputState.interactionMarker.position.clone().project(cameraController.camera);
+    const rect = renderer.domElement.getBoundingClientRect();
+    gamepadInputState.interactionLabel.style.left = (rect.left + (projected.x * 0.5 + 0.5) * rect.width) + "px";
+    gamepadInputState.interactionLabel.style.top = (rect.top + (-projected.y * 0.5 + 0.5) * rect.height) + "px";
+    gamepadInputState.interactionLabel.hidden = projected.z < -1 || projected.z > 1;
+  }
+}
+
 function handleResize() {
   if (!renderer || !cameraController) return;
 
@@ -2762,6 +3125,16 @@ try {
   window.addEventListener("keydown", (event) => handleKeyDown(event, ui));
   window.addEventListener("keyup", handleKeyUp);
   window.addEventListener("blur", () => clearWorldInput(explorationController));
+  window.addEventListener("gamepadconnected", (event) => {
+    gamepadInputState.connectedIndex = event.gamepad.index;
+    const hint = document.getElementById("chess-rpg-gamepad-hint");
+    if (hint) hint.hidden = false;
+  });
+  window.addEventListener("gamepaddisconnected", () => {
+    gamepadInputState.connectedIndex = null;
+    gamepadInputState.previousButtons = [];
+    setGamepadInteractionTarget(null);
+  });
   window.addEventListener("resize", handleResize);
   window.addEventListener("pagehide", cleanup, { once: true });
 
