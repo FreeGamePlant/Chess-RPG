@@ -1070,7 +1070,12 @@ function startBlackPawnBattle() {
   camera.updateProjectionMatrix();
 
   activeBattleKind = "pawn";
-  blackPawnBattleState = createBlackPawnBattle();
+  const makemakeProgress = getWorldPieceStatus(worldStatusDisplay, "makemake");
+  blackPawnBattleState = createBlackPawnBattle({ makemakeAura: {
+    maximum: makemakeProgress.auraMaximum ?? 20,
+    level: makemakeProgress.auraMaximumLevel ?? 0,
+    mastery: makemakeProgress.masteryPoints ?? 0,
+  } });
   blackPawnArenaView = createBlackPawnArenaView(THREE, {
     scene: world.scene,
     camera,
@@ -1205,9 +1210,15 @@ function startBlackBishopBattle() {
   camera.updateProjectionMatrix();
 
   activeBattleKind = "bishop";
+  const makemakeProgress = getWorldPieceStatus(worldStatusDisplay, "makemake");
   blackPawnBattleState = createBlackBishopBattle({
     pawnBCheckmated: blackPawnBStoryState.checkmated,
     pawnBDefeated: blackPawnBStoryState.defeated,
+    makemakeAura: {
+      maximum: makemakeProgress.auraMaximum ?? 20,
+      level: makemakeProgress.auraMaximumLevel ?? 0,
+      mastery: makemakeProgress.masteryPoints ?? 0,
+    },
   });
   blackPawnArenaView = createBlackPawnArenaView(THREE, {
     scene: world.scene,
