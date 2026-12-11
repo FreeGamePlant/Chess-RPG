@@ -2,6 +2,8 @@ import { getStrengthUpgradeCost, getCharacterStrength, upgradeCharacterStrength 
 import { upgradeMakemakeAuraMaximum } from "../battle/makemakeAura.js?v=auraSystem03";
 import {
   createCharacterProgression,
+  createCharacterProgressionFromTotalXP,
+  roundCharacterExperience,
   addCharacterExperience,
   getCharacterProgressionSnapshot,
   restoreCharacterProgression,
@@ -889,7 +891,7 @@ function renderCurrency(display) {
   display.amount.textContent = `GCC: ${display.gcc}`;
 }
 
-export function registerWorldPieceStatus(display, { id, object, name, type = "P", level = 1, xp = 0, xpToNext = 100 }) {
+export function registerWorldPieceStatus(display, { id, object, name, type = "P", level = 1, xp = 0, xpToNext = 100, totalXP = null }) {
   validate(display);
   if (!id || !object?.getWorldPosition) throw new TypeError("Peça e modelo 3D são obrigatórios.");
   if (display.entries.has(String(id))) unregisterWorldPieceStatus(display, id);
@@ -908,7 +910,9 @@ export function registerWorldPieceStatus(display, { id, object, name, type = "P"
   bar.appendChild(fill);
   element.append(title, levelLabel, bar);
   display.root.appendChild(element);
-  const progression = createCharacterProgression({ level, xp, xpToNext });
+  const progression = totalXP === null || totalXP === undefined
+    ? createCharacterProgression({ level, xp, xpToNext })
+    : createCharacterProgressionFromTotalXP(totalXP);
   const entry = {
     id: String(id), object, name: title.textContent, titleElement: title, type,
     ...progression,
@@ -929,7 +933,9 @@ function renderPieceStatus(entry) {
 }
 
 const PIECE_TYPE_LABELS = Object.freeze({
-  JP: "Peão Coringa",
+  P: "Peão",
+  B: "Bispo",
+  JP: "Bobo da Corte",
   M: "Mágico",
 });
 
@@ -952,7 +958,7 @@ function renderCharacterPanel(display) {
   display.statNodes.name.textContent = entry.name;
   display.statNodes.type.textContent = PIECE_TYPE_LABELS[entry.type] ?? String(entry.type);
   display.statNodes.level.textContent = String(entry.level);
-  display.statNodes.xp.textContent = `${Math.floor(entry.xp)} / ${Math.floor(entry.xpToNext)}`;
+  display.statNodes.xp.textContent = `${roundCharacterExperience(entry.xp).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} / ${roundCharacterExperience(entry.xpToNext).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}`;
   display.statNodes.masteryPoints.textContent = String(entry.masteryPoints);
   display.statNodes.strength.textContent = String(getCharacterStrength(entry.strengthLevel));
   display.auraSection.hidden = entry.id !== "makemake";
