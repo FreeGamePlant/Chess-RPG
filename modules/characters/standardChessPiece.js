@@ -54,14 +54,13 @@ export function createStandardChessPieceModel(THREE, type, options = {}) {
 
     // Cúpula arredondada e cortada na base.
     add(new THREE.SphereGeometry(0.205, 28, 18, 0, Math.PI * 2, 0, Math.PI / 2), bodyMaterial, 0, 1.49, 0);
-    // Duas divisões triangulares: a frontal é maior e recebe a bolinha na ponta.
-    const frontMitra = add(new THREE.ConeGeometry(0.205, 0.49, 4), bodyMaterial, 0, 1.735, 0.105);
+    // Duas divisões triangulares encaixadas na cúpula, sem quinas sobrando.
+    // A frontal é maior; a traseira fica próxima e um pouco mais baixa.
+    const frontMitra = add(new THREE.ConeGeometry(0.155, 0.49, 4), bodyMaterial, 0, 1.735, 0.055);
     frontMitra.rotation.y = Math.PI / 4;
-    const rearMitra = add(new THREE.ConeGeometry(0.16, 0.34, 4), bodyMaterial, 0, 1.68, -0.135);
+    const rearMitra = add(new THREE.ConeGeometry(0.125, 0.34, 4), bodyMaterial, 0, 1.68, -0.055);
     rearMitra.rotation.y = Math.PI / 4;
-    add(new THREE.SphereGeometry(0.075, 18, 14), accentMaterial, 0, 2.0, 0.105);
-    const slit = add(new THREE.BoxGeometry(0.035, 0.29, 0.035), accentMaterial, 0, 1.75, 0.285);
-    slit.rotation.z = -0.48;
+    add(new THREE.SphereGeometry(0.075, 18, 14), accentMaterial, 0, 2.0, 0.055);
   } else if (type === "rook") {
     // Torre Staunton robusta, com fuste cilíndrico e coroa de ameias.
     const rookProfile = [
@@ -80,16 +79,16 @@ export function createStandardChessPieceModel(THREE, type, options = {}) {
       block.rotation.y=a;
     }
   } else if (type === "horse") {
-    // Cavalo Staunton: pescoço arqueado, focinho e crina esculpidos.
-    const neck=add(new THREE.CylinderGeometry(0.22,0.34,0.94,18),bodyMaterial,0,0.98,0,{z:-0.25});
-    neck.rotation.x=-0.08;
-    add(new THREE.SphereGeometry(0.25,20,16),bodyMaterial,0,1.38,0.08);
-    add(new THREE.BoxGeometry(0.25,0.24,0.4),bodyMaterial,0,1.25,0.27,{x:-0.12});
-    add(new THREE.ConeGeometry(0.07,0.27,12),accentMaterial,-0.13,1.94,0.04,{z:-0.18});
-    add(new THREE.ConeGeometry(0.07,0.27,12),accentMaterial,0.13,1.94,0.04,{z:-0.18});
-    add(new THREE.SphereGeometry(0.045,12,10),accentMaterial,0.13,1.42,0.285);
-    for(let n=0;n<4;n++){
-      add(new THREE.ConeGeometry(0.085,0.22,8),accentMaterial,0,1.43-n*0.17,-0.19,{x:Math.PI/2});
+    // Cavalo Staunton alinhado: pescoço firme, cabeça apoiada e orelhas encaixadas.
+    add(new THREE.CylinderGeometry(0.24, 0.34, 0.98, 18), bodyMaterial, 0, 0.99, 0, { z: -0.12 });
+    add(new THREE.SphereGeometry(0.255, 20, 16), bodyMaterial, 0, 1.49, 0.09);
+    add(new THREE.BoxGeometry(0.27, 0.22, 0.39), bodyMaterial, 0, 1.405, 0.285, { x: -0.08 });
+    // As orelhas começam dentro do topo da cabeça, sem peças desconectadas.
+    add(new THREE.ConeGeometry(0.072, 0.36, 10), bodyMaterial, -0.125, 1.82, 0.015, { z: -0.12 });
+    add(new THREE.ConeGeometry(0.072, 0.36, 10), bodyMaterial, 0.125, 1.82, 0.015, { z: -0.12 });
+    add(new THREE.SphereGeometry(0.045, 12, 10), accentMaterial, 0.14, 1.48, 0.505);
+    for (let n = 0; n < 4; n += 1) {
+      add(new THREE.ConeGeometry(0.075, 0.2, 8), accentMaterial, 0, 1.46 - n * 0.16, -0.19, { x: Math.PI / 2 });
     }
   } else if (type === "queen") {
     add(new THREE.TorusGeometry(0.2,0.045,10,28),accentMaterial,0,1.0,0);
