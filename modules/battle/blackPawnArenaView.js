@@ -29,6 +29,10 @@ function addArenaStyles() {
     .black-pawn-arena-help__box h2{font-size:14px;color:#f4d995}
     .black-pawn-arena-help__box button{display:block;margin:18px 0 0 auto;padding:10px 16px;border:3px solid #f0d69c;background:#9b7137;color:white;font:inherit;cursor:pointer}
     .black-pawn-arena-hud__status{margin-top:6px;color:#f4d995}
+    .black-pawn-arena-progress{width:min(340px,48vw);margin-top:10px}
+    .black-pawn-arena-progress__label{display:flex;justify-content:space-between;gap:12px;margin-bottom:5px;color:#f4d995;font-size:8px}
+    .black-pawn-arena-progress__track{height:13px;padding:2px;border:2px solid #d9b86c;background:#090c13;box-shadow:2px 2px #000}
+    .black-pawn-arena-progress__fill{height:100%;width:0;background:linear-gradient(90deg,#8b4dce,#e7c46f);transition:width .28s ease}
     .battle-piece-warning-layer{position:fixed;inset:0;z-index:28;pointer-events:none;overflow:hidden}
     .makemake-ability-bar[hidden],.makemake-ability-status[hidden]{display:none!important}
     .makemake-ability-bar{position:fixed;right:18px;bottom:18px;z-index:29;width:214px;height:270px;pointer-events:auto;perspective:1000px}
@@ -274,6 +278,10 @@ export function createBlackPawnArenaView(THREE, {
       <div class="black-pawn-arena-hud__timer" data-timer>03:00</div>
       <div class="black-pawn-arena-hud__status" data-status>Turno: Joker Pawn / Makemake</div>
       <div class="black-pawn-arena-hud__status" data-aura>Aura de Makemake: 10/10</div>
+      <div class="black-pawn-arena-progress" data-checkmate-progress>
+        <div class="black-pawn-arena-progress__label"><span>XEQUES-MATES</span><span data-progress-label>0/2</span></div>
+        <div class="black-pawn-arena-progress__track"><div class="black-pawn-arena-progress__fill" data-progress-fill></div></div>
+      </div>
     </div>
     <button class="black-pawn-arena-hud__tips" type="button">DICAS</button>
   `;
@@ -363,6 +371,8 @@ export function createBlackPawnArenaView(THREE, {
   const timerLabel = hud.querySelector("[data-timer]");
   const statusLabel = hud.querySelector("[data-status]");
   const auraLabel = hud.querySelector("[data-aura]");
+  const progressLabel = hud.querySelector("[data-progress-label]");
+  const progressFill = hud.querySelector("[data-progress-fill]");
   const tipsButton = hud.querySelector("button");
   const closeHelp = help.querySelector("button");
   const openTips = () => { help.hidden = false; };
@@ -527,6 +537,9 @@ export function createBlackPawnArenaView(THREE, {
     statusLabel.textContent = battle.turn === "white" ? "Turno: Joker Pawn / Makemake" : `Turno: ${enemyTurnLabel}`;
     const aura = battle.metadata?.makemakeAura;
     auraLabel.textContent = `Aura de Makemake: ${aura?.aura ?? 0}/${aura?.maximum ?? 10}`;
+    const progress = battle.metadata?.checkmateProgress ?? { count: 0, required: 2 };
+    progressLabel.textContent = `${progress.count ?? 0}/${progress.required ?? 2}`;
+    progressFill.style.width = `${Math.min(100, ((progress.count ?? 0) / Math.max(1, progress.required ?? 2)) * 100)}%`;
     const makemakeModel = pieceModels.get("makemake-battle");
     auraCloud.visible = Boolean(makemakeModel?.visible && (aura?.aura ?? 0) > 0);
     if (makemakeModel) auraCloud.position.set(makemakeModel.position.x, 0, makemakeModel.position.z);
