@@ -289,8 +289,8 @@ function getPartyMemberDisplayName(characterId) {
 }
 
 function getUniquePartyDisplayName(requestedName, characterId, reservedNames = []) {
-  const base = String(requestedName ?? "").trim().replace(/\\s+/g, " ").slice(0, 24) || "Peça";
-  const key = (value) => String(value).normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR");
+  const base = String(requestedName ?? "").trim().replace(/\s+/g, " ").slice(0, 24) || "Peça";
+  const key = (value) => String(value).toLocaleLowerCase("pt-BR");
   const used = new Set([
     ...getPartyMembers()
       .filter((member) => member.id !== characterId)
@@ -608,12 +608,12 @@ async function createScene() {
     const currentName = getPartyMemberDisplayName(characterId);
     const nextName = app.ownerDocument.defaultView?.prompt?.("Novo nome da peça (máximo 24 caracteres):", currentName);
     if (nextName === null || nextName === undefined) return false;
-    const normalized = String(nextName).trim().replace(/\\s+/g, " ");
+    const normalized = String(nextName).trim().replace(/\s+/g, " ");
     if (!normalized || [...normalized].length > 24) {
       showLootNotification("O nome precisa ter entre 1 e 24 caracteres.", "warning");
       return false;
     }
-    const key = (value) => String(value).normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR");
+    const key = (value) => String(value).toLocaleLowerCase("pt-BR");
     const duplicate = getPartyMembers().some((member) =>
       member.id !== characterId && key(getPartyMemberDisplayName(member.id)) === key(normalized)
     );
