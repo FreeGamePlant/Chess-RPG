@@ -393,6 +393,7 @@ export function createBlackPawnArenaView(THREE, {
   const pointer = new THREE.Vector2();
   let selectedPieceId = null;
   let legalSquares = [];
+  let selectedDestinationIndex = -1;
   let selectedAbilityId = null;
   let abilityPieceId = null;
   let abilityDestinations = [];
@@ -477,8 +478,15 @@ export function createBlackPawnArenaView(THREE, {
   function paintSelection() {
     for (const [square, material] of tileMaterials) {
       const selected = square === pieceModels.get(selectedPieceId)?.userData.square;
-      const legal = legalSquares.includes(square);
-      material.color.setHex(selected ? 0xd5a84f : legal ? 0x6d8d58 : baseColors[(arenaFiles.indexOf(square[0]) + Number(square[1])) % 2]);
+      const destinationIndex = legalSquares.indexOf(square);
+      const legal = destinationIndex >= 0;
+      const focusedDestination = legal && destinationIndex === selectedDestinationIndex;
+      material.color.setHex(
+        selected ? 0xd5a84f
+          : focusedDestination ? 0xe7c75b
+            : legal ? 0x6d8d58
+              : baseColors[(arenaFiles.indexOf(square[0]) + Number(square[1])) % 2]
+      );
     }
   }
 
@@ -771,12 +779,7 @@ export function createBlackPawnArenaView(THREE, {
     }
 
     if (selectedPieceId && destination && legalSquares.includes(destination)) {
-      const movingId = selectedPieceId;
-      selectedPieceId = null;
-      legalSquares = [];
-      paintSelection();
-      updateAbilityButtons(battle);
-      onMove(movingId, destination);
+      executeSelectedMove(destination);
       return;
     }
 
@@ -797,6 +800,66 @@ export function createBlackPawnArenaView(THREE, {
     for (const marker of illusionMarkers.values()) marker.visible = false;
     updateAbilityButtons(battle);
     paintSelection();
+  }
+
+  function executeSelectedMove(destination) {
+    if (!selectedPieceId || !legalSquares.includes(destination)) return false;
+    const movingId = selectedPieceId;
+    selectedPieceId = null;
+    legalSquares = [];
+    selectedDestinationIndex = -1;
+    paintSelection();
+    updateAbilityButtons(getBattle());
+    onMove(movingId, destination);
+    return true;
+  }
+
+  function gamepadCyclePiece(direction = 1) {
+    const battle = getBattle();
+    if (!battle || battle.status !== "active" || battle.turn !== "white" || moveAnimations.size > 0 || !help.hidden) return false;
+    const available = battle.pieces.filter((piece) => piece.status === "active" && piece.color === "white");
+    if (!available.length) return false;
+    const currentIndex = available.findIndex((piece) => piece.id === selectedPieceId);
+    const nextIndex = currentIndex < 0
+      ? (direction >= 0 ? 0 : available.length - 1)
+      : (currentIndex + (direction >= 0 ? 1 : -1) + available.length) % available.length;
+    selectedPieceId = available[nextIndex].id;
+    legalSquares = getLegalMoves(battle, selectedPieceId);
+    selectedDestinationIndex = legalSquares.length ? 0 : -1;
+    selectedAbilityId = null;
+    updateAbilityButtons(battle);
+    for (const [id, marker] of illusionMarkers) {
+      marker.visible = selectedPieceId === "makemake-battle" && illusionModels.get(id)?.visible === true;
+    }
+    paintSelection();
+    return true;
+  }
+
+  function gamepadCycleDestination(direction = 1) {
+    if (!selectedPieceId || !legalSquares.length || !help.hidden || moveAnimations.size > 0) return false;
+    selectedDestinationIndex = selectedDestinationIndex < 0
+      ? (direction >= 0 ? 0 : legalSquares.length - 1)
+      : (selectedDestinationIndex + (direction >= 0 ? 1 : -1) + legalSquares.length) % legalSquares.length;
+    paintSelection();
+    return true;
+  }
+
+  function gamepadConfirmMove() {
+    if (!help.hidden) {
+      closeTips();
+      return true;
+    }
+    if (!selectedPieceId) return gamepadCyclePiece(1);
+    if (selectedDestinationIndex < 0 || !legalSquares[selectedDestinationIndex]) {
+      return gamepadCycleDestination(1);
+    }
+    return executeSelectedMove(legalSquares[selectedDestinationIndex]);
+  }
+
+  function gamepadToggleTips() {
+    if (help.hidden) openTips();
+    else closeTips();
+    return true;
   }
 
   renderer.domElement.addEventListener("pointerdown", handlePointerDown);
@@ -836,6 +899,13 @@ export function createBlackPawnArenaView(THREE, {
     isTipsOpen() {
       return help.hidden === false;
     },
+    gamepadCyclePiece,
+    gamepadCycleDestination,
+    gamepadConfirmMove,
+    gamepadToggleTips,
+    getGamepadSelection() {
+      return { pieceId: selectedPieceId, destinations: [...legalSquares], destinationIndex: selectedDestinationIndex };
+    },
     afterAnimations(callback) {
       if (typeof callback !== "function") return false;
       if (moveAnimations.size === 0) callback();
@@ -846,6 +916,7 @@ export function createBlackPawnArenaView(THREE, {
     clearSelection() {
       selectedPieceId = null;
       legalSquares = [];
+      selectedDestinationIndex = -1;
       updateAbilityButtons(getBattle());
       for (const marker of illusionMarkers.values()) marker.visible = false;
       moveAnimations.clear();
