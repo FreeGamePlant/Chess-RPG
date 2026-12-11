@@ -33,6 +33,6 @@ export function getBlackPawnBInteraction(state, distanceBand) {
 }
 
 export function setBlackPawnBPendingName(state, value) {
-  state.pendingName = String(value ?? "").trim().replace(/\\s+/g, " ").slice(0, 24);
+  state.pendingName = String(value ?? "").trim().replace(/\s+/g, " ").slice(0, 24);
   return state.pendingName;
 }
