@@ -3002,6 +3002,51 @@ function updateGamepadControls(deltaTime) {
   if (gamepadHint) gamepadHint.hidden = false;
   if (gamepadInputState.cursorElement) gamepadInputState.cursorElement.hidden = false;
   const gameState = getGameState();
+  const pressed = (index) => isGamepadButtonPressed(pad.buttons[index]);
+
+  if (gameState.current === GAME_STATES.BATTLE && !gameState.isPaused && blackPawnArenaView) {
+    if (gamepadInputState.cursorElement) gamepadInputState.cursorElement.hidden = true;
+    if (gamepadInputState.tileMarker) gamepadInputState.tileMarker.visible = false;
+    if (gamepadInputState.interactionLabel) gamepadInputState.interactionLabel.hidden = true;
+    if (gamepadHint) {
+      gamepadHint.hidden = false;
+      gamepadHint.textContent = blackPawnArenaView.isTipsOpen()
+        ? "X: ENTENDI  •  B: FECHAR DICAS"
+        : "A: PEÇAS  •  Y: DESTINOS  •  X: MOVER  •  B: DICAS";
+    }
+
+    for (const index of [0, 1, 2, 3]) {
+      if (pressed(index) && !gamepadInputState.previousButtons[index]) {
+        if (index === 0) blackPawnArenaView.gamepadCyclePiece(1);
+        if (index === 1) blackPawnArenaView.gamepadToggleTips();
+        if (index === 2) blackPawnArenaView.gamepadConfirmMove();
+        if (index === 3) blackPawnArenaView.gamepadCycleDestination(1);
+      }
+      gamepadInputState.previousButtons[index] = pressed(index);
+    }
+
+    if (!blackPawnArenaView.isTipsOpen()) {
+      if (gamepadInputState.navigationCooldown > 0) {
+        gamepadInputState.navigationCooldown = Math.max(0, gamepadInputState.navigationCooldown - deltaTime);
+      } else {
+        const horizontal = Math.abs(pad.axes[0] ?? 0) > 0.55 ? pad.axes[0] : 0;
+        const vertical = Math.abs(pad.axes[1] ?? 0) > 0.55 ? pad.axes[1] : 0;
+        const direction = pressed(12) || pressed(15) || horizontal > 0.55 || vertical > 0.55 ? 1
+          : pressed(13) || pressed(14) || horizontal < -0.55 || vertical < -0.55 ? -1 : 0;
+        if (direction) {
+          const selection = blackPawnArenaView.getGamepadSelection();
+          if (selection.pieceId && selection.destinations.length) {
+            blackPawnArenaView.gamepadCycleDestination(direction);
+          } else {
+            blackPawnArenaView.gamepadCyclePiece(direction);
+          }
+          gamepadInputState.navigationCooldown = 0.22;
+        }
+      }
+    }
+    return;
+  }
+
   if (gameState.current !== GAME_STATES.EXPLORATION || gameState.isPaused) {
     if (gamepadInputState.cursorElement) gamepadInputState.cursorElement.hidden = true;
     if (gamepadInputState.tileMarker) gamepadInputState.tileMarker.visible = false;
@@ -3009,7 +3054,7 @@ function updateGamepadControls(deltaTime) {
     if (gamepadHint) gamepadHint.hidden = true;
     return;
   }
-  const pressed = (index) => isGamepadButtonPressed(pad.buttons[index]);
+
   for (const index of [0, 1, 2, 3, 4, 5]) {
     if (pressed(index) && !gamepadInputState.previousButtons[index]) {
       if (index === 4 || index === 5) {
