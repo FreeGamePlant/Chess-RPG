@@ -11,7 +11,7 @@ import {
 } from "./controlWorld.js";
 import { canOccupyPosition } from "./worldLimitationsBoxes.js";
 import { getTileKey, reserveTileMove, completeTileMove, isTileAvailable, teleportTileOccupant, cancelTileMove, unregisterTileOccupant, registerTileOccupant } from "./tileOccupancy.js";
-import { formatKingdomCoordinate, parseKingdomCoordinate, getPairedDoorExit } from "./kingdomMapConfig.js";
+import { formatKingdomCoordinate, parseKingdomCoordinate, getPairedDoorExit, getDoorEntryOrientation } from "./kingdomMapConfig.js";
 
 export const EXPLORATION_DEFAULTS = Object.freeze({
   characterRadius: 0.35,
@@ -314,9 +314,21 @@ export function updateExploration(session, deltaTime) {
         }
 
         const cell = board.getCell?.(coordinate);
-        if (cell?.decor === "gateOpen" && distance > 1) {
-          blockedReason = { reason: "door-must-be-entered-directly", coordinate };
-          break;
+        if (cell?.decor === "gateOpen") {
+          if (distance !== 1) {
+            blockedReason = { reason: "door-must-be-entered-directly", coordinate };
+            break;
+          }
+          const entryOrientation = getDoorEntryOrientation(coordinate, board.rows);
+          const alignedEntry = entryOrientation === "horizontal"
+            ? direction.row === 0
+            : entryOrientation === "vertical"
+              ? direction.column === 0
+              : false;
+          if (!alignedEntry) {
+            blockedReason = { reason: "door-entry-misaligned", coordinate, entryOrientation };
+            break;
+          }
         }
 
         const collision = canTravelToSquare(session, previousPosition, candidate);
