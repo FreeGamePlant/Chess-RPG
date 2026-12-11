@@ -10,6 +10,7 @@ import {
   getActivePieces,
 } from "../chess/pieces.js";
 import { getPseudoLegalMoves } from "../chess/movement.js?v=magicianMovement02";
+import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=abilities01";
 import {
   createBattle,
   performBattleMove,
@@ -108,7 +109,7 @@ export function getBlackPawnBattleLegalMoves(battle, pieceId) {
   if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) return [];
   const piece = getPieceById(battle.pieces, pieceId);
   if (!piece || piece.color !== battle.turn || piece.status !== "active") return [];
-  return getArenaMoves(battle.pieces, pieceId);
+  return filterMakemakeAbilityRestrictions(battle, pieceId, getArenaMoves(battle.pieces, pieceId));
 }
 
 export function playBlackPawnBattleMove(battle, pieceId, destination, options = {}) {
@@ -122,7 +123,8 @@ export function playBlackPawnBattleMove(battle, pieceId, destination, options = 
     throw new Error("Movimento ilegal ou fora dos limites da arena.");
   }
 
-  const next = performBattleMove(battle, pieceId, destination, options);
+  const moved = performBattleMove(battle, pieceId, destination, options);
+  const next = releaseMakemakeEffectsAfterMove(moved, pieceId);
   const movedBlackPawn = pieceId === "black-pawn-r14"
     ? getPieceById(next.pieces, "black-pawn-r14")
     : null;
@@ -149,6 +151,18 @@ export function playBlackPawnBattleMove(battle, pieceId, destination, options = 
 
 // IA simples: captura quando possível; caso contrário, avança ou escolhe
 // a primeira jogada válida. A arena continua sendo estritamente 5x5.
+export function playBlackPawnMakemakeAbility(battle, abilityId, params = {}) {
+  if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) throw new Error("A batalha do Peão Preto não está ativa.");
+  const next = performMakemakeAbility(battle, abilityId, params);
+  const pawn = getPieceById(next.pieces, "black-pawn-r14");
+  const result = pawn?.status === "captured"
+    ? BLACK_PAWN_BATTLE_RESULT.ELIMINATION
+    : isBlackPawnCheckmated(next.pieces, pawn)
+      ? BLACK_PAWN_BATTLE_RESULT.CHECKMATE
+      : BLACK_PAWN_BATTLE_RESULT.ACTIVE;
+  return { ...next, result, status: result === BLACK_PAWN_BATTLE_RESULT.ACTIVE ? BATTLE_STATUS.ACTIVE : BATTLE_STATUS.CHECKMATE };
+}
+
 export function chooseBlackPawnBotMove(battle) {
   const pawn = getPieceById(battle.pieces, "black-pawn-r14");
   if (!pawn || pawn.status !== "active" || battle.turn !== PIECE_COLORS.BLACK) return null;
