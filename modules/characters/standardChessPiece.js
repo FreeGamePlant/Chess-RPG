@@ -84,8 +84,8 @@ export function createStandardChessPieceModel(THREE, type, options = {}) {
     add(new THREE.SphereGeometry(0.255, 20, 16), bodyMaterial, 0, 1.49, 0.09);
     add(new THREE.BoxGeometry(0.27, 0.22, 0.39), bodyMaterial, 0, 1.405, 0.285, { x: -0.08 });
     // As orelhas começam dentro do topo da cabeça, sem peças desconectadas.
-    add(new THREE.ConeGeometry(0.072, 0.36, 10), bodyMaterial, -0.125, 1.82, 0.015, { z: -0.12 });
-    add(new THREE.ConeGeometry(0.072, 0.36, 10), bodyMaterial, 0.125, 1.82, 0.015, { z: -0.12 });
+    add(new THREE.ConeGeometry(0.072, 0.43, 10), bodyMaterial, -0.125, 1.86, 0.015, { z: -0.12 });
+    add(new THREE.ConeGeometry(0.072, 0.43, 10), bodyMaterial, 0.125, 1.86, 0.015, { z: -0.12 });
     add(new THREE.SphereGeometry(0.045, 12, 10), accentMaterial, 0.14, 1.48, 0.505);
     for (let n = 0; n < 4; n += 1) {
       add(new THREE.ConeGeometry(0.075, 0.2, 8), accentMaterial, 0, 1.46 - n * 0.16, -0.19, { x: Math.PI / 2 });
