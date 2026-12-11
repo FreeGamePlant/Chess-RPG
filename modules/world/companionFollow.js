@@ -71,16 +71,13 @@ function getPieceMoveDirections(pieceType, pieceColor) {
     case "M":
     case "makemake":
       return { directions: all, maxDistance: 2, mode: "magician" };
-    // Navegação de seguidores é diferente das regras de ataque do xadrez:
-    // todos os aliados caminham casa a casa para conseguir contornar obstáculos
-    // e alcançar qualquer protagonista. O cavalo preserva seu salto próprio.
     case "B":
+      return { directions: diagonal, maxDistance: 7, mode: "slide" };
     case "R":
+      return { directions: orthogonal, maxDistance: 7, mode: "slide" };
     case "Q":
     case "D":
-    case "P":
-    case "K":
-      return { directions: all, maxDistance: 1, mode: "step" };
+      return { directions: all, maxDistance: 7, mode: "slide" };
     case "N":
       return {
         directions: [
@@ -91,6 +88,15 @@ function getPieceMoveDirections(pieceType, pieceColor) {
         ],
         maxDistance: 1,
         mode: "jump",
+      };
+    case "P":
+      // Durante o acompanhamento, o peão continua avançando uma casa por
+      // etapa, mas pode recuar para alcançar o grupo quando o líder fica
+      // do outro lado. Isso é comportamento de navegação, não ataque.
+      return {
+        directions: [{ column: 0, row: 1 }, { column: 0, row: -1 }],
+        maxDistance: 1,
+        mode: "pawn",
       };
     case "K":
       return { directions: all, maxDistance: 1, mode: "step" };
