@@ -1148,7 +1148,11 @@ function startBlackPawnBattle() {
             if (!blackPawnArenaView || blackPawnBattleState?.result !== "active" || blackPawnBattleState.turn !== "black") return;
             try {
               const botDestination = chooseBlackPawnBotMove(blackPawnBattleState);
-              if (!botDestination) return;
+              if (!botDestination) {
+              blackPawnBattleState = skipBattleTurn(blackPawnBattleState, "imprisonment");
+              blackPawnArenaView.update(blackPawnBattleState, getBlackPawnBattleTimer(blackPawnBattleState));
+              return;
+            }
               blackPawnBattleState = playBlackPawnBattleMove(blackPawnBattleState, "black-pawn-r14", botDestination);
               blackPawnArenaView.update(blackPawnBattleState, getBlackPawnBattleTimer(blackPawnBattleState));
               if (blackPawnBattleState.result !== "active") finishBlackPawnBattle(blackPawnBattleState.result);
@@ -1306,7 +1310,11 @@ function startBlackBishopBattle() {
             if (!blackPawnArenaView || activeBattleKind !== "bishop" || blackPawnBattleState?.result !== "active" || blackPawnBattleState.turn !== "black") return;
             try {
               const botMove = chooseBlackBishopBotMove(blackPawnBattleState);
-              if (!botMove) return;
+              if (!botMove) {
+                blackPawnBattleState = skipBattleTurn(blackPawnBattleState, "imprisonment");
+                blackPawnArenaView.update(blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState));
+                return;
+              }
               const pawnWasMated = Boolean(blackPawnBattleState.metadata?.pawnCheckmated);
               blackPawnBattleState = playBlackBishopBattleMove(blackPawnBattleState, botMove.pieceId, botMove.destination);
               if (blackPawnBattleState.metadata?.pawnCheckmated) blackPawnBStoryState.checkmated = true;
