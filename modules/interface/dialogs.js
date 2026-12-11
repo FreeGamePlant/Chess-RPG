@@ -372,13 +372,13 @@ export function createDialogSystem(options = {}) {
       input.type = "text";
       input.name = node.input.id;
       input.placeholder = node.input.placeholder ?? "Digite um nome";
-      input.maxLength = 20;
+      input.maxLength = Math.max(1, Math.min(24, Number(node.input.maxLength) || 20));
       input.autocomplete = "off";
       input.required = true;
       input.disabled = true;
       input.readOnly = false;
       input.inputMode = "text";
-      input.value = system.session?.inputValues?.[node.input.id] ?? "";
+      input.value = system.session?.inputValues?.[node.input.id] ?? String(node.input.defaultValue ?? "");
       input.setAttribute("aria-label", node.input.label ?? "Texto");
       input.addEventListener("keydown", (event) => {
         if (event.key === "Enter") {
