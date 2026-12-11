@@ -94,7 +94,7 @@ export function createStandardChessPieceModel(THREE, type, options = {}) {
     // começava acima da base. Reunimos as peças e baixamos o conjunto
     // para que o tronco encoste na base sem alterar suas proporções.
     const horseAssembly = new THREE.Group();
-    const horseParts = model.children.splice(model.children.length - 8);
+    const horseParts = model.children.splice(model.children.length - 10);
     for (const part of horseParts) horseAssembly.add(part);
     horseAssembly.position.y = -0.37;
     model.add(horseAssembly);
