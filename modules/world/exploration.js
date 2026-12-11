@@ -11,7 +11,7 @@ import {
 } from "./controlWorld.js";
 import { canOccupyPosition } from "./worldLimitationsBoxes.js";
 import { getTileKey, reserveTileMove, completeTileMove, isTileAvailable, teleportTileOccupant, cancelTileMove, unregisterTileOccupant, registerTileOccupant } from "./tileOccupancy.js";
-import { formatKingdomCoordinate, parseKingdomCoordinate, getPairedDoorExit, getDoorEntryOrientation } from "./kingdomMapConfig.js";
+import { formatKingdomCoordinate, parseKingdomCoordinate, getPairedDoorExit, getDoorEntryOrientation, isGuardedDoorApproach } from "./kingdomMapConfig.js";
 
 export const EXPLORATION_DEFAULTS = Object.freeze({
   characterRadius: 0.35,
@@ -312,6 +312,14 @@ export function updateExploration(session, deltaTime) {
         }
 
         const coordinate = formatKingdomCoordinate(column, row, board.rows);
+        if (coordinate && isGuardedDoorApproach(
+          coordinate,
+          (guardCoordinate) => Boolean(board.isSquareOccupiedByPiece?.(guardCoordinate)),
+          board.rows
+        )) {
+          blockedReason = { reason: "door-approach-guarded", coordinate };
+          break;
+        }
         if (!coordinate || !board.isWalkable?.(coordinate)) {
           blockedReason = { reason: "terrain-blocked", coordinate };
           break;
