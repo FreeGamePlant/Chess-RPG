@@ -377,8 +377,8 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   const resources = {
     geometries: new Set(),
     materials: {
-      light: material(THREE, 0xd9c18c),
-      dark: material(THREE, 0x8b6848),
+      light: material(THREE, 0xf2f2ee),
+      dark: material(THREE, 0x17191d),
       ground: material(THREE, 0x9b7953),
       lake: new THREE.MeshBasicMaterial({ color: 0x123b68, side: THREE.DoubleSide, depthTest: true, depthWrite: true }),
       mountainGround: material(THREE, 0x526f5e),
