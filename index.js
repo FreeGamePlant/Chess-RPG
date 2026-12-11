@@ -1574,7 +1574,7 @@ function finishBlackBishopBattle(result) {
     battleVictoryPresentationPending = true;
     blackPawnArenaView.showVictoryPresentation("Vitória de Joker Pawn e Makemake! recrutamento disponível!");
     blackPawnArenaView.afterAnimations(() => {
-      globalThis.setTimeout(() => { battleVictoryPresentationPending = false; finishBlackBishopBattle(result); }, 5000);
+      globalThis.setTimeout(() => { finishBlackBishopBattle(result); }, 5000);
     });
     return;
   }
@@ -1970,7 +1970,7 @@ function finishBlackPawnBattle(result) {
     battleVictoryPresentationPending = true;
     blackPawnArenaView.showVictoryPresentation("Vitória de Joker Pawn e Makemake! recrutamento disponível!");
     blackPawnArenaView.afterAnimations(() => {
-      globalThis.setTimeout(() => { battleVictoryPresentationPending = false; finishBlackPawnBattle(result); }, 5000);
+      globalThis.setTimeout(() => { finishBlackPawnBattle(result); }, 5000);
     });
     return;
   }
