@@ -685,12 +685,11 @@ async function createScene() {
       ) && target.userData.pieceType === "P" && target.userData.color === "black";
       if (isBlackPawnBNpc) {
         const interaction = getBlackPawnBInteraction(blackPawnBStoryState, context.distanceBand);
-        if (interaction.type === "speech" || interaction.type === "silent") {
+        if (interaction.type === "dialogue" && interfaceUI?.dialogs) {
+          startDialogue(interfaceUI.dialogs, interaction.dialogue);
+        } else if (interaction.type === "silent") {
           showWorldSpeechBubble(speechBubbles, {
-            id: "black-pawn-y10",
-            speaker: "Peão Preto B",
-            text: interaction.text,
-            object: target,
+            id: "black-pawn-y10", speaker: "Peão Preto B", text: "...", object: target,
           });
         }
         return;
