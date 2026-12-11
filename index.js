@@ -48,8 +48,8 @@ import {
   chooseBlackPawnBotMove,
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
-} from "./modules/battle/blackPawnBattle.js?v=makemakeSafeMate04";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=makemakeCardDeck01";
+} from "./modules/battle/blackPawnBattle.js?v=checkmateStreak01";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=checkmateProgressHud01";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
@@ -58,7 +58,7 @@ import {
   chooseBlackBishopBotMove,
   updateBlackBishopBattleTimer,
   getBlackBishopBattleTimer,
-} from "./modules/battle/blackBishopBattle.js?v=makemakeSafeMate04";
+} from "./modules/battle/blackBishopBattle.js?v=checkmateStreak01";
 import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
@@ -1429,7 +1429,7 @@ function startBlackBishopPostBattleDialogue(result, battle) {
     });
     return;
   }
-  if (result === "checkmate") {
+  if (result === "checkmate" || result === "stalemate") {
     const includePawnB = !battle?.metadata?.pawnCaptured;
     blackBishopStoryState.checkmated = true;
     blackPawnBStoryState.defeated = !includePawnB;
@@ -1450,13 +1450,13 @@ function finishBlackBishopBattle(result) {
     removeBishopFromWorld();
     if (completedBattle?.metadata?.pawnCaptured) removePawnBFromWorld();
     postBattleMessage = "Vitória por captura! O Bispo Preto foi eliminado e a passagem ficou livre.";
-  } else if (result === "checkmate") {
+  } else if (result === "checkmate" || result === "stalemate") {
     blackBishopStoryState.battlePending = false;
     blackBishopStoryState.checkmated = true;
     if (completedBattle?.metadata?.pawnCaptured) removePawnBFromWorld();
-    postBattleMessage = completedBattle?.metadata?.pawnCaptured
-      ? "Xeque-mate! O Bispo se rendeu, mas o Peão Preto B foi capturado."
-      : "Xeque-mate! O Bispo se rendeu e o Peão Preto B também vai se juntar à rendição.";
+    postBattleMessage = result === "stalemate"
+      ? "Afogamento! Os adversários ficaram sem movimentos possíveis e o grupo venceu."
+      : "Cinco xeques-mates consecutivos! O Bispo se rendeu e o Peão Preto B também vai se juntar à rendição.";
   } else if (result === "defeat") {
     postBattleMessage = "GAME OVER! Joker Pawn ou Makemake foi eliminado. O confronto será reiniciado do começo.";
   }
@@ -1487,7 +1487,7 @@ function finishBlackBishopBattle(result) {
   setWorldControlsEnabled(explorationController, false);
   if (postBattleMessage) showLootNotification(postBattleMessage, (result === "timeout" || result === "defeat") ? "warning" : "success");
   letterbox?.openAfter(1000).then(() => {
-    if (result === "elimination" || result === "checkmate") {
+    if (result === "elimination" || result === "checkmate" || result === "stalemate") {
       startBlackBishopPostBattleDialogue(result, completedBattle);
     } else if (result === "defeat") {
       startBlackBishopBattle();
@@ -1782,7 +1782,7 @@ function startBlackPawnPostBattleDialogue(result) {
     });
     return;
   }
-  if (result === "checkmate") {
+  if (result === "checkmate" || result === "stalemate") {
     startDialogue(interfaceUI.dialogs, getBlackPawnRecruitmentDialogue());
   }
 }
@@ -1804,11 +1804,12 @@ function finishBlackPawnBattle(result) {
     if (!reward.coins.complete) {
       postBattleMessage += ` Atenção: ${reward.coins.remaining} moedas não couberam no inventário do eliminador.`;
     }
-  } else if (result === "checkmate") {
+  } else if (result === "checkmate" || result === "stalemate") {
     const reward = awardBlackPawnCheckmateRewards(completedBattle);
     blackPawnStoryState.battlePending = false;
     blackPawnStoryState.checkmated = true;
-    postBattleMessage = `Xeque-mate! Cada aliado que participou com jogadas recebeu 10% do XP do Peão Preto: ${reward.allocations.map((entry) => `${entry.characterId}: ${entry.xp} XP`).join(", ") || "nenhum XP distribuído"}.`;
+    const victoryType = result === "stalemate" ? "Afogamento" : "Xeque-mate consecutivo";
+    postBattleMessage = `${victoryType}! Cada aliado que participou com jogadas recebeu 10% do XP do Peão Preto: ${reward.allocations.map((entry) => `${entry.characterId}: ${entry.xp} XP`).join(", ") || "nenhum XP distribuído"}.`;
   } else if (result === "defeat") {
     postBattleMessage = "GAME OVER! Joker Pawn ou Makemake foi eliminado. A partida será reiniciada do começo.";
   }
@@ -1842,7 +1843,7 @@ function finishBlackPawnBattle(result) {
     showLootNotification(postBattleMessage, (result === "timeout" || result === "defeat") ? "warning" : "success");
   }
   letterbox?.openAfter(1000).then(() => {
-    if (result === "elimination" || result === "checkmate") {
+    if (result === "elimination" || result === "checkmate" || result === "stalemate") {
       startBlackPawnPostBattleDialogue(result);
     } else if (result === "defeat") {
       startBlackPawnBattle();
