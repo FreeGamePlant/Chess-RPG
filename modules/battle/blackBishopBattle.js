@@ -50,7 +50,7 @@ function createInitialPieces({ pawnBCheckmated = false, pawnBDefeated = false } 
   ];
 }
 export function createBlackBishopBattle({
-  now, pawnBCheckmated = false, pawnBDefeated = false,
+  now, pawnBCheckmated = false, pawnBDefeated = false, makemakeAura = null,
 } = {}) {
   const pieces = createInitialPieces({ pawnBCheckmated, pawnBDefeated });
   if (pawnBDefeated) {
@@ -63,6 +63,7 @@ export function createBlackBishopBattle({
     firstTurn: PIECE_COLORS.WHITE,
     metadata: {
       participantCharacterIds: ["joker-pawn", "makemake"],
+      makemakeAura: makemakeAura ?? undefined,
       durationSeconds: 180, arenaId: "black-bishop-x9-arena", boardSize: BOARD_SIZE,
       enemyPieceIds: ENEMIES,
       pawnCaptured: Boolean(pawnBDefeated),
