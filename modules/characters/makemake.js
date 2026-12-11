@@ -30,7 +30,9 @@ const COLORS = Object.freeze({
   red: 0xc7192d,
   darkRed: 0x8f1022,
   black: 0x101014,
-  tie: 0xd71935,
+  tie: 0x7026a8,
+  hatBandRed: 0xc7192d,
+  hatBandPurple: 0x8b35d6,
   white: 0xf4f0e8,
   eye: 0xf8f3e9,
 });
@@ -111,13 +113,16 @@ function createFigure(THREE, options = {}) {
   const black = material(THREE, colors.black, 0.9);
   const tie = material(THREE, colors.tie);
   const white = material(THREE, colors.white);
-  const eye = material(THREE, colors.eye, 0.3);
+  const eye = new THREE.MeshStandardMaterial({ color: colors.eye, emissive: 0xffffff, emissiveIntensity: 0.7, roughness: 0.25 });
 
   const root = new THREE.Group();
   root.name = "MakemakeChessPiece";
 
   // Cauda posicionada primeiro para permanecer visível no vão da capa.
-  createFoxTail(THREE, root, red, white);
+  const tailRig = new THREE.Group();
+  tailRig.name = "animatedFoxTail";
+  root.add(tailRig);
+  createFoxTail(THREE, tailRig, red, white);
 
   // Duas abas independentes da capa: o centro fica aberto para a cauda.
   createCapePanel(THREE, root, black, "leftCapePanel", -1);
@@ -173,40 +178,72 @@ function createFigure(THREE, options = {}) {
   addMesh(THREE, root, new THREE.SphereGeometry(0.035, 6, 4), eye, "leftEye", [-0.115, 1.46, 0.275]);
   addMesh(THREE, root, new THREE.SphereGeometry(0.035, 10, 8), eye, "rightEye", [0.115, 1.46, 0.275]);
 
-  // Gravata vermelha vertical no peito.
+  // Gravata roxa com nó, lâmina central e ponta facetada.
   addMesh(
     THREE, root,
-    new THREE.BoxGeometry(0.105, 0.28, 0.055),
+    new THREE.BoxGeometry(0.14, 0.32, 0.07),
     tie,
     "redTie",
-    [0, 1.05, 0.29]
+    [0, 1.06, 0.31]
   );
   addMesh(
     THREE, root,
-    new THREE.ConeGeometry(0.09, 0.13, 4),
+    new THREE.ConeGeometry(0.105, 0.19, 4),
     tie,
     "tiePoint",
-    [0, 0.86, 0.29],
+    [0, 0.81, 0.31],
     [Math.PI, 0, 0]
   );
 
-  // Cartola preta com aba e copa.
-  addMesh(
-    THREE, root,
-    new THREE.CylinderGeometry(0.39, 0.39, 0.075, 10),
-    black,
-    "topHatBrim",
-    [0, 1.78, 0]
-  );
-  addMesh(
-    THREE, root,
-    new THREE.CylinderGeometry(0.255, 0.29, 0.47, 10),
-    black,
-    "blackTopHat",
-    [0, 2.04, 0]
-  );
+  // Cartola em rig próprio: flutua com Aura e repousa na cabeça quando ela zera.
+  const hatRig = new THREE.Group();
+  hatRig.name = "makemakeTopHatRig";
+  hatRig.position.set(0, 1.79, 0);
+  root.add(hatRig);
+  addMesh(THREE, hatRig, new THREE.CylinderGeometry(0.39, 0.39, 0.075, 10), black, "topHatBrim", [0, 0, 0]);
+  addMesh(THREE, hatRig, new THREE.CylinderGeometry(0.255, 0.29, 0.47, 10), black, "blackTopHat", [0, 0.26, 0]);
+  const bandMaterial = material(THREE, colors.hatBandRed, 0.55);
+  const hatBand = addMesh(THREE, hatRig, new THREE.CylinderGeometry(0.294, 0.294, 0.075, 10), bandMaterial, "topHatRedBand", [0, 0.105, 0]);
+  const purpleSmoke = new THREE.Group();
+  purpleSmoke.name = "purpleHatSmoke";
+  hatRig.add(purpleSmoke);
+  const smokeMaterial = new THREE.MeshBasicMaterial({ color: 0x9c4dff, transparent: true, opacity: 0.28, depthWrite: false });
+  for (let i = 0; i < 7; i += 1) {
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.055 + (i % 3) * 0.018, 7, 5), smokeMaterial);
+    puff.name = `purpleSmokePuff${i + 1}`;
+    puff.position.set(Math.sin(i * 2.1) * 0.12, 0.38 + i * 0.075, Math.cos(i * 1.7) * 0.1);
+    purpleSmoke.add(puff);
+  }
+  const eyeGlow = new THREE.PointLight(0x9b42ff, 0.65, 1.15);
+  eyeGlow.name = "makemakePurpleEyeGlow";
+  eyeGlow.position.set(0, 1.46, 0.39);
+  root.add(eyeGlow);
 
   root.userData.characterId = MAKEMAKE.id;
+  root.userData.aura = Math.max(0, Number(options.aura ?? 10));
+  root.userData.updateAnimation = (timeSeconds, auraValue = root.userData.aura) => {
+    const auraActive = Number(auraValue) > 0;
+    const t = Number(timeSeconds) || 0;
+    hatRig.position.y = auraActive ? 1.91 + Math.sin(t * 1.7) * 0.045 : 1.79;
+    hatRig.rotation.z = auraActive ? Math.sin(t * 0.75) * 0.025 : 0;
+    bandMaterial.color.setHex(auraActive ? colors.hatBandPurple : colors.hatBandRed);
+    purpleSmoke.visible = auraActive;
+    purpleSmoke.children.forEach((puff, index) => {
+      const phase = (t * 0.55 + index * 0.19) % 1;
+      puff.position.y = 0.34 + phase * 0.55;
+      puff.position.x = Math.sin(t * 1.2 + index * 1.8) * (0.09 + phase * 0.08);
+      puff.scale.setScalar(0.55 + Math.sin(t * 2 + index) * 0.18 + phase * 0.35);
+      puff.material.opacity = auraActive ? 0.2 * (1 - phase) : 0;
+    });
+    eyeGlow.color.setHex(auraActive ? 0x9b42ff : 0xffffff);
+    eyeGlow.intensity = auraActive ? 0.75 : 0.16;
+    eye.material.emissive.setHex(auraActive ? 0x8c2cff : 0xffffff);
+    eye.material.emissiveIntensity = auraActive ? 1.25 : 0.35;
+    tailRig.rotation.x = Math.sin(t * 1.15) * 0.16;
+    tailRig.rotation.y = Math.sin(t * 0.8) * 0.12;
+    leftEarRig.rotation.z = 0.12 + Math.sin(t * 1.25) * 0.055;
+    rightEarRig.rotation.z = -0.12 - Math.sin(t * 1.25 + 0.8) * 0.055;
+  };
   root.userData.visualStyle = "chess-piece-fox";
   return root;
 }
