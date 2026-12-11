@@ -74,7 +74,7 @@ import {
   noteBlackBishopDialogueNode,
   completeBlackBishopDialogue,
   markBlackBishopPurchase,
-} from "./modules/narrative/bishopBlackAStory.js?v=43f5200";
+} from "./modules/narrative/bishopBlackAStory.js?v=356052b";
 
 const app = document.querySelector("#app");
 const viewport = document.querySelector("#game-viewport");
@@ -604,7 +604,9 @@ async function createScene() {
       if (isBlackBishopNpc) {
         dialogueNpcSpeakerModel = target;
         hideWorldSpeechBubble(speechBubbles, "black-bishop-x9");
-        const interaction = getBlackBishopInteraction(blackBishopStoryState, context.distanceBand);
+        const interaction = getBlackBishopInteraction(blackBishopStoryState, context.distanceBand, {
+          blackPawnRecruited: blackPawnStoryState.recruited,
+        });
         if (interaction.type === "silent") {
           showWorldSpeechBubble(speechBubbles, {
             id: "black-bishop-x9",
