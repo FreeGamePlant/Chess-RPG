@@ -702,8 +702,9 @@ export function createBlackPawnArenaView(THREE, {
     }
 
     if (hitPiece?.userData.pieceColor === "white") {
-      selectedPieceId = hitPiece.userData.battlePieceId;
-      legalSquares = getLegalMoves(battle, selectedPieceId);
+      const clickedPieceId = hitPiece.userData.battlePieceId;
+      selectedPieceId = selectedPieceId === clickedPieceId ? null : clickedPieceId;
+      legalSquares = selectedPieceId ? getLegalMoves(battle, selectedPieceId) : [];
       updateAbilityButtons(battle);
       for (const [id, marker] of illusionMarkers) {
         marker.visible = selectedPieceId === "makemake-battle" && illusionModels.get(id)?.visible === true;
