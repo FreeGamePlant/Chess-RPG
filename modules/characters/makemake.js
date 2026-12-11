@@ -97,7 +97,7 @@ function createFoxTail(THREE, parent, redMaterial, whiteMaterial) {
   parent.add(tail);
 
   const tip = new THREE.Mesh(
-    new THREE.TubeGeometry(whiteCurve, 12, 0.145, 10, false),
+    new THREE.TubeGeometry(whiteCurve, 12, 0.19, 10, false),
     whiteMaterial
   );
   tip.name = "whiteTailTip";
