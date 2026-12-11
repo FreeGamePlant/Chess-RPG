@@ -24,7 +24,7 @@ import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
 import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } from "./modules/world/tileOccupancy.js";
-import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js";
+import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js?v=bishopDiagonal01";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=alliedInteractionGuard01";
@@ -66,7 +66,7 @@ import {
 } from "./modules/narrative/pawnBlackBStory.js?v=interactionFast03";
 import { calculateBlackPawnEliminationXP, calculateBlackPawnCheckmateXP } from "./modules/battle/blackPawnRewards.js";
 import { createMenuSystem, openPauseMenu, closePauseMenu } from "./modules/interface/menus.js";
-import { createDialogSystem } from "./modules/interface/dialogs.js";
+import { createDialogSystem } from "./modules/interface/dialogs.js?v=defaultInput01";
 import { createLetterbox } from "./modules/interface/letterbox.js";
 import { startDialogue } from "./modules/interface/dialogs.js";
 import {
@@ -78,7 +78,7 @@ import {
   noteBlackPawnDialogueNode,
   markBlackPawnTimeout,
   setBlackPawnPendingName,
-} from "./modules/narrative/pawnBlackAStory.js?v=excludePawnB01";
+} from "./modules/narrative/pawnBlackAStory.js?v=defaultPawnName01";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
 import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=partyBanter01";
@@ -92,7 +92,7 @@ import {
   getBlackBishopRecruitmentDialogue,
   setBlackBishopPendingName,
   setBlackPawnBPendingNameForBishop,
-} from "./modules/narrative/bishopBlackAStory.js?v=jointRecruitment03";
+} from "./modules/narrative/bishopBlackAStory.js?v=defaultBishopNames01";
 
 const RECRUITABLE_ENEMY_INITIAL_XP = Object.freeze({
   "black-pawn-a": 50,
@@ -286,6 +286,42 @@ function getPartyMemberDisplayName(characterId) {
   if (characterId === "black-bishop-a") return blackBishopStoryState.displayName;
   if (characterId === "black-pawn-b") return blackBishopStoryState.pawnBName || blackPawnBStoryState.displayName;
   return characterId;
+}
+
+function resolvePartyCharacterIdBySpeaker(speaker) {
+  const normalized = String(speaker ?? "").trim().toLocaleLowerCase("pt-BR");
+  if (normalized === "joker pawn") return "joker-pawn";
+  if (normalized === "makemake") return "makemake";
+  if (["peão preto", "peão preto a"].includes(normalized) ||
+      normalized === getPartyMemberDisplayName("black-pawn-a").toLocaleLowerCase("pt-BR")) return "black-pawn-a";
+  if (["bispo preto", "bispo preto a"].includes(normalized) ||
+      normalized === getPartyMemberDisplayName("black-bishop-a").toLocaleLowerCase("pt-BR")) return "black-bishop-a";
+  if (normalized === "peão preto b" ||
+      normalized === getPartyMemberDisplayName("black-pawn-b").toLocaleLowerCase("pt-BR")) return "black-pawn-b";
+  return null;
+}
+
+function applyCurrentPartyNamesToDialogue(dialogueNode) {
+  if (!dialogueNode) return;
+  const replacements = [
+    ["Peão Preto A", getPartyMemberDisplayName("black-pawn-a")],
+    ["Peão Preto B", getPartyMemberDisplayName("black-pawn-b")],
+    ["Bispo Preto A", getPartyMemberDisplayName("black-bishop-a")],
+    ["Peão Preto", getPartyMemberDisplayName("black-pawn-a")],
+    ["Bispo Preto", getPartyMemberDisplayName("black-bishop-a")],
+  ];
+  const replace = (value) => replacements.reduce(
+    (text, [original, current]) => String(text ?? "").split(original).join(current),
+    value
+  );
+  dialogueNode.text = replace(dialogueNode.text);
+  if (resolvePartyCharacterIdBySpeaker(dialogueNode.speaker)) {
+    dialogueNode.speaker = getPartyMemberDisplayName(resolvePartyCharacterIdBySpeaker(dialogueNode.speaker));
+  }
+  for (const choice of dialogueNode.choices ?? []) {
+    choice.label = replace(choice.label);
+    if (typeof choice.speech === "string") choice.speech = replace(choice.speech);
+  }
 }
 
 function getUniquePartyDisplayName(requestedName, characterId, reservedNames = []) {
@@ -918,18 +954,16 @@ function createInterface() {
       if (activeNarrativeBubbleId && speechBubbles) {
         hideWorldSpeechBubble(speechBubbles, activeNarrativeBubbleId);
       }
+      applyCurrentPartyNamesToDialogue(node);
       const speakerName = String(node.speaker ?? "").trim().toLocaleLowerCase("pt-BR");
-      const speakerModel = speakerName === "joker pawn"
-        ? playerModel
-        : speakerName === "makemake"
-          ? companionModel
-          : speakerName === "bispo preto"
-            ? blackBishopModel ?? findMapPieceForRecruitment(BLACK_BISHOP_COORDINATE)?.model ?? dialogueNpcSpeakerModel
-            : speakerName === "peão preto b"
-              ? blackPawnBModel ?? findMapPieceForRecruitment("y10")?.model
-              : speakerName === "peão preto" || speakerName === "peão preto a"
-                ? dialogueNpcSpeakerModel ?? blackPawnModel
-                : null;
+      const speakerId = resolvePartyCharacterIdBySpeaker(node.speaker);
+      const speakerModel = speakerId === "joker-pawn" ? playerModel
+        : speakerId === "makemake" ? companionModel
+        : speakerId === "black-bishop-a"
+          ? blackBishopModel ?? findMapPieceForRecruitment(BLACK_BISHOP_COORDINATE)?.model ?? dialogueNpcSpeakerModel
+        : speakerId === "black-pawn-b"
+          ? blackPawnBModel ?? findMapPieceForRecruitment("y10")?.model
+        : speakerId === "black-pawn-a" ? dialogueNpcSpeakerModel ?? blackPawnModel : null;
       if (speakerModel) stagePartyForDialogue(speakerModel);
       const letterCount = [...node.text].filter((character) => character.toLocaleLowerCase() !== character.toLocaleUpperCase()).length;
       const animationDurationMs = dialogueId === "black-pawn-b-interaction"
@@ -937,15 +971,13 @@ function createInterface() {
         : Math.max(150, letterCount * 150);
 
       if (speechBubbles && speakerModel) {
-        activeNarrativeBubbleId = speakerName === "joker pawn"
-          ? "joker-pawn-player"
-          : speakerName === "makemake"
-            ? "makemake"
-            : speakerName === "bispo preto"
-              ? "black-bishop-x9"
-              : speakerName === "peão preto b"
-                ? "black-pawn-y10"
-                : "black-pawn-r14";
+        activeNarrativeBubbleId = ({
+          "joker-pawn": "joker-pawn-player",
+          makemake: "makemake",
+          "black-bishop-a": "black-bishop-x9",
+          "black-pawn-b": "black-pawn-y10",
+          "black-pawn-a": "black-pawn-r14",
+        })[speakerId] ?? "ambient-party-banter";
         showWorldSpeechBubble(speechBubbles, {
           id: activeNarrativeBubbleId,
           speaker: node.speaker,
@@ -983,18 +1015,26 @@ function createInterface() {
       const spokenText = quotedText.replace(/^["“]/, "").replace(/["”]$/, "");
       if (!spokenText) return 0;
       const speakerName = speakerLabel.toLocaleLowerCase("pt-BR");
-      if (!["joker pawn", "makemake", "peão preto"].includes(speakerName)) return 0;
-      const speakerModel = speakerName === "joker pawn" ? playerModel
-        : speakerName === "makemake" ? companionModel
+      const speakerId = resolvePartyCharacterIdBySpeaker(speakerLabel);
+      if (!speakerId) return 0;
+      const speakerModel = speakerId === "joker-pawn" ? playerModel
+        : speakerId === "makemake" ? companionModel
+        : speakerId === "black-bishop-a"
+          ? blackBishopModel ?? dialogueNpcSpeakerModel
+        : speakerId === "black-pawn-b"
+          ? blackPawnBModel ?? dialogueNpcSpeakerModel
         : dialogueNpcSpeakerModel ?? blackPawnModel;
       if (!speakerModel) return 0;
       if (activeNarrativeBubbleId) {
         hideWorldSpeechBubble(speechBubbles, activeNarrativeBubbleId);
       }
-      const bubbleId = speakerName === "joker pawn" ? "joker-pawn-player"
-        : speakerName === "makemake" ? "makemake"
-        : speakerName === "bispo preto" ? "black-bishop-x9"
-        : speakerName === "peão preto b" ? "black-pawn-y10" : "black-pawn-r14";
+      const bubbleId = ({
+        "joker-pawn": "joker-pawn-player",
+        makemake: "makemake",
+        "black-bishop-a": "black-bishop-x9",
+        "black-pawn-b": "black-pawn-y10",
+        "black-pawn-a": "black-pawn-r14",
+      })[speakerId];
       activeNarrativeBubbleId = bubbleId;
       const letterCount = [...spokenText].filter((character) => character.trim().length > 0).length;
       const animationDurationMs = Math.max(150, letterCount * 150);
