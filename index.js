@@ -2995,7 +2995,13 @@ function updateGamepadControls(deltaTime) {
   if (gamepadHint) gamepadHint.hidden = false;
   if (gamepadInputState.cursorElement) gamepadInputState.cursorElement.hidden = false;
   const gameState = getGameState();
-  if (gameState.current !== GAME_STATES.EXPLORATION || gameState.isPaused) return;
+  if (gameState.current !== GAME_STATES.EXPLORATION || gameState.isPaused) {
+    if (gamepadInputState.cursorElement) gamepadInputState.cursorElement.hidden = true;
+    if (gamepadInputState.tileMarker) gamepadInputState.tileMarker.visible = false;
+    if (gamepadInputState.interactionLabel) gamepadInputState.interactionLabel.hidden = true;
+    if (gamepadHint) gamepadHint.hidden = true;
+    return;
+  }
   const pressed = (index) => isGamepadButtonPressed(pad.buttons[index]);
   for (const index of [0, 1, 2, 3, 4, 5]) {
     if (pressed(index) && !gamepadInputState.previousButtons[index]) {
