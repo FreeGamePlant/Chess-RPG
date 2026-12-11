@@ -25,13 +25,15 @@ function isArenaSquare(square) {
 function movesFor(pieces, id) {
   return getPseudoLegalMoves(pieces, id).filter(isArenaSquare);
 }
-function isThreatened(pieces, target) {
-  return pieces.some((piece) => piece.color === PIECE_COLORS.WHITE &&
-    piece.status === "active" && movesFor(pieces, piece.id).includes(target.position));
+function isThreatened(battle, target) {
+  return battle.pieces.some((piece) => piece.color === PIECE_COLORS.WHITE &&
+    piece.status === "active" &&
+    filterMakemakeAbilityRestrictions(battle, piece.id, movesFor(battle.pieces, piece.id)).includes(target.position));
 }
-function isCheckmated(pieces, target) {
-  return target?.status === "active" && movesFor(pieces, target.id).length === 0 &&
-    isThreatened(pieces, target);
+function isCheckmated(battle, target) {
+  return target?.status === "active" &&
+    filterMakemakeAbilityRestrictions(battle, target.id, movesFor(battle.pieces, target.id)).length === 0 &&
+    isThreatened(battle, target);
 }
 function addBishopResultIndicators(battle, { bishopMated, pawnMated, pawnWasMated, winningPieceId }) {
   const indicators = [];
@@ -131,8 +133,8 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
   const pawn = getPieceById(next.pieces, "black-pawn-y10");
   const bishopCaptured = bishop?.status === "captured";
   const pawnCaptured = pawn?.status === "captured";
-  const bishopMated = isCheckmated(next.pieces, bishop);
-  const pawnMated = isCheckmated(next.pieces, pawn);
+  const bishopMated = isCheckmated(next, bishop);
+  const pawnMated = isCheckmated(next, pawn);
   if (pawnMated && pawn?.status === "active") {
     pawn.attributes = { ...pawn.attributes, surrendered: true, checkmated: true };
   }
