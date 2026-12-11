@@ -23,7 +23,7 @@ export function createBlackBishopStoryState(snapshot = {}) {
   };
 }
 
-function greeting(state) {
+function greeting(state, options = {}) {
   const choices = [
     choice("bishop-food-topic", 'Joker Pawn: "Não sei, o quê me trás aqui é se tem comida, Eu amar comida (⁠・⁠∀⁠・⁠)"', "food-answer"),
     choice("bishop-brutal-topic", 'Makemake: "Queria saber sobre o acontecimento brutal"', "brutal-answer"),
@@ -67,8 +67,10 @@ function greeting(state) {
       node("door-makemake-ask", "Makemake", "O que você esconde?", "door-bishop-deny"),
       node("door-bishop-deny", "Bispo Preto", "Nada que seja da vossa conta", "door-joker-growl"),
       node("door-joker-growl", "Joker Pawn", "grrrrrrrrrrrrrrrrrrrrrrrrrrr (╬▔皿▔)╯", "door-bishop-threat"),
-      node("door-bishop-threat", "Bispo Preto", "Me manterei aqui, vocês não poderão fazer nada, e se quiserem passar por aqui, terão que passar por cima de mim", "door-allied-pawn"),
-      node("door-allied-pawn", "Peão Preto A", "Vou é assistir isso tudo de camarote", "door-makemake-threat"),
+      node("door-bishop-threat", "Bispo Preto", "Me manterei aqui, vocês não poderão fazer nada, e se quiserem passar por aqui, terão que passar por cima de mim", options.blackPawnRecruited ? "door-allied-pawn" : "door-makemake-threat"),
+      ...(options.blackPawnRecruited
+        ? [node("door-allied-pawn", "Peão Preto A", "Vou é assistir isso tudo de camarote", "door-makemake-threat")]
+        : []),
       node("door-makemake-threat", "Makemake", "HA! Conheço esse tipo de ameaça, HÁ ANOS.", "door-makemake-taunt"),
       node("door-makemake-taunt", "Makemake", "Você acha que isso me dá medo? Passar por cima?", "door-makemake-under"),
       node("door-makemake-under", "Makemake", "Se eu quiser eu passo por baixo, meu amigão, você não manda em ninguém", "door-bishop-outrage"),
@@ -123,8 +125,8 @@ function priceNode(id, amount, itemText, buyId, purchasedNode) {
   ]);
 }
 
-export function getBlackBishopDialogue(state) {
-  const dialogue = greeting(state);
+export function getBlackBishopDialogue(state, options = {}) {
+  const dialogue = greeting(state, options);
   const extraNodes = [
     priceNode("fish-price", "3", "2 peixes", "buy-bishop-fish", "fish-purchased"),
     node("fish-purchased", "Bispo Preto", "Aqui estão os dois peixes.", "trade-menu-after-fish"),
@@ -139,7 +141,9 @@ export function getBlackBishopDialogue(state) {
     node("bread-purchased", "Bispo Preto", "Aqui está o pão.", "trade-menu-after-bread"),
     node("trade-menu-after-bread", "Bispo Preto", "O que mais desejam?", null, [
       ...(!state.fishPurchased ? [choice("bishop-price-fish", 'Makemake: "Quanto custa os 2 peixes?"', "fish-price")] : []),
-      ...(!state.stockCleared ? [choice("bishop-price-bundle", 'Makemake: "Quanto custa no total?"', "bundle-price")] : []),
+      ...(!state.fishPurchased && !state.breadPurchased
+        ? [choice("bishop-price-bundle", 'Makemake: "Quanto custa no total?"', "bundle-price")]
+        : []),
       choice("bishop-sale-exit", "Sair daqui", "sale-exit", { action: true, speaker: "Makemake", speech: "Vamos indo." }),
     ]),
     priceNode("bundle-price", "5", "2 peixes e 1 pão", "buy-bishop-bundle", "bundle-purchased"),
@@ -162,10 +166,10 @@ export function noteBlackBishopDialogueNode(state, currentNode) {
   if (currentNode?.id) state.lastNodeId = currentNode.id;
 }
 
-export function getBlackBishopInteraction(state, distanceBand) {
+export function getBlackBishopInteraction(state, distanceBand, options = {}) {
   if (state.defeated || state.recruited || state.released) return { type: "inactive" };
   if (distanceBand !== "perto") return { type: "silent", text: "..." };
-  return { type: "dialogue", dialogue: getBlackBishopDialogue(state) };
+  return { type: "dialogue", dialogue: getBlackBishopDialogue(state, options) };
 }
 
 export function completeBlackBishopDialogue(state, dialogueId, result) {
