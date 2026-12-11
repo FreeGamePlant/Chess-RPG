@@ -223,13 +223,21 @@ function ensureCoreItemDefinitions(catalog) {
   return catalog;
 }
 
+function getPartyCharacterIds() {
+  return [
+    "joker-pawn",
+    "makemake",
+    ...(blackPawnStoryState.recruited && blackPawnModel ? ["black-pawn-a"] : []),
+    ...(blackBishopStoryState.recruited && blackBishopModel ? ["black-bishop-a"] : []),
+    ...((blackPawnBStoryState.recruited || blackBishopStoryState.pawnBRecruited) && blackPawnBModel
+      ? ["black-pawn-b"] : []),
+  ];
+}
+
 function getTotalCarriedGCC() {
   if (!characterInventories) return 0;
-  let total = 0;
-  for (const characterId of characterInventories.keys()) {
-    total += countInventoryItem(characterInventories, characterId, "gcc-coin");
-  }
-  return total;
+  return getPartyCharacterIds().reduce((total, characterId) =>
+    total + countInventoryItem(characterInventories, characterId, "gcc-coin"), 0);
 }
 
 function refreshGlobalGCC() {
@@ -1637,8 +1645,10 @@ function recruitBlackBishopAndPawnB({
     return { model, follower };
   };
 
+  ensureCharacterInventory(characterInventories, "black-bishop-a", 3);
+  if (includePawnB) ensureCharacterInventory(characterInventories, "black-pawn-b", 2);
+
   if (!blackBishopStoryState.rewardsGranted) {
-    ensureCharacterInventory(characterInventories, "black-bishop-a", 3);
     const bishopCoins = 45 + (blackBishopStoryState.fishPurchased ? 3 : 0) +
       (blackBishopStoryState.breadPurchased ? 2 : 0);
     addInventoryItem(characterInventories, "black-bishop-a", itemCatalog, "gcc-coin", bishopCoins);
@@ -1649,7 +1659,6 @@ function recruitBlackBishopAndPawnB({
       addInventoryItem(characterInventories, "black-bishop-a", itemCatalog, "bread", 1);
     }
     if (includePawnB) {
-      ensureCharacterInventory(characterInventories, "black-pawn-b", 2);
       addInventoryItem(characterInventories, "black-pawn-b", itemCatalog, "gcc-coin", 10);
     }
     blackBishopStoryState.rewardsGranted = true;
@@ -1882,8 +1891,20 @@ function getActiveStatusId() {
   return activeCharacterId === "joker-pawn" ? "joker-pawn-player" : activeCharacterId;
 }
 
+function getPartyMembers() {
+  return [
+    { id: "joker-pawn", model: playerModel },
+    { id: "makemake", model: companionModel },
+    ...(blackPawnStoryState.recruited && blackPawnModel ? [{ id: "black-pawn-a", model: blackPawnModel }] : []),
+    ...(blackBishopStoryState.recruited && blackBishopModel ? [{ id: "black-bishop-a", model: blackBishopModel }] : []),
+    ...((blackPawnBStoryState.recruited || blackBishopStoryState.pawnBRecruited) && blackPawnBModel
+      ? [{ id: "black-pawn-b", model: blackPawnBModel }] : []),
+  ].filter((member) => member.model);
+}
+
 function configurePartyFollowers() {
-  const sessions = [companionFollower, jokerFollower, blackPawnFollower, blackBishopFollower, blackPawnBFollower].filter(Boolean);
+  const sessions = [companionFollower, jokerFollower, blackPawnFollower, blackBishopFollower, blackPawnBFollower]
+    .filter((session) => session?.status === "active");
   const following = sessions.filter((session) => session.follower !== activeCharacterModel);
   following.forEach((session, index) => {
     const row = Math.floor(index / 2);
@@ -1907,19 +1928,7 @@ function getActiveCharacterName() {
 
 function switchControlledCharacter() {
   if (explorationSession?.status !== "active") return false;
-  const party = [
-    { id: "joker-pawn", model: playerModel },
-    { id: "makemake", model: companionModel },
-    ...(blackPawnStoryState.recruited && blackPawnModel
-      ? [{ id: "black-pawn-a", model: blackPawnModel }]
-      : []),
-    ...(blackBishopStoryState.recruited && blackBishopModel
-      ? [{ id: "black-bishop-a", model: blackBishopModel }]
-      : []),
-    ...(blackBishopStoryState.pawnBRecruited && blackPawnBModel
-      ? [{ id: "black-pawn-b", model: blackPawnBModel }]
-      : []),
-  ];
+  const party = getPartyMembers();
   const currentIndex = party.findIndex((member) => member.id === activeCharacterId);
   const next = party[(currentIndex + 1) % party.length];
   if (!next?.model) return false;
@@ -1962,7 +1971,8 @@ function handleKeyDown(event, ui) {
     return;
   }
 
-  if (event.code === "KeyQ" && explorationSession?.status === "active") {
+  if ((event.code === "KeyQ" || String(event.key ?? "").toLowerCase() === "q") &&
+      explorationSession?.status === "active") {
     event.preventDefault();
     event.stopPropagation();
     if (event.repeat) return;
@@ -2149,7 +2159,12 @@ function animate() {
       blackBishopFollower,
       blackPawnBFollower,
     ].filter((follower) => follower && follower.follower !== activeCharacterModel);
-    for (const follower of followers) updateCompanionFollower(follower, deltaTime);
+    for (const follower of followers) {
+      // Revalida o líder a cada quadro para que aliados recrutados nunca mantenham
+      // uma referência antiga após uma troca de personagem ou restauração de save.
+      follower.leader = activeCharacterModel;
+      updateCompanionFollower(follower, deltaTime);
+    }
   }
   if (board?.status === "active" && activeCharacterModel) {
     board.group.updateWorldMatrix(true, false);
@@ -2575,6 +2590,7 @@ try {
       return result;
     },
     getTotalCarriedGCC,
+    getPartyCharacterIds,
     addInventoryItem: (characterId, itemId, quantity = 1) => {
       const result = addInventoryItem(characterInventories, characterId, itemCatalog, itemId, quantity);
       if (itemId === "gcc-coin") refreshGlobalGCC();
