@@ -24,7 +24,7 @@ import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
 import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } from "./modules/world/tileOccupancy.js";
-import { createExploration, updateExploration, switchExplorationCharacter, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js";
+import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem } from "./modules/world/worldInteractions.js";
@@ -121,7 +121,7 @@ let controllingMakemake = false;
 let cameraController;
 let audioSystem;
 let audioEvents;
-let mobileControls;
+let explorationMoveMarkers = [];
 
 let lastFootstepTime = 0;
 let lastBlockedSoundTime = 0;
@@ -730,73 +730,6 @@ async function createScene() {
   audioEvents = createGameAudioEvents(audioSystem, { volume: 0.24 });
 }
 
-
-function createMobileControls() {
-  const pad = document.createElement("div");
-  pad.className = "chess-rpg-mobile-controls";
-  pad.setAttribute("aria-label", "Controles de movimento");
-  const directions = [
-    { label: "Frente", symbol: "▲", code: "KeyW", position: "up" },
-    { label: "Esquerda", symbol: "◀", code: "KeyA", position: "left" },
-    { label: "Direita", symbol: "▶", code: "KeyD", position: "right" },
-    { label: "Trás", symbol: "▼", code: "KeyS", position: "down" },
-  ];
-  const held = new Set();
-  for (const direction of directions) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = `chess-rpg-mobile-controls__button chess-rpg-mobile-controls__button--${direction.position}`;
-    button.textContent = direction.symbol;
-    button.setAttribute("aria-label", direction.label);
-    button.addEventListener("contextmenu", (event) => event.preventDefault());
-    button.addEventListener("pointerdown", (event) => {
-      event.preventDefault();
-      if (explorationSession?.status !== "active") return;
-      button.setPointerCapture?.(event.pointerId);
-      held.add(direction.code);
-      pressWorldKey(explorationController, direction.code);
-    });
-    const release = (event) => {
-      event.preventDefault();
-      held.delete(direction.code);
-      releaseWorldKey(explorationController, direction.code);
-    };
-    button.addEventListener("pointerup", release);
-    button.addEventListener("pointercancel", release);
-    button.addEventListener("lostpointercapture", release);
-    pad.appendChild(button);
-  }
-  const switchButton = document.createElement("button");
-  switchButton.type = "button";
-  switchButton.className = "chess-rpg-mobile-controls__button chess-rpg-mobile-controls__switch";
-  switchButton.textContent = "TROCAR";
-  switchButton.setAttribute("aria-label", "Trocar personagem controlado (Q)");
-  switchButton.title = "Trocar personagem controlado (Q)";
-  switchButton.addEventListener("click", (event) => {
-    event.preventDefault();
-    if (!switchControlledCharacter()) return;
-    showLootNotification(
-      `Agora você controla ${getActiveCharacterName()}. Os outros aliados estão seguindo você.`,
-      "success"
-    );
-  });
-  pad.appendChild(switchButton);
-  app.appendChild(pad);
-  return {
-    setVisible(visible) {
-      pad.classList.toggle("is-visible", Boolean(visible));
-      if (!visible) {
-        for (const code of held) releaseWorldKey(explorationController, code);
-        held.clear();
-      }
-    },
-    destroy() {
-      for (const code of held) releaseWorldKey(explorationController, code);
-      held.clear();
-      pad.remove();
-    },
-  };
-}
 
 function createInterface() {
   initializeGame();
@@ -2118,21 +2051,7 @@ function handleKeyDown(event, ui) {
     return;
   }
 
-  if (explorationSession?.status !== "active") return;
-
-  // Mantém o vínculo entre o personagem selecionado e a sessão de exploração.
-  // Isso também cobre o PeãoPretoA, que antes era tratado como um acompanhante.
-  if (activeCharacterId === "black-pawn-a" &&
-      blackPawnModel && explorationSession.character !== blackPawnModel) {
-    switchExplorationCharacter(explorationSession, blackPawnModel, "black-pawn-a");
-  }
-  if (!explorationController.enabled && !getGameState().isPaused) {
-    explorationController.enabled = true;
-  }
-
-  if (pressWorldKey(explorationController, event.code)) {
-    event.preventDefault();
-  }
+  // A exploração agora é controlada exclusivamente por cliques no mapa.
 }
 
 function handleKeyUp(event) {
@@ -2608,6 +2527,86 @@ function loadCurrentCampaign(notifications) {
   }
 }
 
+
+function clearExplorationMoveMarkers() {
+  for (const marker of explorationMoveMarkers) {
+    marker.parent?.remove(marker);
+    marker.geometry?.dispose?.();
+    marker.material?.dispose?.();
+  }
+  explorationMoveMarkers = [];
+}
+
+function refreshExplorationMoveMarkers() {
+  clearExplorationMoveMarkers();
+  if (!explorationSession || explorationSession.status !== "active") return;
+  const moves = getExplorationAvailableMoves(explorationSession);
+  for (const move of moves) {
+    const position = board.getWorldPosition(move.coordinate);
+    const marker = new THREE.Mesh(
+      new THREE.RingGeometry(board.tileSize * 0.25, board.tileSize * 0.39, 24),
+      new THREE.MeshBasicMaterial({
+        color: 0x65e6a5, transparent: true, opacity: 0.9,
+        side: THREE.DoubleSide, depthWrite: false,
+      })
+    );
+    marker.name = `AvailableMove-${move.coordinate}`;
+    marker.rotation.x = -Math.PI / 2;
+    marker.position.set(position.x, position.y + 0.035, position.z);
+    marker.userData = { explorationMoveCoordinate: move.coordinate };
+    world.layers.effects.add(marker);
+    explorationMoveMarkers.push(marker);
+  }
+}
+
+function setupExplorationClickControls() {
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const canvas = renderer.domElement;
+  canvas.style.cursor = "pointer";
+  canvas.addEventListener("click", (event) => {
+    if (getGameState().current !== GAME_STATES.EXPLORATION ||
+        getGameState().isPaused || interfaceUI?.dialogs?.session ||
+        !explorationSession || explorationSession.status !== "active") return;
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, cameraController.camera);
+
+    const party = getPartyMembers();
+    const characterHits = raycaster.intersectObjects(party.map((member) => member.model), true);
+    const selectedHit = characterHits.find((hit) => hit.object.visible !== false);
+    if (selectedHit) {
+      let root = selectedHit.object;
+      while (root.parent && !party.some((member) => member.model === root)) root = root.parent;
+      const member = party.find((entry) => entry.model === root);
+      if (member) {
+        if (member.id !== activeCharacterId) {
+          activeCharacterId = member.id;
+          activeCharacterModel = member.model;
+          controllingMakemake = member.id === "makemake";
+          configurePartyFollowers();
+          switchExplorationCharacter(explorationSession, activeCharacterModel, activeCharacterId);
+          setCameraFollowTarget(cameraController, activeCharacterModel);
+          if (worldInteractions) worldInteractions.player = activeCharacterModel;
+          setWorldStatusActiveCharacter(worldStatusDisplay, getActiveStatusId());
+        }
+        refreshExplorationMoveMarkers();
+        return;
+      }
+    }
+
+    const mapHits = raycaster.intersectObjects(
+      [...board.cells.values(), ...board.pieceGroup.children], true
+    );
+    const hit = mapHits.find((entry) => entry.object.userData?.coordinate);
+    if (!hit) return;
+    const coordinate = hit.object.userData.coordinate;
+    const requested = requestExplorationMove(explorationSession, coordinate);
+    if (requested) clearExplorationMoveMarkers();
+  });
+}
+
 function handleResize() {
   if (!renderer || !cameraController) return;
 
@@ -2626,7 +2625,7 @@ function cleanup() {
   clearWorldInput(explorationController);
 
   if (explorationSession) stopExploration(explorationSession);
-  mobileControls?.destroy();
+  clearExplorationMoveMarkers();
 
   unsubscribeGameState?.();
   if (ambientPieceMovement) stopAmbientPieceMovement(ambientPieceMovement);
@@ -2653,7 +2652,7 @@ try {
   await createScene();
   const ui = createInterface();
   interfaceUI = ui;
-  mobileControls = createMobileControls();
+  setupExplorationClickControls();
 
   unsubscribeGameState = subscribeToGameState((state) => handleGameStateChange(state, ui));
 
