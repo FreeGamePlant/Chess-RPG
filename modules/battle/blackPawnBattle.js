@@ -17,7 +17,7 @@ import {
   updateBattleTimer,
   getBattleTimerSnapshot,
   BATTLE_STATUS,
-} from "./battleSystem.js?v=tacticalWarnings03";
+} from "./battleSystem.js?v=tacticalWarnings04";
 
 const FILES = "abcde";
 const RANKS = "12345";
