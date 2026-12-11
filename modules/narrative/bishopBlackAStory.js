@@ -108,7 +108,7 @@ function saleChoices(state) {
   if (!state.fishPurchased) choices.push(choice("bishop-price-fish", 'Makemake: "Quanto custa os 2 peixes?"', "fish-price"));
   if (!state.breadPurchased) choices.push(choice("bishop-price-bread", 'Makemake: "Quanto custa o pão?"', "bread-price"));
   if (!state.stockCleared) choices.push(choice("bishop-price-bundle", 'Makemake: "Quanto custa no total?"', "bundle-price"));
-  choices.push(choice("bishop-sale-exit", "Sair daqui", "sale-exit", { action: true, speech: "Vamos indo." }));
+  choices.push(choice("bishop-sale-exit", "Sair daqui", "sale-exit", { action: true, speaker: "Makemake", speech: "Vamos indo." }));
   return choices;
 }
 
@@ -124,11 +124,21 @@ export function getBlackBishopDialogue(state) {
   const dialogue = greeting(state);
   const extraNodes = [
     priceNode("fish-price", "3", "2 peixes", "buy-bishop-fish", "fish-purchased"),
-    node("fish-purchased", "Bispo Preto", "Aqui estão os dois peixes.", "trade-menu"),
+    node("fish-purchased", "Bispo Preto", "Aqui estão os dois peixes.", "trade-menu-after-fish"),
+    node("trade-menu-after-fish", "Bispo Preto", "O que mais desejam?", null, [
+      ...(!state.breadPurchased ? [choice("bishop-price-bread", 'Makemake: "Quanto custa o pão?"', "bread-price")] : []),
+      ...(!state.stockCleared ? [choice("bishop-price-bundle", 'Makemake: "Quanto custa no total?"', "bundle-price")] : []),
+      choice("bishop-sale-exit", "Sair daqui", "sale-exit", { action: true, speaker: "Makemake", speech: "Vamos indo." }),
+    ]),
     priceNode("bread-price", "2", "1 pão", "buy-bishop-bread", "bread-purchased"),
-    node("bread-purchased", "Bispo Preto", "Aqui está o pão.", "trade-menu"),
+    node("bread-purchased", "Bispo Preto", "Aqui está o pão.", "trade-menu-after-bread"),
+    node("trade-menu-after-bread", "Bispo Preto", "O que mais desejam?", null, [
+      ...(!state.fishPurchased ? [choice("bishop-price-fish", 'Makemake: "Quanto custa os 2 peixes?"', "fish-price")] : []),
+      ...(!state.stockCleared ? [choice("bishop-price-bundle", 'Makemake: "Quanto custa no total?"', "bundle-price")] : []),
+      choice("bishop-sale-exit", "Sair daqui", "sale-exit", { action: true, speaker: "Makemake", speech: "Vamos indo." }),
+    ]),
     priceNode("bundle-price", "5", "2 peixes e 1 pão", "buy-bishop-bundle", "bundle-purchased"),
-    node("bundle-purchased", "Bispo Preto", "Aqui estão os dois peixes e o pão.", "trade-menu"),
+    node("bundle-purchased", "Bispo Preto", "Aqui estão os dois peixes e o pão.", "bishop-hidden-release"),
     node("sale-exit", "Makemake", "Vamos sair daqui."),
     node("bishop-hidden-release", "Bispo Preto", "Finalmente me livrei do peso que colocaram em mim...", "release-makemake"),
     node("release-makemake", "Makemake", "Como assim?", "release-bishop"),
@@ -160,7 +170,7 @@ export function completeBlackBishopDialogue(state, dialogueId, result) {
     return { state, startBattle: true, released: false };
   }
   if (last === "sale-exit") state.salesOpened = true;
-  if (last === "release-joker" || state.stockCleared) {
+  if (last === "release-joker") {
     state.released = true;
     return { state, startBattle: false, released: true };
   }
