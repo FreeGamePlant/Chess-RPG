@@ -62,6 +62,7 @@ function addPawnCheckmateIndicators(battle, targetId, winningPieceId) {
   ).map((piece) => piece.id);
   const indicators = [
     { symbol: "💔", label: "Xeque-mate no Peão Preto", pieceIds: [targetId], priority: 10, duration: 3000 },
+    { symbol: "🌟", label: "Lance extraordinário: xeque-mate", pieceIds: [winningPieceId], priority: 11, duration: 3000 },
     { symbol: "✴️", label: "Vitória", pieceIds: [...new Set(winningPieces)], priority: 10, duration: 3000 },
   ];
   return {
