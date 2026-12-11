@@ -251,11 +251,11 @@ export function getBlackBishopRecruitmentDialogue({ includePawnB = true } = {}) 
 }
 
 export function setBlackBishopPendingName(state, value) {
-  state.pendingName = String(value ?? "").trim().replace(/\\s+/g, " ").slice(0, 24);
+  state.pendingName = String(value ?? "").trim().replace(/\s+/g, " ").slice(0, 24);
   return state.pendingName;
 }
 
 export function setBlackPawnBPendingNameForBishop(state, value) {
-  state.pendingPawnBName = String(value ?? "").trim().replace(/\\s+/g, " ").slice(0, 24);
+  state.pendingPawnBName = String(value ?? "").trim().replace(/\s+/g, " ").slice(0, 24);
   return state.pendingPawnBName;
 }
