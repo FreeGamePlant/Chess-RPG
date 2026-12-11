@@ -202,6 +202,7 @@ export function createExploration({
     elapsedTime: 0,
     lastResult: null,
     pendingMove: null,
+    moveQueue: [],
   };
   explorationSessions.add(session);
   setWorldControlsEnabled(controller, true);
@@ -228,6 +229,7 @@ export function switchExplorationCharacter(session, character, actorId) {
     }
     if (session.tileOccupancy) cancelTileMove(session.tileOccupancy, session.actorId);
     session.stepTarget = null;
+    session.moveQueue = [];
   }
   session.character = character;
   session.actorId = String(actorId);
@@ -430,6 +432,41 @@ export function updateExploration(session, deltaTime) {
       session.stepTarget = null;
       movement.stepCompleted = true;
       movement.jumping = false;
+
+      // Movimentos longos são executados como uma sequência de pulos
+      // independentes: pousa nesta casa, reserva a próxima e então salta.
+      const nextStep = session.moveQueue?.shift();
+      if (nextStep) {
+        const nextKey = session.tileOccupancy
+          ? getTileKey(session.tileOccupancy, nextStep.destination)
+          : null;
+        const nextReserved = !session.tileOccupancy || Boolean(
+          nextKey && reserveTileMove(session.tileOccupancy, session.actorId, nextKey)
+        );
+        if (nextReserved) {
+          const nextStart = {
+            x: character.position.x,
+            y: character.position.y,
+            z: character.position.z,
+          };
+          const nextDistance = Math.hypot(
+            nextStep.destination.x - nextStart.x,
+            nextStep.destination.z - nextStart.z
+          );
+          session.stepTarget = {
+            start: nextStart,
+            destination: nextStep.destination,
+            direction: nextStep.direction,
+            destinationCoordinate: nextStep.coordinate,
+            duration: nextDistance / Math.max(session.moveSpeed ?? speed, 0.01),
+            elapsed: 0,
+            distance: nextDistance,
+            travelledSquares: 1,
+          };
+        } else {
+          session.moveQueue = [];
+        }
+      }
     }
   }
 
@@ -514,12 +551,44 @@ export function requestExplorationMove(session, coordinate) {
     }
   }
 
-  const destinationKey = session.tileOccupancy
-    ? getTileKey(session.tileOccupancy, destination)
+  const requestedMultiplier = typeof session.options.getMovementSpeedMultiplier === "function"
+    ? session.options.getMovementSpeedMultiplier()
+    : 1;
+  const movementMultiplier = Number.isFinite(requestedMultiplier)
+    ? Math.min(1, Math.max(0.25, requestedMultiplier))
+    : 1;
+  const speed = session.controller.moveSpeed * movementMultiplier;
+  const direction = {
+    x: Math.sign(parsed.column - current.column),
+    z: Math.sign(parsed.row - current.row),
+  };
+  const route = [];
+  for (let step = 1; step <= move.distance; step += 1) {
+    const stepCoordinate = formatKingdomCoordinate(
+      current.column + direction.x * step,
+      current.row + direction.z * step,
+      session.board.rows
+    );
+    const stepPosition = stepCoordinate && session.board.getWorldPosition?.(
+      stepCoordinate,
+      session.character.position.y
+    );
+    if (!stepCoordinate || !stepPosition) return false;
+    route.push({
+      coordinate: stepCoordinate,
+      destination: stepPosition,
+      direction,
+    });
+  }
+  if (!route.length) return false;
+
+  // Reserva somente a próxima casa. As demais serão reservadas uma a uma
+  // depois que a peça pousar, evitando um único salto até o destino final.
+  const firstKey = session.tileOccupancy
+    ? getTileKey(session.tileOccupancy, route[0].destination)
     : null;
   if (session.tileOccupancy &&
-      (!destinationKey ||
-       !reserveTileMove(session.tileOccupancy, session.actorId, destinationKey))) {
+      (!firstKey || !reserveTileMove(session.tileOccupancy, session.actorId, firstKey))) {
     return false;
   }
 
@@ -528,30 +597,21 @@ export function requestExplorationMove(session, coordinate) {
     y: session.character.position.y,
     z: session.character.position.z,
   };
-  const distance = Math.hypot(
-    destination.x - startPosition.x,
-    destination.z - startPosition.z
+  const firstDistance = Math.hypot(
+    route[0].destination.x - startPosition.x,
+    route[0].destination.z - startPosition.z
   );
-  const requestedMultiplier = typeof session.options.getMovementSpeedMultiplier === "function"
-    ? session.options.getMovementSpeedMultiplier()
-    : 1;
-  const movementMultiplier = Number.isFinite(requestedMultiplier)
-    ? Math.min(1, Math.max(0.25, requestedMultiplier))
-    : 1;
-  const speed = session.controller.moveSpeed * movementMultiplier;
-
+  session.moveQueue = route.slice(1);
+  session.moveSpeed = speed;
   session.stepTarget = {
     start: startPosition,
-    destination,
-    direction: {
-      x: Math.sign(parsed.column - current.column),
-      z: Math.sign(parsed.row - current.row),
-    },
-    destinationCoordinate: coordinate,
-    duration: distance / Math.max(speed, 0.01),
+    destination: route[0].destination,
+    direction: route[0].direction,
+    destinationCoordinate: route[0].coordinate,
+    duration: firstDistance / Math.max(speed, 0.01),
     elapsed: 0,
-    distance,
-    travelledSquares: move.distance,
+    distance: firstDistance,
+    travelledSquares: 1,
   };
   session.pendingMove = null;
   return true;
