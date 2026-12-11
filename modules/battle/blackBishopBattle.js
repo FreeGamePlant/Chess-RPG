@@ -5,7 +5,7 @@ import {
   PIECE_TYPES, PIECE_COLORS, createPiece, getPieceById, getActivePieces,
 } from "../chess/pieces.js";
 import { getPseudoLegalMoves } from "../chess/movement.js?v=magicianMovement02";
-import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=abilities01";
+import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=abilities02";
 import {
   createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, BATTLE_STATUS,
 } from "./battleSystem.js?v=makemakeAuraWarnings01";
