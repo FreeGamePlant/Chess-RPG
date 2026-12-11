@@ -17,7 +17,7 @@ import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
 import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js";
-import { createWorldController, pressWorldKey, releaseWorldKey, clearWorldInput, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
+import { createWorldController, clearWorldInput, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=followOnLeaderMove02";
 import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=localPatrolZones01";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
@@ -2016,20 +2016,6 @@ function handleKeyDown(event, ui) {
     clearWorldInput(explorationController);
     const typingTarget = event.target?.matches?.("input, textarea, [contenteditable='true']");
     if (!typingTarget) event.preventDefault();
-    return;
-  }
-
-  if ((event.code === "KeyQ" || String(event.key ?? "").toLowerCase() === "q") &&
-      explorationSession?.status === "active") {
-    event.preventDefault();
-    event.stopPropagation();
-    if (event.repeat) return;
-    if (switchControlledCharacter()) {
-      notify(ui.notifications, `Agora você controla ${getActiveCharacterName()}. Os outros aliados estão seguindo você.`, {
-        type: NOTIFICATION_TYPES.SUCCESS,
-        title: `Controle: ${getActiveCharacterName()}`,
-      });
-    }
     return;
   }
 
