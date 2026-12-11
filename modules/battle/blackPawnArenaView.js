@@ -96,6 +96,8 @@ export function createBlackPawnArenaView(THREE, {
   const pieceModels = new Map();
   const illusionModels = new Map();
   const illusionMarkers = new Map();
+  const barrierModels = new Map();
+  let prisonMarker = null;
   const moveAnimations = new Map();
   const animationCallbacks = [];
   const baseColors = [0x3b3030, 0x171719];
@@ -404,6 +406,52 @@ export function createBlackPawnArenaView(THREE, {
         if (marker) marker.visible = false;
       }
     }
+    const barrierSquares = new Set(battle.metadata?.darkBarriers ?? []);
+    for (const square of barrierSquares) {
+      let barrier = barrierModels.get(square);
+      if (!barrier) {
+        barrier = new THREE.Group();
+        const material = new THREE.MeshStandardMaterial({
+          color: 0x24152f, emissive: 0x7d35c9, emissiveIntensity: 1.15,
+          transparent: true, opacity: 0.9, roughness: 0.4,
+        });
+        const coil = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.12, 8, 24), material);
+        coil.rotation.x = Math.PI / 2;
+        barrier.add(coil);
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.35, 7), material);
+        spike.position.y = 0.7;
+        barrier.add(spike);
+        group.add(barrier);
+        barrierModels.set(square, barrier);
+      }
+      const position = squareToWorld(square, arenaFiles, arenaRanks);
+      barrier.position.set(position.x, 0.08, position.z);
+      barrier.visible = true;
+    }
+    for (const [square, barrier] of barrierModels) {
+      if (!barrierSquares.has(square)) barrier.visible = false;
+    }
+    const trappedPiece = battle.pieces.find((piece) =>
+      piece.id === battle.metadata?.trappedPieceId && piece.status === "active"
+    );
+    if (trappedPiece) {
+      if (!prisonMarker) {
+        prisonMarker = new THREE.Mesh(
+          new THREE.TorusGeometry(0.72, 0.14, 10, 28),
+          new THREE.MeshStandardMaterial({
+            color: 0x31112f, emissive: 0x9b287c, emissiveIntensity: 1.2,
+            transparent: true, opacity: 0.92,
+          })
+        );
+        prisonMarker.rotation.x = Math.PI / 2;
+        group.add(prisonMarker);
+      }
+      const position = squareToWorld(trappedPiece.position, arenaFiles, arenaRanks);
+      prisonMarker.position.set(position.x, 0.16, position.z);
+      prisonMarker.visible = true;
+    } else if (prisonMarker) {
+      prisonMarker.visible = false;
+    }
     showMoveWarnings(battle.lastEvaluation);
     paintSelection();
   }
@@ -553,6 +601,10 @@ export function createBlackPawnArenaView(THREE, {
     for (const marker of illusionMarkers.values()) group.remove(marker);
     illusionModels.clear();
     illusionMarkers.clear();
+    for (const barrier of barrierModels.values()) group.remove(barrier);
+    barrierModels.clear();
+    if (prisonMarker) group.remove(prisonMarker);
+    prisonMarker = null;
     scene.remove(group);
     group.traverse((object) => {
       object.geometry?.dispose?.();
