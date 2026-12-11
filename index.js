@@ -56,7 +56,7 @@ import {
   chooseBlackBishopBotMove,
   updateBlackBishopBattleTimer,
   getBlackBishopBattleTimer,
-} from "./modules/battle/blackBishopBattle.js?v=dualEnemy4x4b";
+} from "./modules/battle/blackBishopBattle.js?v=dualEnemy4x4c";
 import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
