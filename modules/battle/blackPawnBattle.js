@@ -19,7 +19,7 @@ import {
   resetBattleFormation,
   createCheckmateProgressNotice,
   BATTLE_STATUS,
-} from "./battleSystem.js?v=battleRounds04";
+} from "./battleSystem.js?v=battleRounds05";
 
 const FILES = "abcde";
 const RANKS = "12345";
