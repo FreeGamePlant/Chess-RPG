@@ -973,6 +973,8 @@ export function createBlackPawnArenaView(THREE, {
       animationCallbacks.length = 0;
       return true;
     },
+    openTips,
+    closeTips,
     isTipsOpen() {
       return help.hidden === false;
     },
