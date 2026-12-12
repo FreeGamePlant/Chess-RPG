@@ -598,6 +598,17 @@ export function createDialogSystem(options = {}) {
     }
     session.currentNodeId = node.id;
     session.selectedChoiceId = selectedChoiceId;
+    if (!node._lookAtExplicit) {
+      node.lookAt = session.previousSpeaker &&
+        session.previousSpeaker.toLocaleLowerCase("pt-BR") !== node.speaker.toLocaleLowerCase("pt-BR")
+        ? session.previousSpeaker
+        : session.previousDifferentSpeaker ?? null;
+    }
+    if (session.previousSpeaker &&
+        session.previousSpeaker.toLocaleLowerCase("pt-BR") !== node.speaker.toLocaleLowerCase("pt-BR")) {
+      session.previousDifferentSpeaker = session.previousSpeaker;
+    }
+    session.previousSpeaker = node.speaker;
     renderNode(node);
 
     setActiveDialog({
@@ -676,6 +687,7 @@ export function startDialogue(system, dialogue) {
     ...dialogue,
     nodes: dialogue.nodes.map((node) => ({
       ...node,
+      _lookAtExplicit: Object.prototype.hasOwnProperty.call(node, "lookAt"),
       lookAt: Object.prototype.hasOwnProperty.call(node, "lookAt") ? node.lookAt : null,
       choices: (node.choices ?? []).map((choice) => ({
         ...choice,
