@@ -9,8 +9,8 @@ function assertSystem(system) {
   }
 }
 
-function getActorCoordinate(system) {
-  const actor = system.getActiveCharacter();
+function getActorCoordinate(system, actorOverride = null) {
+  const actor = actorOverride ?? system.getActiveCharacter();
   if (!actor?.position) return null;
   system.board.group.updateWorldMatrix(true, false);
   const local = system.board.group.worldToLocal(actor.position.clone());
@@ -20,8 +20,8 @@ function getActorCoordinate(system) {
   return { column, row };
 }
 
-function isAdjacent(system, target) {
-  const actor = getActorCoordinate(system);
+function isAdjacent(system, target, actorOverride = null) {
+  const actor = getActorCoordinate(system, actorOverride);
   const coordinate = target?.userData?.coordinate ?? target?.userData?.chestCoordinate;
   if (!actor || !coordinate) return false;
   const cell = system.board.getCell(coordinate);
@@ -355,12 +355,12 @@ export function createChestLootSystem({
   return system;
 }
 
-function handleChestClick(system, state) {
+function handleChestClick(system, state, actorOverride = null) {
   if (state.config.requiresGuardiansCleared && !system.guardiansCleared) {
     system.notify?.("Os guardas ainda protegem este baú. Derrote todos os onze para abri-lo.", "warning");
     return { handled: true, success: false, reason: "guardians-active" };
   }
-  if (!isAdjacent(system, state.chest)) {
+  if (!isAdjacent(system, state.chest, actorOverride)) {
     system.notify?.("Chegue a uma casa ao lado do baú para interagir.", "warning");
     return { handled: true, success: false, reason: "too-far" };
   }
@@ -371,7 +371,7 @@ function handleChestClick(system, state) {
       system.notify?.("Este baú já foi esvaziado.", "info");
       return { handled: true, success: false, reason: "empty" };
     }
-    const characterId = system.getActiveCharacterId();
+    const characterId = actorOverride?.userData?.characterId ?? system.getActiveCharacterId();
     const itemId = state.config.reward.item === "GCC" ? "gcc-coin" : state.config.reward.item;
     const quantity = state.config.reward.item === "GCC"
       ? state.rewardQuantity
@@ -414,9 +414,9 @@ function handleChestClick(system, state) {
   return { handled: true, success: true, clicks: state.clicks, opened: state.opened };
 }
 
-function handleGateClick(system, target) {
+function handleGateClick(system, target, actorOverride = null) {
   const coordinate = target.userData.coordinate;
-  if (!isAdjacent(system, target)) {
+  if (!isAdjacent(system, target, actorOverride)) {
     system.notify?.("Chegue a uma casa ao lado do portão.", "warning");
     return { handled: true, success: false, reason: "too-far" };
   }
@@ -424,7 +424,7 @@ function handleGateClick(system, target) {
     system.notify?.("Este portão já está aberto.", "info");
     return { handled: true, success: false, reason: "already-open" };
   }
-  const characterId = system.getActiveCharacterId();
+  const characterId = actorOverride?.userData?.characterId ?? system.getActiveCharacterId();
   if (countInventoryItem(system.inventories, characterId, "kingdom-key") < 1) {
     system.notify?.("Este portão precisa da Chave do Reino.", "warning");
     return { handled: true, success: false, reason: "missing-key" };
@@ -438,14 +438,14 @@ function handleGateClick(system, target) {
   return { handled: true, success: true, opened: true };
 }
 
-function handleDroppedItemClick(system, target) {
-  if (!isAdjacent(system, target)) {
+function handleDroppedItemClick(system, target, actorOverride = null) {
+  if (!isAdjacent(system, target, actorOverride)) {
     system.notify?.("Chegue a uma casa ao lado do item para coletá-lo.", "warning");
     return { handled: true, success: false, reason: "too-far" };
   }
   const itemId = target.userData.itemId;
   const quantity = target.userData.quantity;
-  const characterId = system.getActiveCharacterId();
+  const characterId = actorOverride?.userData?.characterId ?? system.getActiveCharacterId();
   const result = addInventoryItem(system.inventories, characterId, system.catalog, itemId, quantity);
   if (result.added > 0) {
     target.userData.quantity = result.remaining;
@@ -467,11 +467,11 @@ function handleDroppedItemClick(system, target) {
   return { handled: true, success: result.added > 0, result };
 }
 
-export function isChestLootAdjacent(system, target) {
+export function isChestLootAdjacent(system, target, actorOverride = null) {
   assertSystem(system);
   const data = target?.userData ?? {};
   if (!data.chestRoot && !data.lootItem) return false;
-  return isAdjacent(system, target);
+  return isAdjacent(system, target, actorOverride);
 }
 
 export function getChestLootInteractionHint(system, target) {
@@ -491,16 +491,16 @@ export function getChestLootInteractionHint(system, target) {
   return "X • INTERAGIR";
 }
 
-export function interactWithChestLoot(system, target) {
+export function interactWithChestLoot(system, target, actorOverride = null) {
   assertSystem(system);
   const data = target?.userData ?? {};
   if (data.chestRoot) {
     const state = system.chests.get(data.chestCoordinate);
-    return state ? handleChestClick(system, state) : { handled: false };
+    return state ? handleChestClick(system, state, actorOverride) : { handled: false };
   }
-  if (data.lootItem) return handleDroppedItemClick(system, target);
+  if (data.lootItem) return handleDroppedItemClick(system, target, actorOverride);
   if (data.decorType === "gateLocked" || data.decorType === "gateOpen") {
-    return handleGateClick(system, target);
+    return handleGateClick(system, target, actorOverride);
   }
   return { handled: false };
 }
