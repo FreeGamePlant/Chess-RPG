@@ -166,7 +166,8 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
     return [id, isCheckmated(battle, target)];
   }));
   const moved = performBattleMove(battle, pieceId, destination, options);
-  const released = releaseMakemakeEffectsAfterMove(moved, pieceId);
+  const rawReleased = releaseMakemakeEffectsAfterMove(moved, pieceId);
+  const released = { ...rawReleased, metadata: { ...rawReleased.metadata, preVictoryNotice: null } };
   const next = released.metadata?.illusions?.some((illusion) => illusion.position === destination)
     ? { ...released, metadata: { ...released.metadata,
         illusions: released.metadata.illusions.filter((illusion) => illusion.position !== destination) } }
@@ -223,7 +224,8 @@ export function playBlackBishopMakemakeAbility(battle, abilityId, params = {}) {
     const target = getPieceById(battle.pieces, id);
     return [id, isCheckmated(battle, target)];
   }));
-  const next = performMakemakeAbility(battle, abilityId, params);
+  const rawNext = performMakemakeAbility(battle, abilityId, params);
+  const next = { ...rawNext, metadata: { ...rawNext.metadata, preVictoryNotice: null } };
   const bishop = getPieceById(next.pieces, "black-bishop-x9");
   const pawn = getPieceById(next.pieces, "black-pawn-y10");
   const bishopMated = isCheckmated(next, bishop);
