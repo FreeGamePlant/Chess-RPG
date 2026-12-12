@@ -545,10 +545,20 @@ export function createBlackPawnArenaView(THREE, {
     const aura = battle.metadata?.makemakeAura;
     auraLabel.textContent = `Aura de Makemake: ${aura?.aura ?? 0}/${aura?.maximum ?? 10}`;
     const elimination = battle.metadata?.eliminationProgress;
-    const progress = elimination ?? battle.metadata?.checkmateProgress ?? { count: 0, required: 2 };
-    if (progressTitle) progressTitle.textContent = elimination ? "PEÕES ELIMINADOS" : "XEQUES-MATES";
-    progressLabel.textContent = `${progress.count ?? 0}/${progress.required ?? 2}`;
-    progressFill.style.width = `${Math.min(100, ((progress.count ?? 0) / Math.max(1, progress.required ?? 2)) * 100)}%`;
+    const horseProgress = battle.metadata?.checkmateProgress?.["black-horse-a-battle"];
+    const secondHorseProgress = battle.metadata?.checkmateProgress?.["black-horse-b-battle"];
+    if (horseProgress && secondHorseProgress) {
+      const a = horseProgress.count ?? 0;
+      const b = secondHorseProgress.count ?? 0;
+      if (progressTitle) progressTitle.textContent = "XEQUES-MATES POR CAVALO";
+      progressLabel.textContent = `Cavalo A ${a}/8  •  Cavalo B ${b}/8`;
+      progressFill.style.width = `${Math.min(100, ((a + b) / 16) * 100)}%`;
+    } else {
+      const progress = elimination ?? battle.metadata?.checkmateProgress ?? { count: 0, required: 2 };
+      if (progressTitle) progressTitle.textContent = elimination ? "PEÕES ELIMINADOS" : "XEQUES-MATES";
+      progressLabel.textContent = `${progress.count ?? 0}/${progress.required ?? 2}`;
+      progressFill.style.width = `${Math.min(100, ((progress.count ?? 0) / Math.max(1, progress.required ?? 2)) * 100)}%`;
+    }
     const makemakeModel = pieceModels.get("makemake-battle");
     auraCloud.visible = Boolean(makemakeModel?.visible && (aura?.aura ?? 0) > 0);
     if (makemakeModel) auraCloud.position.set(makemakeModel.position.x, 0, makemakeModel.position.z);
