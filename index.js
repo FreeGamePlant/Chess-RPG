@@ -209,6 +209,7 @@ let dropItemDialog = null;
 let dropDialogCharacterId = null;
 let letterbox = null;
 let battleVictoryPresentationPending = false;
+let battleTransitionPending = false;
 let whitePawnGangCleared = false;
 let whitePawnDialogueLastNodeId = null;
 let whitePawnArmyState = { recruited: false, accepted: false, declined: false, displayNames: [] };
@@ -1736,7 +1737,20 @@ function removeWhitePawnGangFromWorld() {
   if (chestLootSystem) chestLootSystem.guardiansCleared = true;
 }
 
-function startWhitePawnGangBattle({ goldRockChallenge = false } = {}) {
+async function closeWorldForBattleTransition() {
+  if (battleTransitionPending) return false;
+  battleTransitionPending = true;
+  try {
+    // Aguarda as barras e o blackout terminarem enquanto o mundo normal
+    // ainda está visível. A troca de câmera/cenário só ocorre depois.
+    await letterbox?.closeAndWait(650);
+    return true;
+  } finally {
+    battleTransitionPending = false;
+  }
+}
+
+async function startWhitePawnGangBattle({ goldRockChallenge = false } = {}) {
   battleVictoryPresentationPending = false;
   if (blackPawnArenaView || !world || !cameraController || !renderer || whitePawnGangCleared) return false;
   const camera = cameraController.camera;
@@ -1756,7 +1770,7 @@ function startWhitePawnGangBattle({ goldRockChallenge = false } = {}) {
 
   clearWorldInput(explorationController);
   setWorldControlsEnabled(explorationController, false);
-  letterbox?.close();
+  if (!await closeWorldForBattleTransition()) return false;
   setGameState(GAME_STATES.BATTLE);
   setWorldStatusBattleMode(worldStatusDisplay, true);
   world.root.visible = false;
@@ -1922,7 +1936,7 @@ function finishWhitePawnGangBattle(result) {
   });
 }
 
-function startBlackPawnBattle() {
+async function startBlackPawnBattle() {
   battleVictoryPresentationPending = false;
   if (blackPawnArenaView || !world || !cameraController || !renderer) return false;
 
@@ -1948,7 +1962,7 @@ function startBlackPawnBattle() {
 
   clearWorldInput(explorationController);
   setWorldControlsEnabled(explorationController, false);
-  letterbox?.close();
+  if (!await closeWorldForBattleTransition()) return false;
   setGameState(GAME_STATES.BATTLE);
   setWorldStatusBattleMode(worldStatusDisplay, true);
   world.root.visible = false;
@@ -2073,7 +2087,7 @@ function startBlackPawnBattle() {
   return true;
 }
 
-function startBlackBishopBattle() {
+async function startBlackBishopBattle() {
   battleVictoryPresentationPending = false;
   if (blackPawnArenaView || !world || !cameraController || !renderer) return false;
   blackBishopStoryState.battlePending = false;
@@ -2093,7 +2107,7 @@ function startBlackBishopBattle() {
   };
   clearWorldInput(explorationController);
   setWorldControlsEnabled(explorationController, false);
-  letterbox?.close();
+  if (!await closeWorldForBattleTransition()) return false;
   setGameState(GAME_STATES.BATTLE);
   setWorldStatusBattleMode(worldStatusDisplay, true);
   world.root.visible = false;
@@ -2350,7 +2364,7 @@ function removeBlackHorseFromWorld(characterId) {
   return true;
 }
 
-function startBlackHorsePairBattle() {
+async function startBlackHorsePairBattle() {
   battleVictoryPresentationPending = false;
   if (blackPawnArenaView || !world || !cameraController || !renderer) return false;
   blackHorseStoryState.pairBattleStarted = true;
@@ -2370,7 +2384,7 @@ function startBlackHorsePairBattle() {
   };
   clearWorldInput(explorationController);
   setWorldControlsEnabled(explorationController, false);
-  letterbox?.close();
+  if (!await closeWorldForBattleTransition()) return false;
   setGameState(GAME_STATES.BATTLE);
   setWorldStatusBattleMode(worldStatusDisplay, true);
   world.root.visible = false;
@@ -2460,6 +2474,7 @@ function startBlackHorsePairBattle() {
   world.scene.add(blackPawnArenaView.group);
   blackPawnArenaView.update(blackPawnBattleState, getBlackHorsePairBattleTimer(blackPawnBattleState));
   blackPawnArenaView.openTips();
+  letterbox?.openAfter(950);
   return true;
 }
 
