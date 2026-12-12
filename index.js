@@ -39,7 +39,7 @@ import { createItemCatalog, createItemDefinition, getItemCatalogSnapshot, getIte
 import { addInventoryItem, countInventoryItem, getInventoryWeight, removeInventoryItem, setItemStackUpgradeLevel, getItemStackUpgradeLevel, ensureCharacterInventory } from "./modules/inventory/inventory.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
 import { createGameAudioEvents } from "./modules/audio/audioEvents.js";
-import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattleTimer, skipBattleTurn } from "./modules/battle/battleSystem.js?v=battleRounds03";
+import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattleTimer, skipBattleTurn } from "./modules/battle/battleSystem.js?v=battleRounds04";
 import { BATTLE_TYPES } from "./modules/battle/combat.js?v=pawnEdgeFlip02";
 import {
   createBlackPawnBattle,
@@ -56,7 +56,7 @@ import {
   playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
   chooseWhitePawnGangBotMove, getWhitePawnGangBattleTimer,
   updateWhitePawnGangBattleTimer, skipWhitePawnGangBattleTurn,
-} from "./modules/battle/whitePawnGangBattle.js?v=battleRoundProgress04";
+} from "./modules/battle/whitePawnGangBattle.js?v=battleRoundProgress05";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
@@ -75,7 +75,7 @@ import {
   updateBlackHorsePairBattleTimer,
   getBlackHorsePairBattleTimer,
   skipBlackHorsePairBattleTurn,
-} from "./modules/battle/blackHorsePairBattle.js?v=horsePairBattle04";
+} from "./modules/battle/blackHorsePairBattle.js?v=horsePairBattle05";
 import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
