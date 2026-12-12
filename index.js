@@ -1260,8 +1260,10 @@ function createInterface() {
           ? blackBishopModel ?? findMapPieceForRecruitment(BLACK_BISHOP_COORDINATE)?.model ?? dialogueNpcSpeakerModel
         : speakerId === "black-pawn-b"
           ? blackPawnBModel ?? findMapPieceForRecruitment("y10")?.model
+        : speakerId === "black-horse-a" ? blackHorseAModel ?? dialogueNpcSpeakerModel
+        : speakerId === "black-horse-b" ? blackHorseBModel ?? dialogueNpcSpeakerModel
         : speakerId === "black-pawn-a" ? dialogueNpcSpeakerModel ?? blackPawnModel
-        : whitePawnSpeakerModel ?? (speakerName === "peão branco chefe" ? dialogueNpcSpeakerModel : null);
+        : whitePawnSpeakerModel ?? dialogueNpcSpeakerModel ?? null;
       if (speakerModel) stagePartyForDialogue(speakerModel);
       const letterCount = [...node.text].filter((character) => character.toLocaleLowerCase() !== character.toLocaleUpperCase()).length;
       const animationDurationMs = Number.isFinite(node.animationDurationMs)
@@ -1280,6 +1282,8 @@ function createInterface() {
           "black-bishop-a": "black-bishop-x9",
           "black-pawn-b": "black-pawn-y10",
           "black-pawn-a": "black-pawn-r14",
+          "black-horse-a": "black-horse-f20",
+          "black-horse-b": "black-horse-i23",
         })[speakerId] ?? (whitePawnCoordinate ? `white-pawn-${whitePawnCoordinate}` : "ambient-party-banter");
         showWorldSpeechBubble(speechBubbles, {
           id: activeNarrativeBubbleId,
@@ -1303,6 +1307,7 @@ function createInterface() {
         purchaseBishopStock(choice);
         return 0;
       }
+      if (choice.horseRecruit) recruitBlackHorse(choice.horseRecruit);
       const rawLabel = String(choice.label ?? "").trim();
       const separator = rawLabel.indexOf(":");
       if (!speechBubbles) return 0;
@@ -1327,6 +1332,8 @@ function createInterface() {
           ? blackBishopModel ?? dialogueNpcSpeakerModel
         : speakerId === "black-pawn-b"
           ? blackPawnBModel ?? dialogueNpcSpeakerModel
+        : speakerId === "black-horse-a" ? blackHorseAModel ?? dialogueNpcSpeakerModel
+        : speakerId === "black-horse-b" ? blackHorseBModel ?? dialogueNpcSpeakerModel
         : dialogueNpcSpeakerModel ?? blackPawnModel;
       if (!speakerModel) return 0;
       if (activeNarrativeBubbleId) {
@@ -1338,6 +1345,8 @@ function createInterface() {
         "black-bishop-a": "black-bishop-x9",
         "black-pawn-b": "black-pawn-y10",
         "black-pawn-a": "black-pawn-r14",
+        "black-horse-a": "black-horse-f20",
+        "black-horse-b": "black-horse-i23",
       })[speakerId];
       activeNarrativeBubbleId = bubbleId;
       const letterCount = [...spokenText].filter((character) => character.trim().length > 0).length;
@@ -3297,6 +3306,10 @@ function restorePartyPositions(savedPositions) {
     ...(blackPawnBModel && blackBishopStoryState.pawnBRecruited
       ? [{ id: "black-pawn-b", model: blackPawnBModel }]
       : []),
+    ...(blackHorseAModel && blackHorseStoryState["black-horse-a"].recruited
+      ? [{ id: "black-horse-a", model: blackHorseAModel }] : []),
+    ...(blackHorseBModel && blackHorseStoryState["black-horse-b"].recruited
+      ? [{ id: "black-horse-b", model: blackHorseBModel }] : []),
   ];
   const valid = party.map(({ id }) => [id, positions[id]])
     .filter(([, saved]) => saved?.position &&
@@ -3337,6 +3350,10 @@ function getCurrentCampaignData() {
       ...(blackBishopStoryState.pawnBRecruited && blackPawnBModel
         ? { "black-pawn-b": captureCharacterTransform(blackPawnBModel) }
         : {}),
+      ...(blackHorseStoryState["black-horse-a"].recruited && blackHorseAModel
+        ? { "black-horse-a": captureCharacterTransform(blackHorseAModel) } : {}),
+      ...(blackHorseStoryState["black-horse-b"].recruited && blackHorseBModel
+        ? { "black-horse-b": captureCharacterTransform(blackHorseBModel) } : {}),
     },
     progression: getWorldStatusSnapshot(worldStatusDisplay),
     itemCatalog: getItemCatalogSnapshot(itemCatalog),
@@ -3382,6 +3399,7 @@ function getCurrentCampaignData() {
         checkmated: blackPawnBStoryState.checkmated,
         displayName: blackPawnBStoryState.displayName,
       },
+      blackHorses: blackHorseStoryState,
     },
     pieces: [],
   };
@@ -3472,6 +3490,7 @@ function loadCurrentCampaign(notifications) {
     blackPawnStoryState = createBlackPawnStoryState(data.story?.blackPawn ?? {});
     blackBishopStoryState = createBlackBishopStoryState(data.story?.blackBishop ?? {});
     blackPawnBStoryState = createBlackPawnBStoryState(data.story?.blackPawnB ?? {});
+    blackHorseStoryState = createBlackHorseStoryState(data.story?.blackHorses ?? {});
     if (blackPawnStoryState.defeated) removeBlackPawnFromWorld();
     if (blackBishopStoryState.released) {
       const bishopPiece = board?.pieces?.find((piece) => piece.coordinate === BLACK_BISHOP_COORDINATE);
@@ -3483,6 +3502,8 @@ function loadCurrentCampaign(notifications) {
     if (blackPawnStoryState.recruited || blackPawnStoryState.recruitmentAcceptedPending) {
       recruitBlackPawn({ silent: true, name: blackPawnStoryState.displayName });
     }
+    if (blackHorseStoryState["black-horse-a"].recruited) recruitBlackHorse("black-horse-a", { silent: true, restoring: true });
+    if (blackHorseStoryState["black-horse-b"].recruited) recruitBlackHorse("black-horse-b", { silent: true, restoring: true });
     if (blackBishopStoryState.recruited) {
       recruitBlackBishopAndPawnB({
         silent: true,
@@ -3516,16 +3537,20 @@ function loadCurrentCampaign(notifications) {
     refreshWorldStatusCharacterPanel(worldStatusDisplay);
 
     const savedActiveCharacter = data.activeCharacter === "black-pawn" ? "black-pawn-a" : data.activeCharacter;
-    if (["makemake", "joker-pawn", "black-pawn-a", "black-bishop-a", "black-pawn-b"].includes(savedActiveCharacter) &&
+    if (["makemake", "joker-pawn", "black-pawn-a", "black-bishop-a", "black-pawn-b", "black-horse-a", "black-horse-b"].includes(savedActiveCharacter) &&
         (savedActiveCharacter !== "black-pawn-a" || blackPawnStoryState.recruited) &&
         (savedActiveCharacter !== "black-bishop-a" || blackBishopStoryState.recruited) &&
-        (savedActiveCharacter !== "black-pawn-b" || blackBishopStoryState.pawnBRecruited)) {
+        (savedActiveCharacter !== "black-pawn-b" || blackBishopStoryState.pawnBRecruited) &&
+        (savedActiveCharacter !== "black-horse-a" || blackHorseStoryState["black-horse-a"].recruited) &&
+        (savedActiveCharacter !== "black-horse-b" || blackHorseStoryState["black-horse-b"].recruited)) {
       activeCharacterId = savedActiveCharacter;
       controllingMakemake = activeCharacterId === "makemake";
       activeCharacterModel = activeCharacterId === "makemake" ? companionModel
         : activeCharacterId === "black-pawn-a" ? blackPawnModel
         : activeCharacterId === "black-bishop-a" ? blackBishopModel
-        : activeCharacterId === "black-pawn-b" ? blackPawnBModel : playerModel;
+        : activeCharacterId === "black-pawn-b" ? blackPawnBModel
+        : activeCharacterId === "black-horse-a" ? blackHorseAModel
+        : activeCharacterId === "black-horse-b" ? blackHorseBModel : playerModel;
       configurePartyFollowers();
       if (explorationSession?.status === "active") {
         clearWorldInput(explorationController);
