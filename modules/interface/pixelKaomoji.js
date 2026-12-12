@@ -3,7 +3,7 @@
  * Isso evita que símbolos Unicode usem fontes de fallback visualmente diferentes
  * do texto pixel-art do Chess RPG.
  */
-const KAOMOJI_PATTERN = /(?:\([^()\n]{1,38}\)|\+_+\+|ಠ_ಠ|╯▔皿▔\)╯)/gu;
+const KAOMOJI_PATTERN = /(?:\([^()\n]{1,38}\)(?:[وﾉノง]+)?|\+_+\+|ಠ_ಠ|╯▔皿▔\)╯)/gu;
 
 export function renderPixelKaomojis(container, originalText) {
   if (!container || typeof originalText !== "string") return;
