@@ -14,12 +14,13 @@ const HOUSE_SQUARES = Object.freeze([
 ]);
 const LAKE_SQUARES = Object.freeze([
   "a13","c13","f13","g13","a14","c14","f14","a15","c15","f15","g15","h15","i15","j15","k15","l15","m15","n15","o15",
-  "a16","c16","f16","h16","n16","o16","a17","c17","f17","g17","h17","i17","o17",
+  "a16","c16","f16","g14","h16","i16","n16","o16","a17","c17","f17","g17","h17","i17","o17",
   "a18","c18","a19","c19","a20","c20","a21","c21","a22","c22","n22","o22",
 ]);
 const OBSTACLES = Object.freeze([
   ...HOUSE_SQUARES.map((square) => ({ square, mapCoordinate: square, type: "house" })),
   ...LAKE_SQUARES.map((square) => ({ square, mapCoordinate: square, type: "lake" })),
+  { square: "g16", mapCoordinate: "g16", type: "mountain" },
 ]);
 const ENEMIES = Object.freeze(["black-horse-a-battle", "black-horse-b-battle"]);
 const isArenaSquare = (square) => typeof square === "string" &&
