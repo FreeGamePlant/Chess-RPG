@@ -180,6 +180,13 @@ export function hideWorldSpeechBubble(system, id) {
   return true;
 }
 
+export function clearWorldSpeechBubbles(system) {
+  assertSystem(system);
+  const ids = [...system.bubbles.keys()];
+  for (const id of ids) hideWorldSpeechBubble(system, id);
+  return ids.length;
+}
+
 export function updateWorldSpeechBubbles(system, deltaTime = 1 / 60) {
   assertSystem(system);
   const point = system.vector;
