@@ -2275,6 +2275,97 @@ function findMapPieceForRecruitment(coordinate) {
   ) ?? null;
 }
 
+function recruitBlackHorse(characterId, { silent = false, restoring = false } = {}) {
+  const config = BLACK_HORSE_CONFIG[characterId];
+  const horseState = blackHorseStoryState?.[characterId];
+  if (!config || !horseState || !characterInventories || !worldStatusDisplay || !board) return false;
+
+  const mapPiece = findMapPieceForRecruitment(config.coordinate);
+  if (!mapPiece?.model) {
+    if (!silent) showLootNotification("Não foi possível localizar o cavalo no mapa.", "warning");
+    return false;
+  }
+
+  if (!horseState.recruited && !restoring) {
+    const availableFood = getPartyCharacterIds().reduce((total, memberId) =>
+      total + countInventoryItem(characterInventories, memberId, config.foodId), 0);
+    if (availableFood < 2) {
+      if (!silent) showLootNotification(`Você precisa de 2 unidades de ${config.foodName.toLocaleLowerCase("pt-BR")}.`, "warning");
+      return false;
+    }
+    let remainingFood = 2;
+    for (const memberId of getPartyCharacterIds()) {
+      if (remainingFood <= 0) break;
+      const amount = Math.min(remainingFood, countInventoryItem(characterInventories, memberId, config.foodId));
+      if (amount <= 0) continue;
+      const removed = removeInventoryItem(characterInventories, memberId, itemCatalog, config.foodId, amount);
+      remainingFood -= removed.removed;
+    }
+    if (remainingFood > 0) {
+      if (!silent) showLootNotification("Não foi possível concluir a entrega dos alimentos.", "warning");
+      return false;
+    }
+  }
+
+  const model = mapPiece.model;
+  const displayName = horseState.displayName || config.displayName;
+  ensureCharacterInventory(characterInventories, characterId, 2);
+  if (!horseState.gccGranted) {
+    const grant = addInventoryItem(characterInventories, characterId, itemCatalog, "gcc-coin", config.gcc);
+    if (!grant.complete) {
+      if (!silent) showLootNotification("O inventário do cavalo não comportou as 15 GCC.", "warning");
+      return false;
+    }
+    horseState.gccGranted = true;
+  }
+
+  markBlackHorseRecruited(blackHorseStoryState, characterId);
+  horseState.displayName = displayName;
+  stopAmbientMovementForPiece(ambientPieceMovement, mapPiece.id);
+  mapPiece.allegiance = "player";
+  unregisterTileOccupant(tileOccupancy, mapPiece.id);
+  unregisterTileOccupant(tileOccupancy, `map-piece-${config.coordinate}`);
+  registerTileOccupant(tileOccupancy, characterId, model.position);
+  model.name = displayName;
+  model.userData = {
+    ...model.userData,
+    pieceId: characterId,
+    characterId,
+    characterKey: displayName,
+    displayName,
+    pieceType: "N",
+    interactable: false,
+    recruited: true,
+    ambientMovementEnabled: false,
+    speechHeight: 2.8,
+  };
+  registerWorldPieceStatus(worldStatusDisplay, {
+    id: characterId, object: model, name: displayName, type: "N",
+    totalXP: config.xp,
+  });
+
+  const follower = createCompanionFollower(THREE, activeCharacterModel ?? playerModel, model, {
+    board, tileOccupancy, actorId: characterId, limitations, canOccupyPosition,
+    stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42, smoothness: 5,
+    getMovementSpeedMultiplier: () => getCharacterMovementMultiplier(characterId),
+  });
+  if (characterId === "black-horse-a") {
+    blackHorseAModel = model;
+    blackHorseAFollower = follower;
+  } else {
+    blackHorseBModel = model;
+    blackHorseBFollower = follower;
+  }
+  configurePartyFollowers();
+  refreshGlobalGCC();
+  refreshWorldStatusCharacterPanel(worldStatusDisplay);
+  if (!silent) {
+    showLootNotification(`${displayName} aceitou os alimentos e entrou para o Bando! Nível 4, 40 XP, 3 de maestria e 15 GCC.`, "success");
+    audioEvents?.play("itemFound");
+  }
+  return true;
+}
+
 function recruitBlackBishopAndPawnB({
   silent = false,
   bishopName = blackBishopStoryState.displayName,
