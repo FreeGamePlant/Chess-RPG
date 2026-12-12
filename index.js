@@ -50,7 +50,7 @@ import {
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js?v=battleRoundProgress03";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=horsePairHudNotice02";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=battleRoundSnap03";
 import {
   createWhitePawnGangBattle, getWhitePawnGangBattleLegalMoves,
   playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
