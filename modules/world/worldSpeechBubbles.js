@@ -1,4 +1,4 @@
-import { renderPixelKaomojis } from "../interface/pixelKaomoji.js?v=kaomojiPixel01";
+import { renderPixelKaomojis } from "../interface/pixelKaomoji.js?v=kaomojiScale02";
 
 /**
  * Chess RPG — Balões de fala 3D.
