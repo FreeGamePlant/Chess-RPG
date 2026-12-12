@@ -49,7 +49,7 @@ import {
   chooseBlackPawnBotMove,
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
-} from "./modules/battle/blackPawnBattle.js?v=battleRoundProgress02";
+} from "./modules/battle/blackPawnBattle.js?v=battleRoundProgress03";
 import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=horsePairHudNotice02";
 import {
   createWhitePawnGangBattle, getWhitePawnGangBattleLegalMoves,
@@ -65,7 +65,7 @@ import {
   chooseBlackBishopBotMove,
   updateBlackBishopBattleTimer,
   getBlackBishopBattleTimer,
-} from "./modules/battle/blackBishopBattle.js?v=battleRoundProgress02";
+} from "./modules/battle/blackBishopBattle.js?v=battleRoundProgress03";
 import {
   createBlackHorsePairBattle,
   getBlackHorsePairBattleLegalMoves,
