@@ -370,7 +370,19 @@ export function chooseBlackHorsePairBotMove(battle) {
     }));
   });
   if (!options.length) return null;
-  return options.find((option) => option.capture) ?? options[Math.floor(Math.random() * options.length)];
+
+  // A IA prioriza destinos fora do alcance de todas as peças brancas.
+  // Se não houver nenhuma casa segura, ainda faz um movimento possível.
+  const safeOptions = options.filter((option) => {
+    const horse = getPieceById(battle.pieces, option.pieceId);
+    return horse && !isThreatened(battle, horse, option.destination);
+  });
+  const candidates = safeOptions.length ? safeOptions : options;
+
+  // Capturas continuam tendo prioridade, mas nunca sobre uma casa insegura
+  // quando existe ao menos uma alternativa segura.
+  return candidates.find((option) => option.capture) ??
+    candidates[Math.floor(Math.random() * candidates.length)];
 }
 export function updateBlackHorsePairBattleTimer(battle, now) {
   const updated = updateBattleTimer(battle, now);
