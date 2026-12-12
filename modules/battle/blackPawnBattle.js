@@ -238,7 +238,6 @@ export function playBlackPawnBattleMove(battle, pieceId, destination, options = 
     },
   } : completed;
   const rounded = newlyMated && result === BLACK_PAWN_BATTLE_RESULT.ACTIVE ? resetBattleFormation(withNotice, {
-    playerStartPositions: { "joker-pawn-battle": "b1", "makemake-battle": "d1" },
     enemyPieceIds: ["black-pawn-r14"],
   }) : withNotice;
   return {
@@ -282,7 +281,6 @@ export function playBlackPawnMakemakeAbility(battle, abilityId, params = {}) {
     ) },
   } : completed;
   const rounded = newlyMated && result === BLACK_PAWN_BATTLE_RESULT.ACTIVE ? resetBattleFormation(withNotice, {
-    playerStartPositions: { "joker-pawn-battle": "b1", "makemake-battle": "d1" },
     enemyPieceIds: ["black-pawn-r14"],
   }) : withNotice;
   return { ...rounded, result, status: result === BLACK_PAWN_BATTLE_RESULT.ACTIVE ? BATTLE_STATUS.ACTIVE
