@@ -361,7 +361,7 @@ export function updateCompanionFollower(session, deltaTime) {
       return false;
     }
 
-    if (session.followTarget &&
+    if (!followerNeedsToLeaveReservedTile && session.followTarget &&
         followerSquare.column === session.followTarget.column &&
         followerSquare.row === session.followTarget.row) {
       session.followTarget = null;
