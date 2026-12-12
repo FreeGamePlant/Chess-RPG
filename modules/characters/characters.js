@@ -6,12 +6,12 @@ import {
   createJokerPawnWorldModel,
   createJokerPawnBattleModel,
   getJokerPawnDefinition,
-} from "./jokerPawn.js?v=idleJoker02";
+} from "./jokerPawn.js?v=dualEyeGlow01";
 import {
   createMakemakeWorldModel,
   createMakemakeBattleModel,
   getMakemakeDefinition,
-} from "./makemake.js?v=auraMakemake02";
+} from "./makemake.js?v=tiltedHatDualGlow01";
 import {
   createPawnWorldModel,
   createPawnBattleModel,
