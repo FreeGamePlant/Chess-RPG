@@ -1,0 +1,105 @@
+// Narrativa dos dois Cavalos Pretos do Centro do Reino.
+const node = (id, speaker, text, nextId = null, choices = undefined) => ({
+  id, speaker, text, tension: 0.18,
+  ...(nextId ? { nextId } : {}),
+  ...(choices ? { choices } : {}),
+});
+const choice = (id, label, nextId, extra = {}) => ({ id, label, nextId, ...extra });
+
+export const BLACK_HORSE_CONFIG = Object.freeze({
+  "black-horse-a": Object.freeze({
+    coordinate: "f20", displayName: "Cavalo Preto A", foodId: "fish", foodName: "Peixes",
+    xp: 371, mastery: 3, gcc: 15, battleMateTarget: 8,
+  }),
+  "black-horse-b": Object.freeze({
+    coordinate: "i23", displayName: "Cavalo Preto B", foodId: "bread", foodName: "Pães",
+    xp: 371, mastery: 3, gcc: 15, battleMateTarget: 8,
+  }),
+});
+
+export function createBlackHorseStoryState(saved = {}) {
+  return {
+    "black-horse-a": {
+      recruited: Boolean(saved["black-horse-a"]?.recruited),
+      defeated: Boolean(saved["black-horse-a"]?.defeated),
+      challengeDeclined: Boolean(saved["black-horse-a"]?.challengeDeclined),
+    },
+    "black-horse-b": {
+      recruited: Boolean(saved["black-horse-b"]?.recruited),
+      defeated: Boolean(saved["black-horse-b"]?.defeated),
+      challengeDeclined: Boolean(saved["black-horse-b"]?.challengeDeclined),
+    },
+    pairBattleCompleted: Boolean(saved.pairBattleCompleted),
+    pairBattleStarted: Boolean(saved.pairBattleStarted),
+  };
+}
+
+export function getBlackHorseDialogue(characterId, state, foodQuantity = 0) {
+  const config = BLACK_HORSE_CONFIG[characterId];
+  const horseState = state?.[characterId];
+  if (!config || !horseState) throw new TypeError("Cavalo Preto inválido.");
+  if (horseState.recruited || horseState.defeated) {
+    return {
+      id: `${characterId}-already-resolved`, startId: "resolved",
+      nodes: [node("resolved", config.displayName, "...")],
+    };
+  }
+
+  const hasFood = foodQuantity >= 2;
+  const nodes = [
+    node("greeting", config.displayName, "Prrrrrrrrrrrrfffff", null, [
+      choice("joker-greeting", 'Joker Pawn: "OII! você quer algo? OwO"', "food-offer"),
+      choice("makemake-greeting", 'Makemake: "Olá, tem algo a ofender também?"', "challenge-offer"),
+    ]),
+    node("food-offer", config.displayName, "Com certeza!!! prfffff", "food-question"),
+    node("food-question", config.displayName, `Você tem 2 ${config.foodName.toLocaleLowerCase("pt-BR")}?`, null, hasFood
+      ? [choice("give-food", `Entregar 2 ${config.foodName.toLocaleLowerCase("pt-BR")}`, "food-recruited", {
+          action: true, horseRecruit: characterId, speaker: "Joker Pawn",
+          speech: "Aqui estão! (づ｡◕‿‿◕｡)づ",
+        })]
+      : [choice("no-food", "Não temos alimentos...", "no-food-end", {
+          action: true, speaker: "Joker Pawn", speech: "Não temos peixes..." ,
+        })]),
+    node("no-food-end", config.displayName, "..."),
+    node("food-recruited", config.displayName, "Prrrr! Negócio fechado! Agora somos parceiros!"),
+    node("challenge-offer", config.displayName,
+      "Sim! Uma batalha de eu e meu amigo ali contra vocês! Vocês terão que dar 8 xeques-mates em mim e nele para ganhar. Eu darei como recompensa de treino 10 moedas GCCs.",
+      null, [
+        choice("accept-challenge", "Aceitar o desafio", "battle-ready"),
+        choice("reject-challenge", "Rejeitar", "challenge-declined"),
+      ]),
+    node("battle-ready", "Makemake", "Oito em cada um? Muito bem. Vamos acabar logo com isso."),
+    node("challenge-declined", config.displayName, "Prrrr... quando mudarem de ideia, estaremos por aqui."),
+  ];
+  if (characterId === "black-horse-b") {
+    nodes.find((entry) => entry.id === "no-food-end").text = "...";
+    nodes.find((entry) => entry.id === "no-food").text = "Não temos pães...";
+  }
+  return { id: `${characterId}-dialogue`, startId: "greeting", nodes };
+}
+
+export function markBlackHorseRecruited(state, characterId) {
+  if (!BLACK_HORSE_CONFIG[characterId] || !state?.[characterId]) return false;
+  state[characterId].recruited = true;
+  return true;
+}
+
+export function markBlackHorseDefeated(state, characterId) {
+  if (!BLACK_HORSE_CONFIG[characterId] || !state?.[characterId]) return false;
+  state[characterId].defeated = true;
+  return true;
+}
+
+export function areBothBlackHorsesResolved(state) {
+  return ["black-horse-a", "black-horse-b"].every((id) =>
+    Boolean(state?.[id]?.recruited || state?.[id]?.defeated)
+  );
+}
+
+export function areBothBlackHorsesRecruited(state) {
+  return ["black-horse-a", "black-horse-b"].every((id) => Boolean(state?.[id]?.recruited));
+}
+
+export function areBothBlackHorsesDefeated(state) {
+  return ["black-horse-a", "black-horse-b"].every((id) => Boolean(state?.[id]?.defeated));
+}
