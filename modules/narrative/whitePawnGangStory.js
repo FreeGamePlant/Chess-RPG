@@ -55,3 +55,20 @@ export function getWhitePawnChiefDialogue() {
     ],
   };
 }
+export function getWhitePawnGoldRockDialogue() {
+  return {
+    id: "white-pawn-gold-rock-challenge",
+    startId: "gold-greeting",
+    nodes: [
+      node("gold-greeting", "Peão Branco Chefe", "PARE TUDO! O que é ISSO que vocês estão carregando?!", "gold-joker"),
+      node("gold-joker", "Joker Pawn", "Uma pedrinha! (｡•̀ᴗ-)✧", "gold-chief"),
+      node("gold-chief", "Peão Branco Chefe", "PEDRINHA?! Isso é uma ROCHA MACIÇA DE OURO! Entreguem isso imediatamente!", "gold-makemake"),
+      node("gold-makemake", "Makemake", "Interessante. Então ela vale mais do que sua capacidade de manter a calma.", "gold-chief-threat"),
+      node("gold-chief-threat", "Peão Branco Chefe", "Guardas! Tomem a rocha! Quem vencer fica com ela!", "gold-joker-question"),
+      node("gold-joker-question", "Joker Pawn", "Mas ela é pesada... vocês vão conseguir carregar? (ಠ_ಠ)", "gold-chief-rule"),
+      node("gold-chief-rule", "Peão Branco Chefe", "Não precisamos carregar nada! Basta provar que vocês conseguem dar dez xeques-mates nos meus peões! Qualquer um deles! Dez vezes!", "gold-makemake-rule"),
+      node("gold-makemake-rule", "Makemake", "Dez xeques-mates? Você transformou uma disputa por ouro em uma aula prática de xadrez. Que evolução.", "gold-chief-start"),
+      node("gold-chief-start", "Peão Branco Chefe", "CHEGA DE CONVERSA! Guardas, às posições! A rocha será nossa!", "gold-rock-battle-ready"),
+    ],
+  };
+}
