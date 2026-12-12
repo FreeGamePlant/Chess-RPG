@@ -173,6 +173,7 @@ export function createBlackPawnArenaView(THREE, {
   let prisonMarker = null;
   const moveAnimations = new Map();
   const animationCallbacks = [];
+  let pendingRoundPresentationCallback = null;
   let lastRenderedBattleRound = initialBattle?.metadata?.battleRound ?? 1;
   const baseColors = [0xf2f2ee, 0x17191d];
 
@@ -550,63 +551,142 @@ export function createBlackPawnArenaView(THREE, {
     }
   }
 
+  function schedulePieceMovement(piece, model, targetSquare) {
+    const destination = squareToWorld(targetSquare, arenaFiles, arenaRanks);
+    const destinationVector = new THREE.Vector3(destination.x, 0, destination.z);
+    const isKnight = piece.type === "knight";
+    const isRook = piece.type === "rook";
+    const waypoints = isKnight || isRook
+      ? [destinationVector]
+      : getSquareBySquareWaypoints(THREE, model.userData.square, targetSquare, arenaFiles, arenaRanks);
+    const segments = [];
+    let segmentStart = model.position.clone();
+    for (const waypoint of waypoints) {
+      segments.push({ from: segmentStart, to: waypoint });
+      segmentStart = waypoint;
+    }
+    if (!segments.length) segments.push({ from: model.position.clone(), to: destinationVector });
+    const distance = model.position.distanceTo(destinationVector);
+    const duration = isKnight
+      ? 0.34
+      : isRook
+        ? Math.max(0.18, distance * 0.11)
+        : Math.max(0.16, segments.length * 0.16);
+    moveAnimations.set(piece.id, {
+      segments,
+      segmentIndex: 0,
+      elapsed: 0,
+      segmentDuration: duration / segments.length,
+      jumpHeight: isKnight ? 1.15 : isRook ? 0 : 0.42,
+    });
+    model.userData.square = targetSquare;
+  }
+
+  function beginRoundPresentation(battle, timerSnapshot) {
+    const horseA = battle.metadata?.checkmateProgress?.["black-horse-a-battle"];
+    const horseB = battle.metadata?.checkmateProgress?.["black-horse-b-battle"];
+    const gold = battle.metadata?.goldRockCheckmateProgress;
+    const progress = horseA && horseB
+      ? { count: (horseA.count ?? 0) + (horseB.count ?? 0), required: (horseA.required ?? 8) + (horseB.required ?? 8) }
+      : gold ?? battle.metadata?.checkmateProgress ?? { count: 0, required: 1 };
+    roundPresentationActive = true;
+    inputFrozen = true;
+    pendingRoundBattle = battle;
+    pendingRoundTimer = timerSnapshot;
+    abilityBar.style.pointerEvents = "none";
+    tipsButton.disabled = true;
+    const banner = document.createElement("div");
+    banner.className = "black-pawn-round-banner";
+    const panel = document.createElement("div");
+    panel.className = "black-pawn-round-banner__panel";
+    const label = document.createElement("div");
+    label.textContent = "VOCÊ GANHOU " + (progress.count ?? 0) + "/" + (progress.required ?? 1) + " VEZES! CONTINUE ASSIM!";
+    const countdown = document.createElement("strong");
+    countdown.className = "black-pawn-round-banner__count";
+    panel.append(label, countdown);
+    banner.append(panel);
+    viewport.append(banner);
+    let remaining = 5;
+    const renderRoundCountdown = () => {
+      countdown.textContent = remaining > 0 ? "PRÓXIMA RODADA EM " + remaining + "..." : "PREPARANDO TABULEIRO...";
+    };
+    renderRoundCountdown();
+    if (victoryCountdownTimer !== null) globalThis.clearInterval(victoryCountdownTimer);
+    victoryCountdownTimer = globalThis.setInterval(() => {
+      remaining -= 1;
+      renderRoundCountdown();
+      if (remaining <= 0) {
+        globalThis.clearInterval(victoryCountdownTimer);
+        victoryCountdownTimer = null;
+        banner.remove();
+        roundPresentationActive = false;
+        inputFrozen = false;
+        abilityBar.style.pointerEvents = "";
+        const latestBattle = pendingRoundBattle;
+        const latestTimer = pendingRoundTimer;
+        pendingRoundBattle = null;
+        pendingRoundTimer = null;
+        if (latestBattle) {
+          // A nova formação só aparece depois da animação e da contagem.
+          for (const piece of latestBattle.pieces) {
+            const model = pieceModels.get(piece.id);
+            if (!model) continue;
+            model.visible = piece.status === "active";
+            if (piece.status === "active") {
+              const position = squareToWorld(piece.position, arenaFiles, arenaRanks);
+              model.position.set(position.x, 0, position.z);
+              model.userData.square = piece.position;
+            }
+            moveAnimations.delete(piece.id);
+          }
+          update(latestBattle, latestTimer);
+        }
+      }
+    }, 1000);
+  }
+
   function update(battle, timerSnapshot = null) {
     if (!battle) return;
     const currentBattleRound = battle.metadata?.battleRound ?? 1;
     const roundWasReset = currentBattleRound !== lastRenderedBattleRound;
-    if (roundPresentationActive) {
+    if (roundPresentationActive || pendingRoundPresentationCallback) {
       pendingRoundBattle = battle;
       pendingRoundTimer = timerSnapshot;
       return;
     }
     if (roundWasReset && battle.status === "active") {
-      const horseA = battle.metadata?.checkmateProgress?.["black-horse-a-battle"];
-      const horseB = battle.metadata?.checkmateProgress?.["black-horse-b-battle"];
-      const gold = battle.metadata?.goldRockCheckmateProgress;
-      const progress = horseA && horseB
-        ? { count: (horseA.count ?? 0) + (horseB.count ?? 0), required: (horseA.required ?? 8) + (horseB.required ?? 8) }
-        : gold ?? battle.metadata?.checkmateProgress ?? { count: 0, required: 1 };
-      roundPresentationActive = true;
       inputFrozen = true;
-      pendingRoundBattle = battle;
-      pendingRoundTimer = timerSnapshot;
       abilityBar.style.pointerEvents = "none";
       tipsButton.disabled = true;
-      const banner = document.createElement("div");
-      banner.className = "black-pawn-round-banner";
-      const panel = document.createElement("div");
-      panel.className = "black-pawn-round-banner__panel";
-      const label = document.createElement("div");
-      label.textContent = "VOCÊ GANHOU " + (progress.count ?? 0) + "/" + (progress.required ?? 1) + " VEZES! CONTINUE ASSIM!";
-      const countdown = document.createElement("strong");
-      countdown.className = "black-pawn-round-banner__count";
-      panel.append(label, countdown);
-      banner.append(panel);
-      viewport.append(banner);
-      let remaining = 5;
-      const renderRoundCountdown = () => {
-        countdown.textContent = remaining > 0 ? "PRÓXIMA RODADA EM " + remaining + "..." : "PREPARANDO TABULEIRO...";
-      };
-      renderRoundCountdown();
-      lastRenderedBattleRound = currentBattleRound;
-      if (victoryCountdownTimer !== null) globalThis.clearInterval(victoryCountdownTimer);
-      victoryCountdownTimer = globalThis.setInterval(() => {
-        remaining -= 1;
-        renderRoundCountdown();
-        if (remaining <= 0) {
-          globalThis.clearInterval(victoryCountdownTimer);
-          victoryCountdownTimer = null;
-          banner.remove();
-          roundPresentationActive = false;
-          inputFrozen = false;
-          abilityBar.style.pointerEvents = "";
-          const latestBattle = pendingRoundBattle;
-          const latestTimer = pendingRoundTimer;
-          pendingRoundBattle = null;
-          pendingRoundTimer = null;
-          if (latestBattle) update(latestBattle, latestTimer);
+      const transitionPositions = battle.metadata?.roundTransitionFromPositions ?? {};
+      for (const piece of battle.pieces) {
+        const model = pieceModels.get(piece.id);
+        if (!model) continue;
+        model.visible = piece.status === "active";
+        if (piece.status !== "active") {
+          moveAnimations.delete(piece.id);
+          continue;
         }
-      }, 1000);
+        const transitionSquare = transitionPositions[piece.id];
+        if (transitionSquare && model.userData.square !== transitionSquare) {
+          schedulePieceMovement(piece, model, transitionSquare);
+        }
+        model.userData.pieceColor = piece.color;
+      }
+      lastRenderedBattleRound = currentBattleRound;
+      pendingRoundBattle = battle;
+      pendingRoundTimer = timerSnapshot;
+      pendingRoundPresentationCallback = () => {
+        pendingRoundPresentationCallback = null;
+        const latestBattle = pendingRoundBattle ?? battle;
+        const latestTimer = pendingRoundTimer ?? timerSnapshot;
+        beginRoundPresentation(latestBattle, latestTimer);
+      };
+      if (moveAnimations.size === 0) {
+        const callback = pendingRoundPresentationCallback;
+        pendingRoundPresentationCallback = null;
+        callback?.();
+      }
       return;
     }
     if (roundWasReset) {
@@ -625,35 +705,10 @@ export function createBlackPawnArenaView(THREE, {
       if (roundWasReset || !model.userData.square) {
         model.position.set(destination.x, 0, destination.z);
         moveAnimations.delete(piece.id);
+        model.userData.square = piece.position;
       } else if (model.userData.square !== piece.position) {
-        const destinationVector = new THREE.Vector3(destination.x, 0, destination.z);
-        const isKnight = piece.type === "knight";
-        const isRook = piece.type === "rook";
-        const waypoints = isKnight || isRook
-          ? [destinationVector]
-          : getSquareBySquareWaypoints(THREE, model.userData.square, piece.position, arenaFiles, arenaRanks);
-        const segments = [];
-        let segmentStart = model.position.clone();
-        for (const waypoint of waypoints) {
-          segments.push({ from: segmentStart, to: waypoint });
-          segmentStart = waypoint;
-        }
-        if (!segments.length) segments.push({ from: model.position.clone(), to: destinationVector });
-        const distance = model.position.distanceTo(destinationVector);
-        const duration = isKnight
-          ? 0.34
-          : isRook
-            ? Math.max(0.18, distance * 0.11)
-            : Math.max(0.16, segments.length * 0.16);
-        moveAnimations.set(piece.id, {
-          segments,
-          segmentIndex: 0,
-          elapsed: 0,
-          segmentDuration: duration / segments.length,
-          jumpHeight: isKnight ? 1.15 : isRook ? 0 : 0.42,
-        });
+        schedulePieceMovement(piece, model, piece.position);
       }
-      model.userData.square = piece.position;
       model.userData.pieceColor = piece.color;
     }
     timerLabel.textContent = timerSnapshot?.formatted ?? "03:00";
@@ -838,6 +893,11 @@ export function createBlackPawnArenaView(THREE, {
     const movingMakemake = pieceModels.get("makemake-battle");
     if (movingMakemake) auraCloud.position.set(movingMakemake.position.x, 0, movingMakemake.position.z);
     updateMoveWarnings();
+    if (moveAnimations.size === 0 && pendingRoundPresentationCallback) {
+      const callback = pendingRoundPresentationCallback;
+      pendingRoundPresentationCallback = null;
+      callback();
+    }
     if (moveAnimations.size === 0 && !inputFrozen) {
       while (animationCallbacks.length) animationCallbacks.shift()();
     }
@@ -1096,6 +1156,7 @@ export function createBlackPawnArenaView(THREE, {
         model.userData.square = piece.position;
       }
       moveAnimations.clear();
+      pendingRoundPresentationCallback = null;
       animationCallbacks.length = 0;
       return true;
     },
