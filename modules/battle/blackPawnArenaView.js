@@ -557,9 +557,14 @@ export function createBlackPawnArenaView(THREE, {
     const aura = battle.metadata?.makemakeAura;
     auraLabel.textContent = `Aura de Makemake: ${aura?.aura ?? 0}/${aura?.maximum ?? 10}`;
     const elimination = battle.metadata?.eliminationProgress;
+    const goldRockProgress = battle.metadata?.goldRockCheckmateProgress;
     const horseProgress = battle.metadata?.checkmateProgress?.["black-horse-a-battle"];
     const secondHorseProgress = battle.metadata?.checkmateProgress?.["black-horse-b-battle"];
-    if (horseProgress && secondHorseProgress) {
+    if (goldRockProgress) {
+      if (progressTitle) progressTitle.textContent = "XEQUES-MATES NOS PEÕES BRANCOS";
+      progressLabel.textContent = `${goldRockProgress.count ?? 0}/${goldRockProgress.required ?? 10}`;
+      progressFill.style.width = `${Math.min(100, ((goldRockProgress.count ?? 0) / Math.max(1, goldRockProgress.required ?? 10)) * 100)}%`;
+    } else if (horseProgress && secondHorseProgress) {
       const a = horseProgress.count ?? 0;
       const b = secondHorseProgress.count ?? 0;
       if (progressTitle) progressTitle.textContent = "XEQUES-MATES POR CAVALO";
