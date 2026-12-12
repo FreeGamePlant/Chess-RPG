@@ -1664,7 +1664,7 @@ function acceptWhitePawnGoldExchange() {
     showLootNotification("A Rocha Maciça de Ouro não está mais no inventário do Bando.", "warning");
     return false;
   }
-  removeInventoryItem(characterInventories, holder, "massive-gold-rock", 1);
+  removeInventoryItem(characterInventories, holder, itemCatalog, "massive-gold-rock", 1);
   whitePawnArmyState.displayNames = whitePawnArmyCoordinates.map((_, index) =>
     whitePawnArmyState.displayNames[index] ?? `Peão Branco ${index + 1}`
   );
