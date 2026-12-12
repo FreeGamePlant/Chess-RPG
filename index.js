@@ -1377,7 +1377,9 @@ function createInterface() {
         return 0;
       }
       if (choice.horseRecruit && !recruitBlackHorse(choice.horseRecruit)) {
-        choice.nextId = "food-question";
+        // Uma falha encerra esta tentativa; não volta à mesma pergunta com
+        // uma opção de entrega obsoleta, evitando o loop de diálogo.
+        choice.nextId = "no-food-end";
         choice.speech = "Ainda não consegui entregar os alimentos...";
       }
       const rawLabel = String(choice.label ?? "").trim();
