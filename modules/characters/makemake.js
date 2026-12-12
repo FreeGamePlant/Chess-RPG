@@ -222,10 +222,13 @@ function createFigure(THREE, options = {}) {
     puff.position.set(Math.sin(i * 2.1) * 0.12, 0.38 + i * 0.075, Math.cos(i * 1.7) * 0.1);
     purpleSmoke.add(puff);
   }
-  const eyeGlow = new THREE.PointLight(0x9b42ff, 0.65, 1.15);
-  eyeGlow.name = "makemakePurpleEyeGlow";
-  eyeGlow.position.set(0, 1.46, 0.39);
-  root.add(eyeGlow);
+  const eyeGlows = [-0.115, 0.115].map((x, index) => {
+    const glow = new THREE.PointLight(0x9b42ff, 0.38, 0.72);
+    glow.name = index === 0 ? "makemakeLeftEyeGlow" : "makemakeRightEyeGlow";
+    glow.position.set(x, 1.46, 0.36);
+    root.add(glow);
+    return glow;
+  });
 
   root.userData.characterId = MAKEMAKE.id;
   root.userData.aura = Math.max(0, Number(options.aura ?? 10));
@@ -234,6 +237,7 @@ function createFigure(THREE, options = {}) {
     const t = Number(timeSeconds) || 0;
     hatRig.position.y = auraActive ? 1.91 + Math.sin(t * 1.7) * 0.045 : 1.79;
     hatRig.rotation.z = auraActive ? Math.sin(t * 0.75) * 0.025 : 0;
+    hatRig.rotation.x = -0.12; // Inclinação discreta para trás, em direção à capa.
     bandMaterial.color.setHex(auraActive ? colors.hatBandPurple : colors.hatBandRed);
     purpleSmoke.visible = auraActive;
     purpleSmoke.children.forEach((puff, index) => {
@@ -243,8 +247,10 @@ function createFigure(THREE, options = {}) {
       puff.scale.setScalar(0.55 + Math.sin(t * 2 + index) * 0.18 + phase * 0.35);
       puff.material.opacity = auraActive ? 0.2 * (1 - phase) : 0;
     });
-    eyeGlow.color.setHex(auraActive ? 0x9b42ff : 0xffffff);
-    eyeGlow.intensity = auraActive ? 0.75 : 0.16;
+    eyeGlows.forEach((glow) => {
+      glow.color.setHex(auraActive ? 0x9b42ff : 0xffffff);
+      glow.intensity = auraActive ? 0.42 : 0.11;
+    });
     eye.emissive.setHex(auraActive ? 0x8c2cff : 0xffffff);
     eye.emissiveIntensity = auraActive ? 1.25 : 0.35;
     tailRig.rotation.x = Math.sin(t * 1.15) * 0.16;
