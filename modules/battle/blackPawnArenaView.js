@@ -53,7 +53,18 @@ function addArenaStyles() {
     .makemake-ability-status{position:fixed;right:22px;bottom:294px;z-index:29;width:205px;padding:7px 9px;background:rgba(12,13,18,.92);border:1px solid #9b75e8;color:#e5d5ff;font:8px/1.5 "Press Start 2P","Courier New",monospace;pointer-events:none;text-align:center}
     @media(max-width:600px){.makemake-ability-bar{right:7px;bottom:8px;transform:scale(.82);transform-origin:bottom right}.makemake-ability-status{right:10px;bottom:238px;width:175px}}
 
-    .black-pawn-victory-banner{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:40;width:min(900px,92vw);padding:18px 24px;border:4px solid #f0d69c;background:rgba(12,13,18,.96);box-shadow:0 0 0 5px #090c13,0 10px 32px #000b;color:#fff2d2;text-align:center;white-space:pre-line;font:clamp(10px,1.5vw,16px)/1.8 "Press Start 2P","Courier New",monospace;text-shadow:2px 2px #090c13;pointer-events:none;animation:victory-banner-in .35s ease-out both}\n    @keyframes victory-banner-in{from{opacity:0;translate:0 -14px}to{opacity:1;translate:0 0}}\n    .black-pawn-victory-banner{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:40;width:min(900px,92vw);padding:18px 24px;border:4px solid #f0d69c;background:rgba(12,13,18,.96);box-shadow:0 0 0 5px #090c13,0 10px 32px #000b;color:#fff2d2;text-align:center;font:clamp(10px,1.5vw,16px)/1.8 "Press Start 2P","Courier New",monospace;text-shadow:2px 2px #090c13;pointer-events:none;animation:victory-banner-in .35s ease-out both}
+    .black-pawn-victory-banner{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:40;width:min(900px,92vw);padding:18px 24px;border:4px solid #f0d69c;background:rgba(12,13,18,.96);box-shadow:0 0 0 5px #090c13,0 10px 32px #000b;color:#fff2d2;text-align:center;white-space:pre-line;font:clamp(10px,1.5vw,16px)/1.8 "Press Start 2P","Courier New",monospace;text-shadow:2px 2px #090c13;pointer-events:none;animation:victory-banner-in .35s ease-out both}\n    @keyframes victory-banner-in{from{opacity:0;translate:0 -14px}to{opacity:1;translate:0 0}}\n    .black-pawn-defeat-overlay{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at center,rgba(30,8,12,.78),rgba(0,0,0,.94));animation:defeat-overlay-in .55s ease-out both}
+    .black-pawn-defeat-overlay__panel{width:min(760px,94vw);padding:clamp(20px,4vw,38px);border:5px ridge #b98b56;background:linear-gradient(145deg,#261b1a,#100e12 72%);box-shadow:0 0 0 5px #09070a,0 18px 55px #000;color:#f4e6d0;text-align:center;font:clamp(10px,1.45vw,15px)/1.9 Georgia,serif;animation:defeat-panel-in .7s cubic-bezier(.16,.8,.2,1) both}
+    .black-pawn-defeat-overlay__title{margin:0 0 18px;color:#d9a18e;font:bold clamp(20px,4vw,34px)/1.2 Georgia,serif;letter-spacing:.08em;text-shadow:0 3px 0 #3a1717,0 0 20px #a22}
+    .black-pawn-defeat-overlay__actions{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:24px}
+    .black-pawn-defeat-overlay__actions button{min-width:190px;min-height:48px;padding:10px 16px;border:3px ridge #c39a65;background:linear-gradient(#75502f,#382416);color:#fff0d2;font:bold 13px Georgia,serif;cursor:pointer;box-shadow:0 4px 0 #09070a}
+    .black-pawn-defeat-overlay__actions button:hover{filter:brightness(1.2);transform:translateY(-1px)}
+    @keyframes defeat-overlay-in{from{opacity:0}to{opacity:1}}
+    @keyframes defeat-panel-in{from{opacity:0;transform:translateY(36px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
+    .black-pawn-round-banner{position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.72);animation:defeat-overlay-in .3s ease-out both}
+    .black-pawn-round-banner__panel{width:min(760px,94vw);padding:26px;border:4px ridge #d9b86c;background:linear-gradient(145deg,#252018,#100f12);box-shadow:0 0 0 5px #090c13,0 14px 42px #000b;color:#fff2d2;text-align:center;font:clamp(12px,1.8vw,18px)/1.8 Georgia,serif;animation:defeat-panel-in .45s ease-out both}
+    .black-pawn-round-banner__count{display:block;margin-top:16px;color:#f2cc78;font:bold clamp(34px,7vw,58px)/1 Georgia,serif;text-shadow:0 3px 0 #4a2d13}
+    .black-pawn-victory-banner{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:40;width:min(900px,92vw);padding:18px 24px;border:4px solid #f0d69c;background:rgba(12,13,18,.96);box-shadow:0 0 0 5px #090c13,0 10px 32px #000b;color:#fff2d2;text-align:center;font:clamp(10px,1.5vw,16px)/1.8 "Press Start 2P","Courier New",monospace;text-shadow:2px 2px #090c13;pointer-events:none;animation:victory-banner-in .35s ease-out both}
     @keyframes victory-banner-in{from{opacity:0;translate:0 -14px}to{opacity:1;translate:0 0}}
     .battle-piece-warning{position:absolute;transform:translate(-50%,-100%);font:30px/1 sans-serif;filter:drop-shadow(2px 3px 2px #08090d);animation:battle-warning-float 0.42s ease-out both,battle-warning-sway 0.78s ease-in-out 0.42s infinite alternate;white-space:nowrap}
     @keyframes battle-warning-float{from{opacity:0;translate:0 12px;scale:.7}to{opacity:1;translate:0 0;scale:1}}
@@ -404,6 +415,10 @@ export function createBlackPawnArenaView(THREE, {
   let inputFrozen = false;
   let victoryBanner = null;
   let victoryCountdownTimer = null;
+  let defeatOverlay = null;
+  let roundPresentationActive = false;
+  let pendingRoundBattle = null;
+  let pendingRoundTimer = null;
   let abilityPieceId = null;
   let abilityDestinations = [];
 
@@ -504,6 +519,61 @@ export function createBlackPawnArenaView(THREE, {
     if (!battle) return;
     const currentBattleRound = battle.metadata?.battleRound ?? 1;
     const roundWasReset = currentBattleRound !== lastRenderedBattleRound;
+    if (roundPresentationActive) {
+      pendingRoundBattle = battle;
+      pendingRoundTimer = timerSnapshot;
+      return;
+    }
+    if (roundWasReset && battle.status === "active") {
+      const horseA = battle.metadata?.checkmateProgress?.["black-horse-a-battle"];
+      const horseB = battle.metadata?.checkmateProgress?.["black-horse-b-battle"];
+      const gold = battle.metadata?.goldRockCheckmateProgress;
+      const progress = horseA && horseB
+        ? { count: (horseA.count ?? 0) + (horseB.count ?? 0), required: (horseA.required ?? 8) + (horseB.required ?? 8) }
+        : gold ?? battle.metadata?.checkmateProgress ?? { count: 0, required: 1 };
+      roundPresentationActive = true;
+      inputFrozen = true;
+      pendingRoundBattle = battle;
+      pendingRoundTimer = timerSnapshot;
+      abilityBar.style.pointerEvents = "none";
+      tipsButton.disabled = true;
+      const banner = document.createElement("div");
+      banner.className = "black-pawn-round-banner";
+      const panel = document.createElement("div");
+      panel.className = "black-pawn-round-banner__panel";
+      const label = document.createElement("div");
+      label.textContent = "VOCÊ GANHOU " + (progress.count ?? 0) + "/" + (progress.required ?? 1) + " VEZES! CONTINUE ASSIM!";
+      const countdown = document.createElement("strong");
+      countdown.className = "black-pawn-round-banner__count";
+      panel.append(label, countdown);
+      banner.append(panel);
+      viewport.append(banner);
+      let remaining = 5;
+      const renderRoundCountdown = () => {
+        countdown.textContent = remaining > 0 ? "PRÓXIMA RODADA EM " + remaining + "..." : "PREPARANDO TABULEIRO...";
+      };
+      renderRoundCountdown();
+      lastRenderedBattleRound = currentBattleRound;
+      if (victoryCountdownTimer !== null) globalThis.clearInterval(victoryCountdownTimer);
+      victoryCountdownTimer = globalThis.setInterval(() => {
+        remaining -= 1;
+        renderRoundCountdown();
+        if (remaining <= 0) {
+          globalThis.clearInterval(victoryCountdownTimer);
+          victoryCountdownTimer = null;
+          banner.remove();
+          roundPresentationActive = false;
+          inputFrozen = false;
+          abilityBar.style.pointerEvents = "";
+          const latestBattle = pendingRoundBattle;
+          const latestTimer = pendingRoundTimer;
+          pendingRoundBattle = null;
+          pendingRoundTimer = null;
+          if (latestBattle) update(latestBattle, latestTimer);
+        }
+      }, 1000);
+      return;
+    }
     if (roundWasReset) {
       moveAnimations.clear();
       lastRenderedBattleRound = currentBattleRound;
@@ -697,7 +767,7 @@ export function createBlackPawnArenaView(THREE, {
     const movingMakemake = pieceModels.get("makemake-battle");
     if (movingMakemake) auraCloud.position.set(movingMakemake.position.x, 0, movingMakemake.position.z);
     updateMoveWarnings();
-    if (moveAnimations.size === 0) {
+    if (moveAnimations.size === 0 && !inputFrozen) {
       while (animationCallbacks.length) animationCallbacks.shift()();
     }
   }
@@ -889,6 +959,11 @@ export function createBlackPawnArenaView(THREE, {
     }
     victoryBanner?.remove();
     victoryBanner = null;
+    defeatOverlay?.remove();
+    defeatOverlay = null;
+    roundPresentationActive = false;
+    pendingRoundBattle = null;
+    pendingRoundTimer = null;
     warningLayer.remove();
     abilityBar.remove();
     abilityStatus.remove();
@@ -967,9 +1042,43 @@ export function createBlackPawnArenaView(THREE, {
     },
     afterAnimations(callback) {
       if (typeof callback !== "function") return false;
-      if (moveAnimations.size === 0) callback();
-      else animationCallbacks.push(callback);
+      if (inputFrozen || moveAnimations.size > 0) animationCallbacks.push(callback);
+      else callback();
       return true;
+    },
+    showDefeatPresentation(message, { onRestart, onExit } = {}) {
+      inputFrozen = true;
+      abilityBar.style.pointerEvents = "none";
+      tipsButton.disabled = true;
+      if (defeatOverlay) return;
+      defeatOverlay = document.createElement("div");
+      defeatOverlay.className = "black-pawn-defeat-overlay";
+      defeatOverlay.setAttribute("role", "dialog");
+      defeatOverlay.setAttribute("aria-modal", "true");
+      const panel = document.createElement("div");
+      panel.className = "black-pawn-defeat-overlay__panel";
+      const heading = document.createElement("h2");
+      heading.className = "black-pawn-defeat-overlay__title";
+      heading.textContent = "VOCÊ PERDEU";
+      const description = document.createElement("p");
+      description.textContent = message || "Sua jogada deixou um dos protagonistas em ameaça.";
+      const question = document.createElement("p");
+      question.textContent = "RECOMEÇAR?";
+      const actions = document.createElement("div");
+      actions.className = "black-pawn-defeat-overlay__actions";
+      const restart = document.createElement("button");
+      restart.type = "button";
+      restart.textContent = "RECOMEÇAR";
+      const exit = document.createElement("button");
+      exit.type = "button";
+      exit.textContent = "SAIR DA BATALHA";
+      restart.addEventListener("click", () => { defeatOverlay?.remove(); defeatOverlay = null; onRestart?.(); }, { once: true });
+      exit.addEventListener("click", () => { defeatOverlay?.remove(); defeatOverlay = null; onExit?.(); }, { once: true });
+      actions.append(restart, exit);
+      panel.append(heading, description, question, actions);
+      defeatOverlay.append(panel);
+      viewport.append(defeatOverlay);
+      restart.focus();
     },
     destroy,
     clearSelection() {
