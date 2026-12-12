@@ -3395,6 +3395,86 @@ function getPartyMembers() {
   return members.filter((member) => member.model?.position && member.model.visible !== false);
 }
 
+const BATTLE_ENEMY_CHARACTER_IDS = Object.freeze({
+  "black-pawn-r14": "black-pawn-a",
+  "black-bishop-x9": "black-bishop-a",
+  "black-pawn-y10": "black-pawn-b",
+  "black-horse-a-battle": "black-horse-a",
+  "black-horse-b-battle": "black-horse-b",
+});
+
+function addPartyAlliesToBattle(battle) {
+  if (!battle?.board?.files || !battle?.board?.ranks || !Array.isArray(battle.pieces)) {
+    throw new Error("Não foi possível preparar o Bando: a arena não possui um tabuleiro válido.");
+  }
+  const files = typeof battle.board.files === "string"
+    ? [...battle.board.files] : [...battle.board.files].map(String);
+  const ranks = typeof battle.board.ranks === "string"
+    ? [...battle.board.ranks] : [...battle.board.ranks].map(String);
+  const blocked = new Set((battle.board.obstacles ?? []).map((obstacle) => obstacle.square));
+  const occupied = new Set(battle.pieces
+    .filter((piece) => piece.status === "active" && piece.position)
+    .map((piece) => piece.position));
+  const representedCharacterIds = new Set(battle.pieces
+    .map((piece) => piece.attributes?.characterId)
+    .filter(Boolean));
+  const party = getPartyMembers().filter((member) =>
+    !["joker-pawn", "makemake"].includes(member.id) &&
+    !representedCharacterIds.has(member.id) &&
+    !Object.values(BATTLE_ENEMY_CHARACTER_IDS).includes(member.id)
+  );
+  const addedPieces = [];
+
+  for (const member of party) {
+    const alreadyOnEnemySide = battle.pieces.some((piece) =>
+      BATTLE_ENEMY_CHARACTER_IDS[piece.id] === member.id
+    );
+    if (alreadyOnEnemySide) continue;
+
+    const position = ranks.flatMap((rank) => files.map((file) => file + rank))
+      .find((square) => !blocked.has(square) && !occupied.has(square));
+    if (!position) {
+      throw new Error("Não há casas livres suficientes para posicionar todos os aliados do Bando nesta arena.");
+    }
+
+    const type = member.id.includes("horse") ? "knight"
+      : member.id.includes("bishop") ? "bishop" : "pawn";
+    const pieceId = `party-${member.id}-battle`;
+    const piece = {
+      id: pieceId,
+      type,
+      color: "white",
+      position,
+      name: getPartyMemberDisplayName(member.id),
+      status: "active",
+      capturedBy: null,
+      attributes: {
+        characterId: member.id,
+        arenaId: battle.metadata?.arenaId ?? battle.id,
+        isPartyAlly: true,
+        ...(type === "pawn" ? { movementDirection: 1, hasReversedDirection: false } : {}),
+      },
+    };
+    addedPieces.push(piece);
+    occupied.add(position);
+    representedCharacterIds.add(member.id);
+  }
+
+  if (!addedPieces.length) return battle;
+  return {
+    ...battle,
+    pieces: [...battle.pieces, ...addedPieces],
+    metadata: {
+      ...battle.metadata,
+      participantCharacterIds: [...new Set([
+        ...(battle.metadata?.participantCharacterIds ?? ["joker-pawn", "makemake"]),
+        ...addedPieces.map((piece) => piece.attributes.characterId),
+      ])],
+      partyBattlePieceIds: addedPieces.map((piece) => piece.id),
+    },
+  };
+}
+
 function ensureCharacterExplorationSession(characterId) {
   const member = getPartyMembers().find((entry) => entry.id === characterId);
   if (!member?.model || explorationSession?.status !== "active") return null;
