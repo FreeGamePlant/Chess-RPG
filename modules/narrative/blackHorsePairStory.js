@@ -12,7 +12,7 @@ export const BLACK_HORSE_CONFIG = Object.freeze({
     xp: 371, mastery: 3, gcc: 15, battleMateTarget: 8,
   }),
   "black-horse-b": Object.freeze({
-    coordinate: "i23", displayName: "Cavalo Preto B", foodId: "bread", foodName: "Pães",
+    coordinate: "i23", displayName: "Cavalo Preto B", foodId: "bread", foodName: "Pão",
     xp: 371, mastery: 3, gcc: 15, battleMateTarget: 8,
   }),
 });
@@ -69,7 +69,8 @@ export function getBlackHorseDialogue(characterId, state, foodQuantity = 0) {
     };
   }
 
-  const hasFood = foodQuantity >= 2;
+  const requiredFoodQuantity = characterId === "black-horse-b" ? 1 : 2;
+  const hasFood = foodQuantity >= requiredFoodQuantity;
   const horseName = horseState.displayName || config.displayName;
   const nodes = [
     node("greeting", horseName, "Prrrrrrrrrrrrfffff", null, [
@@ -77,13 +78,13 @@ export function getBlackHorseDialogue(characterId, state, foodQuantity = 0) {
       choice("makemake-greeting", 'Makemake: "Olá, tem algo a ofender também?"', "challenge-offer"),
     ]),
     node("food-offer", horseName, "Com certeza!!! prfffff", "food-question"),
-    node("food-question", horseName, `Você tem 2 ${config.foodName.toLocaleLowerCase("pt-BR")}?`, null, hasFood
-      ? [choice("give-food", `Entregar 2 ${config.foodName.toLocaleLowerCase("pt-BR")}`, "food-recruited", {
+    node("food-question", horseName, `Você tem ${requiredFoodQuantity} ${config.foodName.toLocaleLowerCase("pt-BR")}${requiredFoodQuantity > 1 ? "?" : "?"}`, null, hasFood
+      ? [choice("give-food", `Entregar ${requiredFoodQuantity} ${config.foodName.toLocaleLowerCase("pt-BR")}`, "food-recruited", {
           action: true, horseRecruit: characterId, speaker: "Joker Pawn",
           speech: "Aqui estão! (づ｡◕‿‿◕｡)づ",
         })]
       : [choice("no-food", "Não temos alimentos...", "no-food-end", {
-          action: true, speaker: "Joker Pawn", speech: `Não temos ${config.foodName.toLocaleLowerCase("pt-BR")}...`,
+          action: true, speaker: "Joker Pawn", speech: `Não temos ${config.foodName.toLocaleLowerCase("pt-BR")}${requiredFoodQuantity > 1 ? " suficientes" : ""}...`,
         })]),
     node("no-food-end", horseName, "..."),
     node("food-recruited", horseName, "Prrrr! Negócio fechado! Agora somos parceiros!"),
