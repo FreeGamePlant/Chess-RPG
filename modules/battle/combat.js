@@ -56,6 +56,7 @@ export function resolveCombatMove({
   promotionType = null,
   castlingRights = null,
   legalMoves = null,
+  allowCustomCoordinates = false,
 }) {
   validateBattleType(battleType);
 
@@ -88,7 +89,9 @@ export function resolveCombatMove({
     throw new Error(`Movimento ilegal: ${piece.position} para ${destination}.`);
   }
 
-  const target = getPieceAt(pieces, destination);
+  const target = allowCustomCoordinates
+    ? pieces.find((current) => current.status === "active" && current.position === destination) ?? null
+    : getPieceAt(pieces, destination);
 
   if (target?.type === PIECE_TYPES.KING) {
     throw new Error("O rei não é capturado: a batalha termina por xeque-mate.");
@@ -106,7 +109,11 @@ export function resolveCombatMove({
     });
   }
 
-  nextPieces = movePiece(nextPieces, piece.id, destination);
+  nextPieces = allowCustomCoordinates
+    ? nextPieces.map((current) => current.id === piece.id
+        ? { ...current, position: destination, status: "active" }
+        : current)
+    : movePiece(nextPieces, piece.id, destination);
 
   // Se o rei percorreu duas colunas, a jogada foi um roque:
   // a torre correspondente também precisa ser deslocada.
