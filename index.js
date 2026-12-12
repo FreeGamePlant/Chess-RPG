@@ -1235,6 +1235,196 @@ function createInterface() {
   return { menus, dialogs, notifications };
 }
 
+function removeWhitePawnGangFromWorld() {
+  const coordinates = ["b10", "a9", "c9", "a8", "b8", "a7", "b7", "c7", "a6", "c6", "d6"];
+  for (const coordinate of coordinates) {
+    const piece = board?.pieces?.find((entry) => entry.coordinate === coordinate);
+    if (piece?.model) {
+      piece.model.visible = false;
+      piece.model.parent?.remove(piece.model);
+      piece.model = null;
+    }
+    if (piece) {
+      const parsed = parseKingdomCoordinate(coordinate, board.mapData.rows);
+      if (parsed) {
+        const index = parsed.row * board.mapData.cols + parsed.column;
+        if (board.mapData.cells[index]?.piece) board.mapData.cells[index].piece = null;
+      }
+      if (piece.id) unregisterTileOccupant(tileOccupancy, piece.id);
+    }
+    unregisterTileOccupant(tileOccupancy, `map-piece-${coordinate}`);
+  }
+  whitePawnGangCleared = true;
+}
+
+function startWhitePawnGangBattle() {
+  battleVictoryPresentationPending = false;
+  if (blackPawnArenaView || !world || !cameraController || !renderer || whitePawnGangCleared) return false;
+  const camera = cameraController.camera;
+  const controls = cameraController.controls;
+  blackPawnBattleRestoreState = {
+    worldVisible: world.root.visible,
+    background: world.scene.background?.clone?.() ?? world.scene.background,
+    cameraPosition: camera.position.clone(),
+    cameraQuaternion: camera.quaternion.clone(),
+    cameraFov: camera.fov,
+    cameraUp: camera.up.clone(),
+    controlsEnabled: controls?.enabled ?? false,
+    controlsTarget: controls?.target?.clone?.() ?? new THREE.Vector3(),
+    playerPosition: playerModel.position.clone(),
+    companionPosition: companionModel.position.clone(),
+  };
+
+  clearWorldInput(explorationController);
+  setWorldControlsEnabled(explorationController, false);
+  letterbox?.close();
+  setGameState(GAME_STATES.BATTLE);
+  setWorldStatusBattleMode(worldStatusDisplay, true);
+  world.root.visible = false;
+  world.scene.background = new THREE.Color(0x000000);
+  if (controls) controls.enabled = false;
+  camera.up.set(0, 1, 0);
+  camera.position.set(0, 17.5, 19.5);
+  camera.fov = 43;
+  camera.lookAt(0, 0, 0);
+  if (controls?.target) {
+    controls.target.set(0, 0, 0);
+    controls.update();
+  }
+  camera.updateProjectionMatrix();
+
+  activeBattleKind = "white-pawns";
+  const makemakeProgress = getWorldPieceStatus(worldStatusDisplay, "makemake");
+  blackPawnBattleState = createWhitePawnGangBattle({
+    makemakeAura: {
+      maximum: makemakeProgress.auraMaximum ?? 10,
+      level: makemakeProgress.auraMaximumLevel ?? 0,
+      mastery: makemakeProgress.masteryPoints ?? 0,
+    },
+  });
+  const finishIfNeeded = () => {
+    if (blackPawnBattleState?.result !== "active") finishWhitePawnGangBattle(blackPawnBattleState.result);
+  };
+  const runEnemyTurn = () => {
+    if (!blackPawnArenaView || activeBattleKind !== "white-pawns" ||
+        blackPawnBattleState?.result !== "active" || blackPawnBattleState.turn !== "black") return;
+    try {
+      const move = chooseWhitePawnGangBotMove(blackPawnBattleState);
+      if (!move) {
+        blackPawnBattleState = skipWhitePawnGangBattleTurn(blackPawnBattleState, "no-legal-moves");
+      } else {
+        blackPawnBattleState = playWhitePawnGangBattleMove(blackPawnBattleState, move.pieceId, move.destination);
+      }
+      blackPawnArenaView.update(blackPawnBattleState, getWhitePawnGangBattleTimer(blackPawnBattleState));
+      finishIfNeeded();
+    } catch (error) {
+      showLootNotification(error.message, "warning");
+    }
+  };
+  const queueEnemyTurn = () => blackPawnArenaView?.afterAnimations(runEnemyTurn);
+
+  blackPawnArenaView = createBlackPawnArenaView(THREE, {
+    scene: world.scene, camera, renderer, viewport,
+    title: "CONFRONTO: OS 11 PEÕES BRANCOS",
+    enemyTurnLabel: "Gangue dos Peões Brancos",
+    battleCharacters: [
+      { id: "joker-pawn-battle", characterId: "joker-pawn" },
+      { id: "makemake-battle", characterId: "makemake" },
+      ...["b10", "a9", "c9", "a8", "b8", "a7", "b7", "c7", "a6", "c6", "d6"].map((coordinate) => ({
+        id: `white-pawn-guard-${coordinate}`, characterId: "pawn",
+        primaryColor: 0xe9e5dc, accentColor: 0xb8b0a2,
+      })),
+    ],
+    tipsLines: [
+      "1. O tabuleiro representa a região A6 até F12 do mapa original.",
+      "2. Elimine os onze peões brancos para vencer. Não existe xeque-mate nem recrutamento.",
+      "3. Casas com construções e água são obstáculos intransponíveis.",
+      "4. As construções ocupam F6, F7, F8 e B9; a água ocupa F9 e F10.",
+      "5. Joker Pawn e Makemake jogam juntos. Os peões brancos respondem em equipe.",
+      "Você tem 4 minutos. Se o tempo acabar, o confronto termina em empate.",
+    ],
+    getBattle: () => blackPawnBattleState,
+    getLegalMoves: (battle, pieceId) => getWhitePawnGangBattleLegalMoves(battle, pieceId),
+    onTipsDismiss: () => {
+      if (!blackPawnBattleState?.metadata) return;
+      const now = globalThis.performance?.now?.() ?? Date.now();
+      blackPawnBattleState.metadata.timerStartedAt = now;
+      blackPawnBattleState.metadata.timerDeadline = now + 240_000;
+      blackPawnArenaView?.update(blackPawnBattleState, getWhitePawnGangBattleTimer(blackPawnBattleState, now));
+    },
+    onMove: (pieceId, destination) => {
+      try {
+        blackPawnBattleState = playWhitePawnGangBattleMove(blackPawnBattleState, pieceId, destination);
+        blackPawnArenaView?.update(blackPawnBattleState, getWhitePawnGangBattleTimer(blackPawnBattleState));
+        finishIfNeeded();
+        if (blackPawnBattleState.result === "active" && blackPawnBattleState.turn === "black") queueEnemyTurn();
+      } catch (error) { showLootNotification(error.message, "warning"); }
+    },
+    onAbility: (abilityId, params) => {
+      try {
+        blackPawnBattleState = playWhitePawnGangMakemakeAbility(blackPawnBattleState, abilityId, params);
+        blackPawnArenaView?.update(blackPawnBattleState, getWhitePawnGangBattleTimer(blackPawnBattleState));
+        finishIfNeeded();
+        if (blackPawnBattleState.result === "active" && blackPawnBattleState.turn === "black") queueEnemyTurn();
+      } catch (error) { showLootNotification(error.message, "warning"); }
+    },
+  });
+  blackPawnArenaView.update(blackPawnBattleState, getWhitePawnGangBattleTimer(blackPawnBattleState));
+  letterbox?.openAfter(950);
+  return true;
+}
+
+function finishWhitePawnGangBattle(result) {
+  if (!blackPawnArenaView || !blackPawnBattleRestoreState || activeBattleKind !== "white-pawns") return;
+  if (result === "elimination" && !battleVictoryPresentationPending) {
+    battleVictoryPresentationPending = true;
+    blackPawnArenaView.showVictoryPresentation("VITÓRIA! OS 11 PEÕES BRANCOS FORAM ELIMINADOS!\\nO caminho até o baú está livre!", 5);
+    globalThis.setTimeout(() => finishWhitePawnGangBattle(result), 5000);
+    return;
+  }
+  letterbox?.close();
+  if (result === "elimination") removeWhitePawnGangFromWorld();
+  blackPawnArenaView.snapToBattleState(blackPawnBattleState);
+  blackPawnArenaView.destroy();
+  blackPawnArenaView = null;
+  blackPawnBattleState = null;
+  activeBattleKind = "pawn";
+  const saved = blackPawnBattleRestoreState;
+  blackPawnBattleRestoreState = null;
+  playerModel.position.copy(saved.playerPosition);
+  companionModel.position.copy(saved.companionPosition);
+  world.root.visible = saved.worldVisible;
+  world.scene.background = saved.background;
+  const restoredCamera = cameraController.camera;
+  restoredCamera.position.copy(saved.cameraPosition);
+  restoredCamera.quaternion.copy(saved.cameraQuaternion);
+  restoredCamera.up.copy(saved.cameraUp);
+  if (Number.isFinite(saved.cameraFov) && restoredCamera.isPerspectiveCamera) restoredCamera.fov = saved.cameraFov;
+  restoredCamera.updateProjectionMatrix();
+  if (cameraController.controls) {
+    cameraController.controls.enabled = saved.controlsEnabled;
+    cameraController.controls.target.copy(saved.controlsTarget);
+    cameraController.controls.update();
+  }
+  setCameraFollowTarget(cameraController, activeCharacterModel);
+  setGameState(GAME_STATES.EXPLORATION);
+  setWorldStatusBattleMode(worldStatusDisplay, false);
+  setWorldControlsEnabled(explorationController, false);
+  if (result === "elimination") {
+    showLootNotification("Vitória! Os onze guardas foram derrotados. O baú B6 está livre!", "success");
+  } else if (result === "timeout") {
+    showLootNotification("Tempo esgotado! Os onze guardas continuam protegendo o baú.", "warning");
+  } else {
+    showLootNotification("Joker Pawn ou Makemake foi derrotado. A batalha será reiniciada.", "warning");
+  }
+  letterbox?.openAfter(1000).then(() => {
+    if (result === "defeat") startWhitePawnGangBattle();
+    else if (explorationSession?.status === "active" && !getGameState().isPaused) {
+      setWorldControlsEnabled(explorationController, true);
+    }
+  });
+}
+
 function startBlackPawnBattle() {
   battleVictoryPresentationPending = false;
   if (blackPawnArenaView || !world || !cameraController || !renderer) return false;
