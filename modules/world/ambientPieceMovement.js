@@ -195,7 +195,20 @@ function finishMove(session, piece, move) {
   const board = session.board;
   piece.model.position.set(move.destination.x, move.destination.y, move.destination.z);
   if (piece.model.rotation && move.somersault) piece.model.rotation.x = move.originalRotationX;
-  completeTileMove(session.tileOccupancy, piece.id);
+  const completed = completeTileMove(session.tileOccupancy, piece.id);
+  if (!completed) {
+    // A reserva pode ter sido invalidada por uma troca de estado no mesmo frame.
+    // Nunca deixe o modelo avançar enquanto o registro continua na casa anterior.
+    const originKey = getTileKey(session.tileOccupancy, move.start);
+    if (originKey) teleportTileOccupant(session.tileOccupancy, piece.id, originKey);
+    piece.model.position.copy(move.start);
+    if (piece.model.rotation && move.somersault) piece.model.rotation.x = move.originalRotationX;
+    piece.coordinate = move.fromCoordinate;
+    piece.model.userData.coordinate = move.fromCoordinate;
+    piece.model.userData.ambientMoving = false;
+    piece.ambientMove = null;
+    return false;
+  }
 
   let finalCoordinate = move.destinationCoordinate;
   if (board.getCell(finalCoordinate)?.decor === "gateOpen") {
