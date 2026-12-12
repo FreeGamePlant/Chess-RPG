@@ -15,6 +15,42 @@ function squareToWorld(square, files = FILES, ranks = "12345") {
   };
 }
 
+// Gera uma casa intermediária por vez para peças que se deslocam saltando.
+// Cavalo e torre recebem tratamento próprio no controlador da animação.
+function getSquareBySquareWaypoints(fromSquare, toSquare, files, ranks) {
+  const fromFile = files.indexOf(String(fromSquare).charAt(0));
+  const toFile = files.indexOf(String(toSquare).charAt(0));
+  const fromRank = ranks.indexOf(String(fromSquare).slice(1));
+  const toRank = ranks.indexOf(String(toSquare).slice(1));
+  if ([fromFile, toFile, fromRank, toRank].some((value) => value < 0)) {
+    const destination = squareToWorld(toSquare, files, ranks);
+    return [new THREE.Vector3(destination.x, 0, destination.z)];
+  }
+
+  const deltaFile = toFile - fromFile;
+  const deltaRank = toRank - fromRank;
+  const steps = Math.max(Math.abs(deltaFile), Math.abs(deltaRank));
+  if (steps <= 1) {
+    const destination = squareToWorld(toSquare, files, ranks);
+    return [new THREE.Vector3(destination.x, 0, destination.z)];
+  }
+
+  const stepFile = Math.sign(deltaFile);
+  const stepRank = Math.sign(deltaRank);
+  const waypoints = [];
+  for (let step = 1; step <= steps; step += 1) {
+    const file = files[fromFile + stepFile * step];
+    const rank = ranks[fromRank + stepRank * step];
+    if (file === undefined || rank === undefined) {
+      const destination = squareToWorld(toSquare, files, ranks);
+      return [new THREE.Vector3(destination.x, 0, destination.z)];
+    }
+    const position = squareToWorld(file + rank, files, ranks);
+    waypoints.push(new THREE.Vector3(position.x, 0, position.z));
+  }
+  return waypoints;
+}
+
 function addArenaStyles() {
   if (document.getElementById("black-pawn-arena-styles")) return;
   const style = document.createElement("style");
@@ -253,7 +289,6 @@ export function createBlackPawnArenaView(THREE, {
       ? createCharacterModel(THREE, entry.characterId, "world", {
           primaryColor: entry.primaryColor,
           accentColor: entry.accentColor,
-          scale: 1,
         })
       : createBattleChessPieceModel(THREE, entry.characterId, {
           primaryColor: entry.primaryColor ?? 0xe8e1d1,
@@ -591,14 +626,31 @@ export function createBlackPawnArenaView(THREE, {
         model.position.set(destination.x, 0, destination.z);
         moveAnimations.delete(piece.id);
       } else if (model.userData.square !== piece.position) {
-        // A animação termina exatamente na casa lógica escolhida. Evita rotas
-        // artificiais que podiam levar a peça visualmente para outra região.
+        const destinationVector = new THREE.Vector3(destination.x, 0, destination.z);
+        const isKnight = piece.type === "knight";
+        const isRook = piece.type === "rook";
+        const waypoints = isKnight || isRook
+          ? [destinationVector]
+          : getSquareBySquareWaypoints(model.userData.square, piece.position, arenaFiles, arenaRanks);
+        const segments = [];
+        let segmentStart = model.position.clone();
+        for (const waypoint of waypoints) {
+          segments.push({ from: segmentStart, to: waypoint });
+          segmentStart = waypoint;
+        }
+        if (!segments.length) segments.push({ from: model.position.clone(), to: destinationVector });
+        const distance = model.position.distanceTo(destinationVector);
+        const duration = isKnight
+          ? 0.34
+          : isRook
+            ? Math.max(0.18, distance * 0.11)
+            : Math.max(0.16, segments.length * 0.16);
         moveAnimations.set(piece.id, {
-          from: model.position.clone(),
-          to: new THREE.Vector3(destination.x, 0, destination.z),
+          segments,
+          segmentIndex: 0,
           elapsed: 0,
-          duration: piece.type === "knight" ? 0.34 : 0.22,
-          jumpHeight: piece.type === "knight" ? 1.15 : 0.42,
+          segmentDuration: duration / segments.length,
+          jumpHeight: isKnight ? 1.15 : isRook ? 0 : 0.42,
         });
       }
       model.userData.square = piece.position;
@@ -632,6 +684,7 @@ export function createBlackPawnArenaView(THREE, {
       progressLabel.textContent = `${progressLabel.textContent} • ${battle.metadata.preVictoryNotice}`;
     }
     const makemakeModel = pieceModels.get("makemake-battle");
+    if (makemakeModel) makemakeModel.userData.aura = Math.max(0, Number(aura?.aura ?? 10));
     auraCloud.visible = Boolean(makemakeModel?.visible && (aura?.aura ?? 0) > 0);
     if (makemakeModel) auraCloud.position.set(makemakeModel.position.x, 0, makemakeModel.position.z);
     updateAbilityButtons(battle);
@@ -644,8 +697,8 @@ export function createBlackPawnArenaView(THREE, {
         const primaryColor = illusion.color === "white" ? 0xdedede : 0x252525;
         const accentColor = illusion.color === "white" ? 0xaaa49a : 0x080808;
         model = ["joker-pawn", "makemake"].includes(characterId)
-          ? createCharacterModel(THREE, characterId, "world", { scale: 0.9, primaryColor, accentColor })
-          : createBattleChessPieceModel(THREE, characterId, { scale: 0.9, primaryColor, accentColor });
+          ? createCharacterModel(THREE, characterId, "world", { primaryColor, accentColor })
+          : createBattleChessPieceModel(THREE, characterId, { primaryColor, accentColor });
         model.name = illusion.id;
         model.userData.isIllusion = true;
         group.add(model);
@@ -728,6 +781,14 @@ export function createBlackPawnArenaView(THREE, {
   function updateAnimations(deltaTime) {
     const dt = Math.max(0, Math.min(0.05, Number(deltaTime) || 0));
     auraElapsed += dt;
+
+    // Reproduz continuamente as animações originais dos personagens no World.
+    // Cada modelo mantém seu próprio estado visual, inclusive cópias/ilusões.
+    for (const model of [...pieceModels.values(), ...illusionModels.values()]) {
+      if (!model?.visible || typeof model.userData?.updateAnimation !== "function") continue;
+      model.userData.updateAnimation(auraElapsed, model.userData.aura ?? 10);
+    }
+
     auraParticles.forEach((particle, index) => {
       const angle = auraElapsed * (0.7 + index * 0.035) + index * (Math.PI * 2 / auraParticles.length);
       const radius = 0.48 + (index % 3) * 0.12;
@@ -744,13 +805,19 @@ export function createBlackPawnArenaView(THREE, {
         moveAnimations.delete(pieceId);
         continue;
       }
-      animation.elapsed = Math.min(animation.duration, animation.elapsed + dt);
-      const progress = animation.elapsed / animation.duration;
-      const eased = progress * progress * (3 - 2 * progress);
-      model.position.lerpVectors(animation.from, animation.to, eased);
+      const segment = animation.segments[animation.segmentIndex];
+      if (!segment) {
+        model.position.y = 0;
+        moveAnimations.delete(pieceId);
+        continue;
+      }
+      animation.elapsed = Math.min(animation.segmentDuration, animation.elapsed + dt);
+      const progress = animation.segmentDuration > 0 ? animation.elapsed / animation.segmentDuration : 1;
+      const eased = animation.jumpHeight > 0 ? progress * progress * (3 - 2 * progress) : progress;
+      model.position.lerpVectors(segment.from, segment.to, eased);
       model.position.y = Math.sin(progress * Math.PI) * animation.jumpHeight;
-      const dx = animation.to.x - animation.from.x;
-      const dz = animation.to.z - animation.from.z;
+      const dx = segment.to.x - segment.from.x;
+      const dz = segment.to.z - segment.from.z;
       if (Math.hypot(dx, dz) > 0.001) {
         const targetRotation = Math.atan2(dx, dz);
         let difference = targetRotation - model.rotation.y;
@@ -759,9 +826,13 @@ export function createBlackPawnArenaView(THREE, {
         model.rotation.y += difference * Math.min(1, dt * 12);
       }
       if (progress >= 1) {
-        model.position.copy(animation.to);
+        model.position.copy(segment.to);
         model.position.y = 0;
-        moveAnimations.delete(pieceId);
+        animation.segmentIndex += 1;
+        animation.elapsed = 0;
+        if (animation.segmentIndex >= animation.segments.length) {
+          moveAnimations.delete(pieceId);
+        }
       }
     }
     const movingMakemake = pieceModels.get("makemake-battle");
