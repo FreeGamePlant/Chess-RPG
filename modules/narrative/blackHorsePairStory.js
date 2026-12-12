@@ -35,6 +35,26 @@ export function createBlackHorseStoryState(saved = {}) {
     },
     pairBattleCompleted: Boolean(saved.pairBattleCompleted),
     pairBattleStarted: Boolean(saved.pairBattleStarted),
+    towerReleased: Boolean(saved.towerReleased),
+    towerOutcome: saved.towerOutcome === "recruited" || saved.towerOutcome === "defeated"
+      ? saved.towerOutcome : null,
+    towerLastNodeId: null,
+  };
+}
+
+export function getBlackRookDepartureDialogue(outcome) {
+  const defeated = outcome === "defeated";
+  return {
+    id: "black-rook-a-departure",
+    startId: "departure",
+    nodes: [{
+      id: "departure",
+      speaker: "Torre Preta A",
+      text: defeated
+        ? "Eita, vocês mataram os dois Cavaleiros do Centro? Tô fora, eu bato as minhas botas!"
+        : "Uau, os dois cavaleiros estão do seu lado! Bem, me retiro daqui...",
+      tension: 0.12,
+    }],
   };
 }
 
