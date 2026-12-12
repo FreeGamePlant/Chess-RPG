@@ -8,11 +8,11 @@ const choice = (id, label, nextId, extra = {}) => ({ id, label, nextId, ...extra
 
 export const BLACK_HORSE_CONFIG = Object.freeze({
   "black-horse-a": Object.freeze({
-    coordinate: "f20", displayName: "Cavalo Preto A", foodId: "fish", foodName: "Peixes",
+    coordinate: "f20", displayName: "Cavalo Preto A", foodId: "fish", foodName: "Peixes", foodQuantity: 2,
     xp: 371, mastery: 3, gcc: 15, battleMateTarget: 1,
   }),
   "black-horse-b": Object.freeze({
-    coordinate: "i23", displayName: "Cavalo Preto B", foodId: "bread", foodName: "Pão",
+    coordinate: "i23", displayName: "Cavalo Preto B", foodId: "bread", foodName: "Pão", foodQuantity: 1,
     xp: 371, mastery: 3, gcc: 15, battleMateTarget: 1,
   }),
 });
@@ -69,7 +69,7 @@ export function getBlackHorseDialogue(characterId, state, foodQuantity = 0) {
     };
   }
 
-  const requiredFoodQuantity = characterId === "black-horse-b" ? 1 : 2;
+  const requiredFoodQuantity = config.foodQuantity;
   const hasFood = foodQuantity >= requiredFoodQuantity;
   const horseName = horseState.displayName || config.displayName;
   const nodes = [
