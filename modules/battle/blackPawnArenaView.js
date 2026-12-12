@@ -622,6 +622,7 @@ export function createBlackPawnArenaView(THREE, {
         roundPresentationActive = false;
         inputFrozen = false;
         abilityBar.style.pointerEvents = "";
+        tipsButton.disabled = false;
         const latestBattle = pendingRoundBattle;
         const latestTimer = pendingRoundTimer;
         pendingRoundBattle = null;
