@@ -55,6 +55,7 @@ export function resolveCombatMove({
   battleType = BATTLE_TYPES.COMMON,
   promotionType = null,
   castlingRights = null,
+  legalMoves = null,
 }) {
   validateBattleType(battleType);
 
@@ -77,9 +78,11 @@ export function resolveCombatMove({
 
   // Em batalhas menores sem rei, usamos o movimento da peça e a ocupação
   // das casas. Quando há rei aliado, também aplicamos a segurança do rei.
-  const legal = hasOwnKing
-    ? isLegalMove(pieces, pieceId, destination, { castlingRights })
-    : getPseudoLegalMoves(pieces, pieceId).includes(destination);
+  const legal = Array.isArray(legalMoves)
+    ? legalMoves.includes(destination)
+    : hasOwnKing
+      ? isLegalMove(pieces, pieceId, destination, { castlingRights })
+      : getPseudoLegalMoves(pieces, pieceId).includes(destination);
 
   if (!legal) {
     throw new Error(`Movimento ilegal: ${piece.position} para ${destination}.`);
