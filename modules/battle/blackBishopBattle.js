@@ -203,10 +203,10 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
   const withBonus = addBattleTimeBonus(withWarnings, newlyMatedCount);
   const withNotice = bishopNewlyMated ? {
     ...withBonus,
-    metadata: { ...withWarnings.metadata, preVictoryNotice: createCheckmateProgressNotice(
+    metadata: { ...withBonus.metadata, preVictoryNotice: createCheckmateProgressNotice(
       "Bispo Preto A", Math.max(0, progress.required - progress.count)
     ) },
-  } : withWarnings;
+  } : withBonus;
   const rounded = bishopNewlyMated ? resetBattleFormation(withNotice, {
     playerStartPositions: { "joker-pawn-battle": "b1", "makemake-battle": "c1" },
     enemyPieceIds: ENEMIES,
@@ -258,10 +258,10 @@ export function playBlackBishopMakemakeAbility(battle, abilityId, params = {}) {
   const withBonus = addBattleTimeBonus(withWarnings, newlyMatedCount);
   const withNotice = bishopNewlyMated ? {
     ...withBonus,
-    metadata: { ...withWarnings.metadata, preVictoryNotice: createCheckmateProgressNotice(
+    metadata: { ...withBonus.metadata, preVictoryNotice: createCheckmateProgressNotice(
       "Bispo Preto A", Math.max(0, progress.required - progress.count)
     ) },
-  } : withWarnings;
+  } : withBonus;
   const rounded = bishopNewlyMated ? resetBattleFormation(withNotice, {
     playerStartPositions: { "joker-pawn-battle": "b1", "makemake-battle": "c1" },
     enemyPieceIds: ENEMIES,
