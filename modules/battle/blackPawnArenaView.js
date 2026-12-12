@@ -903,6 +903,14 @@ export function createBlackPawnArenaView(THREE, {
           prisonMarker.add(coil);
         }
         group.add(prisonMarker);
+        prisonMarker.scale.y = 0.05;
+        prisonMarker.userData.revealAt = performance.now();
+        prisonMarker.userData.pieceId = trappedPiece.id;
+      }
+      if (prisonMarker.userData.pieceId !== trappedPiece.id) {
+        prisonMarker.userData.pieceId = trappedPiece.id;
+        prisonMarker.userData.revealAt = performance.now();
+        prisonMarker.scale.y = 0.05;
       }
       const position = squareToWorld(trappedPiece.position, arenaFiles, arenaRanks);
       prisonMarker.position.set(position.x, 0.02, position.z);
@@ -997,6 +1005,11 @@ export function createBlackPawnArenaView(THREE, {
   function updateAnimations(deltaTime) {
     const dt = Math.max(0, Math.min(0.05, Number(deltaTime) || 0));
     auraElapsed += dt;
+    if (prisonMarker?.visible) {
+      const rise = Math.min(1, Math.max(0, (performance.now() - (prisonMarker.userData.revealAt ?? 0)) / 320));
+      prisonMarker.scale.y = rise;
+      prisonMarker.rotation.y += dt * 1.4;
+    }
 
     // Reproduz continuamente as animações originais dos personagens no World.
     // Cada modelo mantém seu próprio estado visual, inclusive cópias/ilusões.
