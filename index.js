@@ -18,8 +18,8 @@ import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
 import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=bishopHeight12x01stauntonMap01";
 import { createWorldController, clearWorldInput, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
-import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=controlSwitchLanding01";
-import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=whiteChiefStationary01";
+import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=reservedKeyExitTiles01";
+import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=reservedKeyExitTiles01";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
@@ -380,17 +380,36 @@ function applyCurrentPartyNamesToDialogue(dialogueNode) {
     ["Peão Preto", getPartyMemberDisplayName("black-pawn-a")],
     ["Bispo Preto", getPartyMemberDisplayName("black-bishop-a")],
   ];
-  const replace = (value) => replacements.reduce(
-    (text, [original, current]) => String(text ?? "").split(original).join(current),
-    value
-  );
-  dialogueNode.text = replace(dialogueNode.text);
+  const replace = (value) => {
+    let text = String(value ?? "");
+    const protectedNames = [
+      ["Peão Preto A", getPartyMemberDisplayName("black-pawn-a")],
+      ["Peão Preto B", getPartyMemberDisplayName("black-pawn-b")],
+      ["Bispo Preto A", getPartyMemberDisplayName("black-bishop-a")],
+    ];
+    const tokens = [];
+    protectedNames.forEach(([original, current], index) => {
+      const token = `\uE000FGP_PARTY_NAME_${index}\uE001`;
+      text = text.split(original).join(token);
+      tokens.push([token, current]);
+    });
+    text = text.split("Peão Preto").join(getPartyMemberDisplayName("black-pawn-a"));
+    text = text.split("Bispo Preto").join(getPartyMemberDisplayName("black-bishop-a"));
+    for (const [token, current] of tokens) text = text.split(token).join(current);
+    return text;
+  };
+  const isRecruitmentNameConfirmation = [
+    "rename-confirm", "bishop-name-confirm", "pawn-b-name-confirm",
+  ].includes(dialogueNode.id);
+  if (!isRecruitmentNameConfirmation) dialogueNode.text = replace(dialogueNode.text);
   if (resolvePartyCharacterIdBySpeaker(dialogueNode.speaker)) {
     dialogueNode.speaker = getPartyMemberDisplayName(resolvePartyCharacterIdBySpeaker(dialogueNode.speaker));
   }
-  for (const choice of dialogueNode.choices ?? []) {
-    choice.label = replace(choice.label);
-    if (typeof choice.speech === "string") choice.speech = replace(choice.speech);
+  if (!isRecruitmentNameConfirmation) {
+    for (const choice of dialogueNode.choices ?? []) {
+      choice.label = replace(choice.label);
+      if (typeof choice.speech === "string") choice.speech = replace(choice.speech);
+    }
   }
 }
 
