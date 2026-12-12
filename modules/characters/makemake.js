@@ -311,7 +311,7 @@ export function createMakemakeBattleModel(THREE, options = {}) {
   const character = createFigure(THREE, options);
   character.name = "battleCharacter";
   character.position.y = 0.16;
-  character.scale.setScalar(0.55);
+  character.scale.setScalar(1);
   model.add(character);
   model.scale.setScalar(options.scale ?? 1.5);
   return model;
