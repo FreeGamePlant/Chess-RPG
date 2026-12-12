@@ -1228,7 +1228,7 @@ export function createBlackPawnArenaView(THREE, {
       const description = document.createElement("p");
       description.textContent = message || "Sua jogada deixou um dos protagonistas em ameaça.";
       const question = document.createElement("p");
-      question.textContent = "RECOMEÇAR?";
+      question.textContent = "O que deseja fazer?";
       const actions = document.createElement("div");
       actions.className = "black-pawn-defeat-overlay__actions";
       const restart = document.createElement("button");
@@ -1267,10 +1267,10 @@ export function createBlackPawnArenaView(THREE, {
       actions.className = "black-pawn-timeout-overlay__actions";
       const restart = document.createElement("button");
       restart.type = "button";
-      restart.textContent = "RECOMEÇAR";
+      restart.textContent = "RECOMEÇAR?";
       const exit = document.createElement("button");
       exit.type = "button";
-      exit.textContent = "SAIR";
+      exit.textContent = "SAIR?";
       restart.addEventListener("click", () => { defeatOverlay?.remove(); defeatOverlay = null; onRestart?.(); }, { once: true });
       exit.addEventListener("click", () => { defeatOverlay?.remove(); defeatOverlay = null; onExit?.(); }, { once: true });
       actions.append(restart, exit);
