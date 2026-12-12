@@ -383,7 +383,8 @@ function syncGamepadAssignments(pads = getConnectedGamepads()) {
 
   const currentlyAssigned = new Set([...gamepadAssignments.values()].filter(Boolean));
   for (const characterId of previouslyAssigned) {
-    if (currentlyAssigned.has(characterId) || characterId === activeCharacterId) continue;
+    if (currentlyAssigned.has(characterId) ||
+        (!connectedGamepadIndexes.length && characterId === activeCharacterId)) continue;
     const session = explorationSessionsByCharacter.get(characterId);
     const member = party.find((entry) => entry.id === characterId);
     if (session && session !== explorationSession && member?.model) {
@@ -415,6 +416,7 @@ function isCharacterHumanControlled(characterId) {
 function handleBandoControllerAssignment(characterId) {
   const pads = getConnectedGamepads();
   if (pads.length < 2) return false;
+  const previouslyAssigned = new Set([...gamepadAssignments.values()].filter(Boolean));
   const currentIndex = pads.findIndex((pad) => gamepadAssignments.get(pad.index) === characterId);
   const nextSlot = currentIndex < 0 ? 0 : (currentIndex + 1) % (pads.length + 1);
 
@@ -436,6 +438,13 @@ function handleBandoControllerAssignment(characterId) {
       if (occupantWasManual) manuallyUnassignedGamepads.add(currentPad.index);
       else manuallyUnassignedGamepads.delete(currentPad.index);
     }
+  }
+  const currentlyAssigned = new Set([...gamepadAssignments.values()].filter(Boolean));
+  for (const formerCharacterId of previouslyAssigned) {
+    if (currentlyAssigned.has(formerCharacterId)) continue;
+    const session = explorationSessionsByCharacter.get(formerCharacterId);
+    const member = getPartyMembers().find((entry) => entry.id === formerCharacterId);
+    if (session && member?.model) switchExplorationCharacter(session, member.model, formerCharacterId);
   }
   refreshGlobalGCC();
   configurePartyFollowers();
