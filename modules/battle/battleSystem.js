@@ -16,7 +16,7 @@ import {
 import {
   BATTLE_TYPES,
   resolveCombatMove,
-} from "./combat.js?v=pawnEdgeFlip02";
+} from "./combat.js?v=customLegalMoves01";
 import { evaluateChessMove } from "./moveEvaluation.js?v=tacticalWarnings03";
 import { createMakemakeAuraState, restoreMakemakeAuraForCapture } from "./makemakeAura.js?v=auraSystem03";
 
