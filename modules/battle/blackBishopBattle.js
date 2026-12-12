@@ -7,8 +7,9 @@ import {
 import { getPseudoLegalMoves } from "../chess/movement.js?v=magicianMovement02";
 import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=abilities08";
 import {
-  createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, BATTLE_STATUS,
-} from "./battleSystem.js?v=tacticalWarnings05";
+  createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot,
+  resetBattleFormation, createCheckmateProgressNotice, BATTLE_STATUS,
+} from "./battleSystem.js?v=battleRounds02";
 
 const FILES = "abcd";
 const RANKS = "1234";
@@ -195,10 +196,20 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
         pawnWasMated: wasMated["black-pawn-y10"], winningPieceId: pieceId,
       })
     : progressed;
+  const withNotice = bishopNewlyMated ? {
+    ...withWarnings,
+    metadata: { ...withWarnings.metadata, preVictoryNotice: createCheckmateProgressNotice(
+      "Bispo Preto A", Math.max(0, progress.required - progress.count)
+    ) },
+  } : withWarnings;
+  const rounded = bishopNewlyMated ? resetBattleFormation(withNotice, {
+    playerStartPositions: { "joker-pawn-battle": "b1", "makemake-battle": "c1" },
+    enemyPieceIds: ENEMIES,
+  }) : withNotice;
   return {
-    ...withWarnings, result,
+    ...rounded, result,
     metadata: {
-      ...withWarnings.metadata,
+      ...rounded.metadata,
       pawnCaptured,
       pawnCheckmated: pawnMated || Boolean(battle.metadata?.pawnCheckmated),
     },
@@ -235,10 +246,20 @@ export function playBlackBishopMakemakeAbility(battle, abilityId, params = {}) {
         pawnWasMated: wasMated["black-pawn-y10"], winningPieceId: "makemake-battle",
       })
     : progressed;
+  const withNotice = bishopNewlyMated ? {
+    ...withWarnings,
+    metadata: { ...withWarnings.metadata, preVictoryNotice: createCheckmateProgressNotice(
+      "Bispo Preto A", Math.max(0, progress.required - progress.count)
+    ) },
+  } : withWarnings;
+  const rounded = bishopNewlyMated ? resetBattleFormation(withNotice, {
+    playerStartPositions: { "joker-pawn-battle": "b1", "makemake-battle": "c1" },
+    enemyPieceIds: ENEMIES,
+  }) : withNotice;
   return {
-    ...withWarnings, result,
+    ...rounded, result,
     metadata: {
-      ...withWarnings.metadata,
+      ...rounded.metadata,
       pawnCaptured: pawn?.status === "captured",
       pawnCheckmated: pawnMated || Boolean(battle.metadata?.pawnCheckmated),
     },
