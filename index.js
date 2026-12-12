@@ -89,6 +89,7 @@ import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/
 import { getWhitePawnChiefDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=staggeredLaughter01";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
 import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=partyBanter01";
+import { BLACK_HORSE_CONFIG, createBlackHorseStoryState, getBlackHorseDialogue, markBlackHorseRecruited } from "./modules/narrative/blackHorsePairStory.js?v=horseRecruit01";
 import {
   BLACK_BISHOP_COORDINATE,
   createBlackBishopStoryState,
@@ -129,6 +130,10 @@ let blackBishopModel = null;
 let blackBishopFollower = null;
 let blackPawnBModel = null;
 let blackPawnBFollower = null;
+let blackHorseAModel = null;
+let blackHorseBModel = null;
+let blackHorseAFollower = null;
+let blackHorseBFollower = null;
 let activeCharacterModel = null;
 let activeCharacterId = "joker-pawn";
 const gamepadAssignments = new Map(); // índice do controle -> ID da peça
@@ -181,6 +186,7 @@ let worldInteractions = null;
 let blackPawnStoryState = createBlackPawnStoryState();
 let blackBishopStoryState = createBlackBishopStoryState();
 let blackPawnBStoryState = createBlackPawnBStoryState();
+let blackHorseStoryState = createBlackHorseStoryState();
 let activeBattleKind = "pawn";
 let blackPawnBattleState = null;
 let blackPawnArenaView = null;
@@ -335,6 +341,8 @@ function getPartyCharacterIds() {
     ...(blackBishopStoryState.recruited && blackBishopModel ? ["black-bishop-a"] : []),
     ...((blackPawnBStoryState.recruited || blackBishopStoryState.pawnBRecruited) && blackPawnBModel
       ? ["black-pawn-b"] : []),
+    ...(blackHorseStoryState["black-horse-a"].recruited && blackHorseAModel ? ["black-horse-a"] : []),
+    ...(blackHorseStoryState["black-horse-b"].recruited && blackHorseBModel ? ["black-horse-b"] : []),
   ];
 }
 
@@ -491,6 +499,8 @@ function getPartyMemberDisplayName(characterId) {
   if (characterId === "black-pawn-a") return blackPawnStoryState.displayName;
   if (characterId === "black-bishop-a") return blackBishopStoryState.displayName;
   if (characterId === "black-pawn-b") return blackBishopStoryState.pawnBName || blackPawnBStoryState.displayName;
+  if (characterId === "black-horse-a") return blackHorseStoryState["black-horse-a"].displayName;
+  if (characterId === "black-horse-b") return blackHorseStoryState["black-horse-b"].displayName;
   return characterId;
 }
 
@@ -504,6 +514,8 @@ function resolvePartyCharacterIdBySpeaker(speaker) {
       normalized === getPartyMemberDisplayName("black-bishop-a").toLocaleLowerCase("pt-BR")) return "black-bishop-a";
   if (normalized === "peão preto b" ||
       normalized === getPartyMemberDisplayName("black-pawn-b").toLocaleLowerCase("pt-BR")) return "black-pawn-b";
+  if (["cavalo preto a", getPartyMemberDisplayName("black-horse-a").toLocaleLowerCase("pt-BR")].includes(normalized)) return "black-horse-a";
+  if (["cavalo preto b", getPartyMemberDisplayName("black-horse-b").toLocaleLowerCase("pt-BR")].includes(normalized)) return "black-horse-b";
   return null;
 }
 
@@ -515,6 +527,8 @@ function applyCurrentPartyNamesToDialogue(dialogueNode) {
       ["Peão Preto A", getPartyMemberDisplayName("black-pawn-a")],
       ["Peão Preto B", getPartyMemberDisplayName("black-pawn-b")],
       ["Bispo Preto A", getPartyMemberDisplayName("black-bishop-a")],
+      ["Cavalo Preto A", getPartyMemberDisplayName("black-horse-a")],
+      ["Cavalo Preto B", getPartyMemberDisplayName("black-horse-b")],
     ];
     const tokens = [];
     protectedNames.forEach(([original, current], index) => {
@@ -883,6 +897,8 @@ async function createScene() {
     else if (characterId === "black-pawn-b") {
       blackBishopStoryState.pawnBName = normalized;
       blackPawnBStoryState.displayName = normalized;
+    } else if (characterId === "black-horse-a" || characterId === "black-horse-b") {
+      blackHorseStoryState[characterId].displayName = normalized;
     }
     member.model.name = normalized;
     member.model.userData.displayName = normalized;
@@ -960,6 +976,8 @@ async function createScene() {
       "black-pawn-a": blackPawnModel,
       "black-bishop-a": blackBishopModel,
       "black-pawn-b": blackPawnBModel,
+      "black-horse-a": blackHorseAModel,
+      "black-horse-b": blackHorseBModel,
     })[characterId] ?? null,
     inventories: characterInventories,
     catalog: itemCatalog,
@@ -2626,6 +2644,8 @@ function getPartyMembers() {
     ...(blackBishopStoryState.recruited ? [{ id: "black-bishop-a", model: blackBishopModel }] : []),
     ...((blackPawnBStoryState.recruited || blackBishopStoryState.pawnBRecruited)
       ? [{ id: "black-pawn-b", model: blackPawnBModel }] : []),
+    ...(blackHorseStoryState["black-horse-a"].recruited ? [{ id: "black-horse-a", model: blackHorseAModel }] : []),
+    ...(blackHorseStoryState["black-horse-b"].recruited ? [{ id: "black-horse-b", model: blackHorseBModel }] : []),
   ];
   // Um aliado recrutado sem modelo é uma inconsistência real: não deve sumir
   // silenciosamente do ciclo Q nem dos sistemas de administração do grupo.
@@ -2693,7 +2713,9 @@ function getPartyFollowerSessions() {
     (blackPawnBStoryState.recruited || blackBishopStoryState.pawnBRecruited)
       ? blackPawnBModel : null,
   ].filter(Boolean);
-  return [blackPawnFollower, blackBishopFollower, blackPawnBFollower]
+  if (blackHorseStoryState["black-horse-a"].recruited) recruitedModels.push(blackHorseAModel);
+  if (blackHorseStoryState["black-horse-b"].recruited) recruitedModels.push(blackHorseBModel);
+  return [blackPawnFollower, blackBishopFollower, blackPawnBFollower, blackHorseAFollower, blackHorseBFollower]
     .filter((session) => session?.status === "active" &&
       recruitedModels.includes(session.follower));
 }
