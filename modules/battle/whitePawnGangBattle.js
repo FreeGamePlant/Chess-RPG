@@ -73,7 +73,8 @@ function finalizeGoldRockBattle(battle) {
         ...collected.metadata,
         preVictoryNotice: createCheckmateProgressNotice(
           newlyMatedIds.length === 1 ? "Peão Branco" : `${newlyMatedIds.length} Peões Brancos`,
-          remaining
+          remaining,
+          newlyMatedIds.length > 1
         ),
       },
       lastEvaluation: {
