@@ -14,7 +14,7 @@ import {
   cancelTileMove,
   teleportTileOccupant,
 } from "./tileOccupancy.js";
-import { parseKingdomCoordinate, formatKingdomCoordinate, getPairedDoorExit } from "./kingdomMapConfig.js";
+import { parseKingdomCoordinate, formatKingdomCoordinate, getPairedDoorExit, AI_RESERVED_COORDINATES } from "./kingdomMapConfig.js";
 
 export const STATIONARY_MAP_PIECES = Object.freeze([
   // Bispo preto que guarda a passagem da chave.
@@ -80,7 +80,8 @@ function coordinateAt(column, row, board) {
 }
 
 function isDestinationAvailable(session, piece, coordinate) {
-  if (!coordinate || !session.board.isWalkable(coordinate)) return false;
+  if (!coordinate || AI_RESERVED_COORDINATES.includes(coordinate) ||
+      !session.board.isWalkable(coordinate)) return false;
   if (session.board.isSquareOccupiedByPiece(coordinate)) return false;
   const position = session.board.getWorldPosition(coordinate);
   const key = position && getTileKey(session.tileOccupancy, position);
