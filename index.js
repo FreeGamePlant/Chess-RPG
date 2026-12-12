@@ -50,7 +50,7 @@ import {
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js?v=playerFormationReset01";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=worldPieceDesigns01";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=timeoutGameOver01";
 import {
   createWhitePawnGangBattle, getWhitePawnGangBattleLegalMoves,
   playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
@@ -1954,6 +1954,13 @@ function finishBattleAfterAnimations(finishHandler) {
 
 function finishWhitePawnGangBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState || !activeBattleKind.startsWith("white-pawns")) return;
+  if (result === "timeout") {
+    blackPawnArenaView.showTimeoutPresentation("O tempo acabou... Os onze guardas continuam protegendo o baú.", {
+      onRestart: () => finishWhitePawnGangBattle("timeout-restart"),
+      onExit: () => finishWhitePawnGangBattle("timeout-exit"),
+    });
+    return;
+  }
   if (result === "defeat") {
     blackPawnArenaView.showDefeatPresentation(
       "Sua jogada deixou Joker Pawn ou Makemake em ameaça. A batalha foi interrompida.",
@@ -1966,6 +1973,8 @@ function finishWhitePawnGangBattle(result) {
   }
   const defeatRestart = result === "defeat-restart";
   const defeatExit = result === "defeat-exit";
+  const timeoutRestart = result === "timeout-restart";
+  const timeoutExit = result === "timeout-exit";
   const goldRockChallenge = activeBattleKind === "white-pawns-gold-rock";
   const startGoldExchange = goldRockChallenge && result === "gold-rock-checkmate";
   const victory = goldRockChallenge ? result === "gold-rock-checkmate" : result === "elimination";
@@ -2013,15 +2022,17 @@ function finishWhitePawnGangBattle(result) {
     showLootNotification("Vitória! Os onze guardas foram derrotados. O baú B6 está livre!", "success");
   } else if (result === "gold-rock-checkmate") {
     showLootNotification("Vitória! Dez Peões Brancos receberam xeque-mate. A Rocha Maciça de Ouro permanece com o Bando.", "success");
-  } else if (result === "timeout") {
-    showLootNotification("Tempo esgotado! Os onze guardas continuam protegendo o baú.", "warning");
+  } else if (timeoutRestart) {
+    showLootNotification("Nova tentativa iniciada.", "info");
+  } else if (timeoutExit) {
+    showLootNotification("Você saiu da batalha. Os guardas continuam no local.", "info");
   } else if (defeatExit) {
     showLootNotification("Você saiu da batalha. Os guardas continuam no local.", "info");
   } else if (defeatRestart) {
     showLootNotification("Nova tentativa iniciada.", "info");
   }
   letterbox?.openAfter(1000).then(() => {
-    if (defeatRestart) startWhitePawnGangBattle();
+    if (defeatRestart || timeoutRestart) startWhitePawnGangBattle();
     else if (startGoldExchange) {
       setWorldControlsEnabled(explorationController, false);
       startDialogue(interfaceUI.dialogs, getWhitePawnGoldExchangeDialogue());
@@ -2595,6 +2606,13 @@ async function startBlackHorsePairBattle() {
 
 function finishBlackHorsePairBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState || activeBattleKind !== "horses") return;
+  if (result === "timeout") {
+    blackPawnArenaView.showTimeoutPresentation("O tempo acabou... Os dois Cavalos continuam no mapa.", {
+      onRestart: () => finishBlackHorsePairBattle("timeout-restart"),
+      onExit: () => finishBlackHorsePairBattle("timeout-exit"),
+    });
+    return;
+  }
   if (result === "defeat") {
     blackPawnArenaView.showDefeatPresentation(
       "Sua jogada deixou Joker Pawn ou Makemake em ameaça. A batalha foi interrompida.",
@@ -2607,6 +2625,8 @@ function finishBlackHorsePairBattle(result) {
   }
   const defeatRestart = result === "defeat-restart";
   const defeatExit = result === "defeat-exit";
+  const timeoutRestart = result === "timeout-restart";
+  const timeoutExit = result === "timeout-exit";
   if (result === "checkmate" && !battleVictoryPresentationPending) {
     battleVictoryPresentationPending = true;
     blackPawnArenaView.showVictoryPresentation("VITÓRIA! Os dois Cavalos receberam 8 xeques-mates!\nRecompensa: 10 GCC.", 5);
@@ -2627,8 +2647,10 @@ function finishBlackHorsePairBattle(result) {
       removeBlackHorseFromWorld(id);
     }
     message = "Os dois cavalos foram eliminados. Seus recursos foram recolhidos pelo Bando; não houve recompensa de desafio.";
-  } else if (result === "timeout") {
-    message = "Tempo esgotado! Os Cavalos continuam no mapa e podem ser desafiados novamente.";
+  } else if (timeoutRestart) {
+    message = "Nova tentativa iniciada.";
+  } else if (timeoutExit) {
+    message = "Você saiu da batalha. Os Cavalos continuam no mapa.";
   } else if (defeatRestart) {
     message = "Nova tentativa iniciada.";
   } else if (defeatExit) {
@@ -2664,13 +2686,20 @@ function finishBlackHorsePairBattle(result) {
   setWorldControlsEnabled(explorationController, false);
   if (message) showLootNotification(message, result === "timeout" ? "warning" : "info");
   letterbox?.openAfter(1000).then(() => {
-    if (defeatRestart) startBlackHorsePairBattle();
+    if (defeatRestart || timeoutRestart) startBlackHorsePairBattle();
     else if (explorationSession?.status === "active" && !getGameState().isPaused) setWorldControlsEnabled(explorationController, true);
   });
 }
 
 function finishBlackBishopBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState || activeBattleKind !== "bishop") return;
+  if (result === "timeout") {
+    blackPawnArenaView.showTimeoutPresentation("O tempo acabou... O Bispo continua no santuário.", {
+      onRestart: () => finishBlackBishopBattle("timeout-restart"),
+      onExit: () => finishBlackBishopBattle("timeout-exit"),
+    });
+    return;
+  }
   if (result === "defeat") {
     blackPawnArenaView.showDefeatPresentation(
       "Sua jogada deixou Joker Pawn ou Makemake em ameaça. A batalha foi interrompida.",
@@ -2683,6 +2712,8 @@ function finishBlackBishopBattle(result) {
   }
   const defeatRestart = result === "defeat-restart";
   const defeatExit = result === "defeat-exit";
+  const timeoutRestart = result === "timeout-restart";
+  const timeoutExit = result === "timeout-exit";
   if (result === "checkmate" && !battleVictoryPresentationPending) {
     battleVictoryPresentationPending = true;
     blackPawnArenaView.showVictoryPresentation("VITÓRIA! Joker Pawn e Makemake venceram!\nRecrutamento disponível!", 5);
@@ -2697,6 +2728,10 @@ function finishBlackBishopBattle(result) {
   if (result === "timeout") {
     blackBishopStoryState.battlePending = true;
     postBattleMessage = "Tempo esgotado! O confronto terminou em empate. O Bispo poderá ser desafiado novamente.";
+  } else if (timeoutRestart) {
+    postBattleMessage = "Nova tentativa iniciada.";
+  } else if (timeoutExit) {
+    postBattleMessage = "Você saiu da batalha. O Bispo continua no santuário.";
   } else if (result === "elimination") {
     blackBishopStoryState.battlePending = false;
     removeBishopFromWorld();
@@ -2746,7 +2781,7 @@ function finishBlackBishopBattle(result) {
   letterbox?.openAfter(1000).then(() => {
     if (result === "elimination" || result === "checkmate" || result === "stalemate") {
       startBlackBishopPostBattleDialogue(result, completedBattle);
-    } else if (defeatRestart) {
+    } else if (defeatRestart || timeoutRestart) {
       startBlackBishopBattle();
     } else if (explorationSession?.status === "active" && !getGameState().isPaused) {
       setWorldControlsEnabled(explorationController, true);
@@ -3209,6 +3244,13 @@ function startBlackPawnPostBattleDialogue(result) {
 
 function finishBlackPawnBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState) return;
+  if (result === "timeout") {
+    blackPawnArenaView.showTimeoutPresentation("O tempo acabou... O Peão Preto continua no mapa.", {
+      onRestart: () => finishBlackPawnBattle("timeout-restart"),
+      onExit: () => finishBlackPawnBattle("timeout-exit"),
+    });
+    return;
+  }
   if (result === "defeat") {
     blackPawnArenaView.showDefeatPresentation(
       "Sua jogada deixou Joker Pawn ou Makemake em ameaça. A batalha foi interrompida.",
@@ -3221,6 +3263,8 @@ function finishBlackPawnBattle(result) {
   }
   const defeatRestart = result === "defeat-restart";
   const defeatExit = result === "defeat-exit";
+  const timeoutRestart = result === "timeout-restart";
+  const timeoutExit = result === "timeout-exit";
   if (result === "checkmate" && !battleVictoryPresentationPending) {
     battleVictoryPresentationPending = true;
     blackPawnArenaView.showVictoryPresentation("VITÓRIA! Joker Pawn e Makemake venceram!\nRecrutamento disponível!", 5);
@@ -3237,6 +3281,10 @@ function finishBlackPawnBattle(result) {
   if (result === "timeout") {
     markBlackPawnTimeout(blackPawnStoryState);
     postBattleMessage = "Tempo esgotado! O confronto terminou em empate. Na próxima interação, a batalha recomeçará.";
+  } else if (timeoutRestart) {
+    postBattleMessage = "Nova tentativa iniciada.";
+  } else if (timeoutExit) {
+    postBattleMessage = "Você saiu da batalha. O Peão Preto continua no mapa.";
   } else if (result === "elimination") {
     blackPawnStoryState.battlePending = false;
     const rewards = completedBattle?.metadata?.eliminationRewards ?? [];
@@ -3287,7 +3335,7 @@ function finishBlackPawnBattle(result) {
   letterbox?.openAfter(1000).then(() => {
     if (result === "elimination" || result === "checkmate" || result === "stalemate") {
       startBlackPawnPostBattleDialogue(result);
-    } else if (defeatRestart) {
+    } else if (defeatRestart || timeoutRestart) {
       startBlackPawnBattle();
     } else if (explorationSession?.status === "active" && !getGameState().isPaused) {
       setWorldControlsEnabled(explorationController, true);
