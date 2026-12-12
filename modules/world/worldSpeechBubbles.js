@@ -115,14 +115,23 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
   const duration = Number.isFinite(animationDurationMs)
     ? Math.max(150, animationDurationMs)
     : Math.max(150, letterCount * 150);
+  object.updateWorldMatrix?.(true, true);
+  const anchorWorld = new system.THREE.Vector3();
+  object.getWorldPosition(anchorWorld);
+  const anchorBounds = system.bounds.setFromObject(object);
+  const anchorHeadOffset = anchorBounds.isEmpty()
+    ? Number(object.userData?.speechHeight ?? 2.2)
+    : Math.max(Number(object.userData?.speechHeight ?? 2.2), anchorBounds.max.y - anchorWorld.y + 0.38);
   const entry = {
     element: bubble,
     object,
     text,
+    anchorLocalY: Number(object.position?.y) || 0,
+    anchorHeadOffset,
     screenOffsetX: Number(screenOffsetX) || 0,
     screenOffsetY: Number(screenOffsetY) || 0,
     typingTimer: null,
-    // O balão permanece estável; somente a posição projetada acompanha a cabeça.
+    // A altura-base é capturada uma vez: saltos/balanços da animação não movem o balão.
   };
   system.bubbles.set(String(id), entry);
 
@@ -172,9 +181,11 @@ export function updateWorldSpeechBubbles(system, deltaTime = 1 / 60) {
     }
     entry.object.updateWorldMatrix?.(true, true);
     entry.object.getWorldPosition(point);
-    const bounds = system.bounds.setFromObject(entry.object);
-    const fallbackTop = point.y + Number(entry.object.userData?.speechHeight ?? 2.2);
-    point.y = bounds.isEmpty() ? fallbackTop : Math.max(fallbackTop, bounds.max.y + 0.38);
+    // Compensa o deslocamento vertical local da animação (fala, salto ou idle).
+    // X/Z continuam acompanhando a peça; a altura do balão fica fixa em relação
+    // à pose-base capturada quando a fala começou.
+    const animatedVerticalOffset = (Number(entry.object.position?.y) || 0) - entry.anchorLocalY;
+    point.y = point.y - animatedVerticalOffset + entry.anchorHeadOffset;
     point.project(system.camera);
     const visible = point.z >= -1 && point.z <= 1;
     entry.element.hidden = !visible;
