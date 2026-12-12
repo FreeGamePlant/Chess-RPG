@@ -468,6 +468,9 @@ function refreshGlobalGCC() {
   if (!worldStatusDisplay) return 0;
   const party = getPartyMembers();
   setWorldFollowerCount(worldStatusDisplay, Math.max(0, party.length - 2));
+  const waitingControllerCount = connectedGamepadIndexes.filter((index) =>
+    !gamepadAssignments.get(index) && !manuallyUnassignedGamepads.has(index)
+  ).length;
   setWorldBandoMembers(worldStatusDisplay, party.map((member) => {
     const statusId = member.id === "joker-pawn" ? "joker-pawn-player" : member.id;
     let level = 1;
@@ -476,6 +479,7 @@ function refreshGlobalGCC() {
       id: member.id, name: getPartyMemberDisplayName(member.id), level, object: member.model,
       controllerNumber: getControllerNumberForCharacter(member.id),
       controllerCount: connectedGamepadIndexes.length,
+      waitingControllerCount,
     };
   }));
   return setWorldGCC(worldStatusDisplay, getTotalCarriedGCC());
