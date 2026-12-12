@@ -1938,6 +1938,14 @@ async function startWhitePawnGangBattle({ goldRockChallenge = false } = {}) {
   return true;
 }
 
+function finishBattleAfterAnimations(finishHandler) {
+  const result = blackPawnBattleState?.result;
+  if (!result || result === "active" || typeof finishHandler !== "function") return;
+  blackPawnArenaView?.afterAnimations(() => {
+    if (blackPawnArenaView && blackPawnBattleState?.result === result) finishHandler(result);
+  });
+}
+
 function finishWhitePawnGangBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState || !activeBattleKind.startsWith("white-pawns")) return;
   if (result === "defeat") {
@@ -2098,14 +2106,7 @@ async function startBlackPawnBattle() {
         blackPawnArenaView?.update(blackPawnBattleState, timer);
 
         if (blackPawnBattleState.result !== "active") {
-          {
-            const resultAfterMove = blackPawnBattleState?.result;
-            if (resultAfterMove && resultAfterMove !== "active") {
-              blackPawnArenaView?.afterAnimations(() => {
-                if (blackPawnArenaView && blackPawnBattleState?.result === resultAfterMove) finishBlackPawnBattle(resultAfterMove);
-              });
-            }
-          }
+          finishBattleAfterAnimations(finishBlackPawnBattle);
           return;
         }
 
@@ -2131,14 +2132,7 @@ async function startBlackPawnBattle() {
                 getBlackPawnBattleTimer(blackPawnBattleState)
               );
               if (blackPawnBattleState.result !== "active") {
-                {
-            const resultAfterMove = blackPawnBattleState?.result;
-            if (resultAfterMove && resultAfterMove !== "active") {
-              blackPawnArenaView?.afterAnimations(() => {
-                if (blackPawnArenaView && blackPawnBattleState?.result === resultAfterMove) finishBlackPawnBattle(resultAfterMove);
-              });
-            }
-          }
+                finishBattleAfterAnimations(finishBlackPawnBattle);
               }
             } catch (error) {
               showLootNotification(error.message, "warning");
@@ -2155,14 +2149,7 @@ async function startBlackPawnBattle() {
         awardBattleCaptureRewards(blackPawnBattleState);
         blackPawnArenaView?.update(blackPawnBattleState, getBlackPawnBattleTimer(blackPawnBattleState));
         if (blackPawnBattleState.result !== "active") {
-          {
-            const resultAfterMove = blackPawnBattleState?.result;
-            if (resultAfterMove && resultAfterMove !== "active") {
-              blackPawnArenaView?.afterAnimations(() => {
-                if (blackPawnArenaView && blackPawnBattleState?.result === resultAfterMove) finishBlackPawnBattle(resultAfterMove);
-              });
-            }
-          }
+          finishBattleAfterAnimations(finishBlackPawnBattle);
           return;
         }
         if (blackPawnBattleState.turn === "black") {
@@ -2177,14 +2164,7 @@ async function startBlackPawnBattle() {
             }
               blackPawnBattleState = playBlackPawnBattleMove(blackPawnBattleState, "black-pawn-r14", botDestination);
               blackPawnArenaView.update(blackPawnBattleState, getBlackPawnBattleTimer(blackPawnBattleState));
-              if (blackPawnBattleState.result !== "active") {
-            const resultAfterMove = blackPawnBattleState?.result;
-            if (resultAfterMove && resultAfterMove !== "active") {
-              blackPawnArenaView?.afterAnimations(() => {
-                if (blackPawnArenaView && blackPawnBattleState?.result === resultAfterMove) finishBlackPawnBattle(resultAfterMove);
-              });
-            }
-          }
+              if (blackPawnBattleState.result !== "active") finishBattleAfterAnimations(finishBlackPawnBattle);
             } catch (error) { showLootNotification(error.message, "warning"); }
           });
         }
@@ -2294,14 +2274,7 @@ async function startBlackBishopBattle() {
         }
         blackPawnArenaView?.update(blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState));
         if (blackPawnBattleState.result !== "active") {
-          {
-            const resultAfterMove = blackPawnBattleState?.result;
-            if (resultAfterMove && resultAfterMove !== "active") {
-              blackPawnArenaView?.afterAnimations(() => {
-                if (blackPawnArenaView && blackPawnBattleState?.result === resultAfterMove) finishBlackBishopBattle(resultAfterMove);
-              });
-            }
-          }
+          finishBattleAfterAnimations(finishBlackBishopBattle);
           return;
         }
         if (blackPawnBattleState.turn === "black") {
@@ -2330,14 +2303,7 @@ async function startBlackBishopBattle() {
                 blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState)
               );
               if (blackPawnBattleState.result !== "active") {
-                {
-            const resultAfterMove = blackPawnBattleState?.result;
-            if (resultAfterMove && resultAfterMove !== "active") {
-              blackPawnArenaView?.afterAnimations(() => {
-                if (blackPawnArenaView && blackPawnBattleState?.result === resultAfterMove) finishBlackBishopBattle(resultAfterMove);
-              });
-            }
-          }
+                finishBattleAfterAnimations(finishBlackBishopBattle);
               }
             } catch (error) {
               showLootNotification(error.message, "warning");
@@ -2359,14 +2325,7 @@ async function startBlackBishopBattle() {
         }
         blackPawnArenaView?.update(blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState));
         if (blackPawnBattleState.result !== "active") {
-          {
-            const resultAfterMove = blackPawnBattleState?.result;
-            if (resultAfterMove && resultAfterMove !== "active") {
-              blackPawnArenaView?.afterAnimations(() => {
-                if (blackPawnArenaView && blackPawnBattleState?.result === resultAfterMove) finishBlackBishopBattle(resultAfterMove);
-              });
-            }
-          }
+          finishBattleAfterAnimations(finishBlackBishopBattle);
           return;
         }
         if (blackPawnBattleState.turn === "black") {
@@ -2386,14 +2345,7 @@ async function startBlackBishopBattle() {
                 showLootNotification("Xeque-mate no Peão Preto B! Ele se rendeu, mas o confronto continua contra o Bispo.", "info");
               }
               blackPawnArenaView.update(blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState));
-              if (blackPawnBattleState.result !== "active") {
-            const resultAfterMove = blackPawnBattleState?.result;
-            if (resultAfterMove && resultAfterMove !== "active") {
-              blackPawnArenaView?.afterAnimations(() => {
-                if (blackPawnArenaView && blackPawnBattleState?.result === resultAfterMove) finishBlackBishopBattle(resultAfterMove);
-              });
-            }
-          }
+              if (blackPawnBattleState.result !== "active") finishBattleAfterAnimations(finishBlackBishopBattle);
             } catch (error) { showLootNotification(error.message, "warning"); }
           });
         }
