@@ -16,8 +16,10 @@ import {
   performBattleMove,
   updateBattleTimer,
   getBattleTimerSnapshot,
+  resetBattleFormation,
+  createCheckmateProgressNotice,
   BATTLE_STATUS,
-} from "./battleSystem.js?v=tacticalWarnings05";
+} from "./battleSystem.js?v=battleRounds02";
 
 const FILES = "abcde";
 const RANKS = "12345";
@@ -220,11 +222,25 @@ export function playBlackPawnBattleMove(battle, pieceId, destination, options = 
         : progress.count >= progress.required
           ? BLACK_PAWN_BATTLE_RESULT.CHECKMATE
           : BLACK_PAWN_BATTLE_RESULT.ACTIVE;
-  const completed = battle.turn === PIECE_COLORS.WHITE && !wasMated && isMated
+  const newlyMated = battle.turn === PIECE_COLORS.WHITE && !wasMated && isMated;
+  const completed = newlyMated
     ? addPawnCheckmateIndicators(progressed, "black-pawn-r14", pieceId)
     : progressed;
-  return {
+  const withNotice = newlyMated ? {
     ...completed,
+    metadata: {
+      ...completed.metadata,
+      preVictoryNotice: createCheckmateProgressNotice(
+        "Peão Preto", Math.max(0, progress.required - progress.count)
+      ),
+    },
+  } : completed;
+  const rounded = newlyMated ? resetBattleFormation(withNotice, {
+    playerStartPositions: { "joker-pawn-battle": "b1", "makemake-battle": "d1" },
+    enemyPieceIds: ["black-pawn-r14"],
+  }) : withNotice;
+  return {
+    ...rounded,
     result,
     status: result === BLACK_PAWN_BATTLE_RESULT.ACTIVE ? next.status
       : result === BLACK_PAWN_BATTLE_RESULT.DEFEAT ? BATTLE_STATUS.ABANDONED : BATTLE_STATUS.CHECKMATE,
@@ -252,10 +268,21 @@ export function playBlackPawnMakemakeAbility(battle, abilityId, params = {}) {
         : progress.count >= progress.required
           ? BLACK_PAWN_BATTLE_RESULT.CHECKMATE
           : BLACK_PAWN_BATTLE_RESULT.ACTIVE;
-  const completed = !wasMated && isMated
+  const newlyMated = !wasMated && isMated;
+  const completed = newlyMated
     ? addPawnCheckmateIndicators(progressed, "black-pawn-r14", "makemake-battle")
     : progressed;
-  return { ...completed, result, status: result === BLACK_PAWN_BATTLE_RESULT.ACTIVE ? BATTLE_STATUS.ACTIVE
+  const withNotice = newlyMated ? {
+    ...completed,
+    metadata: { ...completed.metadata, preVictoryNotice: createCheckmateProgressNotice(
+      "Peão Preto", Math.max(0, progress.required - progress.count)
+    ) },
+  } : completed;
+  const rounded = newlyMated ? resetBattleFormation(withNotice, {
+    playerStartPositions: { "joker-pawn-battle": "b1", "makemake-battle": "d1" },
+    enemyPieceIds: ["black-pawn-r14"],
+  }) : withNotice;
+  return { ...rounded, result, status: result === BLACK_PAWN_BATTLE_RESULT.ACTIVE ? BATTLE_STATUS.ACTIVE
     : result === BLACK_PAWN_BATTLE_RESULT.DEFEAT ? BATTLE_STATUS.ABANDONED : BATTLE_STATUS.CHECKMATE };
 }
 
