@@ -1936,6 +1936,18 @@ async function startWhitePawnGangBattle({ goldRockChallenge = false } = {}) {
 
 function finishWhitePawnGangBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState || !activeBattleKind.startsWith("white-pawns")) return;
+  if (result === "defeat") {
+    blackPawnArenaView.showDefeatPresentation(
+      "Sua jogada deixou Joker Pawn ou Makemake em ameaça. A batalha foi interrompida.",
+      {
+        onRestart: () => finishWhitePawnGangBattle("defeat-restart"),
+        onExit: () => finishWhitePawnGangBattle("defeat-exit"),
+      }
+    );
+    return;
+  }
+  const defeatRestart = result === "defeat-restart";
+  const defeatExit = result === "defeat-exit";
   const goldRockChallenge = activeBattleKind === "white-pawns-gold-rock";
   const startGoldExchange = goldRockChallenge && result === "gold-rock-checkmate";
   const victory = goldRockChallenge ? result === "gold-rock-checkmate" : result === "elimination";
@@ -1985,11 +1997,13 @@ function finishWhitePawnGangBattle(result) {
     showLootNotification("Vitória! Dez Peões Brancos receberam xeque-mate. A Rocha Maciça de Ouro permanece com o Bando.", "success");
   } else if (result === "timeout") {
     showLootNotification("Tempo esgotado! Os onze guardas continuam protegendo o baú.", "warning");
-  } else {
-    showLootNotification("Joker Pawn ou Makemake foi derrotado. A batalha será reiniciada.", "warning");
+  } else if (defeatExit) {
+    showLootNotification("Você saiu da batalha. Os guardas continuam no local.", "info");
+  } else if (defeatRestart) {
+    showLootNotification("Nova tentativa iniciada.", "info");
   }
   letterbox?.openAfter(1000).then(() => {
-    if (result === "defeat") startWhitePawnGangBattle();
+    if (defeatRestart) startWhitePawnGangBattle();
     else if (startGoldExchange) {
       setWorldControlsEnabled(explorationController, false);
       startDialogue(interfaceUI.dialogs, getWhitePawnGoldExchangeDialogue());
@@ -2552,6 +2566,18 @@ async function startBlackHorsePairBattle() {
 
 function finishBlackHorsePairBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState || activeBattleKind !== "horses") return;
+  if (result === "defeat") {
+    blackPawnArenaView.showDefeatPresentation(
+      "Sua jogada deixou Joker Pawn ou Makemake em ameaça. A batalha foi interrompida.",
+      {
+        onRestart: () => finishBlackHorsePairBattle("defeat-restart"),
+        onExit: () => finishBlackHorsePairBattle("defeat-exit"),
+      }
+    );
+    return;
+  }
+  const defeatRestart = result === "defeat-restart";
+  const defeatExit = result === "defeat-exit";
   if (result === "checkmate" && !battleVictoryPresentationPending) {
     battleVictoryPresentationPending = true;
     blackPawnArenaView.showVictoryPresentation("VITÓRIA! Os dois Cavalos receberam 8 xeques-mates!\nRecompensa: 10 GCC.", 5);
@@ -2574,8 +2600,10 @@ function finishBlackHorsePairBattle(result) {
     message = "Os dois cavalos foram eliminados. Seus recursos foram recolhidos pelo Bando; não houve recompensa de desafio.";
   } else if (result === "timeout") {
     message = "Tempo esgotado! Os Cavalos continuam no mapa e podem ser desafiados novamente.";
-  } else if (result === "defeat") {
-    message = "GAME OVER! Joker Pawn ou Makemake foi eliminado.";
+  } else if (defeatRestart) {
+    message = "Nova tentativa iniciada.";
+  } else if (defeatExit) {
+    message = "Você saiu da batalha. Os Cavalos continuam no mapa.";
   }
 
   blackPawnArenaView.snapToBattleState(blackPawnBattleState);
@@ -2605,15 +2633,27 @@ function finishBlackHorsePairBattle(result) {
   setGameState(GAME_STATES.EXPLORATION);
   setWorldStatusBattleMode(worldStatusDisplay, false);
   setWorldControlsEnabled(explorationController, false);
-  if (message) showLootNotification(message, result === "timeout" || result === "defeat" ? "warning" : "success");
+  if (message) showLootNotification(message, result === "timeout" ? "warning" : "info");
   letterbox?.openAfter(1000).then(() => {
-    if (result === "defeat") startBlackHorsePairBattle();
+    if (defeatRestart) startBlackHorsePairBattle();
     else if (explorationSession?.status === "active" && !getGameState().isPaused) setWorldControlsEnabled(explorationController, true);
   });
 }
 
 function finishBlackBishopBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState || activeBattleKind !== "bishop") return;
+  if (result === "defeat") {
+    blackPawnArenaView.showDefeatPresentation(
+      "Sua jogada deixou Joker Pawn ou Makemake em ameaça. A batalha foi interrompida.",
+      {
+        onRestart: () => finishBlackBishopBattle("defeat-restart"),
+        onExit: () => finishBlackBishopBattle("defeat-exit"),
+      }
+    );
+    return;
+  }
+  const defeatRestart = result === "defeat-restart";
+  const defeatExit = result === "defeat-exit";
   if (result === "checkmate" && !battleVictoryPresentationPending) {
     battleVictoryPresentationPending = true;
     blackPawnArenaView.showVictoryPresentation("VITÓRIA! Joker Pawn e Makemake venceram!\nRecrutamento disponível!", 5);
@@ -2640,8 +2680,10 @@ function finishBlackBishopBattle(result) {
     postBattleMessage = result === "stalemate"
       ? "Afogamento! Os adversários ficaram sem movimentos possíveis e o grupo venceu."
       : "Cinco xeques-mates consecutivos! O Bispo se rendeu e o Peão Preto B também vai se juntar à rendição.";
-  } else if (result === "defeat") {
-    postBattleMessage = "GAME OVER! Joker Pawn ou Makemake foi eliminado. O confronto será reiniciado do começo.";
+  } else if (defeatRestart) {
+    postBattleMessage = "Nova tentativa iniciada.";
+  } else if (defeatExit) {
+    postBattleMessage = "Você saiu da batalha. O Bispo continua no santuário.";
   }
 
   blackPawnArenaView.snapToBattleState(blackPawnBattleState);
@@ -2671,11 +2713,11 @@ function finishBlackBishopBattle(result) {
   setGameState(GAME_STATES.EXPLORATION);
   setWorldStatusBattleMode(worldStatusDisplay, false);
   setWorldControlsEnabled(explorationController, false);
-  if (postBattleMessage) showLootNotification(postBattleMessage, (result === "timeout" || result === "defeat") ? "warning" : "success");
+  if (postBattleMessage) showLootNotification(postBattleMessage, result === "timeout" ? "warning" : "info");
   letterbox?.openAfter(1000).then(() => {
     if (result === "elimination" || result === "checkmate" || result === "stalemate") {
       startBlackBishopPostBattleDialogue(result, completedBattle);
-    } else if (result === "defeat") {
+    } else if (defeatRestart) {
       startBlackBishopBattle();
     } else if (explorationSession?.status === "active" && !getGameState().isPaused) {
       setWorldControlsEnabled(explorationController, true);
@@ -3138,6 +3180,18 @@ function startBlackPawnPostBattleDialogue(result) {
 
 function finishBlackPawnBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState) return;
+  if (result === "defeat") {
+    blackPawnArenaView.showDefeatPresentation(
+      "Sua jogada deixou Joker Pawn ou Makemake em ameaça. A batalha foi interrompida.",
+      {
+        onRestart: () => finishBlackPawnBattle("defeat-restart"),
+        onExit: () => finishBlackPawnBattle("defeat-exit"),
+      }
+    );
+    return;
+  }
+  const defeatRestart = result === "defeat-restart";
+  const defeatExit = result === "defeat-exit";
   if (result === "checkmate" && !battleVictoryPresentationPending) {
     battleVictoryPresentationPending = true;
     blackPawnArenaView.showVictoryPresentation("VITÓRIA! Joker Pawn e Makemake venceram!\nRecrutamento disponível!", 5);
@@ -3164,8 +3218,10 @@ function finishBlackPawnBattle(result) {
     blackPawnStoryState.checkmated = true;
     const victoryType = result === "stalemate" ? "Afogamento" : "Xeque-mate consecutivo";
     postBattleMessage = `${victoryType}! Cada aliado que participou com jogadas recebeu 10% do XP do Peão Preto: ${reward.allocations.map((entry) => `${entry.characterId}: ${entry.xp} XP`).join(", ") || "nenhum XP distribuído"}.`;
-  } else if (result === "defeat") {
-    postBattleMessage = "GAME OVER! Joker Pawn ou Makemake foi eliminado. A partida será reiniciada do começo.";
+  } else if (defeatRestart) {
+    postBattleMessage = "Nova tentativa iniciada.";
+  } else if (defeatExit) {
+    postBattleMessage = "Você saiu da batalha. O Peão Preto continua no mapa.";
   }
 
   blackPawnArenaView.snapToBattleState(blackPawnBattleState);
@@ -3197,12 +3253,12 @@ function finishBlackPawnBattle(result) {
   setWorldStatusBattleMode(worldStatusDisplay, false);
   setWorldControlsEnabled(explorationController, false);
   if (postBattleMessage) {
-    showLootNotification(postBattleMessage, (result === "timeout" || result === "defeat") ? "warning" : "success");
+    showLootNotification(postBattleMessage, result === "timeout" ? "warning" : "info");
   }
   letterbox?.openAfter(1000).then(() => {
     if (result === "elimination" || result === "checkmate" || result === "stalemate") {
       startBlackPawnPostBattleDialogue(result);
-    } else if (result === "defeat") {
+    } else if (defeatRestart) {
       startBlackPawnBattle();
     } else if (explorationSession?.status === "active" && !getGameState().isPaused) {
       setWorldControlsEnabled(explorationController, true);
