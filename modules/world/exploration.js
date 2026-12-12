@@ -285,30 +285,30 @@ export function updateExploration(session, deltaTime) {
     } else {
       const profile = getPieceMovementProfile(session.actorId, direction);
       if (session.pendingMove) profile.maxDistance = session.pendingMove.distance;
-      if (session.actorId === "black-bishop-a" && !direction.diagonal) {
-        // Exceção universal de portas: qualquer peça pode entrar numa porta
-        // aberta quando ela está imediatamente à frente e alinhada à entrada.
-        const frontCoordinate = formatKingdomCoordinate(
-          currentSquare.column + direction.column,
-          currentSquare.row + direction.row,
-          board.rows
-        );
-        const frontCell = frontCoordinate && board.getCell?.(frontCoordinate);
-        const orientation = frontCoordinate
-          ? getDoorEntryOrientation(frontCoordinate, board.rows)
-          : null;
-        const aligned = orientation === "horizontal"
-          ? direction.row === 0
-          : orientation === "vertical"
-            ? direction.column === 0
-            : false;
-        if (frontCell?.decor === "gateOpen" && aligned) {
-          profile.maxDistance = 1;
-        } else {
-          profile.maxDistance = 0;
-          movement.blocked = true;
-          movement.collision = { reason: "bishop-must-move-diagonally-or-enter-door" };
-        }
+
+      // Regra universal: qualquer peça pode entrar diretamente numa porta
+      // aberta, mesmo quando a direção não pertence ao movimento normal dela.
+      const frontCoordinate = formatKingdomCoordinate(
+        currentSquare.column + direction.column,
+        currentSquare.row + direction.row,
+        board.rows
+      );
+      const frontCell = frontCoordinate && board.getCell?.(frontCoordinate);
+      const doorOrientation = frontCoordinate
+        ? getDoorEntryOrientation(frontCoordinate, board.rows)
+        : null;
+      const alignedDoorEntry = doorOrientation === "horizontal"
+        ? direction.row === 0
+        : doorOrientation === "vertical"
+          ? direction.column === 0
+          : false;
+      const enteringOpenDoor = frontCell?.decor === "gateOpen" && alignedDoorEntry;
+      if (enteringOpenDoor) {
+        profile.maxDistance = 1;
+      } else if (session.actorId === "black-bishop-a" && !direction.diagonal) {
+        profile.maxDistance = 0;
+        movement.blocked = true;
+        movement.collision = { reason: "bishop-must-move-diagonally-or-enter-door" };
       }
       const start = {
         x: character.position.x,
