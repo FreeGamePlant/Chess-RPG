@@ -403,7 +403,7 @@ function installStyles(document) {
     }
     .chess-rpg-bando-slot__controller[hidden] { display: none !important; }
     .chess-rpg-bando-preview-layer {
-      z-index: 0 !important; pointer-events: none; overflow: hidden;
+      z-index: 3 !important; pointer-events: none; overflow: hidden;
     }
     .chess-rpg-bando-preview-layer canvas {
       pointer-events: none; display: block; width: 100%; height: 100%;
