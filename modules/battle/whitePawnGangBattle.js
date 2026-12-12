@@ -67,7 +67,7 @@ function finalizeGoldRockBattle(battle) {
   let progressed = collected;
   if (newlyMatedIds.length) {
     const remaining = Math.max(0, progress.required - progress.count);
-    progressed = resetBattleFormation(addBattleTimeBonus({
+    const prepared = addBattleTimeBonus({
       ...collected,
       metadata: {
         ...collected.metadata,
@@ -88,7 +88,8 @@ function finalizeGoldRockBattle(battle) {
         ],
         analyzedAt: Date.now(),
       },
-    }, newlyMatedIds.length), {
+    }, newlyMatedIds.length);
+    progressed = progress.count >= progress.required ? prepared : resetBattleFormation(prepared, {
       playerStartPositions: { "joker-pawn-battle": "d6", "makemake-battle": "e6" },
       enemyPieceIds: collected.metadata.enemyPieceIds ?? [],
     });
