@@ -118,7 +118,7 @@ function createInitialPieces() {
       color: PIECE_COLORS.BLACK,
       position: "c5",
       name: "Peão Preto",
-      attributes: { movementDirection: -1, hasReversedDirection: false, arenaId: "black-pawn-r14-arena" },
+      attributes: { movementDirection: -1, hasReversedDirection: false, storedXP: 150, storedGCC: 25, arenaId: "black-pawn-r14-arena" },
     }),
     createPiece({
       id: "joker-pawn-battle",
