@@ -394,7 +394,7 @@ function syncGamepadAssignments(pads = getConnectedGamepads()) {
   if (changed && worldStatusDisplay) {
     refreshGlobalGCC();
     configurePartyFollowers();
-    const primary = pads[0] && gamepadAssignments.get(pads[0].index);
+    const primary = pads.map((pad) => gamepadAssignments.get(pad.index)).find(Boolean);
     const primaryMember = party.find((member) => member.id === primary);
     if (primaryMember?.model) setCameraFollowTarget(cameraController, primaryMember.model);
   }
@@ -435,7 +435,7 @@ function handleBandoControllerAssignment(characterId) {
   }
   refreshGlobalGCC();
   configurePartyFollowers();
-  const primaryId = pads[0] && gamepadAssignments.get(pads[0].index);
+  const primaryId = pads.map((pad) => gamepadAssignments.get(pad.index)).find(Boolean);
   const primaryMember = getPartyMembers().find((member) => member.id === primaryId);
   if (primaryMember?.model) setCameraFollowTarget(cameraController, primaryMember.model);
   return true;
@@ -3040,8 +3040,8 @@ function animate() {
   } else if (explorationSession?.status === "active") {
     // Mantém a dupla protagonista junta: somente o protagonista não controlado
     // executa a rotina de acompanhamento do personagem atualmente selecionado.
-    const primaryGamepadCharacterId = connectedGamepadIndexes.length
-      ? gamepadAssignments.get(connectedGamepadIndexes[0]) : null;
+    const primaryGamepadCharacterId = connectedGamepadIndexes
+      .map((index) => gamepadAssignments.get(index)).find(Boolean) ?? null;
     const primaryGamepadMember = getPartyMembers().find((member) => member.id === primaryGamepadCharacterId);
     const partyLeader = primaryGamepadMember?.model ?? activeCharacterModel;
     for (const protagonistFollower of [companionFollower, jokerFollower]) {
