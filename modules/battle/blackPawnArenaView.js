@@ -287,8 +287,10 @@ export function createBlackPawnArenaView(THREE, {
     if (configuredIds.has(piece.id) || !piece.attributes?.characterId) continue;
     battleCharacters.push({
       id: piece.id,
-      characterId: piece.attributes.characterId,
+      characterId: piece.attributes.characterModelId ?? piece.attributes.characterId,
       useCharacterModel: true,
+      primaryColor: piece.attributes.primaryColor,
+      accentColor: piece.attributes.accentColor,
     });
     configuredIds.add(piece.id);
   }
