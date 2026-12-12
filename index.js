@@ -67,6 +67,16 @@ import {
   getBlackBishopBattleTimer,
 } from "./modules/battle/blackBishopBattle.js?v=eliminationLoot02";
 import {
+  createBlackHorsePairBattle,
+  getBlackHorsePairBattleLegalMoves,
+  playBlackHorsePairBattleMove,
+  playBlackHorsePairMakemakeAbility,
+  chooseBlackHorsePairBotMove,
+  updateBlackHorsePairBattleTimer,
+  getBlackHorsePairBattleTimer,
+  skipBlackHorsePairBattleTurn,
+} from "./modules/battle/blackHorsePairBattle.js?v=horsePairBattle01";
+import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
 } from "./modules/narrative/pawnBlackBStory.js?v=interactionFast03";
@@ -2091,6 +2101,181 @@ function startBlackBishopPostBattleDialogue(result, battle) {
   }
 }
 
+function startBlackHorsePairBattle() {
+  battleVictoryPresentationPending = false;
+  if (blackPawnArenaView || !world || !cameraController || !renderer) return false;
+  blackHorseStoryState.pairBattleStarted = true;
+  const camera = cameraController.camera;
+  const controls = cameraController.controls;
+  blackPawnBattleRestoreState = {
+    worldVisible: world.root.visible,
+    background: world.scene.background?.clone?.() ?? world.scene.background,
+    cameraPosition: camera.position.clone(),
+    cameraQuaternion: camera.quaternion.clone(),
+    cameraFov: camera.fov,
+    cameraUp: camera.up.clone(),
+    controlsEnabled: controls?.enabled ?? false,
+    controlsTarget: controls?.target?.clone?.() ?? new THREE.Vector3(),
+    playerPosition: playerModel.position.clone(),
+    companionPosition: companionModel.position.clone(),
+  };
+  clearWorldInput(explorationController);
+  setWorldControlsEnabled(explorationController, false);
+  letterbox?.close();
+  setGameState(GAME_STATES.BATTLE);
+  setWorldStatusBattleMode(worldStatusDisplay, true);
+  world.root.visible = false;
+  world.scene.background = new THREE.Color(0x000000);
+  if (controls) controls.enabled = false;
+  camera.up.set(0, 1, 0);
+  camera.position.set(0, 27, 37);
+  camera.fov = 43;
+  camera.lookAt(0, 0, 0);
+  if (controls?.target) {
+    controls.target.set(0, 0, 0);
+    controls.update();
+  }
+  camera.updateProjectionMatrix();
+
+  activeBattleKind = "horses";
+  const makemakeProgress = getWorldPieceStatus(worldStatusDisplay, "makemake");
+  blackPawnBattleState = createBlackHorsePairBattle({
+    makemakeAura: {
+      maximum: makemakeProgress.auraMaximum ?? 10,
+      level: makemakeProgress.auraMaximumLevel ?? 0,
+      mastery: makemakeProgress.masteryPoints ?? 0,
+    },
+  });
+  const finishIfNeeded = () => {
+    if (blackPawnBattleState?.result !== "active") finishBlackHorsePairBattle(blackPawnBattleState.result);
+  };
+  const runEnemyTurn = () => {
+    if (!blackPawnArenaView || activeBattleKind !== "horses" ||
+        blackPawnBattleState?.result !== "active" || blackPawnBattleState.turn !== "black") return;
+    try {
+      const move = chooseBlackHorsePairBotMove(blackPawnBattleState);
+      blackPawnBattleState = move
+        ? playBlackHorsePairBattleMove(blackPawnBattleState, move.pieceId, move.destination)
+        : skipBlackHorsePairBattleTurn(blackPawnBattleState, "no-legal-moves");
+      blackPawnArenaView.update(blackPawnBattleState, getBlackHorsePairBattleTimer(blackPawnBattleState));
+      finishIfNeeded();
+    } catch (error) { showLootNotification(error.message, "warning"); }
+  };
+  const queueEnemyTurn = () => blackPawnArenaView?.afterAnimations(runEnemyTurn);
+
+  blackPawnArenaView = createBlackPawnArenaView(THREE, {
+    scene: world.scene, camera, renderer, viewport,
+    title: "CONFRONTO: OS DOIS CAVALOS PRETOS",
+    enemyTurnLabel: "Cavalos Pretos A e B",
+    battleCharacters: [
+      { id: "joker-pawn-battle", characterId: "joker-pawn" },
+      { id: "makemake-battle", characterId: "makemake" },
+      { id: "black-horse-a-battle", characterId: "knight", primaryColor: 0x181818, accentColor: 0x050505 },
+      { id: "black-horse-b-battle", characterId: "knight", primaryColor: 0x181818, accentColor: 0x050505 },
+    ],
+    tipsLines: [
+      "1. Arena: a13 até o24 (15 colunas × 12 linhas).",
+      "2. Cada cavalo precisa receber 8 xeques-mates. Os contadores são independentes.",
+      "3. Casas e lagos reproduzem os obstáculos do mapa original e bloqueiam movimento, captura e poderes.",
+      "4. Capturar os dois cavalos não completa o desafio de xeque-mate.",
+      "5. Joker Pawn e Makemake jogam juntos; os dois cavalos respondem pela equipe preta.",
+      "Você tem 3 minutos para concluir o desafio.",
+    ],
+    getBattle: () => blackPawnBattleState,
+    getLegalMoves: (battle, pieceId) => getBlackHorsePairBattleLegalMoves(battle, pieceId),
+    onTipsDismiss: () => {
+      if (!blackPawnBattleState?.metadata) return;
+      const now = globalThis.performance?.now?.() ?? Date.now();
+      blackPawnBattleState.metadata.timerStartedAt = now;
+      blackPawnBattleState.metadata.timerDeadline = now + 180_000;
+      blackPawnArenaView?.update(blackPawnBattleState, getBlackHorsePairBattleTimer(blackPawnBattleState, now));
+    },
+    onMove: (pieceId, destination) => {
+      try {
+        blackPawnBattleState = playBlackHorsePairBattleMove(blackPawnBattleState, pieceId, destination);
+        awardBattleCaptureRewards(blackPawnBattleState);
+        blackPawnArenaView?.update(blackPawnBattleState, getBlackHorsePairBattleTimer(blackPawnBattleState));
+        finishIfNeeded();
+        if (blackPawnBattleState.result === "active" && blackPawnBattleState.turn === "black") queueEnemyTurn();
+      } catch (error) { showLootNotification(error.message, "warning"); }
+    },
+    onAbility: (abilityId, params) => {
+      try {
+        blackPawnBattleState = playBlackHorsePairMakemakeAbility(blackPawnBattleState, abilityId, params);
+        blackPawnArenaView?.update(blackPawnBattleState, getBlackHorsePairBattleTimer(blackPawnBattleState));
+        finishIfNeeded();
+        if (blackPawnBattleState.result === "active" && blackPawnBattleState.turn === "black") queueEnemyTurn();
+      } catch (error) { showLootNotification(error.message, "warning"); }
+    },
+  });
+  world.scene.add(blackPawnArenaView.group);
+  blackPawnArenaView.update(blackPawnBattleState, getBlackHorsePairBattleTimer(blackPawnBattleState));
+  blackPawnArenaView.openTips();
+  return true;
+}
+
+function finishBlackHorsePairBattle(result) {
+  if (!blackPawnArenaView || !blackPawnBattleRestoreState || activeBattleKind !== "horses") return;
+  if (result === "checkmate" && !battleVictoryPresentationPending) {
+    battleVictoryPresentationPending = true;
+    blackPawnArenaView.showVictoryPresentation("VITÓRIA! Os dois Cavalos receberam 8 xeques-mates!\nRecompensa: 10 GCC.", 5);
+    globalThis.setTimeout(() => finishBlackHorsePairBattle(result), 5000);
+    return;
+  }
+  letterbox?.close();
+  const completedBattle = blackPawnBattleState;
+  let message = null;
+  if (result === "checkmate") {
+    blackHorseStoryState.pairBattleCompleted = true;
+    const reward = addInventoryItem(characterInventories, "joker-pawn", itemCatalog, "gcc-coin", 10);
+    refreshGlobalGCC();
+    message = reward.complete ? "Desafio concluído! +10 GCC para Joker Pawn." : "Desafio concluído! Parte da recompensa não coube no inventário.";
+  } else if (result === "elimination") {
+    for (const [id, coordinate] of [["black-horse-a","f20"],["black-horse-b","i23"]]) {
+      blackHorseStoryState[id].defeated = true;
+      const mapPiece = board?.pieces?.find((piece) => piece.coordinate === coordinate);
+      if (mapPiece?.model) { mapPiece.model.visible = false; mapPiece.model.parent?.remove(mapPiece.model); }
+    }
+    message = "Os dois cavalos foram eliminados. Seus recursos foram recolhidos pelo Bando; não houve recompensa de desafio.";
+  } else if (result === "timeout") {
+    message = "Tempo esgotado! Os Cavalos continuam no mapa e podem ser desafiados novamente.";
+  } else if (result === "defeat") {
+    message = "GAME OVER! Joker Pawn ou Makemake foi eliminado.";
+  }
+
+  blackPawnArenaView.snapToBattleState(blackPawnBattleState);
+  blackPawnArenaView.destroy();
+  blackPawnArenaView = null;
+  blackPawnBattleState = null;
+  activeBattleKind = "pawn";
+  const saved = blackPawnBattleRestoreState;
+  blackPawnBattleRestoreState = null;
+  playerModel.position.copy(saved.playerPosition);
+  companionModel.position.copy(saved.companionPosition);
+  world.root.visible = saved.worldVisible;
+  world.scene.background = saved.background;
+  const restoredCamera = cameraController.camera;
+  restoredCamera.position.copy(saved.cameraPosition);
+  restoredCamera.quaternion.copy(saved.cameraQuaternion);
+  restoredCamera.up.copy(saved.cameraUp);
+  if (Number.isFinite(saved.cameraFov) && restoredCamera.isPerspectiveCamera) restoredCamera.fov = saved.cameraFov;
+  restoredCamera.updateProjectionMatrix();
+  if (cameraController.controls) {
+    cameraController.controls.enabled = saved.controlsEnabled;
+    cameraController.controls.target.copy(saved.controlsTarget);
+    cameraController.controls.update();
+  }
+  setCameraFollowTarget(cameraController, activeCharacterModel);
+  setGameState(GAME_STATES.EXPLORATION);
+  setWorldStatusBattleMode(worldStatusDisplay, false);
+  setWorldControlsEnabled(explorationController, false);
+  if (message) showLootNotification(message, result === "timeout" || result === "defeat" ? "warning" : "success");
+  letterbox?.openAfter(1000).then(() => {
+    if (result === "defeat") startBlackHorsePairBattle();
+    else if (explorationSession?.status === "active" && !getGameState().isPaused) setWorldControlsEnabled(explorationController, true);
+  });
+}
+
 function finishBlackBishopBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState || activeBattleKind !== "bishop") return;
   if (result === "checkmate" && !battleVictoryPresentationPending) {
@@ -3268,6 +3453,10 @@ function animate() {
         blackPawnBattleState = updateBlackBishopBattleTimer(blackPawnBattleState, now);
         blackPawnArenaView.update(blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState, now));
         if (blackPawnBattleState.result === "timeout") finishBlackBishopBattle("timeout");
+      } else if (activeBattleKind === "horses") {
+        blackPawnBattleState = updateBlackHorsePairBattleTimer(blackPawnBattleState, now);
+        blackPawnArenaView.update(blackPawnBattleState, getBlackHorsePairBattleTimer(blackPawnBattleState, now));
+        if (blackPawnBattleState.result === "timeout") finishBlackHorsePairBattle("timeout");
       } else {
         blackPawnBattleState = updateBlackPawnBattleTimer(blackPawnBattleState, now);
         blackPawnArenaView.update(blackPawnBattleState, getBlackPawnBattleTimer(blackPawnBattleState, now));
