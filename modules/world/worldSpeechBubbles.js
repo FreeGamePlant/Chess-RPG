@@ -1,3 +1,5 @@
+import { renderPixelKaomojis } from "../interface/pixelKaomoji.js?v=kaomojiPixel01";
+
 /**
  * Chess RPG — Balões de fala 3D.
  * O balão é HTML pixelado projetado sobre a posição 3D do personagem.
@@ -134,6 +136,7 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
     if (system.bubbles.get(String(id)) !== entry) return;
     if (characterIndex >= characters.length) {
       entry.typingTimer = null;
+      renderPixelKaomojis(content, text);
       return;
     }
     const character = characters[characterIndex++];
