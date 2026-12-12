@@ -193,7 +193,10 @@ export function resetBattleFormation(battle, {
   const friendlyPieces = battle.pieces.filter((piece) =>
     piece.status === "active" && !enemyIds.has(piece.id)
   );
-  for (const piece of friendlyPieces) {
+  const protectedEnemyPieces = battle.pieces.filter((piece) =>
+    piece.status === "active" && enemyIds.has(piece.id) && protectedIds.has(piece.id)
+  );
+  for (const piece of [...friendlyPieces, ...protectedEnemyPieces]) {
     if (piece.position) occupied.add(piece.position);
   }
 
