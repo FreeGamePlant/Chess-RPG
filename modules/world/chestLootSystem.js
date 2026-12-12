@@ -467,6 +467,30 @@ function handleDroppedItemClick(system, target) {
   return { handled: true, success: result.added > 0, result };
 }
 
+export function isChestLootAdjacent(system, target) {
+  assertSystem(system);
+  const data = target?.userData ?? {};
+  if (!data.chestRoot && !data.lootItem) return false;
+  return isAdjacent(system, target);
+}
+
+export function getChestLootInteractionHint(system, target) {
+  assertSystem(system);
+  const data = target?.userData ?? {};
+  if (data.lootItem) {
+    const quantity = Math.max(1, Number(data.quantity) || 1);
+    return quantity > 1 ? `X • COLETAR ${data.itemName ?? "ITENS"} (×${quantity})` : "X • COLETAR ITEM";
+  }
+  if (data.chestRoot) {
+    const state = system.chests.get(data.chestCoordinate);
+    if (!state) return "X • INTERAGIR";
+    if (state.config.requiresGuardiansCleared && !system.guardiansCleared) return "X • BAÚ PROTEGIDO";
+    if (state.opened) return state.collected ? "BAÚ VAZIO" : "X • PEGAR RECOMPENSA";
+    return "X • ABRIR BAÚ";
+  }
+  return "X • INTERAGIR";
+}
+
 export function interactWithChestLoot(system, target) {
   assertSystem(system);
   const data = target?.userData ?? {};
