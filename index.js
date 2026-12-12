@@ -3958,6 +3958,13 @@ function updateGamepadControls(deltaTime) {
       state.connectedIndex = pad.index;
     }
     const characterId = gamepadAssignments.get(pad.index);
+    if (state.characterId !== characterId) {
+      state.characterId = characterId ?? null;
+      state.previousButtons = [];
+      state.interactionTarget = null;
+      state.moveMarkersVisible = false;
+      refreshGamepadMoveMarkers(state, null);
+    }
     if (!characterId) {
       hideGamepadVisuals(state);
       if (visibleMenu &&
