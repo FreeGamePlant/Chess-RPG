@@ -167,7 +167,7 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
   }));
   const moved = performBattleMove(battle, pieceId, destination, options);
   const rawReleased = releaseMakemakeEffectsAfterMove(moved, pieceId);
-  const released = { ...rawReleased, metadata: { ...rawReleased.metadata, preVictoryNotice: null } };
+  const released = { ...rawReleased, metadata: { ...rawReleased.metadata, preVictoryNotice: battle.turn === PIECE_COLORS.WHITE ? null : battle.metadata?.preVictoryNotice ?? null } };
   const next = released.metadata?.illusions?.some((illusion) => illusion.position === destination)
     ? { ...released, metadata: { ...released.metadata,
         illusions: released.metadata.illusions.filter((illusion) => illusion.position !== destination) } }
