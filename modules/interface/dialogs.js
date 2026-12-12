@@ -75,7 +75,9 @@ function validateDialogue(dialogue) {
         !choice ||
         typeof choice.id !== "string" ||
         typeof choice.label !== "string" ||
-        typeof choice.nextId !== "string"
+        typeof choice.nextId !== "string" ||
+        !Object.prototype.hasOwnProperty.call(choice, "lookAt") ||
+        (choice.lookAt !== null && (typeof choice.lookAt !== "string" || !choice.lookAt.trim()))
       ) {
         throw new TypeError(
           `Cada escolha da fala "${node.id}" precisa de id, label e nextId.`
