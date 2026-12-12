@@ -71,6 +71,14 @@ function nextTurn(battle, pieces, abilityId, details, aura) {
       darkBarriers: abilityId === "extensaoSombria"
         ? [...new Set([...(battle.metadata?.darkBarriers ?? []), ...details.squares])]
         : battle.metadata?.darkBarriers ?? [],
+      darkTentacles: abilityId === "extensaoSombria"
+        ? [...(battle.metadata?.darkTentacles ?? []), {
+            id: `dark-tentacle-${Date.now()}`,
+            from: details.makemakePosition,
+            to: details.destination,
+            squares: [...details.squares],
+          }]
+        : battle.metadata?.darkTentacles ?? [],
       illusions: abilityId === "ilusionismo"
         ? [...(battle.metadata?.illusions ?? []), ...details.illusions]
         : battle.metadata?.illusions ?? [],
@@ -152,7 +160,7 @@ export function performMakemakeAbility(battle, abilityId, params = {}) {
     delete makemake.attributes?.trappedPieceId;
     return nextTurn({
       ...battle,
-      metadata: { ...battle.metadata, trappedPieceId: null, darkBarriers: [] },
+      metadata: { ...battle.metadata, trappedPieceId: null, darkBarriers: [], darkTentacles: [] },
     }, pieces, abilityId, details, aura);
   } else if (abilityId === "aprisionamento") {
     const target = activePiece(pieces, params.pieceId);
@@ -193,6 +201,6 @@ export function releaseMakemakeEffectsAfterMove(battle, movedPieceId) {
   if (!battle.metadata?.darkBarriers?.length && !battle.metadata?.trappedPieceId) return battle;
   return {
     ...battle,
-    metadata: { ...battle.metadata, darkBarriers: [], trappedPieceId: null },
+    metadata: { ...battle.metadata, darkBarriers: [], darkTentacles: [], trappedPieceId: null },
   };
 }
