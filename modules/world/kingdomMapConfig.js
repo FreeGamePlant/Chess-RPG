@@ -6,6 +6,8 @@
  * A origem visual do JSON fica no canto superior esquerdo.
  */
 
+export const AI_RESERVED_COORDINATES = Object.freeze(["x9", "u7", "u8", "t7"]);
+
 export const KINGDOM_MAP_CONFIG = Object.freeze({
   id: "kingdom-of-chess-initial",
   expectedSize: Object.freeze({ columns: 32, rows: 24 }),
