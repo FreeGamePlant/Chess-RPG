@@ -353,6 +353,7 @@ function getControllerNumberForCharacter(characterId) {
 function syncGamepadAssignments(pads = getConnectedGamepads()) {
   const party = getPartyMembers();
   const partyIds = new Set(party.map((member) => member.id));
+  const previouslyAssigned = new Set([...gamepadAssignments.values()].filter(Boolean));
   const indexes = pads.map((pad) => pad.index);
   const indexSet = new Set(indexes);
   let changed = indexes.length !== connectedGamepadIndexes.length ||
@@ -376,6 +377,16 @@ function syncGamepadAssignments(pads = getConnectedGamepads()) {
       changed = true;
     }
     if (characterId) assigned.add(characterId);
+  }
+
+  const currentlyAssigned = new Set([...gamepadAssignments.values()].filter(Boolean));
+  for (const characterId of previouslyAssigned) {
+    if (currentlyAssigned.has(characterId) || characterId === activeCharacterId) continue;
+    const session = explorationSessionsByCharacter.get(characterId);
+    const member = party.find((entry) => entry.id === characterId);
+    if (session && session !== explorationSession && member?.model) {
+      switchExplorationCharacter(session, member.model, characterId);
+    }
   }
 
   if (changed && worldStatusDisplay) {
@@ -2593,6 +2604,8 @@ function ensureCharacterExplorationSession(characterId) {
   const member = getPartyMembers().find((entry) => entry.id === characterId);
   if (!member?.model || explorationSession?.status !== "active") return null;
   if (characterId === activeCharacterId) {
+    const staleSession = explorationSessionsByCharacter.get(characterId);
+    if (staleSession && staleSession !== explorationSession) stopExploration(staleSession);
     explorationSessionsByCharacter.set(characterId, explorationSession);
     return explorationSession;
   }
@@ -2797,6 +2810,7 @@ function switchControlledCharacter(direction = 1) {
   if (connectedGamepadIndexes.length === 1) {
     gamepadAssignments.set(connectedGamepadIndexes[0], activeCharacterId);
     refreshGlobalGCC();
+    configurePartyFollowers();
   }
   setCameraFollowTarget(cameraController, activeCharacterModel);
   if (worldInteractions) worldInteractions.player = activeCharacterModel;
