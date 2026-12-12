@@ -961,7 +961,7 @@ async function createScene() {
         .filter(Boolean),
       ...getChestLootInteractables(chestLootSystem),
     ],
-    onInteract: ({ target, context, text }) => {
+    onInteract: ({ target, context, text, actor }) => {
       if (interfaceUI?.dialogs?.session) return;
       // Qualquer peça recrutada pertence ao Bando: não recebe interação de NPC.
       if (target.userData?.recruited === true ||
@@ -970,7 +970,7 @@ async function createScene() {
       // nunca por clique direto do jogador.
       if (target.userData?.characterId === "makemake" || target.userData?.pieceId === "makemake") return;
       if (blackPawnArenaView) return;
-      const lootInteraction = interactWithChestLoot(chestLootSystem, target);
+      const lootInteraction = interactWithChestLoot(chestLootSystem, target, actor);
       if (lootInteraction.handled) {
         refreshWorldStatusCharacterPanel(worldStatusDisplay);
         return lootInteraction;
@@ -3766,7 +3766,7 @@ function cycleGamepadInteractionTarget(state, characterModel) {
     if (!target?.position || target.visible === false || allies.has(target)) return false;
     const data = target.userData ?? {};
     const isNpcPiece = typeof data.pieceId === "string" && data.characterId !== "makemake" && data.pieceId !== "makemake";
-    const isNearbyLoot = (data.chestRoot || data.lootItem) && isChestLootAdjacent(chestLootSystem, target);
+    const isNearbyLoot = (data.chestRoot || data.lootItem) && isChestLootAdjacent(chestLootSystem, target, characterModel);
     return isNpcPiece || isNearbyLoot;
   }).sort((a, b) => characterModel.position.distanceTo(a.position) - characterModel.position.distanceTo(b.position));
   if (!candidates.length) {
@@ -3784,7 +3784,7 @@ function confirmGamepadInteraction(state, characterModel) {
   const context = getInteractionContext(characterModel, target, board.tileSize);
   const isLootTarget = Boolean(target.userData?.chestRoot || target.userData?.lootItem);
   const text = isLootTarget ? "" : resolveWorldPieceReaction(target, context);
-  const result = worldInteractions.onInteract({ target, context, text });
+  const result = worldInteractions.onInteract({ target, context, text, actor: characterModel });
   if (isLootTarget && (target.userData?.chestRoot || target.parent)) setGamepadInteractionTarget(target, state);
   else setGamepadInteractionTarget(null, state);
   return Boolean(result?.handled ?? true);
