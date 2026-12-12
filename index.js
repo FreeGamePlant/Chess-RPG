@@ -1585,6 +1585,84 @@ function createInterface() {
   return { menus, dialogs, notifications };
 }
 
+function recruitWhitePawnArmy({ silent = false } = {}) {
+  if (!board || !characterInventories || !worldStatusDisplay) return false;
+  if (whitePawnArmyModels.length === 10) return true;
+  const models = [];
+  for (let index = 0; index < whitePawnArmyCoordinates.length; index += 1) {
+    const coordinate = whitePawnArmyCoordinates[index];
+    const mapPiece = findMapPieceForRecruitment(coordinate);
+    if (!mapPiece?.model) {
+      if (!silent) showLootNotification(`Não foi possível localizar o Peão Branco em ${coordinate}.`, "warning");
+      return false;
+    }
+    const id = `white-pawn-army-${index + 1}`;
+    const displayName = whitePawnArmyState.displayNames[index] ?? `Peão Branco ${index + 1}`;
+    const model = mapPiece.model;
+    stopAmbientMovementForPiece(ambientPieceMovement, mapPiece.id);
+    unregisterTileOccupant(tileOccupancy, mapPiece.id);
+    unregisterTileOccupant(tileOccupancy, `map-piece-${coordinate}`);
+    mapPiece.id = id;
+    mapPiece.allegiance = "player";
+    registerTileOccupant(tileOccupancy, id, model.position);
+    model.name = displayName;
+    model.userData = { ...model.userData, pieceId: id, characterId: id, characterKey: displayName,
+      displayName, pieceType: "P", interactable: false, recruited: true,
+      ambientMovementEnabled: false, speechHeight: 2.4 };
+    registerWorldPieceStatus(worldStatusDisplay, { id, object: model, name: displayName, type: "P", totalXP: 0 });
+    ensureCharacterInventory(characterInventories, id, 2);
+    const follower = createCompanionFollower(THREE,
+      index === 0 ? (activeCharacterModel ?? playerModel) : models[index - 1], model, {
+        board, tileOccupancy, actorId: id, limitations, canOccupyPosition,
+        stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42, smoothness: 5,
+        getMovementSpeedMultiplier: () => getCharacterMovementMultiplier(id),
+      });
+    models.push(model);
+    whitePawnArmyFollowers[index] = follower;
+  }
+  whitePawnArmyModels.splice(0, whitePawnArmyModels.length, ...models);
+  whitePawnArmyState.recruited = true;
+  whitePawnArmyState.accepted = true;
+  const chief = findMapPieceForRecruitment("b10");
+  if (chief?.model) {
+    chief.model.visible = false;
+    chief.model.parent?.remove(chief.model);
+    chief.model = null;
+    unregisterTileOccupant(tileOccupancy, chief.id);
+    unregisterTileOccupant(tileOccupancy, "map-piece-b10");
+  }
+  whitePawnGangCleared = true;
+  if (chestLootSystem) chestLootSystem.guardiansCleared = true;
+  configurePartyFollowers();
+  refreshGlobalGCC();
+  refreshWorldStatusCharacterPanel(worldStatusDisplay);
+  if (!silent) showLootNotification("A troca foi concluída! Dez Peões Brancos entraram para o Bando e agora seguem em formação.", "success");
+  return true;
+}
+
+function acceptWhitePawnGoldExchange() {
+  if (whitePawnArmyState.accepted) return true;
+  const holder = getPartyCharacterIds().find((id) =>
+    countInventoryItem(characterInventories, id, "massive-gold-rock") > 0
+  );
+  if (!holder) {
+    showLootNotification("A Rocha Maciça de Ouro não está mais no inventário do Bando.", "warning");
+    return false;
+  }
+  removeInventoryItem(characterInventories, holder, "massive-gold-rock", 1);
+  whitePawnArmyState.displayNames = whitePawnArmyCoordinates.map((_, index) =>
+    whitePawnArmyState.displayNames[index] ?? `Peão Branco ${index + 1}`
+  );
+  if (!recruitWhitePawnArmy()) {
+    addInventoryItem(characterInventories, holder, itemCatalog, "massive-gold-rock", 1);
+    return false;
+  }
+  whitePawnArmyState.accepted = true;
+  whitePawnArmyState.declined = false;
+  refreshGlobalGCC();
+  return true;
+}
+
 function removeWhitePawnGangFromWorld() {
   const coordinates = ["b10", "a9", "c9", "a8", "b8", "a7", "b7", "c7", "a6", "c6", "d6"];
   for (const coordinate of coordinates) {
