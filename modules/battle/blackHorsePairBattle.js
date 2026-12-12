@@ -2,7 +2,7 @@
 // O tabuleiro preserva a região original a13-o24 e seus obstáculos do mapa.
 import { PIECE_TYPES, PIECE_COLORS, createPiece, getPieceById, getActivePieces } from "../chess/pieces.js";
 import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=largeArenaRanks01";
-import { createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, BATTLE_STATUS, skipBattleTurn } from "./battleSystem.js?v=horsePairBattle01";
+import { createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, BATTLE_STATUS, skipBattleTurn } from "./battleSystem.js?v=horsePairBattle02";
 
 const FILES = "abcdefghijklmno";
 const RANKS = Object.freeze(Array.from({ length: 12 }, (_, index) => String(index + 13)));
@@ -197,7 +197,10 @@ export function playBlackHorsePairBattleMove(battle, pieceId, destination, optio
   if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) throw new Error("A batalha dos Cavalos Pretos não está ativa.");
   if (!isArenaSquare(destination)) throw new Error("O destino está fora da arena ou bloqueado por uma construção/laguinho.");
   if (!getBlackHorsePairBattleLegalMoves(battle, pieceId).includes(destination)) throw new Error("Movimento inválido ou bloqueado.");
-  const moved = performBattleMove(battle, pieceId, destination, options);
+  const moved = performBattleMove(battle, pieceId, destination, {
+    ...options,
+    legalMoves: getBlackHorsePairBattleLegalMoves(battle, pieceId),
+  });
   const released = releaseMakemakeEffectsAfterMove(moved, pieceId);
   const next = updateMateCounters(battle, released, battle.turn === PIECE_COLORS.WHITE);
   const finalized = finalize(next);
