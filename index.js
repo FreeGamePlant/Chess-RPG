@@ -18,7 +18,7 @@ import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
 import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=stauntonMap01";
 import { createWorldController, clearWorldInput, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
-import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=strongerPartyFollow01";
+import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=controlSwitchLanding01";
 import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=whiteChiefStationary01";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
@@ -2542,7 +2542,12 @@ function configurePartyFollowers() {
   // a seleção atual, sem transformar o personagem controlado em seguidor.
   for (const session of [companionFollower, jokerFollower]) {
     if (!session || session.status !== "active") continue;
-    if (session.follower === activeCharacterModel) continue;
+    // Ao assumir o controle de um protagonista que ainda estava saltando
+    // como seguidor, conclui a troca em uma casa estável e libera a reserva.
+    if (session.follower === activeCharacterModel) {
+      resetCompanionFollower(session);
+      continue;
+    }
     session.leader = activeCharacterModel ?? playerModel;
     resetCompanionFollower(session);
   }
