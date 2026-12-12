@@ -42,7 +42,6 @@ export function renderPixelKaomojis(container, originalText) {
     context.fillText(value, 2, 5);
 
     canvas.className = "chess-rpg-pixel-kaomoji";
-    canvas.width = canvas.width;
     canvas.style.width = `${canvas.width * 1.5}px`;
     canvas.style.height = "15px";
     canvas.style.imageRendering = "pixelated";
