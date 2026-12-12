@@ -315,10 +315,13 @@ function createCharacterBody(THREE, options = {}) {
   die.rotation.set(0.12, 0.18, 0.08);
   addDicePips(THREE, die, black);
 
-  const eyeGlow = new THREE.PointLight(0xffffff, 0.28, 0.9);
-  eyeGlow.name = "jokerPawnSoftEyeGlow";
-  eyeGlow.position.set(0, 1.41, 0.38);
-  root.add(eyeGlow);
+  const eyeGlows = [-0.155, 0.155].map((x, index) => {
+    const glow = new THREE.PointLight(0xffffff, 0.15, 0.62);
+    glow.name = index === 0 ? "jokerPawnLeftEyeGlow" : "jokerPawnRightEyeGlow";
+    glow.position.set(x, 1.405, 0.34);
+    root.add(glow);
+    return glow;
+  });
   const diceGlow = new THREE.PointLight(0xaedfff, 0.55, 1.15);
   diceGlow.name = "jokerPawnDiceGlow";
   diceGlow.position.set(0.58, 1.6, 0.12);
@@ -341,7 +344,9 @@ function createCharacterBody(THREE, options = {}) {
     };
     blackEye.scale.y = 1.35 * blink(0);
     whiteEye.scale.y = 1.35 * blink(0.12);
-    eyeGlow.intensity = 0.22 + Math.sin(t * 1.3) * 0.045;
+    eyeGlows.forEach((glow, index) => {
+      glow.intensity = 0.14 + Math.sin(t * 1.3 + index * 0.25) * 0.025;
+    });
     diceGlow.intensity = 0.48 + Math.sin(t * 1.7) * 0.12;
     diceHalo.material.opacity = 0.06 + (Math.sin(t * 1.7) + 1) * 0.025;
     diceHalo.scale.setScalar(0.9 + (Math.sin(t * 1.7) + 1) * 0.08);
