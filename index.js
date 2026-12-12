@@ -2686,7 +2686,8 @@ function updateDialogueParty(deltaTime) {
   const party = getPartyMembers();
   const partyModels = new Set(party.map((member) => member.model));
   for (const session of getPartyFollowerSessions()) {
-    if (session.follower === dialogueFocusModel || !partyModels.has(session.follower)) continue;
+    if (session.follower === dialogueFocusModel || !partyModels.has(session.follower) ||
+        isCharacterHumanControlled(session.actorId)) continue;
     session.leader = dialogueFocusModel;
     session.forceFollow = true;
 
@@ -2983,6 +2984,11 @@ function animate() {
   if (explorationSession?.status === "active" && !interfaceUI?.dialogs?.session) {
     const result = updateExploration(explorationSession, deltaTime);
     playerMoving = Boolean(result?.movement?.moved);
+    for (const [characterId, session] of explorationSessionsByCharacter) {
+      if (session === explorationSession || session.status !== "active" ||
+          !isCharacterHumanControlled(characterId)) continue;
+      updateExploration(session, deltaTime);
+    }
     if (result?.movement?.stepCompleted) refreshExplorationMoveMarkers();
     if (
       result?.movement?.moved &&
@@ -3007,7 +3013,8 @@ function animate() {
     // executa a rotina de acompanhamento do personagem atualmente selecionado.
     for (const protagonistFollower of [companionFollower, jokerFollower]) {
       if (!protagonistFollower || protagonistFollower.status !== "active" ||
-          protagonistFollower.follower === activeCharacterModel) continue;
+          protagonistFollower.follower === activeCharacterModel ||
+          isCharacterHumanControlled(protagonistFollower.actorId)) continue;
       if (protagonistFollower.leader !== activeCharacterModel) {
         protagonistFollower.leader = activeCharacterModel;
         resetCompanionFollower(protagonistFollower);
@@ -3017,6 +3024,7 @@ function animate() {
     }
     const followers = getPartyFollowerSessions();
     for (const follower of followers) {
+      if (isCharacterHumanControlled(follower.actorId)) continue;
       follower.forceFollow = false;
       const nearestLeader = getNearestProtagonist(follower.follower);
       if (follower.leader !== nearestLeader) {
