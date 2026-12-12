@@ -389,7 +389,7 @@ export function createJokerPawnBattleModel(THREE, options = {}) {
   const character = createCharacterBody(THREE, options);
   character.name = "battleCharacter";
   character.position.y = 0.16;
-  character.scale.setScalar(0.55);
+  character.scale.setScalar(1);
   model.add(character);
   model.scale.setScalar(options.scale ?? 1);
   return model;
