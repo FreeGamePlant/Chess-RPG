@@ -3,7 +3,7 @@
 import { PIECE_TYPES, PIECE_COLORS, createPiece, getPieceById, getActivePieces } from "../chess/pieces.js";
 import { getPseudoLegalMoves } from "../chess/movement.js?v=magicianMovement02";
 import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=abilities08";
-import { createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, BATTLE_STATUS, skipBattleTurn } from "./battleSystem.js?v=eliminationStatus01";
+import { createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, resetBattleFormation, createCheckmateProgressNotice, BATTLE_STATUS, skipBattleTurn } from "./battleSystem.js?v=battleRounds02";
 
 const FILES = "abcdef";
 const RANKS = "1234567";
@@ -57,8 +57,41 @@ function collectNewWhitePawnMates(battle) {
 
 function finalizeGoldRockBattle(battle) {
   if (!battle.metadata?.goldRockChallenge) return battle;
-  const progressed = battle.turn === PIECE_COLORS.BLACK ? battle : collectNewWhitePawnMates(battle);
-  const progress = progressed.metadata.goldRockCheckmateProgress;
+  const previousCount = battle.metadata?.goldRockCheckmateProgress?.count ?? 0;
+  const collected = battle.turn === PIECE_COLORS.BLACK ? battle : collectNewWhitePawnMates(battle);
+  const progress = collected.metadata.goldRockCheckmateProgress;
+  const newlyMatedIds = (progress.matedPawnIds ?? []).filter((id) =>
+    !(battle.metadata?.goldRockCheckmateProgress?.matedPawnIds ?? []).includes(id)
+  );
+  let progressed = collected;
+  if (newlyMatedIds.length) {
+    const remaining = Math.max(0, progress.required - progress.count);
+    progressed = resetBattleFormation({
+      ...collected,
+      metadata: {
+        ...collected.metadata,
+        preVictoryNotice: createCheckmateProgressNotice(
+          newlyMatedIds.length === 1 ? "Peão Branco" : `${newlyMatedIds.length} Peões Brancos`,
+          remaining
+        ),
+      },
+      lastEvaluation: {
+        ...(collected.lastEvaluation ?? {}),
+        indicators: [
+          ...(collected.lastEvaluation?.indicators ?? []),
+          ...newlyMatedIds.map((id) => ({
+            symbol: "💔", label: "Xeque-mate contabilizado",
+            pieceIds: [id], priority: 10, duration: 3200,
+          })),
+        ],
+        analyzedAt: Date.now(),
+      },
+    }, {
+      playerStartPositions: { "joker-pawn-battle": "d6", "makemake-battle": "e6" },
+      enemyPieceIds: collected.metadata.enemyPieceIds ?? [],
+      protectedEnemyIds: progress.matedPawnIds ?? [],
+    });
+  }
   const result = ["joker-pawn-battle", "makemake-battle"].some((id) =>
     getPieceById(progressed.pieces, id)?.status === "captured"
   ) ? WHITE_PAWN_BATTLE_RESULT.DEFEAT
