@@ -241,7 +241,8 @@ function isBlocked(session, square) {
     const exitCoordinate = getPairedDoorExit(coordinate, session.board.rows);
     const exitCell = exitCoordinate && session.board.getCell?.(exitCoordinate);
     const exitPosition = exitCoordinate && session.board.getWorldPosition?.(exitCoordinate, session.follower.position.y);
-    if (!exitCoordinate || !exitCell || !exitPosition || !session.board.isWalkable?.(exitCoordinate)) return true;
+    if (!exitCoordinate || AI_RESERVED_COORDINATES.includes(exitCoordinate) ||
+        !exitCell || !exitPosition || !session.board.isWalkable?.(exitCoordinate)) return true;
     if (session.board.isSquareOccupiedByPiece?.(exitCoordinate)) return true;
     if (session.tileOccupancy) {
       const exitKey = getTileKey(session.tileOccupancy, exitPosition);
