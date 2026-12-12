@@ -57,6 +57,7 @@ export function resolveCombatMove({
   castlingRights = null,
   legalMoves = null,
   allowCustomCoordinates = false,
+  boardRanks = null,
 }) {
   validateBattleType(battleType);
 
@@ -146,9 +147,16 @@ export function resolveCombatMove({
   const movedPiece = getPieceById(nextPieces, piece.id);
 
   const pawnDirection = piece.type === PIECE_TYPES.PAWN ? getInitialPawnDirection(piece) : 0;
+  const arenaRanks = Array.isArray(boardRanks)
+    ? boardRanks.map(String)
+    : typeof boardRanks === "string"
+      ? [...boardRanks].map(String)
+      : null;
+  const firstArenaRank = arenaRanks?.[0] ?? "1";
+  const lastArenaRank = arenaRanks?.[arenaRanks.length - 1] ?? "8";
   const pawnTravelEdge = pawnDirection > 0
-    ? String(piece.attributes?.forwardEdgeRank ?? "8")
-    : String(piece.attributes?.backwardEdgeRank ?? "1");
+    ? String(piece.attributes?.forwardEdgeRank ?? lastArenaRank)
+    : String(piece.attributes?.backwardEdgeRank ?? firstArenaRank);
   const reachedPawnTravelEdge = piece.type === PIECE_TYPES.PAWN &&
     destination[1] === pawnTravelEdge;
 
