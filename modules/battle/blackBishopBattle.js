@@ -9,7 +9,7 @@ import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakem
 import {
   createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot,
   resetBattleFormation, addBattleTimeBonus, createCheckmateProgressNotice, BATTLE_STATUS,
-} from "./battleSystem.js?v=battleRounds09";
+} from "./battleSystem.js?v=battleRounds10";
 
 const FILES = "abcd";
 const RANKS = "1234";
