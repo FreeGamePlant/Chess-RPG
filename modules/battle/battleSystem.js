@@ -183,33 +183,69 @@ export function resetBattleFormation(battle, {
   const ranks = [...battle.board.ranks];
   const blocked = new Set((battle.board.obstacles ?? []).map((entry) => entry.square));
   const protectedIds = new Set(protectedEnemyIds);
-  const used = new Set(Object.values(playerStartPositions));
+  const enemyIds = new Set(enemyPieceIds);
+  const playerIds = new Set(Object.keys(playerStartPositions));
+  const validSquares = files.flatMap((file) => ranks.map((rank) => file + rank))
+    .filter((square) => !blocked.has(square));
+  const occupied = new Set(blocked);
+
+  // Primeiro reservamos todas as peças que não serão reposicionadas.
+  // Isso inclui aliados adicionais do Bando e inimigos protegidos.
   for (const piece of battle.pieces) {
-    if (piece.status === "active" && protectedIds.has(piece.id)) used.add(piece.position);
+    if (piece.status !== "active") continue;
+    if (playerIds.has(piece.id) || (enemyIds.has(piece.id) && !protectedIds.has(piece.id))) continue;
+    occupied.add(piece.position);
   }
+
+  const assignedPositions = new Map();
+  const findNearestFreeSquare = (preferredSquare) => {
+    const preferredFile = files.indexOf(String(preferredSquare).charAt(0));
+    const preferredRank = ranks.indexOf(String(preferredSquare).slice(1));
+    const candidates = validSquares.filter((square) => !occupied.has(square));
+    candidates.sort((a, b) => {
+      const distance = (square) => {
+        const fileDistance = Math.abs(files.indexOf(square[0]) - preferredFile);
+        const rankDistance = Math.abs(ranks.indexOf(String(square).slice(1)) - preferredRank);
+        return fileDistance + rankDistance;
+      };
+      return distance(a) - distance(b);
+    });
+    return candidates[0] ?? null;
+  };
+
+  // As posições iniciais dos protagonistas também precisam ser válidas e livres.
+  for (const piece of battle.pieces) {
+    if (piece.status !== "active" || !playerIds.has(piece.id)) continue;
+    const preferred = playerStartPositions[piece.id];
+    const destination = validSquares.includes(preferred) && !occupied.has(preferred)
+      ? preferred
+      : findNearestFreeSquare(preferred);
+    if (destination) {
+      assignedPositions.set(piece.id, destination);
+      occupied.add(destination);
+    }
+  }
+
   const nextPieces = battle.pieces.map((piece) => {
     if (piece.status !== "active") return piece;
-    if (Object.hasOwn(playerStartPositions, piece.id)) {
-      return { ...piece, position: playerStartPositions[piece.id] };
+    if (assignedPositions.has(piece.id)) {
+      return { ...piece, position: assignedPositions.get(piece.id) };
     }
-    if (!enemyPieceIds.includes(piece.id) || protectedIds.has(piece.id)) return piece;
-    const candidates = [];
-    for (const file of files) {
-      for (const rank of ranks) {
-        const square = file + rank;
-        const rankIndex = ranks.indexOf(rank);
-        const direction = piece.attributes?.movementDirection === 1 || piece.attributes?.movementDirection === -1
-          ? piece.attributes.movementDirection
-          : piece.color === PIECE_COLORS.WHITE ? 1 : -1;
-        const pawnHasForwardSpace = piece.type !== PIECE_TYPES.PAWN ||
-          (rankIndex + direction >= 0 && rankIndex + direction < ranks.length);
-        if (pawnHasForwardSpace && !blocked.has(square) && !used.has(square) && square !== piece.position) {
-          candidates.push(square);
-        }
-      }
-    }
-    const destination = candidates[Math.floor(Math.random() * candidates.length)] ?? piece.position;
-    used.add(destination);
+    if (!enemyIds.has(piece.id) || protectedIds.has(piece.id)) return piece;
+
+    const candidates = validSquares.filter((square) => {
+      if (occupied.has(square) || square === piece.position) return false;
+      const rankIndex = ranks.indexOf(String(square).slice(1));
+      const direction = piece.attributes?.movementDirection === 1 || piece.attributes?.movementDirection === -1
+        ? piece.attributes.movementDirection
+        : piece.color === PIECE_COLORS.WHITE ? 1 : -1;
+      return piece.type !== PIECE_TYPES.PAWN ||
+        (rankIndex + direction >= 0 && rankIndex + direction < ranks.length);
+    });
+    const destination = candidates.length
+      ? candidates[Math.floor(Math.random() * candidates.length)]
+      : findNearestFreeSquare(piece.position) ?? piece.position;
+    occupied.add(destination);
     const attributes = piece.type === PIECE_TYPES.PAWN
       ? {
           ...piece.attributes,
@@ -219,6 +255,7 @@ export function resetBattleFormation(battle, {
       : piece.attributes;
     return { ...piece, position: destination, attributes };
   });
+
   return {
     ...battle,
     pieces: nextPieces,
@@ -229,6 +266,23 @@ export function resetBattleFormation(battle, {
 export function createCheckmateProgressNotice(label, remaining, plural = false) {
   const quantity = Math.max(0, Number(remaining) || 0);
   return `${label} ${plural ? "receberam" : "recebeu"} xeque-mate! Restam ${quantity} ${quantity === 1 ? "xeque-mate" : "xeques-mates"} para vencer.`;
+}
+
+// Concede bônus de tempo por cada novo xeque-mate contabilizado.
+export function addBattleTimeBonus(battle, mateCount = 1) {
+  const count = Math.max(0, Math.floor(Number(mateCount) || 0));
+  if (!count || battle?.type !== BATTLE_TYPES.COMMON ||
+      !Number.isFinite(battle.metadata?.timerDeadline)) return battle;
+  const bonusSeconds = count * 30;
+  return {
+    ...battle,
+    metadata: {
+      ...battle.metadata,
+      timerDeadline: battle.metadata.timerDeadline + bonusSeconds * 1000,
+      durationSeconds: (Number(battle.metadata.durationSeconds) || 180) + bonusSeconds,
+      timeContributionSeconds: (Number(battle.metadata.timeContributionSeconds) || 0) + bonusSeconds,
+    },
+  };
 }
 
 // Executa uma jogada, alterna o turno e verifica o resultado da posição.
