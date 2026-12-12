@@ -1620,6 +1620,11 @@ function recruitWhitePawnArmy({ silent = false, restoring = false } = {}) {
     stopAmbientMovementForPiece(ambientPieceMovement, mapPiece.id);
     unregisterTileOccupant(tileOccupancy, mapPiece.id);
     unregisterTileOccupant(tileOccupancy, `map-piece-${coordinate}`);
+    const parsedCoordinate = parseKingdomCoordinate(coordinate, board.mapData.rows);
+    if (parsedCoordinate) {
+      const cellIndex = parsedCoordinate.row * board.mapData.cols + parsedCoordinate.column;
+      if (board.mapData.cells[cellIndex]?.piece) board.mapData.cells[cellIndex].piece = null;
+    }
     mapPiece.id = id;
     mapPiece.allegiance = "player";
     registerTileOccupant(tileOccupancy, id, model.position);
