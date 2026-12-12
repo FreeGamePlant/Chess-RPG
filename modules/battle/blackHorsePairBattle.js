@@ -1,7 +1,6 @@
 // Batalha conjunta dos Cavalos Pretos f20 e i23.
 // O tabuleiro preserva a região original a13-o24 e seus obstáculos do mapa.
 import { PIECE_TYPES, PIECE_COLORS, createPiece, getPieceById, getActivePieces } from "../chess/pieces.js";
-import { getPseudoLegalMoves } from "../chess/movement.js?v=magicianMovement02";
 import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=abilities08";
 import { createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, BATTLE_STATUS, skipBattleTurn } from "./battleSystem.js?v=horsePairBattle01";
 
@@ -25,7 +24,46 @@ const OBSTACLES = Object.freeze([
 const ENEMIES = Object.freeze(["black-horse-a-battle", "black-horse-b-battle"]);
 const isArenaSquare = (square) => typeof square === "string" &&
   /^[a-o](1[3-9]|2[0-4])$/.test(square) && !OBSTACLES.some((obstacle) => obstacle.square === square);
-const movesFor = (pieces, id) => getPseudoLegalMoves(pieces, id).filter(isArenaSquare);
+const FILE_INDEX = new Map([...FILES].map((file, index) => [file, index]));
+const RANK_INDEX = new Map(RANKS.map((rank, index) => [rank, index]));
+const KNIGHT_STEPS = [[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]];
+const ALL_DIRECTIONS = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+const STRAIGHT_DIRECTIONS = [[1,0],[-1,0],[0,1],[0,-1]];
+function squareAt(file, rank) {
+  if (file < 0 || file >= FILES.length || rank < 0 || rank >= RANKS.length) return null;
+  return FILES[file] + RANKS[rank];
+}
+function movesFor(pieces, id) {
+  const piece = pieces.find((entry) => entry.id === id && entry.status === "active");
+  if (!piece) return [];
+  const file = FILE_INDEX.get(piece.position[0]);
+  const rank = RANK_INDEX.get(String(piece.position).slice(1));
+  if (file === undefined || rank === undefined) return [];
+  const moves = [];
+  const occupant = (square) => pieces.find((entry) => entry.status === "active" && entry.position === square) ?? null;
+  if (piece.type === PIECE_TYPES.KNIGHT) {
+    for (const [dr, df] of KNIGHT_STEPS) {
+      const square = squareAt(file + df, rank + dr);
+      const target = square && isArenaSquare(square) ? occupant(square) : null;
+      if (square && isArenaSquare(square) && (!target || target.color !== piece.color)) moves.push(square);
+    }
+    return moves;
+  }
+  const directions = piece.type === PIECE_TYPES.JESTER ? ALL_DIRECTIONS
+    : piece.type === PIECE_TYPES.MAGICIAN ? STRAIGHT_DIRECTIONS : [];
+  const maxDistance = piece.type === PIECE_TYPES.JESTER ? 3 : 2;
+  for (const [dr, df] of directions) {
+    for (let distance = 1; distance <= maxDistance; distance += 1) {
+      const square = squareAt(file + df * distance, rank + dr * distance);
+      if (!square || !isArenaSquare(square)) break;
+      const target = occupant(square);
+      if (target?.color === piece.color) break;
+      moves.push(square);
+      if (target) break;
+    }
+  }
+  return moves;
+}
 
 export const BLACK_HORSE_PAIR_RESULT = Object.freeze({
   ACTIVE: "active", CHECKMATE: "checkmate", ELIMINATION: "elimination", TIMEOUT: "timeout", DEFEAT: "defeat",
