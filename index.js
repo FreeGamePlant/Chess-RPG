@@ -2788,7 +2788,11 @@ function animate() {
     // O relógio e as regras de timeout só rodam enquanto a batalha está ativa.
     if (blackPawnBattleState?.result === "active" && !blackPawnArenaView.isTipsOpen()) {
       const now = globalThis.performance?.now?.() ?? Date.now();
-      if (activeBattleKind === "bishop") {
+      if (activeBattleKind === "white-pawns") {
+        blackPawnBattleState = updateWhitePawnGangBattleTimer(blackPawnBattleState, now);
+        blackPawnArenaView.update(blackPawnBattleState, getWhitePawnGangBattleTimer(blackPawnBattleState, now));
+        if (blackPawnBattleState.result === "timeout") finishWhitePawnGangBattle("timeout");
+      } else if (activeBattleKind === "bishop") {
         blackPawnBattleState = updateBlackBishopBattleTimer(blackPawnBattleState, now);
         blackPawnArenaView.update(blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState, now));
         if (blackPawnBattleState.result === "timeout") finishBlackBishopBattle("timeout");
