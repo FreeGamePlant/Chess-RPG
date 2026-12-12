@@ -170,6 +170,52 @@ export function createBattle({
   };
 }
 
+// Reinicia uma rodada de batalha após um xeque-mate contabilizado.
+// As peças aliadas voltam às casas iniciais; inimigos ativos recebem novas casas
+// válidas, sem obstáculos, colisões ou repetição imediata da posição anterior.
+export function resetBattleFormation(battle, {
+  playerStartPositions = {},
+  enemyPieceIds = [],
+  protectedEnemyIds = [],
+} = {}) {
+  if (!battle?.board?.files || !battle?.board?.ranks || !Array.isArray(battle.pieces)) return battle;
+  const files = [...battle.board.files];
+  const ranks = [...battle.board.ranks];
+  const blocked = new Set((battle.board.obstacles ?? []).map((entry) => entry.square));
+  const protectedIds = new Set(protectedEnemyIds);
+  const used = new Set(Object.values(playerStartPositions));
+  for (const piece of battle.pieces) {
+    if (piece.status === "active" && protectedIds.has(piece.id)) used.add(piece.position);
+  }
+  const nextPieces = battle.pieces.map((piece) => {
+    if (piece.status !== "active") return piece;
+    if (Object.hasOwn(playerStartPositions, piece.id)) {
+      return { ...piece, position: playerStartPositions[piece.id] };
+    }
+    if (!enemyPieceIds.includes(piece.id) || protectedIds.has(piece.id)) return piece;
+    const candidates = [];
+    for (const file of files) {
+      for (const rank of ranks) {
+        const square = file + rank;
+        if (!blocked.has(square) && !used.has(square) && square !== piece.position) candidates.push(square);
+      }
+    }
+    const destination = candidates[Math.floor(Math.random() * candidates.length)] ?? piece.position;
+    used.add(destination);
+    return { ...piece, position: destination };
+  });
+  return {
+    ...battle,
+    pieces: nextPieces,
+    metadata: { ...battle.metadata, battleRound: (battle.metadata?.battleRound ?? 1) + 1 },
+  };
+}
+
+export function createCheckmateProgressNotice(label, remaining) {
+  const quantity = Math.max(0, Number(remaining) || 0);
+  return `${label} recebeu xeque-mate! Restam ${quantity} ${quantity === 1 ? "xeque-mate" : "xeques-mates"} para vencer.`;
+}
+
 // Executa uma jogada, alterna o turno e verifica o resultado da posição.
 export function performBattleMove(
   battle,
