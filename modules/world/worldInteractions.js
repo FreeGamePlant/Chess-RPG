@@ -92,6 +92,10 @@ export function resolveWorldPieceReaction(entity, context) {
   }
 
   const type = entity.userData?.pieceType;
+  if (type === "R" && entity.userData?.color === "black" &&
+      (entity.userData?.pieceId === "map-piece-~7" || entity.userData?.coordinate === "~7")) {
+    return getBlackRookAReaction(entity);
+  }
   if (type === "P" || id.includes("pawn")) {
     return distanceBand === "longe"
       ? "Ei! Não consigo conversar direito daqui!"
