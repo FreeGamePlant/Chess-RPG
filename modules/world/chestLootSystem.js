@@ -334,7 +334,7 @@ export function createChestLootSystem({
   const system = {
     THREE, board, inventories, catalog, getActiveCharacter, getActiveCharacterId,
     getCharacterModel, getItemDefinition, notify, refreshCurrency, random,
-    chests: new Map(), droppedItems: new Set(), status: "active",
+    chests: new Map(), droppedItems: new Set(), guardiansCleared: false, status: "active",
   };
 
   for (const [coordinate, config] of Object.entries(KINGDOM_MAP_CONFIG.chests)) {
@@ -356,6 +356,10 @@ export function createChestLootSystem({
 }
 
 function handleChestClick(system, state) {
+  if (state.config.requiresGuardiansCleared && !system.guardiansCleared) {
+    system.notify?.("Os guardas ainda protegem este baú. Derrote todos os onze para abri-lo.", "warning");
+    return { handled: true, success: false, reason: "guardians-active" };
+  }
   if (!isAdjacent(system, state.chest)) {
     system.notify?.("Chegue a uma casa ao lado do baú para interagir.", "warning");
     return { handled: true, success: false, reason: "too-far" };
@@ -534,6 +538,7 @@ export function getChestLootSnapshot(system) {
     (coordinate) => system.board.getCell(coordinate)?.decor === "gateOpen"
   );
   return {
+    guardiansCleared: Boolean(system.guardiansCleared),
     chests: Object.fromEntries([...system.chests].map(([coordinate, state]) => [coordinate, {
       opened: state.opened, collected: state.collected,
       rewardQuantity: state.rewardQuantity ?? null,
