@@ -8,7 +8,7 @@ const TILE_SIZE = 2;
 
 function squareToWorld(square, files = FILES, ranks = "12345") {
   const file = files.indexOf(square[0]);
-  const rank = Number(square[1]) - 1;
+  const rank = ranks.indexOf(String(square).slice(1));
   return {
     x: (file - (files.length - 1) / 2) * TILE_SIZE,
     z: ((ranks.length - 1) / 2 - rank) * TILE_SIZE,
@@ -128,11 +128,12 @@ export function createBlackPawnArenaView(THREE, {
   const animationCallbacks = [];
   const baseColors = [0xf2f2ee, 0x17191d];
 
-  for (let rank = arenaRanks.length; rank >= 1; rank -= 1) {
+  for (let rankIndex = arenaRanks.length - 1; rankIndex >= 0; rankIndex -= 1) {
+    const rank = arenaRanks[rankIndex];
     for (let file = 0; file < arenaFiles.length; file += 1) {
       const square = arenaFiles[file] + rank;
       const { x, z } = squareToWorld(square, arenaFiles, arenaRanks);
-      const material = makeMaterial(THREE, baseColors[(file + rank) % 2]);
+      const material = makeMaterial(THREE, baseColors[(file + rankIndex) % 2]);
       const tile = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.22, 1.96), material);
       tile.position.set(x, -0.11, z);
       tile.receiveShadow = true;
@@ -481,7 +482,7 @@ export function createBlackPawnArenaView(THREE, {
           : focusedDestination ? 0xe7c75b
             : legal ? 0x6d8d58
               : blockedSquares.has(square) ? (initialBattle.board.obstacles.find((entry) => entry.square === square)?.type === "lake" ? 0x174d68 : 0x6a4932)
-          : baseColors[(arenaFiles.indexOf(square[0]) + Number(square[1])) % 2]
+          : baseColors[(arenaFiles.indexOf(square[0]) + arenaRanks.indexOf(String(square).slice(1))) % 2]
       );
     }
   }
@@ -502,9 +503,9 @@ export function createBlackPawnArenaView(THREE, {
       } else if (model.userData.square !== piece.position) {
         const fromSquare = model.userData.square;
         const fromFile = arenaFiles.indexOf(fromSquare[0]);
-        const fromRank = Number(fromSquare[1]);
+        const fromRank = arenaRanks.indexOf(String(fromSquare).slice(1));
         const toFile = arenaFiles.indexOf(piece.position[0]);
-        const toRank = Number(piece.position[1]);
+        const toRank = arenaRanks.indexOf(String(piece.position).slice(1));
         const fileDelta = toFile - fromFile;
         const rankDelta = toRank - fromRank;
         const diagonalSteps = Math.min(Math.abs(fileDelta), Math.abs(rankDelta));
@@ -516,7 +517,7 @@ export function createBlackPawnArenaView(THREE, {
         for (let step = 0; step < diagonalSteps; step += 1) {
           file += fileStep;
           rank += rankStep;
-          waypoints.push(squareToWorld(arenaFiles[file] + rank, arenaFiles, arenaRanks));
+          waypoints.push(squareToWorld(arenaFiles[file] + arenaRanks[rank], arenaFiles, arenaRanks));
         }
         while (file !== toFile) {
           file += fileStep;
