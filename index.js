@@ -75,7 +75,7 @@ import {
   updateBlackHorsePairBattleTimer,
   getBlackHorsePairBattleTimer,
   skipBlackHorsePairBattleTurn,
-} from "./modules/battle/blackHorsePairBattle.js?v=horsePairBattle01";
+} from "./modules/battle/blackHorsePairBattle.js?v=horsePairBattle02";
 import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
