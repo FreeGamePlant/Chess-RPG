@@ -8,7 +8,7 @@ import { getPseudoLegalMoves } from "../chess/movement.js?v=magicianMovement02";
 import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=abilities08";
 import {
   createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot,
-  resetBattleFormation, createCheckmateProgressNotice, BATTLE_STATUS,
+  resetBattleFormation, addBattleTimeBonus, createCheckmateProgressNotice, BATTLE_STATUS,
 } from "./battleSystem.js?v=battleRounds05";
 
 const FILES = "abcd";
@@ -197,8 +197,12 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
         pawnWasMated: wasMated["black-pawn-y10"], winningPieceId: pieceId,
       })
     : progressed;
+  const newlyMatedCount = [bishop, pawn].filter((target) =>
+    target?.status === "active" && isCheckmated(next, target) && !wasMated[target.id]
+  ).length;
+  const withBonus = addBattleTimeBonus(withWarnings, newlyMatedCount);
   const withNotice = bishopNewlyMated ? {
-    ...withWarnings,
+    ...withBonus,
     metadata: { ...withWarnings.metadata, preVictoryNotice: createCheckmateProgressNotice(
       "Bispo Preto A", Math.max(0, progress.required - progress.count)
     ) },
@@ -248,8 +252,12 @@ export function playBlackBishopMakemakeAbility(battle, abilityId, params = {}) {
         pawnWasMated: wasMated["black-pawn-y10"], winningPieceId: "makemake-battle",
       })
     : progressed;
+  const newlyMatedCount = [bishop, pawn].filter((target) =>
+    target?.status === "active" && isCheckmated(next, target) && !wasMated[target.id]
+  ).length;
+  const withBonus = addBattleTimeBonus(withWarnings, newlyMatedCount);
   const withNotice = bishopNewlyMated ? {
-    ...withWarnings,
+    ...withBonus,
     metadata: { ...withWarnings.metadata, preVictoryNotice: createCheckmateProgressNotice(
       "Bispo Preto A", Math.max(0, progress.required - progress.count)
     ) },
