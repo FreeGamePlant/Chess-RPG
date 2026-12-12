@@ -39,6 +39,7 @@ const RANK_INDEX = new Map(RANKS.map((rank, index) => [rank, index]));
 const KNIGHT_STEPS = [[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]];
 const ALL_DIRECTIONS = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const STRAIGHT_DIRECTIONS = [[1,0],[-1,0],[0,1],[0,-1]];
+const DIAGONAL_DIRECTIONS = [[1,1],[1,-1],[-1,1],[-1,-1]];
 function squareAt(file, rank) {
   if (file < 0 || file >= FILES.length || rank < 0 || rank >= RANKS.length) return null;
   return FILES[file] + RANKS[rank];
@@ -59,9 +60,22 @@ function movesFor(pieces, id) {
     }
     return moves;
   }
+  if (piece.type === PIECE_TYPES.PAWN) {
+    const direction = piece.attributes?.movementDirection ?? (piece.color === PIECE_COLORS.WHITE ? 1 : -1);
+    const forward = squareAt(file, rank + direction);
+    if (forward && isArenaSquare(forward) && !occupant(forward)) moves.push(forward);
+    for (const fileOffset of [-1, 1]) {
+      const diagonal = squareAt(file + fileOffset, rank + direction);
+      const target = diagonal && isArenaSquare(diagonal) ? occupant(diagonal) : null;
+      if (target && target.color !== piece.color) moves.push(diagonal);
+    }
+    return moves;
+  }
   const directions = piece.type === PIECE_TYPES.JESTER ? ALL_DIRECTIONS
-    : piece.type === PIECE_TYPES.MAGICIAN ? STRAIGHT_DIRECTIONS : [];
-  const maxDistance = piece.type === PIECE_TYPES.JESTER ? 3 : 2;
+    : piece.type === PIECE_TYPES.MAGICIAN ? STRAIGHT_DIRECTIONS
+      : piece.type === PIECE_TYPES.BISHOP ? DIAGONAL_DIRECTIONS : [];
+  const maxDistance = piece.type === PIECE_TYPES.JESTER ? 3
+    : piece.type === PIECE_TYPES.MAGICIAN ? 2 : Math.max(FILES.length, RANKS.length);
   for (const [dr, df] of directions) {
     for (let distance = 1; distance <= maxDistance; distance += 1) {
       const square = squareAt(file + df * distance, rank + dr * distance);
