@@ -251,7 +251,7 @@ function resetFormationAfterMate(battle, newlyMatedIds, winningPieceId) {
   for (const piece of activePieces) {
     if (!ENEMIES.includes(piece.id)) continue;
     const previous = piece.position;
-    let candidates = FILES.flatMap((file) => RANKS.map((rank) => file + rank))
+    let candidates = [...FILES].flatMap((file) => RANKS.map((rank) => file + rank))
       .filter((square) => isArenaSquare(square) && !used.has(square) && square !== previous);
     if (!candidates.length) {
       candidates = FILES.flatMap((file) => RANKS.map((rank) => file + rank))
