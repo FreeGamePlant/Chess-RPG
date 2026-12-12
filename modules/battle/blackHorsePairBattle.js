@@ -224,11 +224,15 @@ function resetFormationAfterMate(battle, newlyMatedIds, winningPieceId) {
   const activePieces = battle.pieces.filter((piece) => piece.status === "active");
   const nextPositions = new Map();
 
-  // Protagonistas e todos os aliados permanecem exatamente onde terminaram.
-  // Apenas os dois Cavalos Pretos são reposicionados.
+  // Protagonistas e aliados retornam às casas iniciais da batalha.
+  // Apenas os dois Cavalos Pretos são reposicionados aleatoriamente.
+  const initialPositions = battle.metadata?.initialPiecePositions ?? {};
   const friendlyPieces = activePieces.filter((piece) => !ENEMIES.includes(piece.id));
+  const friendlyPositions = new Map();
   for (const piece of friendlyPieces) {
-    if (piece.position) used.add(piece.position);
+    const initialPosition = initialPositions[piece.id] ?? piece.position;
+    if (initialPosition) friendlyPositions.set(piece.id, initialPosition);
+    if (initialPosition) used.add(initialPosition);
   }
 
   const distanceToFriendly = (square) => {
@@ -267,9 +271,12 @@ function resetFormationAfterMate(battle, newlyMatedIds, winningPieceId) {
     used.add(destination);
   }
 
-  const nextPieces = battle.pieces.map((piece) =>
-    nextPositions.has(piece.id) ? { ...piece, position: nextPositions.get(piece.id) } : piece
-  );
+  const nextPieces = battle.pieces.map((piece) => {
+    if (friendlyPositions.has(piece.id)) {
+      return { ...piece, position: friendlyPositions.get(piece.id) };
+    }
+    return nextPositions.has(piece.id) ? { ...piece, position: nextPositions.get(piece.id) } : piece;
+  });
   const progress = battle.metadata.checkmateProgress;
   const remaining = ENEMIES.reduce((total, id) =>
     total + Math.max(0, progress[id].required - progress[id].count), 0);
