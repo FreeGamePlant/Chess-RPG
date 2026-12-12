@@ -1061,7 +1061,7 @@ function createInterface() {
       const whitePawnSpeakerCoordinates = {
         "peão branco chefe": "b10", "peão branco c9": "c9", "peão branco a8": "a8",
         "peão branco b7": "b7", "peão branco c7": "c7", "peão branco a7": "a7",
-        "peão branco b6": "b6", "peão branco a9": "a9", "peão branco b8": "b8",
+        "peão branco a9": "a9", "peão branco b8": "b8",
         "peão branco a6": "a6", "peão branco c6": "c6", "peão branco d6": "d6",
         "peões brancos": "b10",
       };
@@ -1193,6 +1193,7 @@ function createInterface() {
       }
     },
     onComplete: (dialogueId, result) => {
+      stopWhitePawnLaughterSequence();
       if (dialogueId === "white-pawn-gang-chest-guards") {
         const lastNodeId = whitePawnDialogueLastNodeId;
         whitePawnDialogueLastNodeId = null;
