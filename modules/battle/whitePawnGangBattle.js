@@ -57,7 +57,6 @@ function collectNewWhitePawnMates(battle) {
 
 function finalizeGoldRockBattle(battle) {
   if (!battle.metadata?.goldRockChallenge) return battle;
-  const previousCount = battle.metadata?.goldRockCheckmateProgress?.count ?? 0;
   const collected = battle.turn === PIECE_COLORS.WHITE
     ? { ...battle, metadata: { ...battle.metadata, preVictoryNotice: null } }
     : collectNewWhitePawnMates({ ...battle, metadata: { ...battle.metadata, preVictoryNotice: null } });
@@ -91,7 +90,6 @@ function finalizeGoldRockBattle(battle) {
     }, {
       playerStartPositions: { "joker-pawn-battle": "d6", "makemake-battle": "e6" },
       enemyPieceIds: collected.metadata.enemyPieceIds ?? [],
-      protectedEnemyIds: progress.matedPawnIds ?? [],
     });
   }
   const result = ["joker-pawn-battle", "makemake-battle"].some((id) =>
