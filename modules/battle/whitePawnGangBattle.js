@@ -58,7 +58,9 @@ function collectNewWhitePawnMates(battle) {
 function finalizeGoldRockBattle(battle) {
   if (!battle.metadata?.goldRockChallenge) return battle;
   const previousCount = battle.metadata?.goldRockCheckmateProgress?.count ?? 0;
-  const collected = battle.turn === PIECE_COLORS.BLACK ? battle : collectNewWhitePawnMates(battle);
+  const collected = battle.turn === PIECE_COLORS.WHITE
+    ? { ...battle, metadata: { ...battle.metadata, preVictoryNotice: null } }
+    : collectNewWhitePawnMates({ ...battle, metadata: { ...battle.metadata, preVictoryNotice: null } });
   const progress = collected.metadata.goldRockCheckmateProgress;
   const newlyMatedIds = (progress.matedPawnIds ?? []).filter((id) =>
     !(battle.metadata?.goldRockCheckmateProgress?.matedPawnIds ?? []).includes(id)
