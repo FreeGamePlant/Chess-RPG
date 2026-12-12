@@ -4404,6 +4404,8 @@ function cleanup() {
   if (blackPawnFollower) stopCompanionFollower(blackPawnFollower);
   if (blackBishopFollower) stopCompanionFollower(blackBishopFollower);
   if (blackPawnBFollower) stopCompanionFollower(blackPawnBFollower);
+  if (blackHorseAFollower) stopCompanionFollower(blackHorseAFollower);
+  if (blackHorseBFollower) stopCompanionFollower(blackHorseBFollower);
   if (worldInteractions) destroyWorldInteractionSystem(worldInteractions);
   if (chestLootSystem) destroyChestLootSystem(chestLootSystem);
   dropItemDialog?.destroy();
