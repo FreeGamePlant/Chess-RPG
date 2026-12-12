@@ -3460,10 +3460,12 @@ function stagePartyForDialogue(speakerModel, lookTargetModel = null) {
   for (const session of getPartyFollowerSessions()) {
     if (session.follower === speakerModel) continue;
     if (speakerChanged || session.leader !== speakerModel || !session.forceFollow) {
+      const hasMovementInProgress = Boolean(session.stepTarget);
       session.leader = speakerModel;
       session.forceFollow = true;
       session.dialogueHold = false;
-      resetCompanionFollower(session);
+      // Não cancele um salto já iniciado: ele precisa chegar à casa de destino.
+      if (!hasMovementInProgress) resetCompanionFollower(session);
     }
   }
   return true;
@@ -3490,9 +3492,26 @@ function updateDialogueParty(deltaTime) {
   dialogueShakeTime += deltaTime;
   const party = getPartyMembers();
   const partyModels = new Set(party.map((member) => member.model));
+
+  // Joker Pawn e Makemake usam sessões próprias, fora da lista de aliados
+  // recrutados. Durante o diálogo, conclua qualquer salto já iniciado,
+  // mas não calcule novos passos nem inicie outro acompanhamento.
+  for (const session of [companionFollower, jokerFollower]) {
+    if (!session || session.status !== "active" || !session.stepTarget) continue;
+    updateCompanionFollower(session, deltaTime);
+    if (!session.stepTarget) session.dialogueHold = true;
+  }
+
   for (const session of getPartyFollowerSessions()) {
-    if (session.follower === dialogueFocusModel || !partyModels.has(session.follower) ||
-        (isCharacterHumanControlled(session.actorId) && !session.stepTarget)) continue;
+    if (!partyModels.has(session.follower)) continue;
+    if (session.follower === dialogueFocusModel) {
+      if (session.stepTarget) {
+        updateCompanionFollower(session, deltaTime);
+        if (!session.stepTarget) session.dialogueHold = true;
+      }
+      continue;
+    }
+    if (isCharacterHumanControlled(session.actorId) && !session.stepTarget) continue;
     session.leader = dialogueFocusModel;
     session.forceFollow = true;
 
