@@ -67,14 +67,13 @@ export function createWhitePawnGangBattle({ makemakeAura = null, now } = {}) {
       enemyPieceIds: ENEMY_COORDINATES.map(([coordinate]) => `white-pawn-guard-${coordinate}`),
       arenaId: "white-pawn-gang-arena",
       boardSize: { columns: 6, rows: 7 },
-      timeContributionSeconds: 60,
       makemakeAura: makemakeAura ?? undefined,
       eliminationProgress: { count: 0, required: ENEMY_COORDINATES.length },
     },
   });
   if (Number.isFinite(now)) {
     battle.metadata.timerStartedAt = now;
-    battle.metadata.timerDeadline = now + 240_000;
+    battle.metadata.timerDeadline = now + 180_000;
   }
   return {
     ...battle,
