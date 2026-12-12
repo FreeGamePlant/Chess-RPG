@@ -721,7 +721,7 @@ button { font: inherit; }
 
 
 /* Cursor e indicador de interação do controle. */
-#chess-rpg-gamepad-cursor {
+.chess-rpg-gamepad-cursor {
   position: fixed;
   z-index: 42;
   width: 22px;
@@ -732,8 +732,8 @@ button { font: inherit; }
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
-#chess-rpg-gamepad-cursor::before,
-#chess-rpg-gamepad-cursor::after {
+.chess-rpg-gamepad-cursor::before,
+.chess-rpg-gamepad-cursor::after {
   content: "";
   position: absolute;
   background: #fff0bd;
@@ -741,9 +741,9 @@ button { font: inherit; }
   top: 50%;
   transform: translate(-50%, -50%);
 }
-#chess-rpg-gamepad-cursor::before { width: 2px; height: 32px; }
-#chess-rpg-gamepad-cursor::after { width: 32px; height: 2px; }
-#chess-rpg-gamepad-interaction {
+.chess-rpg-gamepad-cursor::before { width: 2px; height: 32px; }
+.chess-rpg-gamepad-cursor::after { width: 32px; height: 2px; }
+.chess-rpg-gamepad-interaction {
   position: fixed;
   z-index: 43;
   transform: translate(-50%, -100%);
@@ -782,8 +782,8 @@ button { font: inherit; }
   to { box-shadow: 0 0 13px rgba(255, 220, 120, .75); }
 }
 #chess-rpg-gamepad-hint[hidden],
-#chess-rpg-gamepad-interaction[hidden],
-#chess-rpg-gamepad-cursor[hidden] { display: none !important; }
+.chess-rpg-gamepad-interaction[hidden],
+.chess-rpg-gamepad-cursor[hidden] { display: none !important; }
 
 
 /* Foco visível e menus confortáveis com controle ou tela compacta. */
