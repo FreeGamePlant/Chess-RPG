@@ -126,6 +126,7 @@ export function createBlackPawnArenaView(THREE, {
   let prisonMarker = null;
   const moveAnimations = new Map();
   const animationCallbacks = [];
+  let lastRenderedBattleRound = initialBattle?.metadata?.battleRound ?? 1;
   const baseColors = [0xf2f2ee, 0x17191d];
 
   for (let rankIndex = arenaRanks.length - 1; rankIndex >= 0; rankIndex -= 1) {
@@ -501,6 +502,12 @@ export function createBlackPawnArenaView(THREE, {
 
   function update(battle, timerSnapshot = null) {
     if (!battle) return;
+    const currentBattleRound = battle.metadata?.battleRound ?? 1;
+    const roundWasReset = currentBattleRound !== lastRenderedBattleRound;
+    if (roundWasReset) {
+      moveAnimations.clear();
+      lastRenderedBattleRound = currentBattleRound;
+    }
     for (const piece of battle.pieces) {
       const model = pieceModels.get(piece.id);
       if (!model) continue;
@@ -510,8 +517,9 @@ export function createBlackPawnArenaView(THREE, {
         continue;
       }
       const destination = squareToWorld(piece.position, arenaFiles, arenaRanks);
-      if (!model.userData.square) {
+      if (roundWasReset || !model.userData.square) {
         model.position.set(destination.x, 0, destination.z);
+        moveAnimations.delete(piece.id);
       } else if (model.userData.square !== piece.position) {
         const fromSquare = model.userData.square;
         const fromFile = arenaFiles.indexOf(fromSquare[0]);
