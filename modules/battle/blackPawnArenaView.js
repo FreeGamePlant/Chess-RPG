@@ -126,14 +126,15 @@ function makeMaterial(THREE, color, extra = {}) {
 }
 
 function createBattleChessPieceModel(THREE, type, options = {}) {
-  // Peões comuns são peças tradicionais de xadrez, não personagens humanoides.
-  // Reutiliza exatamente o modelo Staunton usado no tabuleiro do Mundo.
-  if (type === "pawn") {
-    return createStandardChessPieceModel(THREE, "pawn", options);
+  // Todas as seis peças tradicionais reutilizam o mesmo modelo Staunton
+  // criado para o World de exploração. A batalha não possui modelos próprios.
+  const characterId = type === "knight" ? "horse" : type;
+  const standardTypes = new Set(["pawn", "horse", "bishop", "rook", "queen", "king"]);
+  if (standardTypes.has(characterId)) {
+    return createStandardChessPieceModel(THREE, characterId, options);
   }
 
-  // As demais peças preservam seus modelos canônicos já usados na exploração.
-  const characterId = type === "knight" ? "horse" : type;
+  // Apenas personagens especiais usam seu modelo canônico do World.
   return createCharacterModel(THREE, characterId, "world", options);
 }
 
