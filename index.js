@@ -83,7 +83,7 @@ import {
 import { calculateEliminationXP, calculateBlackPawnCheckmateXP } from "./modules/battle/blackPawnRewards.js?v=sharedEliminationRewards01";
 import { createMenuSystem, openPauseMenu, closePauseMenu } from "./modules/interface/menus.js";
 import { createDialogSystem, startDialogue } from "./modules/interface/dialogs.js?v=dialogueGaze03";
-import { createLetterbox } from "./modules/interface/letterbox.js";
+import { createLetterbox } from "./modules/interface/letterbox.js?v=battleTransition02";
 
 import {
   BLACK_PAWN_COORDINATE,
