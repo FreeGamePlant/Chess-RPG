@@ -1858,7 +1858,11 @@ async function startWhitePawnGangBattle({ goldRockChallenge = false } = {}) {
     },
   });
   const finishIfNeeded = () => {
-    if (blackPawnBattleState?.result !== "active") finishWhitePawnGangBattle(blackPawnBattleState.result);
+    const result = blackPawnBattleState?.result;
+    if (!result || result === "active") return;
+    blackPawnArenaView?.afterAnimations(() => {
+      if (blackPawnArenaView && blackPawnBattleState?.result === result) finishWhitePawnGangBattle(result);
+    });
   };
   const runEnemyTurn = () => {
     if (!blackPawnArenaView || !activeBattleKind.startsWith("white-pawns") ||
@@ -2495,7 +2499,12 @@ async function startBlackHorsePairBattle() {
     },
   });
   const finishIfNeeded = () => {
-    if (blackPawnBattleState?.result !== "active") finishBlackHorsePairBattle(blackPawnBattleState.result);
+    const result = blackPawnBattleState?.result;
+    if (!result || result === "active") return;
+    blackPawnArenaView?.afterAnimations(() => {
+      if (blackPawnArenaView && activeBattleKind === "horses" &&
+          blackPawnBattleState?.result === result) finishBlackHorsePairBattle(result);
+    });
   };
   const runEnemyTurn = () => {
     if (!blackPawnArenaView || activeBattleKind !== "horses" ||
