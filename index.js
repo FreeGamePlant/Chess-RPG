@@ -28,7 +28,7 @@ import { createExploration, updateExploration, switchExplorationCharacter, getEx
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js?v=dynamicHeadAnchor01";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=blackRookGuard01";
-import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js?v=guardedChest01";
+import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, isChestLootAdjacent, getChestLootInteractionHint, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js?v=gamepadLootInteract01";
 import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=bishopStrengthStart03";
 
 import { createCharacterModel } from "./modules/characters/characters.js?v=idleAnimation02";
@@ -857,7 +857,7 @@ async function createScene() {
       const lootInteraction = interactWithChestLoot(chestLootSystem, target);
       if (lootInteraction.handled) {
         refreshWorldStatusCharacterPanel(worldStatusDisplay);
-        return;
+        return lootInteraction;
       }
 
       const targetCoordinate = String(target.userData?.coordinate ?? "");
@@ -3551,17 +3551,26 @@ function setGamepadInteractionTarget(target) {
   ensureGamepadVisuals();
   gamepadInputState.interactionMarker.visible = true;
   gamepadInputState.interactionLabel.hidden = false;
+  const data = target.userData ?? {};
+  gamepadInputState.interactionLabel.textContent = (data.chestRoot || data.lootItem)
+    ? getChestLootInteractionHint(chestLootSystem, target)
+    : "X • INTERAGIR";
 }
 
 function cycleGamepadInteractionTarget() {
   if (!worldInteractions || !activeCharacterModel || interfaceUI?.dialogs?.session) return false;
   const allies = new Set(getPartyMembers().map((member) => member.model));
   const candidates = worldInteractions.getInteractables()
-    .filter((target) => target?.position && target.visible !== false
-      && typeof target.userData?.pieceId === "string"
-      && !allies.has(target)
-      && target.userData?.characterId !== "makemake"
-      && target.userData?.pieceId !== "makemake")
+    .filter((target) => {
+      if (!target?.position || target.visible === false || allies.has(target)) return false;
+      const data = target.userData ?? {};
+      const isNpcPiece = typeof data.pieceId === "string"
+        && data.characterId !== "makemake"
+        && data.pieceId !== "makemake";
+      const isNearbyLoot = (data.chestRoot || data.lootItem)
+        && isChestLootAdjacent(chestLootSystem, target);
+      return isNpcPiece || isNearbyLoot;
+    })
     .sort((a, b) => activeCharacterModel.position.distanceTo(a.position)
       - activeCharacterModel.position.distanceTo(b.position));
   if (!candidates.length) {
@@ -3578,10 +3587,15 @@ function confirmGamepadInteraction() {
   const target = gamepadInputState.interactionTarget;
   if (!target || !worldInteractions || !activeCharacterModel) return false;
   const context = getInteractionContext(activeCharacterModel, target, board.tileSize);
-  const text = resolveWorldPieceReaction(target, context);
-  setGamepadInteractionTarget(null);
-  worldInteractions.onInteract({ target, context, text });
-  return true;
+  const isLootTarget = Boolean(target.userData?.chestRoot || target.userData?.lootItem);
+  const text = isLootTarget ? "" : resolveWorldPieceReaction(target, context);
+  const result = worldInteractions.onInteract({ target, context, text });
+  if (isLootTarget && (target.userData?.chestRoot || target.parent)) {
+    setGamepadInteractionTarget(target);
+  } else {
+    setGamepadInteractionTarget(null);
+  }
+  return Boolean(result?.handled ?? true);
 }
 
 function confirmGamepadAction() {
