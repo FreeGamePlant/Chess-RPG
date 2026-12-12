@@ -149,6 +149,9 @@ let activeCharacterId = "joker-pawn";
 const gamepadAssignments = new Map(); // índice do controle -> ID da peça
 const manuallyUnassignedGamepads = new Set();
 const gamepadStates = new Map(); // estado independente de cada controle secundário
+const gamepadTriggerStates = new Map(); // RT/LT: borda de pressionamento independente da peça controlada
+let lastGamepadCharacterSwitchAt = -Infinity;
+const GAMEPAD_CHARACTER_SWITCH_COOLDOWN_MS = 1500;
 const explorationSessionsByCharacter = new Map();
 const explorationControllersByCharacter = new Map();
 let connectedGamepadIndexes = [];
@@ -4776,6 +4779,8 @@ function updateGamepadControls(deltaTime) {
     hideGamepadVisuals(gamepadInputState);
     for (const state of gamepadStates.values()) hideGamepadVisuals(state);
     gamepadStates.clear();
+    gamepadTriggerStates.clear();
+    lastGamepadCharacterSwitchAt = -Infinity;
     gamepadInputState.previousButtons = [];
     gamepadInputState.connectedIndex = null;
     gamepadInputState.menuSelectionActive = false;
@@ -4792,6 +4797,17 @@ function updateGamepadControls(deltaTime) {
     const isPrimary = pad.index === primaryIndex;
     const state = getGamepadState(pad.index, isPrimary);
     usedIndexes.add(pad.index);
+    let triggerState = gamepadTriggerStates.get(pad.index);
+    if (!triggerState) {
+      triggerState = { left: false, right: false };
+      gamepadTriggerStates.set(pad.index, triggerState);
+    }
+    const leftTriggerDown = isGamepadButtonPressed(pad.buttons[6]);
+    const rightTriggerDown = isGamepadButtonPressed(pad.buttons[7]);
+    const leftTriggerJustPressed = leftTriggerDown && !triggerState.left;
+    const rightTriggerJustPressed = rightTriggerDown && !triggerState.right;
+    triggerState.left = leftTriggerDown;
+    triggerState.right = rightTriggerDown;
     if (state.connectedIndex !== pad.index) {
       state.previousButtons = [];
       state.connectedIndex = pad.index;
@@ -4829,8 +4845,8 @@ function updateGamepadControls(deltaTime) {
         } else state.navigationCooldown = Math.max(0, state.navigationCooldown - deltaTime);
       } else if (game.current === GAME_STATES.EXPLORATION && pads.length > 1) {
         for (const index of [6, 7]) {
-          const down = isGamepadButtonPressed(pad.buttons[index]);
-          if (down && !state.previousButtons[index]) {
+          const justPressed = index === 6 ? leftTriggerJustPressed : rightTriggerJustPressed;
+          if (justPressed) {
             worldStatusDisplay?.setPanelOpen?.(false);
             worldStatusDisplay?.setInventoryPanelOpen?.(false);
             worldStatusDisplay?.setBandoPanelOpen?.(true);
@@ -4937,14 +4953,24 @@ function updateGamepadControls(deltaTime) {
     }
 
     for (const index of [0, 1, 2, 3, 4, 5, 6, 7]) {
-      if (pressed(index) && !state.previousButtons[index]) {
+      const justPressed = index === 6 ? leftTriggerJustPressed
+        : index === 7 ? rightTriggerJustPressed
+        : pressed(index) && !state.previousButtons[index];
+      if (justPressed) {
         if (index === 6 || index === 7) {
           if (pads.length > 1) {
             worldStatusDisplay?.setPanelOpen?.(false);
             worldStatusDisplay?.setInventoryPanelOpen?.(false);
             worldStatusDisplay?.setBandoPanelOpen?.(true);
             if (isPrimary) globalThis.requestAnimationFrame?.(() => focusFirstGamepadElement(worldStatusDisplay?.bandoPanel));
-          } else if (isPrimary) switchControlledCharacter(index === 6 ? -1 : 1);
+          } else if (isPrimary) {
+            const now = globalThis.performance?.now?.() ?? Date.now();
+            if (now - lastGamepadCharacterSwitchAt >= GAMEPAD_CHARACTER_SWITCH_COOLDOWN_MS) {
+              if (switchControlledCharacter(index === 6 ? -1 : 1)) {
+                lastGamepadCharacterSwitchAt = now;
+              }
+            }
+          }
         } else if (index !== 4 && index !== 5) {
           handleGamepadButton(index, state, characterId, session, isPrimary);
         }
