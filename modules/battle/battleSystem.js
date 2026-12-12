@@ -259,7 +259,13 @@ export function resetBattleFormation(battle, {
   return {
     ...battle,
     pieces: nextPieces,
-    metadata: { ...battle.metadata, battleRound: (battle.metadata?.battleRound ?? 1) + 1 },
+    metadata: {
+      ...battle.metadata,
+      battleRound: (battle.metadata?.battleRound ?? 1) + 1,
+      roundTransitionFromPositions: Object.fromEntries(
+        battle.pieces.filter((piece) => piece.status === "active").map((piece) => [piece.id, piece.position])
+      ),
+    },
   };
 }
 
