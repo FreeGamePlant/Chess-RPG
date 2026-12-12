@@ -2,7 +2,7 @@
 // O tabuleiro preserva a região original a13-o24 e seus obstáculos do mapa.
 import { PIECE_TYPES, PIECE_COLORS, createPiece, getPieceById, getActivePieces } from "../chess/pieces.js";
 import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=largeArenaRanks01";
-import { createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, BATTLE_STATUS, skipBattleTurn } from "./battleSystem.js?v=battleRounds05";
+import { createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, addBattleTimeBonus, BATTLE_STATUS, skipBattleTurn } from "./battleSystem.js?v=battleRounds05";
 
 const FILES = "abcdefghijklmno";
 const RANKS = Object.freeze(Array.from({ length: 12 }, (_, index) => String(index + 13)));
@@ -207,25 +207,55 @@ function updateMateCounters(before, after, playerMove) {
 }
 function resetFormationAfterMate(battle, newlyMatedIds, winningPieceId) {
   if (!newlyMatedIds.length) return battle;
-  const used = new Set(Object.values(PLAYER_STARTS));
-  const nextPieces = battle.pieces.map((piece) => {
-    if (piece.status !== "active") return piece;
-    if (Object.hasOwn(PLAYER_STARTS, piece.id)) {
-      return { ...piece, position: PLAYER_STARTS[piece.id] };
+  const used = new Set();
+  const activePieces = battle.pieces.filter((piece) => piece.status === "active");
+  const nextPositions = new Map();
+
+  // Preserva primeiro qualquer aliado adicional que não participa do sorteio.
+  for (const piece of activePieces) {
+    if (Object.hasOwn(PLAYER_STARTS, piece.id) || ENEMIES.includes(piece.id)) continue;
+    used.add(piece.position);
+  }
+
+  // As casas fixas dos protagonistas também passam pela validação de ocupação
+  // e de obstáculos, em vez de serem reservadas cegamente.
+  for (const piece of activePieces) {
+    if (!Object.hasOwn(PLAYER_STARTS, piece.id)) continue;
+    const preferred = PLAYER_STARTS[piece.id];
+    let destination = isArenaSquare(preferred) && !used.has(preferred) ? preferred : null;
+    if (!destination) {
+      const available = FILES.flatMap((file) => RANKS.map((rank) => file + rank))
+        .filter((square) => isArenaSquare(square) && !used.has(square))
+        .sort((a, b) => {
+          const distance = (square) =>
+            Math.abs(FILES.indexOf(square[0]) - FILES.indexOf(preferred[0])) +
+            Math.abs(RANKS.indexOf(String(square).slice(1)) - RANKS.indexOf(String(preferred).slice(1)));
+          return distance(a) - distance(b);
+        });
+      destination = available[0] ?? piece.position;
     }
-    if (!ENEMIES.includes(piece.id)) return piece;
+    nextPositions.set(piece.id, destination);
+    used.add(destination);
+  }
+
+  // Sorteia os inimigos somente entre casas livres, válidas e sem decoração.
+  for (const piece of activePieces) {
+    if (!ENEMIES.includes(piece.id)) continue;
     const previous = piece.position;
-    const candidates = [];
-    for (const file of FILES) {
-      for (const rank of RANKS) {
-        const square = file + rank;
-        if (isArenaSquare(square) && !used.has(square) && square !== previous) candidates.push(square);
-      }
+    let candidates = FILES.flatMap((file) => RANKS.map((rank) => file + rank))
+      .filter((square) => isArenaSquare(square) && !used.has(square) && square !== previous);
+    if (!candidates.length) {
+      candidates = FILES.flatMap((file) => RANKS.map((rank) => file + rank))
+        .filter((square) => isArenaSquare(square) && !used.has(square));
     }
     const destination = candidates[Math.floor(Math.random() * candidates.length)] ?? previous;
+    nextPositions.set(piece.id, destination);
     used.add(destination);
-    return { ...piece, position: destination };
-  });
+  }
+
+  const nextPieces = battle.pieces.map((piece) =>
+    nextPositions.has(piece.id) ? { ...piece, position: nextPositions.get(piece.id) } : piece
+  );
   const progress = battle.metadata.checkmateProgress;
   const remaining = ENEMIES.reduce((total, id) =>
     total + Math.max(0, progress[id].required - progress[id].count), 0);
@@ -242,11 +272,12 @@ function resetFormationAfterMate(battle, newlyMatedIds, winningPieceId) {
     symbol: "🌟", label: "Lance extraordinário: xeque-mate",
     pieceIds: [winningPieceId], priority: 11, duration: 3200,
   });
+  const rewardedBattle = addBattleTimeBonus(battle, newlyMatedIds.length);
   return {
-    ...battle,
+    ...rewardedBattle,
     pieces: nextPieces,
     metadata: {
-      ...battle.metadata,
+      ...rewardedBattle.metadata,
       battleRound: (battle.metadata.battleRound ?? 1) + 1,
       preVictoryNotice: notice,
     },
