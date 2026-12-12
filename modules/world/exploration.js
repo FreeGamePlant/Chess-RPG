@@ -571,6 +571,9 @@ export function getExplorationAvailableMoves(session) {
       const coordinate = formatKingdomCoordinate(column, row, session.board.rows);
       if (!coordinate || !session.board.isWalkable?.(coordinate) ||
           session.board.isSquareOccupiedByPiece?.(coordinate)) break;
+      const candidateCell = session.board.getCell?.(coordinate);
+      if (candidateCell?.decor === "gateOpen" &&
+          session.options.canUseDoor?.(coordinate) === false) break;
       const position = session.board.getWorldPosition?.(coordinate, session.character.position.y);
       if (!position || !canTravelToSquare(session, previous, position).allowed) break;
       const key = session.tileOccupancy ? getTileKey(session.tileOccupancy, position) : null;
