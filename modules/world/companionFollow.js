@@ -304,6 +304,7 @@ export function createCompanionFollower(THREE, leader, follower, options = {}) {
     options: config,
     stepTarget: null,
     followTarget: null,
+    blockedSeconds: 0,
     status: "active",
     lastLeaderSquare: options.board
       ? getSquareAtPosition(THREE, options.board, leader.position)
@@ -453,8 +454,42 @@ export function updateCompanionFollower(session, deltaTime) {
     }
     if (!path.length || !bestTarget) {
       session.followTarget = null;
+      session.blockedSeconds += Math.min(deltaTime, 0.1);
+      // Regra de recuperação: uma peça presa a pelo menos 10 casas por 10 s
+      // procura uma casa livre a até 5 casas de um dos protagonistas.
+      const separation = Math.max(
+        Math.abs(followerSquare.column - leaderSquare.column),
+        Math.abs(followerSquare.row - leaderSquare.row)
+      );
+      if (separation >= 10 && session.blockedSeconds >= 10 && session.tileOccupancy) {
+        const candidates = [];
+        for (let dc = -5; dc <= 5; dc += 1) {
+          for (let dr = -5; dr <= 5; dr += 1) {
+            const radius = Math.max(Math.abs(dc), Math.abs(dr));
+            if (radius < 1 || radius > 5) continue;
+            const square = { column: leaderSquare.column + dc, row: leaderSquare.row + dr };
+            if (square.column < 0 || square.column >= columns || square.row < 0 || square.row >= rows) continue;
+            if (isBlocked(session, square)) continue;
+            const coordinate = formatKingdomCoordinate(square.column, square.row, rows);
+            const position = board.getWorldPosition?.(coordinate, follower.position.y);
+            const key = position && getTileKey(session.tileOccupancy, position);
+            if (position && key && isTileAvailable(session.tileOccupancy, session.actorId, key)) {
+              candidates.push({ position, key, radius });
+            }
+          }
+        }
+        candidates.sort((a, b) => a.radius - b.radius);
+        const destination = candidates[0];
+        if (destination && teleportTileOccupant(session.tileOccupancy, session.actorId, destination.key)) {
+          follower.position.set(destination.position.x, destination.position.y, destination.position.z);
+          session.blockedSeconds = 0;
+          session.followTarget = null;
+          return true;
+        }
+      }
       return true;
     }
+    session.blockedSeconds = 0;
     session.followTarget = { ...bestTarget };
 
     const nextSquare = path[0];
@@ -465,7 +500,10 @@ export function updateCompanionFollower(session, deltaTime) {
     };
     const destination = getSquareWorldPosition(THREE, board, nextSquare, start.y);
     const destinationKey = session.tileOccupancy ? getTileKey(session.tileOccupancy, destination) : null;
-    if (session.tileOccupancy && (!destinationKey || !reserveTileMove(session.tileOccupancy, session.actorId, destinationKey))) return true;
+    if (session.tileOccupancy && (!destinationKey || !reserveTileMove(session.tileOccupancy, session.actorId, destinationKey))) {
+      session.blockedSeconds += Math.min(deltaTime, 0.1);
+      return true;
+    }
     const distance = Math.hypot(destination.x - start.x, destination.z - start.z);
     const movementMultiplier = options.getMovementSpeedMultiplier
       ? options.getMovementSpeedMultiplier()
@@ -538,7 +576,14 @@ export function updateCompanionFollower(session, deltaTime) {
         if (session.tileOccupancy) cancelTileMove(session.tileOccupancy, session.actorId);
       }
     } else if (session.tileOccupancy) {
-      completeTileMove(session.tileOccupancy, session.actorId);
+      const completed = completeTileMove(session.tileOccupancy, session.actorId);
+      if (!completed) {
+        follower.position.set(step.start.x, step.start.y, step.start.z);
+        cancelTileMove(session.tileOccupancy, session.actorId);
+        session.blockedSeconds += Math.min(deltaTime, 0.1);
+      } else {
+        session.blockedSeconds = 0;
+      }
     }
     session.stepTarget = null;
   }
