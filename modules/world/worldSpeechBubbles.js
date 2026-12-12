@@ -122,12 +122,7 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
     screenOffsetX: Number(screenOffsetX) || 0,
     screenOffsetY: Number(screenOffsetY) || 0,
     typingTimer: null,
-    pulse: {
-      elapsed: 0,
-      duration,
-      baseScale: object.scale?.clone?.() ?? null,
-      lastOffset: 0,
-    },
+    // O balão permanece estável; somente a posição projetada acompanha a cabeça.
   };
   system.bubbles.set(String(id), entry);
 
@@ -159,12 +154,6 @@ export function hideWorldSpeechBubble(system, id) {
   if (!entry) return false;
   if (entry.typingTimer !== null) globalThis.clearTimeout(entry.typingTimer);
   entry.element.remove();
-  if (entry.pulse?.baseScale && entry.object.scale) {
-    entry.object.scale.copy(entry.pulse.baseScale);
-  }
-  if (entry.pulse?.lastOffset && entry.object.position) {
-    entry.object.position.y -= entry.pulse.lastOffset;
-  }
   system.bubbles.delete(String(id));
   system.onBubbleVisibilityChange(String(id), false, entry.object);
   return true;
@@ -180,21 +169,6 @@ export function updateWorldSpeechBubbles(system, deltaTime = 1 / 60) {
       entry.element.remove();
       system.bubbles.delete(id);
       continue;
-    }
-    if (entry.pulse?.baseScale && entry.object.scale) {
-      entry.pulse.elapsed = Math.min(entry.pulse.duration, entry.pulse.elapsed + Math.max(0, deltaTime) * 1000);
-      const progress = entry.pulse.elapsed / entry.pulse.duration;
-      const active = progress >= 1 ? 0 : 1 - progress;
-      const bounce = Math.abs(Math.sin(entry.pulse.elapsed / 1000 * Math.PI * 4)) * active;
-      const baseY = entry.object.position.y - entry.pulse.lastOffset;
-      const jumpOffset = bounce * 0.18;
-      entry.object.position.y = baseY + jumpOffset;
-      entry.pulse.lastOffset = jumpOffset;
-      entry.object.scale.set(
-        entry.pulse.baseScale.x * (1 - bounce * 0.055),
-        entry.pulse.baseScale.y * (1 + bounce * 0.16),
-        entry.pulse.baseScale.z * (1 - bounce * 0.055)
-      );
     }
     entry.object.updateWorldMatrix?.(true, true);
     entry.object.getWorldPosition(point);
