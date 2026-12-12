@@ -39,7 +39,7 @@ import { createItemCatalog, createItemDefinition, getItemCatalogSnapshot, getIte
 import { addInventoryItem, countInventoryItem, getInventoryWeight, removeInventoryItem, setItemStackUpgradeLevel, getItemStackUpgradeLevel, ensureCharacterInventory } from "./modules/inventory/inventory.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
 import { createGameAudioEvents } from "./modules/audio/audioEvents.js";
-import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattleTimer, skipBattleTurn } from "./modules/battle/battleSystem.js?v=battleRounds09";
+import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattleTimer, skipBattleTurn } from "./modules/battle/battleSystem.js?v=battleRounds10";
 import { BATTLE_TYPES } from "./modules/battle/combat.js?v=pawnEdgeFlip02";
 import {
   createBlackPawnBattle,
@@ -3483,6 +3483,10 @@ function addPartyAlliesToBattle(battle) {
         ...addedPieces.map((piece) => piece.attributes.characterId),
       ])],
       partyBattlePieceIds: addedPieces.map((piece) => piece.id),
+      // Registra também as casas iniciais dos aliados adicionados após createBattle.
+      initialPiecePositions: Object.fromEntries(
+        [...battle.pieces, ...addedPieces].map((piece) => [piece.id, piece.position])
+      ),
     },
   };
 }
