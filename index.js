@@ -3098,6 +3098,24 @@ function finishBlackPawnBattle(result) {
   });
 }
 
+function isBlackBishopAwayFromSanctuaryDoor() {
+  if (blackBishopStoryState.defeated || blackBishopStoryState.recruited) return true;
+  const bishop = blackBishopModel ?? findMapPieceForRecruitment(BLACK_BISHOP_COORDINATE)?.model;
+  if (!bishop?.position || !board?.getWorldPosition) return false;
+  const home = board.getWorldPosition(BLACK_BISHOP_COORDINATE, bishop.position.y);
+  if (!home) return false;
+  const dx = bishop.position.x - home.x;
+  const dz = bishop.position.z - home.z;
+  return Math.hypot(dx, dz) > board.tileSize * 0.45;
+}
+
+function canUseKingdomDoor(coordinate) {
+  // A porta atrás do Bispo (x8) permanece selada enquanto ele ainda
+  // guarda a entrada em x9. Qualquer uma das três condições a libera.
+  if (String(coordinate ?? "").toLowerCase() !== "x8") return true;
+  return isBlackBishopAwayFromSanctuaryDoor();
+}
+
 function handleGameStateChange(state, ui) {
   if (state.current !== GAME_STATES.EXPLORATION || state.isPaused) clearExplorationMoveMarkers();
   const wasPaused = previousGameState.isPaused;
@@ -3127,6 +3145,7 @@ function handleGameStateChange(state, ui) {
           getMovementSpeedMultiplier: () => getCharacterMovementMultiplier(
             getActiveStatusId()
           ),
+          canUseDoor: canUseKingdomDoor,
         },
       });
       explorationSessionsByCharacter.clear();
@@ -3209,6 +3228,7 @@ function ensureCharacterExplorationSession(characterId) {
       getMovementSpeedMultiplier: () => getCharacterMovementMultiplier(
         characterId === "joker-pawn" ? "joker-pawn-player" : characterId
       ),
+      canUseDoor: canUseKingdomDoor,
     },
   });
   explorationControllersByCharacter.set(characterId, controller);
