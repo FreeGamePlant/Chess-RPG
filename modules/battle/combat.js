@@ -135,9 +135,16 @@ export function resolveCombatMove({
 
   const movedPiece = getPieceById(nextPieces, piece.id);
 
+  const pawnDirection = piece.type === PIECE_TYPES.PAWN ? getInitialPawnDirection(piece) : 0;
+  const pawnTravelEdge = pawnDirection > 0
+    ? String(piece.attributes?.forwardEdgeRank ?? "8")
+    : String(piece.attributes?.backwardEdgeRank ?? "1");
+  const reachedPawnTravelEdge = piece.type === PIECE_TYPES.PAWN &&
+    destination[1] === pawnTravelEdge;
+
   if (
     piece.type === PIECE_TYPES.PAWN &&
-    canPromotePawn(movedPiece, destination)
+    (canPromotePawn(movedPiece, destination) || reachedPawnTravelEdge)
   ) {
     if (battleType === BATTLE_TYPES.COMMON) {
       const nextDirection = -getInitialPawnDirection(piece);
