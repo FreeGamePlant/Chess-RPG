@@ -524,6 +524,8 @@ function getPartyMemberDisplayName(characterId) {
   if (characterId === "black-pawn-b") return blackBishopStoryState.pawnBName || blackPawnBStoryState.displayName;
   if (characterId === "black-horse-a") return blackHorseStoryState["black-horse-a"].displayName;
   if (characterId === "black-horse-b") return blackHorseStoryState["black-horse-b"].displayName;
+  const armyIndex = /^white-pawn-army-(\\d+)$/.exec(characterId);
+  if (armyIndex) return whitePawnArmyState.displayNames[Number(armyIndex[1]) - 1] ?? `Peão Branco ${armyIndex[1]}`;
   return characterId;
 }
 
@@ -3637,7 +3639,10 @@ function animate() {
     for (const follower of followers) {
       if (isCharacterHumanControlled(follower.actorId)) continue;
       follower.forceFollow = false;
-      const nearestLeader = getNearestProtagonist(follower.follower);
+      const armyIndex = whitePawnArmyFollowers.indexOf(follower);
+      const nearestLeader = armyIndex >= 0
+        ? (armyIndex === 0 ? partyLeader : whitePawnArmyModels[armyIndex - 1])
+        : getNearestProtagonist(follower.follower);
       if (follower.leader !== nearestLeader) {
         follower.leader = nearestLeader;
         resetCompanionFollower(follower);
@@ -3737,6 +3742,7 @@ function restorePartyPositions(savedPositions) {
       ? [{ id: "black-horse-a", model: blackHorseAModel }] : []),
     ...(blackHorseBModel && blackHorseStoryState["black-horse-b"].recruited
       ? [{ id: "black-horse-b", model: blackHorseBModel }] : []),
+    ...whitePawnArmyModels.map((model, index) => ({ id: `white-pawn-army-${index + 1}`, model })),
   ];
   const valid = party.map(({ id }) => [id, positions[id]])
     .filter(([, saved]) => saved?.position &&
