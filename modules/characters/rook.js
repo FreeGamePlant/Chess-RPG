@@ -109,7 +109,7 @@ export function createRookBattleModel(THREE, options = {}) {
   const figure = createFigure(THREE, options);
   figure.name = "battleCharacter";
   figure.position.y = 0.14;
-  figure.scale.setScalar(0.55);
+  figure.scale.setScalar(1);
   model.add(figure);
 
   model.scale.setScalar(options.scale ?? 1);
