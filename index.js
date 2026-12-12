@@ -1939,10 +1939,14 @@ async function startWhitePawnGangBattle({ goldRockChallenge = false } = {}) {
 }
 
 function finishBattleAfterAnimations(finishHandler) {
-  const result = blackPawnBattleState?.result;
-  if (!result || result === "active" || typeof finishHandler !== "function") return;
-  blackPawnArenaView?.afterAnimations(() => {
-    if (blackPawnArenaView && blackPawnBattleState?.result === result) finishHandler(result);
+  const battleView = blackPawnArenaView;
+  const battleState = blackPawnBattleState;
+  const result = battleState?.result;
+  if (!battleView || !result || result === "active" || typeof finishHandler !== "function") return;
+  battleView.afterAnimations(() => {
+    if (blackPawnArenaView === battleView &&
+        blackPawnBattleState === battleState &&
+        battleState.result === result) finishHandler(result);
   });
 }
 
