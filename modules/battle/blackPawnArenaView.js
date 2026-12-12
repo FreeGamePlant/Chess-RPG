@@ -946,7 +946,7 @@ export function createBlackPawnArenaView(THREE, {
     wrap.position.set(origin.x, 0.52, origin.z);
     wrap.rotation.x = Math.PI / 2;
     group.add(wrap);
-    abilityVisuals.push({ kind: "throw", model, tentacle, wrap,
+    abilityVisuals.push({ kind: "throw", model, tentacle, wrap, scale: model.scale.clone(),
       from: new THREE.Vector3(origin.x, 0, origin.z),
       to: new THREE.Vector3(destination.x, 0, destination.z), elapsed: 0, duration: 1.15 });
   }
@@ -964,11 +964,14 @@ export function createBlackPawnArenaView(THREE, {
         effect.smoke.scale.setScalar(0.8 + p * 2.4);
         effect.smoke.material.opacity = Math.max(0, 0.8 * (1 - p));
       } else {
-        if (p < 0.34) effect.model.position.copy(effect.from);
-        else {
+        if (p < 0.34) {
+          effect.model.position.copy(effect.from);
+          effect.model.scale.copy(effect.scale).multiplyScalar(1 + Math.sin(p / 0.34 * Math.PI) * 0.12);
+        } else {
           const flight = (p - 0.34) / 0.66;
           effect.model.position.lerpVectors(effect.from, effect.to, flight);
           effect.model.position.y = Math.sin(flight * Math.PI) * 0.95;
+          effect.model.scale.copy(effect.scale);
         }
         effect.tentacle.material.opacity = Math.max(0, 1 - p);
         effect.wrap.position.set(effect.model.position.x, 0.52 + effect.model.position.y, effect.model.position.z);
@@ -982,6 +985,7 @@ export function createBlackPawnArenaView(THREE, {
           effect.smoke.geometry.dispose(); effect.smoke.material.dispose(); group.remove(effect.smoke);
         } else {
           effect.model.position.copy(effect.to); effect.model.position.y = 0;
+          effect.model.scale.copy(effect.scale);
           effect.tentacle.geometry.dispose(); effect.tentacle.material.dispose(); group.remove(effect.tentacle);
           effect.wrap.geometry.dispose(); effect.wrap.material.dispose(); group.remove(effect.wrap);
         }
