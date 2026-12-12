@@ -39,7 +39,7 @@ import { createItemCatalog, createItemDefinition, getItemCatalogSnapshot, getIte
 import { addInventoryItem, countInventoryItem, getInventoryWeight, removeInventoryItem, setItemStackUpgradeLevel, getItemStackUpgradeLevel, ensureCharacterInventory } from "./modules/inventory/inventory.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
 import { createGameAudioEvents } from "./modules/audio/audioEvents.js";
-import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattleTimer, skipBattleTurn } from "./modules/battle/battleSystem.js?v=battleRounds07";
+import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattleTimer, skipBattleTurn } from "./modules/battle/battleSystem.js?v=battleRounds08";
 import { BATTLE_TYPES } from "./modules/battle/combat.js?v=pawnEdgeFlip02";
 import {
   createBlackPawnBattle,
@@ -49,14 +49,14 @@ import {
   chooseBlackPawnBotMove,
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
-} from "./modules/battle/blackPawnBattle.js?v=mateAnimationSync07";
+} from "./modules/battle/blackPawnBattle.js?v=mateAnimationSync08";
 import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=partyBattleFootsteps05";
 import {
   createWhitePawnGangBattle, getWhitePawnGangBattleLegalMoves,
   playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
   chooseWhitePawnGangBotMove, getWhitePawnGangBattleTimer,
   updateWhitePawnGangBattleTimer, skipWhitePawnGangBattleTurn,
-} from "./modules/battle/whitePawnGangBattle.js?v=mateAnimationSync09";
+} from "./modules/battle/whitePawnGangBattle.js?v=mateAnimationSync10";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
@@ -65,7 +65,7 @@ import {
   chooseBlackBishopBotMove,
   updateBlackBishopBattleTimer,
   getBlackBishopBattleTimer,
-} from "./modules/battle/blackBishopBattle.js?v=mateAnimationSync07";
+} from "./modules/battle/blackBishopBattle.js?v=mateAnimationSync08";
 import {
   createBlackHorsePairBattle,
   getBlackHorsePairBattleLegalMoves,
@@ -75,7 +75,7 @@ import {
   updateBlackHorsePairBattleTimer,
   getBlackHorsePairBattleTimer,
   skipBlackHorsePairBattleTurn,
-} from "./modules/battle/blackHorsePairBattle.js?v=partyBattleFootsteps10";
+} from "./modules/battle/blackHorsePairBattle.js?v=enemySpacing11";
 import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
