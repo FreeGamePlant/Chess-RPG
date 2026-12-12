@@ -286,9 +286,29 @@ export function updateExploration(session, deltaTime) {
       const profile = getPieceMovementProfile(session.actorId, direction);
       if (session.pendingMove) profile.maxDistance = session.pendingMove.distance;
       if (session.actorId === "black-bishop-a" && !direction.diagonal) {
-        profile.maxDistance = 0;
-        movement.blocked = true;
-        movement.collision = { reason: "bishop-must-move-diagonally" };
+        // Exceção universal de portas: qualquer peça pode entrar numa porta
+        // aberta quando ela está imediatamente à frente e alinhada à entrada.
+        const frontCoordinate = formatKingdomCoordinate(
+          currentSquare.column + direction.column,
+          currentSquare.row + direction.row,
+          board.rows
+        );
+        const frontCell = frontCoordinate && board.getCell?.(frontCoordinate);
+        const orientation = frontCoordinate
+          ? getDoorEntryOrientation(frontCoordinate, board.rows)
+          : null;
+        const aligned = orientation === "horizontal"
+          ? direction.row === 0
+          : orientation === "vertical"
+            ? direction.column === 0
+            : false;
+        if (frontCell?.decor === "gateOpen" && aligned) {
+          profile.maxDistance = 1;
+        } else {
+          profile.maxDistance = 0;
+          movement.blocked = true;
+          movement.collision = { reason: "bishop-must-move-diagonally-or-enter-door" };
+        }
       }
       const start = {
         x: character.position.x,
@@ -438,7 +458,21 @@ export function updateExploration(session, deltaTime) {
         step.destination.y,
         step.destination.z
       );
-      if (session.tileOccupancy) completeTileMove(session.tileOccupancy, session.actorId);
+      const occupancyCompleted = !session.tileOccupancy ||
+        completeTileMove(session.tileOccupancy, session.actorId);
+      if (!occupancyCompleted) {
+        // Se a reserva perdeu validade, o personagem retorna à origem e
+        // nenhuma etapa restante da rota é executada.
+        character.position.set(step.start.x, step.start.y, step.start.z);
+        cancelTileMove(session.tileOccupancy, session.actorId);
+        session.stepTarget = null;
+        session.moveQueue = [];
+        movement.blocked = true;
+        movement.jumping = false;
+        movement.collision = { reason: "movement-reservation-expired" };
+        session.lastResult = { updated: true, deltaTime: dt, elapsedTime: session.elapsedTime, movement };
+        return session.lastResult;
+      }
 
       const enteredCell = typeof board.getCell === "function"
         ? board.getCell(step.destinationCoordinate)
