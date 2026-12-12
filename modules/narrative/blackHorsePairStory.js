@@ -23,11 +23,15 @@ export function createBlackHorseStoryState(saved = {}) {
       recruited: Boolean(saved["black-horse-a"]?.recruited),
       defeated: Boolean(saved["black-horse-a"]?.defeated),
       challengeDeclined: Boolean(saved["black-horse-a"]?.challengeDeclined),
+      gccGranted: Boolean(saved["black-horse-a"]?.gccGranted),
+      displayName: String(saved["black-horse-a"]?.displayName ?? "Cavalo Preto A"),
     },
     "black-horse-b": {
       recruited: Boolean(saved["black-horse-b"]?.recruited),
       defeated: Boolean(saved["black-horse-b"]?.defeated),
       challengeDeclined: Boolean(saved["black-horse-b"]?.challengeDeclined),
+      gccGranted: Boolean(saved["black-horse-b"]?.gccGranted),
+      displayName: String(saved["black-horse-b"]?.displayName ?? "Cavalo Preto B"),
     },
     pairBattleCompleted: Boolean(saved.pairBattleCompleted),
     pairBattleStarted: Boolean(saved.pairBattleStarted),
@@ -41,18 +45,19 @@ export function getBlackHorseDialogue(characterId, state, foodQuantity = 0) {
   if (horseState.recruited || horseState.defeated) {
     return {
       id: `${characterId}-already-resolved`, startId: "resolved",
-      nodes: [node("resolved", config.displayName, "...")],
+      nodes: [node("resolved", horseState.displayName || config.displayName, "...")],
     };
   }
 
   const hasFood = foodQuantity >= 2;
+  const horseName = horseState.displayName || config.displayName;
   const nodes = [
-    node("greeting", config.displayName, "Prrrrrrrrrrrrfffff", null, [
+    node("greeting", horseName, "Prrrrrrrrrrrrfffff", null, [
       choice("joker-greeting", 'Joker Pawn: "OII! você quer algo? OwO"', "food-offer"),
       choice("makemake-greeting", 'Makemake: "Olá, tem algo a ofender também?"', "challenge-offer"),
     ]),
-    node("food-offer", config.displayName, "Com certeza!!! prfffff", "food-question"),
-    node("food-question", config.displayName, `Você tem 2 ${config.foodName.toLocaleLowerCase("pt-BR")}?`, null, hasFood
+    node("food-offer", horseName, "Com certeza!!! prfffff", "food-question"),
+    node("food-question", horseName, `Você tem 2 ${config.foodName.toLocaleLowerCase("pt-BR")}?`, null, hasFood
       ? [choice("give-food", `Entregar 2 ${config.foodName.toLocaleLowerCase("pt-BR")}`, "food-recruited", {
           action: true, horseRecruit: characterId, speaker: "Joker Pawn",
           speech: "Aqui estão! (づ｡◕‿‿◕｡)づ",
@@ -60,21 +65,17 @@ export function getBlackHorseDialogue(characterId, state, foodQuantity = 0) {
       : [choice("no-food", "Não temos alimentos...", "no-food-end", {
           action: true, speaker: "Joker Pawn", speech: `Não temos ${config.foodName.toLocaleLowerCase("pt-BR")}...`,
         })]),
-    node("no-food-end", config.displayName, "..."),
-    node("food-recruited", config.displayName, "Prrrr! Negócio fechado! Agora somos parceiros!"),
-    node("challenge-offer", config.displayName,
+    node("no-food-end", horseName, "..."),
+    node("food-recruited", horseName, "Prrrr! Negócio fechado! Agora somos parceiros!"),
+    node("challenge-offer", horseName,
       "Sim! Uma batalha de eu e meu amigo ali contra vocês! Vocês terão que dar 8 xeques-mates em mim e nele para ganhar. Eu darei como recompensa de treino 10 moedas GCCs.",
       null, [
         choice("accept-challenge", "Aceitar o desafio", "battle-ready"),
         choice("reject-challenge", "Rejeitar", "challenge-declined"),
       ]),
     node("battle-ready", "Makemake", "Oito em cada um? Muito bem. Vamos acabar logo com isso."),
-    node("challenge-declined", config.displayName, "Prrrr... quando mudarem de ideia, estaremos por aqui."),
+    node("challenge-declined", horseName, "Prrrr... quando mudarem de ideia, estaremos por aqui."),
   ];
-  if (characterId === "black-horse-b") {
-    nodes.find((entry) => entry.id === "no-food-end").text = "...";
-    nodes.find((entry) => entry.id === "no-food").text = "Não temos pães...";
-  }
   return { id: `${characterId}-dialogue`, startId: "greeting", nodes };
 }
 
