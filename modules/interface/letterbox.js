@@ -56,6 +56,10 @@ export function createLetterbox(root) {
       this.clearTension();
       element.classList.add("is-closed");
     },
+    async closeAndWait(duration = 650) {
+      this.close();
+      await wait(Math.max(0, Number(duration) || 0));
+    },
     async openAfter(delay = 700) {
       await wait(delay);
       element.classList.remove("is-closed");
