@@ -3742,7 +3742,7 @@ function updateGamepadControls(deltaTime) {
   if (gamepadHint) {
     gamepadHint.hidden = false;
     if (!gamepadInputState.menuSelectionActive) {
-      gamepadHint.textContent = "B: MENU  •  LB/L2: ANTERIOR  •  RB/R2: PRÓXIMO  •  X: CONFIRMAR";
+      gamepadHint.textContent = "B: MENU  •  L1: ZOOM −  •  R1: ZOOM +  •  L2/R2: TROCAR PERSONAGEM  •  X: CONFIRMAR";
     }
   }
   if (gamepadInputState.cursorElement) gamepadInputState.cursorElement.hidden = false;
@@ -3849,15 +3849,15 @@ function updateGamepadControls(deltaTime) {
 
   for (const index of [0, 1, 2, 3, 4, 5, 6, 7]) {
     if (pressed(index) && !gamepadInputState.previousButtons[index]) {
-      if (index === 4 || index === 6) {
+      if (index === 6) {
         if (!gamepadInputState.menuSelectionActive && !interfaceUI?.dialogs?.session) {
           switchControlledCharacter(-1);
         }
-      } else if (index === 5 || index === 7) {
+      } else if (index === 7) {
         if (!gamepadInputState.menuSelectionActive && !interfaceUI?.dialogs?.session) {
           switchControlledCharacter(1);
         }
-      } else {
+      } else if (index !== 4 && index !== 5) {
         handleGamepadButton(index);
       }
     }
@@ -3897,6 +3897,27 @@ function updateGamepadControls(deltaTime) {
       }
     }
     return;
+  }
+
+  // L1/LB (4) afasta a câmera; R1/RB (5) aproxima continuamente.
+  // L2/R2 permanecem responsáveis por trocar o personagem controlado.
+  if (!dialogOpen && !panelOpen && cameraController?.controls?.target) {
+    const zoomOut = pressed(4) ? 1 : 0;
+    const zoomIn = pressed(5) ? 1 : 0;
+    const zoomAxis = zoomIn - zoomOut;
+    if (zoomAxis) {
+      const controls = cameraController.controls;
+      const offset = cameraController.camera.position.clone().sub(controls.target);
+      const nextDistance = THREE.MathUtils.clamp(
+        offset.length() * Math.exp(-zoomAxis * 1.25 * deltaTime),
+        controls.minDistance ?? 3,
+        controls.maxDistance ?? 16
+      );
+      offset.setLength(nextDistance);
+      cameraController.camera.position.copy(controls.target).add(offset);
+      cameraController.camera.lookAt(controls.target);
+      controls.update();
+    }
   }
 
   // Analógico esquerdo: orbita a câmera como o arrasto do botão direito do mouse.
