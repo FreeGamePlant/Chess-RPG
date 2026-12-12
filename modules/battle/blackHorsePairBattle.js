@@ -193,15 +193,70 @@ export function getBlackHorsePairBattleLegalMoves(battle, pieceId) {
   return filterMakemakeAbilityRestrictions(battle, pieceId, movesFor(battle.pieces, pieceId));
 }
 function updateMateCounters(before, after, playerMove) {
-  if (!playerMove) return after;
+  if (!playerMove) return { battle: after, newlyMatedIds: [] };
   let next = after;
+  const newlyMatedIds = [];
   for (const id of ENEMIES) {
     const target = getPieceById(next.pieces, id);
     const wasMated = isMated(before, getPieceById(before.pieces, id));
     const nowMated = isMated(next, target);
+    if (nowMated && !wasMated) newlyMatedIds.push(id);
     next = countMates(next, id, nowMated && !wasMated);
   }
-  return next;
+  return { battle: next, newlyMatedIds };
+}
+function resetFormationAfterMate(battle, newlyMatedIds, winningPieceId) {
+  if (!newlyMatedIds.length) return battle;
+  const used = new Set(Object.values(PLAYER_STARTS));
+  const nextPieces = battle.pieces.map((piece) => {
+    if (piece.status !== "active") return piece;
+    if (Object.hasOwn(PLAYER_STARTS, piece.id)) {
+      return { ...piece, position: PLAYER_STARTS[piece.id] };
+    }
+    if (!ENEMIES.includes(piece.id)) return piece;
+    const previous = piece.position;
+    const candidates = [];
+    for (const file of FILES) {
+      for (const rank of RANKS) {
+        const square = file + rank;
+        if (isArenaSquare(square) && !used.has(square) && square !== previous) candidates.push(square);
+      }
+    }
+    const destination = candidates[Math.floor(Math.random() * candidates.length)] ?? previous;
+    used.add(destination);
+    return { ...piece, position: destination };
+  });
+  const progress = battle.metadata.checkmateProgress;
+  const remaining = ENEMIES.reduce((total, id) =>
+    total + Math.max(0, progress[id].required - progress[id].count), 0);
+  const names = newlyMatedIds.map((id) => id === ENEMIES[0] ? "Cavalo Preto A" : "Cavalo Preto B");
+  const notice = `${names.join(" e ")} recebeu xeque-mate! Restam ${remaining} xeques-mates para vencer.`;
+  const indicators = newlyMatedIds.map((id) => ({
+    symbol: "💔",
+    label: `Xeque-mate em ${id === ENEMIES[0] ? "Cavalo Preto A" : "Cavalo Preto B"}`,
+    pieceIds: [id],
+    priority: 10,
+    duration: 3200,
+  }));
+  indicators.push({
+    symbol: "🌟", label: "Lance extraordinário: xeque-mate",
+    pieceIds: [winningPieceId], priority: 11, duration: 3200,
+  });
+  return {
+    ...battle,
+    pieces: nextPieces,
+    metadata: {
+      ...battle.metadata,
+      battleRound: (battle.metadata.battleRound ?? 1) + 1,
+      preVictoryNotice: notice,
+    },
+    lastEvaluation: {
+      ...(battle.lastEvaluation ?? {}),
+      indicators: [...(battle.lastEvaluation?.indicators ?? []), ...indicators],
+      analyzedAt: Date.now(),
+      movedPieceId: winningPieceId,
+    },
+  };
 }
 export function playBlackHorsePairBattleMove(battle, pieceId, destination, options = {}) {
   if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) throw new Error("A batalha dos Cavalos Pretos não está ativa.");
@@ -213,7 +268,11 @@ export function playBlackHorsePairBattleMove(battle, pieceId, destination, optio
     allowCustomCoordinates: true,
   });
   const released = releaseMakemakeEffectsAfterMove(moved, pieceId);
-  const next = updateMateCounters(battle, released, battle.turn === PIECE_COLORS.WHITE);
+  const cleanNotice = { ...released, metadata: { ...released.metadata, preVictoryNotice: null } };
+  const { battle: counted, newlyMatedIds } = updateMateCounters(
+    battle, cleanNotice, battle.turn === PIECE_COLORS.WHITE
+  );
+  const next = resetFormationAfterMate(counted, newlyMatedIds, pieceId);
   const finalized = finalize(next);
   if (isPlayerDefeated(finalized)) return { ...finalized, result: BLACK_HORSE_PAIR_RESULT.DEFEAT, status: BATTLE_STATUS.ABANDONED };
   return finalized;
@@ -222,9 +281,12 @@ export function playBlackHorsePairMakemakeAbility(battle, abilityId, params = {}
   if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) throw new Error("A batalha dos Cavalos Pretos não está ativa.");
   const destinations = [params.destination, ...(params.destinations ?? [])].filter(Boolean);
   if (destinations.some((square) => !isArenaSquare(square))) throw new Error("O poder não pode ocupar obstáculos ou sair da arena.");
-  const next = performMakemakeAbility(battle, abilityId, params);
-  const counted = updateMateCounters(battle, next, true);
-  const finalized = finalize(counted);
+  const usedAbility = performMakemakeAbility(battle, abilityId, params);
+  const cleanNotice = { ...usedAbility, metadata: { ...usedAbility.metadata, preVictoryNotice: null } };
+  const { battle: counted, newlyMatedIds } = updateMateCounters(battle, cleanNotice, true);
+  const winningPieceId = usedAbility.lastAbility?.pieceId ?? "makemake-battle";
+  const next = resetFormationAfterMate(counted, newlyMatedIds, winningPieceId);
+  const finalized = finalize(next);
   if (isPlayerDefeated(finalized)) return { ...finalized, result: BLACK_HORSE_PAIR_RESULT.DEFEAT, status: BATTLE_STATUS.ABANDONED };
   return finalized;
 }
