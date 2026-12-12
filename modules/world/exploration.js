@@ -332,7 +332,7 @@ export function updateExploration(session, deltaTime) {
         }
 
         const coordinate = formatKingdomCoordinate(column, row, board.rows);
-        if (coordinate && isGuardedDoorApproach(
+        if (session.actorId !== "black-bishop-a" && coordinate && isGuardedDoorApproach(
           coordinate,
           (guardCoordinate) => Boolean(board.isSquareOccupiedByPiece?.(guardCoordinate)),
           board.rows
@@ -566,8 +566,19 @@ export function getExplorationAvailableMoves(session) {
   ];
   for (const [dx, dz] of directions) {
     const direction = { x: dx, z: dz, diagonal: Boolean(dx && dz) };
-    if (session.actorId === "black-bishop-a" && !direction.diagonal) continue;
     const profile = getPieceMovementProfile(session.actorId, direction);
+    if (session.actorId === "black-bishop-a" && !direction.diagonal) {
+      const doorCoordinate = formatKingdomCoordinate(
+        current.column + dx, current.row + dz, session.board.rows
+      );
+      const doorCell = doorCoordinate && session.board.getCell?.(doorCoordinate);
+      const orientation = doorCoordinate
+        ? getDoorEntryOrientation(doorCoordinate, session.board.rows) : null;
+      const aligned = orientation === "horizontal" ? dz === 0
+        : orientation === "vertical" ? dx === 0 : false;
+      if (doorCell?.decor !== "gateOpen" || !aligned) continue;
+      profile.maxDistance = 1;
+    }
     let previous = {
       x: session.character.position.x, y: session.character.position.y,
       z: session.character.position.z,
@@ -582,6 +593,7 @@ export function getExplorationAvailableMoves(session) {
           session.board.isSquareOccupiedByPiece?.(coordinate)) break;
       const candidateCell = session.board.getCell?.(coordinate);
       if (candidateCell?.decor === "gateOpen" &&
+          session.actorId !== "black-bishop-a" &&
           session.options.canUseDoor?.(coordinate) === false) break;
       const position = session.board.getWorldPosition?.(coordinate, session.character.position.y);
       if (!position || !canTravelToSquare(session, previous, position).allowed) break;
