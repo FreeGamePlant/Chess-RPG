@@ -1,4 +1,4 @@
-import { renderPixelKaomojis } from "./pixelKaomoji.js?v=kaomojiPixel01";
+import { renderPixelKaomojis } from "./pixelKaomoji.js?v=kaomojiScale02";
 
 /**
  * Chess RPG - Dialog System
