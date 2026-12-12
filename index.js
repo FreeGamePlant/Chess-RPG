@@ -3281,7 +3281,6 @@ function finishBlackPawnBattle(result) {
   let postBattleMessage = null;
 
   if (result === "timeout") {
-    markBlackPawnTimeout(blackPawnStoryState);
     postBattleMessage = "Tempo esgotado! O confronto terminou em empate. Na próxima interação, a batalha recomeçará.";
   } else if (timeoutRestart) {
     postBattleMessage = "Nova tentativa iniciada.";
