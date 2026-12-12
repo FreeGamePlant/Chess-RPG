@@ -197,7 +197,15 @@ export function resetBattleFormation(battle, {
     for (const file of files) {
       for (const rank of ranks) {
         const square = file + rank;
-        if (!blocked.has(square) && !used.has(square) && square !== piece.position) candidates.push(square);
+        const rankIndex = ranks.indexOf(rank);
+        const direction = piece.attributes?.movementDirection === 1 || piece.attributes?.movementDirection === -1
+          ? piece.attributes.movementDirection
+          : piece.color === PIECE_COLORS.WHITE ? 1 : -1;
+        const pawnHasForwardSpace = piece.type !== PIECE_TYPES.PAWN ||
+          (rankIndex + direction >= 0 && rankIndex + direction < ranks.length);
+        if (pawnHasForwardSpace && !blocked.has(square) && !used.has(square) && square !== piece.position) {
+          candidates.push(square);
+        }
       }
     }
     const destination = candidates[Math.floor(Math.random() * candidates.length)] ?? piece.position;
