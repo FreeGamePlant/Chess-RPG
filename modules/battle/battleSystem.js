@@ -219,9 +219,9 @@ export function resetBattleFormation(battle, {
   };
 }
 
-export function createCheckmateProgressNotice(label, remaining) {
+export function createCheckmateProgressNotice(label, remaining, plural = false) {
   const quantity = Math.max(0, Number(remaining) || 0);
-  return `${label} recebeu xeque-mate! Restam ${quantity} ${quantity === 1 ? "xeque-mate" : "xeques-mates"} para vencer.`;
+  return `${label} ${plural ? "receberam" : "recebeu"} xeque-mate! Restam ${quantity} ${quantity === 1 ? "xeque-mate" : "xeques-mates"} para vencer.`;
 }
 
 // Executa uma jogada, alterna o turno e verifica o resultado da posição.
