@@ -2032,7 +2032,7 @@ function finishWhitePawnGangBattle(result) {
     showLootNotification("Nova tentativa iniciada.", "info");
   }
   letterbox?.openAfter(1000).then(() => {
-    if (defeatRestart || timeoutRestart) startWhitePawnGangBattle();
+    if (defeatRestart || timeoutRestart) startWhitePawnGangBattle({ goldRockChallenge });
     else if (startGoldExchange) {
       setWorldControlsEnabled(explorationController, false);
       startDialogue(interfaceUI.dialogs, getWhitePawnGoldExchangeDialogue());
@@ -2694,6 +2694,7 @@ function finishBlackHorsePairBattle(result) {
 function finishBlackBishopBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState || activeBattleKind !== "bishop") return;
   if (result === "timeout") {
+    blackBishopStoryState.battlePending = true;
     blackPawnArenaView.showTimeoutPresentation("O tempo acabou... O Bispo continua no santuário.", {
       onRestart: () => finishBlackBishopBattle("timeout-restart"),
       onExit: () => finishBlackBishopBattle("timeout-exit"),
@@ -3245,6 +3246,7 @@ function startBlackPawnPostBattleDialogue(result) {
 function finishBlackPawnBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState) return;
   if (result === "timeout") {
+    markBlackPawnTimeout(blackPawnStoryState);
     blackPawnArenaView.showTimeoutPresentation("O tempo acabou... O Peão Preto continua no mapa.", {
       onRestart: () => finishBlackPawnBattle("timeout-restart"),
       onExit: () => finishBlackPawnBattle("timeout-exit"),
