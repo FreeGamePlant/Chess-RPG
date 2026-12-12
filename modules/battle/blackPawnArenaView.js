@@ -144,6 +144,55 @@ export function createBlackPawnArenaView(THREE, {
     }
   }
 
+  const blockedSquares = new Set((initialBattle?.board?.obstacles ?? []).map((obstacle) => obstacle.square));
+  for (const obstacle of initialBattle?.board?.obstacles ?? []) {
+    const tile = tiles.get(obstacle.square);
+    if (tile) {
+      tile.userData.blocked = true;
+      tile.userData.mapCoordinate = obstacle.mapCoordinate;
+      tileMaterials.get(obstacle.square)?.color.setHex(obstacle.type === "lake" ? 0x174d68 : 0x6a4932);
+    }
+    const position = squareToWorld(obstacle.square, arenaFiles, arenaRanks);
+    const decoration = new THREE.Group();
+    decoration.name = `ArenaObstacle-${obstacle.mapCoordinate}`;
+    decoration.position.set(position.x, 0, position.z);
+    decoration.userData = { blocked: true, arenaSquare: obstacle.square, mapCoordinate: obstacle.mapCoordinate, decorType: obstacle.type };
+    if (obstacle.type === "house") {
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(1.34, 1.12, 1.24),
+        makeMaterial(THREE, 0xb66a42)
+      );
+      body.position.y = 0.62;
+      const roof = new THREE.Mesh(
+        new THREE.ConeGeometry(1.0, 0.82, 4),
+        makeMaterial(THREE, 0x633b32)
+      );
+      roof.rotation.y = Math.PI / 4;
+      roof.position.y = 1.58;
+      const door = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.58, 0.045),
+        makeMaterial(THREE, 0x38251f)
+      );
+      door.position.set(0, 0.31, 0.64);
+      decoration.add(body, roof, door);
+    } else {
+      const water = new THREE.Mesh(
+        new THREE.BoxGeometry(1.82, 0.09, 1.82),
+        new THREE.MeshStandardMaterial({ color: 0x277da1, emissive: 0x0c3449, emissiveIntensity: 0.5, roughness: 0.28, metalness: 0.12 })
+      );
+      water.position.y = 0.03;
+      const ripple = new THREE.Mesh(
+        new THREE.TorusGeometry(0.48, 0.035, 6, 28),
+        new THREE.MeshBasicMaterial({ color: 0x9adcf1, transparent: true, opacity: 0.7 })
+      );
+      ripple.rotation.x = Math.PI / 2;
+      ripple.position.y = 0.1;
+      decoration.add(water, ripple);
+    }
+    decoration.traverse((child) => { child.castShadow = true; child.receiveShadow = true; });
+    group.add(decoration);
+  }
+
   const frame = new THREE.Mesh(
     new THREE.BoxGeometry(boardWidth + 0.25, 0.28, boardDepth + 0.25),
     makeMaterial(THREE, 0x303238)
@@ -222,7 +271,7 @@ export function createBlackPawnArenaView(THREE, {
       <div class="black-pawn-arena-hud__status" data-status>Turno: Joker Pawn / Makemake</div>
       <div class="black-pawn-arena-hud__status" data-aura>Aura de Makemake: 10/10</div>
       <div class="black-pawn-arena-progress" data-checkmate-progress>
-        <div class="black-pawn-arena-progress__label"><span>XEQUES-MATES</span><span data-progress-label>0/2</span></div>
+        <div class="black-pawn-arena-progress__label"><span data-progress-title>XEQUES-MATES</span><span data-progress-label>0/2</span></div>
         <div class="black-pawn-arena-progress__track"><div class="black-pawn-arena-progress__fill" data-progress-fill></div></div>
       </div>
     </div>
@@ -232,11 +281,10 @@ export function createBlackPawnArenaView(THREE, {
   help.className = "black-pawn-arena-help";
   help.hidden = false;
   const helpContent = (tipsLines ?? [
-    "1. A arena possui 5×5 casas.",
-    "2. Você precisa conseguir 2 xeques-mates consecutivos para vencer. A barra superior mostra o progresso.",
-    "3. Depois de cada xeque-mate, o Peão Preto ainda pode se movimentar e tentar escapar.",
-    "4. Afogamento também vence imediatamente: deixe o Peão sem movimentos possíveis e sem estar ameaçado.",
-    "Você tem 3 minutos. Se o tempo acabar, a batalha termina em empate.",
+    `1. A arena possui ${arenaFiles.length}×${arenaRanks.length} casas.`,
+    "2. Elimine todos os inimigos para vencer.",
+    "3. Não existe xeque-mate nem recrutamento nesta batalha.",
+    "Você tem 4 minutos. Se o tempo acabar, o confronto termina em empate.",
   ]).map((line) => `<p>${line}</p>`).join("");
   help.innerHTML = `
     <div class="black-pawn-arena-help__box" role="dialog" aria-modal="true" aria-label="Dicas da batalha">
@@ -316,6 +364,7 @@ export function createBlackPawnArenaView(THREE, {
   const timerLabel = hud.querySelector("[data-timer]");
   const statusLabel = hud.querySelector("[data-status]");
   const auraLabel = hud.querySelector("[data-aura]");
+  const progressTitle = hud.querySelector("[data-progress-title]");
   const progressLabel = hud.querySelector("[data-progress-label]");
   const progressFill = hud.querySelector("[data-progress-fill]");
   const tipsButton = hud.querySelector("button");
@@ -431,7 +480,8 @@ export function createBlackPawnArenaView(THREE, {
         selected ? 0xd5a84f
           : focusedDestination ? 0xe7c75b
             : legal ? 0x6d8d58
-              : baseColors[(arenaFiles.indexOf(square[0]) + Number(square[1])) % 2]
+              : blockedSquares.has(square) ? (initialBattle.board.obstacles.find((entry) => entry.square === square)?.type === "lake" ? 0x174d68 : 0x6a4932)
+          : baseColors[(arenaFiles.indexOf(square[0]) + Number(square[1])) % 2]
       );
     }
   }
@@ -493,7 +543,9 @@ export function createBlackPawnArenaView(THREE, {
     statusLabel.textContent = battle.turn === "white" ? "Turno: Joker Pawn / Makemake" : `Turno: ${enemyTurnLabel}`;
     const aura = battle.metadata?.makemakeAura;
     auraLabel.textContent = `Aura de Makemake: ${aura?.aura ?? 0}/${aura?.maximum ?? 10}`;
-    const progress = battle.metadata?.checkmateProgress ?? { count: 0, required: 2 };
+    const elimination = battle.metadata?.eliminationProgress;
+    const progress = elimination ?? battle.metadata?.checkmateProgress ?? { count: 0, required: 2 };
+    if (progressTitle) progressTitle.textContent = elimination ? "PEÕES ELIMINADOS" : "XEQUES-MATES";
     progressLabel.textContent = `${progress.count ?? 0}/${progress.required ?? 2}`;
     progressFill.style.width = `${Math.min(100, ((progress.count ?? 0) / Math.max(1, progress.required ?? 2)) * 100)}%`;
     const makemakeModel = pieceModels.get("makemake-battle");
