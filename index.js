@@ -72,7 +72,7 @@ import {
 } from "./modules/narrative/pawnBlackBStory.js?v=interactionFast03";
 import { calculateBlackPawnEliminationXP, calculateBlackPawnCheckmateXP } from "./modules/battle/blackPawnRewards.js";
 import { createMenuSystem, openPauseMenu, closePauseMenu } from "./modules/interface/menus.js";
-import { createDialogSystem, startDialogue } from "./modules/interface/dialogs.js?v=autoAdvanceCinematic01";
+import { createDialogSystem, startDialogue } from "./modules/interface/dialogs.js?v=readableDialoguePause02";
 import { createLetterbox } from "./modules/interface/letterbox.js";
 
 import {
@@ -86,7 +86,7 @@ import {
   setBlackPawnPendingName,
 } from "./modules/narrative/pawnBlackAStory.js?v=defaultPawnName01";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
-import { getWhitePawnChiefDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=battleEntryCallback01";
+import { getWhitePawnChiefDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=readableDialoguePause02";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
 import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=partyBanter01";
 import {
@@ -945,7 +945,7 @@ function createInterface() {
   const dialogs = createDialogSystem({
     root: app,
     autoAdvance: true,
-    speechPauseMs: 420,
+    speechPauseMs: 2000,
     typingIntervalMs: 34,
     onCharacter: (character, speaker) => {
       audioEvents?.playVoice(speaker, character);
