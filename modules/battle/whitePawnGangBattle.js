@@ -3,7 +3,7 @@
 import { PIECE_TYPES, PIECE_COLORS, createPiece, getPieceById, getActivePieces } from "../chess/pieces.js";
 import { getPseudoLegalMoves } from "../chess/movement.js?v=magicianMovement02";
 import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=abilities08";
-import { createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, resetBattleFormation, createCheckmateProgressNotice, BATTLE_STATUS, skipBattleTurn } from "./battleSystem.js?v=battleRounds05";
+import { createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, resetBattleFormation, addBattleTimeBonus, createCheckmateProgressNotice, BATTLE_STATUS, skipBattleTurn } from "./battleSystem.js?v=battleRounds05";
 
 const FILES = "abcdef";
 const RANKS = "1234567";
@@ -67,7 +67,7 @@ function finalizeGoldRockBattle(battle) {
   let progressed = collected;
   if (newlyMatedIds.length) {
     const remaining = Math.max(0, progress.required - progress.count);
-    progressed = resetBattleFormation({
+    progressed = resetBattleFormation(addBattleTimeBonus({
       ...collected,
       metadata: {
         ...collected.metadata,
@@ -88,7 +88,7 @@ function finalizeGoldRockBattle(battle) {
         ],
         analyzedAt: Date.now(),
       },
-    }, {
+    }, newlyMatedIds.length), {
       playerStartPositions: { "joker-pawn-battle": "d6", "makemake-battle": "e6" },
       enemyPieceIds: collected.metadata.enemyPieceIds ?? [],
     });
