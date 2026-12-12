@@ -249,7 +249,7 @@ export function updateExploration(session, deltaTime) {
 
   const dt = validateDeltaTime(deltaTime, session.options.maxDeltaTime);
   if (dt === 0) return { updated: false, reason: "zero-delta" };
-  updateWorld(session.world, dt);
+  if (!session.options.skipWorldUpdate) updateWorld(session.world, dt);
 
   const input = session.pendingMove ? new session.THREE.Vector3(session.pendingMove.dx, 0, session.pendingMove.dz) : new session.THREE.Vector3();
   const movement = {
