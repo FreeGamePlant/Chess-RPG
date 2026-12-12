@@ -26,9 +26,9 @@ import { parseKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
 import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } from "./modules/world/tileOccupancy.js";
 import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js?v=doorGuardZone01";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
-import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js";
+import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js?v=groupSpeech01";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=blackRookGuard01";
-import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js";
+import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js?v=guardedChest01";
 import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=bandoRename01";
 
 import { createCharacterModel } from "./modules/characters/characters.js?v=idleAnimation02";
@@ -50,13 +50,13 @@ import {
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js?v=checkmateStreak01";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=whiteGangArena01";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=whiteGangArena02";
 import {
   createWhitePawnGangBattle, getWhitePawnGangBattleLegalMoves,
   playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
   chooseWhitePawnGangBotMove, getWhitePawnGangBattleTimer,
   updateWhitePawnGangBattleTimer, skipWhitePawnGangBattleTurn,
-} from "./modules/battle/whitePawnGangBattle.js?v=elimination01";
+} from "./modules/battle/whitePawnGangBattle.js?v=elimination02";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
@@ -1290,6 +1290,7 @@ function removeWhitePawnGangFromWorld() {
     unregisterTileOccupant(tileOccupancy, `map-piece-${coordinate}`);
   }
   whitePawnGangCleared = true;
+  if (chestLootSystem) chestLootSystem.guardiansCleared = true;
 }
 
 function startWhitePawnGangBattle() {
