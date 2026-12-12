@@ -71,7 +71,7 @@ export function createWorldSpeechBubbles({ THREE, root, camera, renderer, onBubb
   return system;
 }
 
-export function showWorldSpeechBubble(system, { id, speaker, text, object, animationDurationMs, typingIntervalMs = 34, onCharacter, dismissible = true }) {
+export function showWorldSpeechBubble(system, { id, speaker, text, object, animationDurationMs, typingIntervalMs = 34, onCharacter, dismissible = true, screenOffsetX = 0, screenOffsetY = 0 }) {
   assertSystem(system);
   if (!id || !object?.getWorldPosition || typeof text !== "string" || !text.trim()) {
     throw new TypeError("A fala precisa de id, texto e personagem 3D.");
@@ -116,6 +116,8 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
     element: bubble,
     object,
     text,
+    screenOffsetX: Number(screenOffsetX) || 0,
+    screenOffsetY: Number(screenOffsetY) || 0,
     typingTimer: null,
     pulse: {
       elapsed: 0,
@@ -196,8 +198,8 @@ export function updateWorldSpeechBubbles(system, deltaTime = 1 / 60) {
     const visible = point.z >= -1 && point.z <= 1;
     entry.element.hidden = !visible;
     if (!visible) continue;
-    entry.element.style.left = `${rect.left + (point.x * 0.5 + 0.5) * rect.width}px`;
-    entry.element.style.top = `${rect.top + (-point.y * 0.5 + 0.5) * rect.height}px`;
+    entry.element.style.left = `${rect.left + (point.x * 0.5 + 0.5) * rect.width + entry.screenOffsetX}px`;
+    entry.element.style.top = `${rect.top + (-point.y * 0.5 + 0.5) * rect.height + entry.screenOffsetY}px`;
   }
   return system.bubbles.size;
 }
