@@ -218,6 +218,9 @@ const whitePawnArmyFollowers = [];
 let cinematicOriginalFov = null;
 let cinematicCameraTimer = null;
 let dialogueFocusModel = null;
+let dialogueLookTargetModel = null;
+const dialogueParticipantModels = new Set();
+const dialogueOriginalRotations = new Map();
 let dialogueTensionLevel = 0;
 let dialogueShakeTime = 0;
 let interfaceUI = null;
@@ -1318,7 +1321,9 @@ function createInterface() {
         : speakerId === "black-horse-b" ? blackHorseBModel ?? dialogueNpcSpeakerModel
         : speakerId === "black-pawn-a" ? dialogueNpcSpeakerModel ?? blackPawnModel
         : whitePawnSpeakerModel ?? dialogueNpcSpeakerModel ?? null;
-      if (speakerModel) stagePartyForDialogue(speakerModel);
+      if (speakerModel) {
+        stagePartyForDialogue(speakerModel, resolveDialogueModelByName(node.lookAt));
+      }
       const letterCount = [...node.text].filter((character) => character.toLocaleLowerCase() !== character.toLocaleUpperCase()).length;
       const animationDurationMs = Number.isFinite(node.animationDurationMs)
         ? Math.max(150, node.animationDurationMs)
@@ -1393,6 +1398,7 @@ function createInterface() {
         : speakerId === "black-horse-b" ? blackHorseBModel ?? dialogueNpcSpeakerModel
         : dialogueNpcSpeakerModel ?? blackPawnModel;
       if (!speakerModel) return 0;
+      stagePartyForDialogue(speakerModel, resolveDialogueModelByName(choice.lookAt));
       if (activeNarrativeBubbleId) {
         hideWorldSpeechBubble(speechBubbles, activeNarrativeBubbleId);
       }
@@ -3287,10 +3293,73 @@ function getPartyFollowerSessions() {
     (recruitedModels.includes(session.follower) || whitePawnArmyModels.includes(session.follower)));
 }
 
-function stagePartyForDialogue(speakerModel) {
+function resolveDialogueModelByName(pieceName) {
+  if (pieceName === null || pieceName === undefined) return null;
+  const normalized = String(pieceName).trim().toLocaleLowerCase("pt-BR");
+  if (!normalized) return null;
+
+  const partyId = resolvePartyCharacterIdBySpeaker(pieceName);
+  if (partyId) {
+    const knownModels = {
+      "joker-pawn": playerModel,
+      makemake: companionModel,
+      "black-pawn-a": blackPawnModel ?? dialogueNpcSpeakerModel,
+      "black-bishop-a": blackBishopModel ?? dialogueNpcSpeakerModel,
+      "black-pawn-b": blackPawnBModel ?? dialogueNpcSpeakerModel,
+      "black-horse-a": blackHorseAModel ?? dialogueNpcSpeakerModel,
+      "black-horse-b": blackHorseBModel ?? dialogueNpcSpeakerModel,
+    };
+    if (knownModels[partyId]?.position) return knownModels[partyId];
+    const member = getPartyMembers().find((entry) => entry.id === partyId);
+    if (member?.model?.position) return member.model;
+  }
+
+  const whitePawnCoordinates = {
+    "peão branco chefe": "b10", "peão branco c9": "c9", "peão branco a8": "a8",
+    "peão branco b7": "b7", "peão branco c7": "c7", "peão branco a7": "a7",
+    "peão branco a9": "a9", "peão branco b8": "b8",
+    "peão branco a6": "a6", "peão branco c6": "c6", "peão branco d6": "d6",
+    "peões brancos": "b10",
+  };
+  const coordinate = whitePawnCoordinates[normalized];
+  if (coordinate) {
+    const piece = board?.pieces?.find((entry) =>
+      String(entry.coordinate ?? entry.model?.userData?.coordinate ?? "").toLowerCase() === coordinate
+    );
+    if (piece?.model?.position) return piece.model;
+    if (coordinate === "b10" && dialogueNpcSpeakerModel?.position) return dialogueNpcSpeakerModel;
+  }
+
+  const byDisplayName = getPartyMembers().find((entry) =>
+    getPartyMemberDisplayName(entry.id).trim().toLocaleLowerCase("pt-BR") === normalized
+  );
+  if (byDisplayName?.model?.position) return byDisplayName.model;
+
+  const mapPiece = board?.pieces?.find((entry) => {
+    const names = [
+      entry.name, entry.displayName, entry.model?.name,
+      entry.model?.userData?.displayName, entry.model?.userData?.characterName,
+      entry.model?.userData?.pieceName,
+    ];
+    return names.some((name) => String(name ?? "").trim().toLocaleLowerCase("pt-BR") === normalized);
+  });
+  return mapPiece?.model?.position ? mapPiece.model : null;
+}
+
+function stagePartyForDialogue(speakerModel, lookTargetModel = null) {
   if (!speakerModel?.position) return false;
   const speakerChanged = dialogueFocusModel !== speakerModel;
   dialogueFocusModel = speakerModel;
+  dialogueLookTargetModel = lookTargetModel?.position ? lookTargetModel : null;
+  for (const { model } of getPartyMembers()) {
+    if (!dialogueOriginalRotations.has(model)) dialogueOriginalRotations.set(model, model.rotation?.y ?? 0);
+    dialogueParticipantModels.add(model);
+  }
+  for (const model of [speakerModel, dialogueLookTargetModel]) {
+    if (!model) continue;
+    if (!dialogueOriginalRotations.has(model)) dialogueOriginalRotations.set(model, model.rotation?.y ?? 0);
+    dialogueParticipantModels.add(model);
+  }
   setCameraFollowTarget(cameraController, speakerModel);
   for (const session of getPartyFollowerSessions()) {
     if (session.follower === speakerModel) continue;
@@ -3306,6 +3375,9 @@ function stagePartyForDialogue(speakerModel) {
 
 function restorePartyAfterDialogue() {
   dialogueFocusModel = null;
+  dialogueLookTargetModel = null;
+  dialogueParticipantModels.clear();
+  dialogueOriginalRotations.clear();
   dialogueTensionLevel = 0;
   if (cameraController && activeCharacterModel) {
     setCameraFollowTarget(cameraController, activeCharacterModel);
@@ -3345,13 +3417,25 @@ function updateDialogueParty(deltaTime) {
     session.dialogueHold = false;
     updateCompanionFollower(session, deltaTime);
   }
-  for (const { model } of party) {
-    if (model === dialogueFocusModel || !model.rotation) continue;
-    const dx = dialogueFocusModel.position.x - model.position.x;
-    const dz = dialogueFocusModel.position.z - model.position.z;
-    if (Math.abs(dx) + Math.abs(dz) < 0.0001) continue;
-    const target = Math.atan2(dx, dz);
-    let difference = target - model.rotation.y;
+  const participants = new Set([...dialogueParticipantModels, ...party.map((member) => member.model)]);
+  for (const model of participants) {
+    if (!model?.position || !model.rotation) continue;
+    const targetModel = model === dialogueFocusModel
+      ? dialogueLookTargetModel
+      : dialogueFocusModel;
+    let targetRotation;
+    if (targetModel?.position) {
+      const dx = targetModel.position.x - model.position.x;
+      const dz = targetModel.position.z - model.position.z;
+      if (Math.abs(dx) + Math.abs(dz) < 0.0001) continue;
+      targetRotation = Math.atan2(dx, dz);
+    } else if (model === dialogueFocusModel) {
+      targetRotation = dialogueOriginalRotations.get(model);
+      if (!Number.isFinite(targetRotation)) continue;
+    } else {
+      continue;
+    }
+    let difference = targetRotation - model.rotation.y;
     while (difference > Math.PI) difference -= Math.PI * 2;
     while (difference < -Math.PI) difference += Math.PI * 2;
     model.rotation.y += difference * Math.min(1, 6 * Math.min(deltaTime, 0.1));
