@@ -237,7 +237,7 @@ export function playBlackPawnBattleMove(battle, pieceId, destination, options = 
       ),
     },
   } : completed;
-  const rounded = newlyMated ? resetBattleFormation(withNotice, {
+  const rounded = newlyMated && result === BLACK_PAWN_BATTLE_RESULT.ACTIVE ? resetBattleFormation(withNotice, {
     playerStartPositions: { "joker-pawn-battle": "b1", "makemake-battle": "d1" },
     enemyPieceIds: ["black-pawn-r14"],
   }) : withNotice;
@@ -281,7 +281,7 @@ export function playBlackPawnMakemakeAbility(battle, abilityId, params = {}) {
       "Peão Preto", Math.max(0, progress.required - progress.count)
     ) },
   } : completed;
-  const rounded = newlyMated ? resetBattleFormation(withNotice, {
+  const rounded = newlyMated && result === BLACK_PAWN_BATTLE_RESULT.ACTIVE ? resetBattleFormation(withNotice, {
     playerStartPositions: { "joker-pawn-battle": "b1", "makemake-battle": "d1" },
     enemyPieceIds: ["black-pawn-r14"],
   }) : withNotice;
