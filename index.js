@@ -1200,6 +1200,9 @@ function createInterface() {
     },
     onNode: (node, dialogueId) => {
       if (dialogueId === "white-pawn-gang-chest-guards") whitePawnDialogueLastNodeId = node.id;
+      if (dialogueId === "black-horse-a-dialogue" || dialogueId === "black-horse-b-dialogue") {
+        blackHorseStoryState.lastNodeId = node.id;
+      }
       clearWorldInput(explorationController);
       setWorldControlsEnabled(explorationController, false);
       if (ambientBanterBubbleId && speechBubbles) {
@@ -1400,6 +1403,15 @@ function createInterface() {
         whitePawnDialogueLastNodeId = null;
         if (lastNodeId === "battle-ready" && result === "completed") {
           globalThis.setTimeout(() => startWhitePawnGangBattle(), 180);
+        } else if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) {
+          setWorldControlsEnabled(explorationController, true);
+        }
+      }
+      if (dialogueId === "black-horse-a-dialogue" || dialogueId === "black-horse-b-dialogue") {
+        const lastNodeId = blackHorseStoryState.lastNodeId;
+        blackHorseStoryState.lastNodeId = null;
+        if (lastNodeId === "battle-ready" && result === "completed") {
+          globalThis.setTimeout(() => startBlackHorsePairBattle(), 180);
         } else if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) {
           setWorldControlsEnabled(explorationController, true);
         }
