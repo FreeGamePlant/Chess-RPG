@@ -294,6 +294,139 @@ function installStyles(document) {
       .chess-rpg-bando-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
       .chess-rpg-bando-slot { min-height:205px; }
     }
+
+    /* Bando medieval: retrato 3D e área de comandos são regiões independentes. */
+    .chess-rpg-bando-panel {
+      inset: 0 !important; width: 100vw !important; height: 100dvh !important;
+      max-height: 100dvh !important; overflow: auto !important;
+      padding: clamp(14px, 2.2vw, 30px) !important;
+      border: 5px ridge #9b713b !important;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(115,78,35,.22), transparent 58%),
+        linear-gradient(145deg, #21170f 0%, #302116 48%, #19130e 100%) !important;
+      color: #f2dfb2 !important;
+      font: 14px/1.5 Georgia, "Times New Roman", serif !important;
+      box-shadow: inset 0 0 0 3px #120d08, inset 0 0 42px rgba(0,0,0,.55) !important;
+    }
+    .chess-rpg-bando-panel__header {
+      padding: 8px 10px 14px !important;
+      border-bottom: 2px solid #9b713b;
+      margin-bottom: 12px !important;
+    }
+    .chess-rpg-bando-panel__title {
+      color: #f5d99b !important;
+      font: bold clamp(20px, 2.2vw, 30px)/1.2 Georgia, "Times New Roman", serif !important;
+      letter-spacing: .12em;
+      text-shadow: 2px 2px #100a05;
+    }
+    .chess-rpg-bando-panel__controller-notice {
+      color: #e8c77f !important;
+      font: bold 13px/1.5 Georgia, "Times New Roman", serif !important;
+    }
+    .chess-rpg-bando-panel__close {
+      min-width: 42px !important; min-height: 42px !important;
+      border: 2px ridge #c39a58 !important; border-radius: 3px;
+      background: linear-gradient(#68472a,#382516) !important;
+      color: #fff0ce !important; font: bold 18px Georgia,serif !important;
+    }
+    .chess-rpg-bando-grid {
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)) !important;
+      align-content: start; gap: 18px !important;
+      padding: 6px 4px 28px !important;
+    }
+    .chess-rpg-bando-slot {
+      display: grid !important;
+      grid-template-rows: minmax(170px, 1fr) auto !important;
+      gap: 0 !important;
+      min-width: 0; min-height: 0 !important;
+      padding: 9px !important;
+      overflow: visible !important;
+      border: 3px ridge #a77b43 !important;
+      border-radius: 5px !important;
+      background: linear-gradient(145deg, rgba(76,51,29,.96), rgba(35,24,16,.98)) !important;
+      box-shadow: 0 5px 0 #100b07, inset 0 0 0 1px rgba(255,220,155,.16) !important;
+      isolation: isolate;
+    }
+    .chess-rpg-bando-slot__portrait {
+      position: relative; z-index: 1;
+      min-height: 170px; overflow: hidden;
+      border: 2px solid #c29a5e;
+      border-radius: 3px;
+      background:
+        radial-gradient(ellipse at 50% 42%, rgba(180,139,78,.24), transparent 66%),
+        linear-gradient(180deg, rgba(22,17,12,.24), rgba(12,9,6,.58));
+      box-shadow: inset 0 0 18px rgba(0,0,0,.55);
+    }
+    .chess-rpg-bando-slot__options {
+      position: relative; z-index: 2;
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 8px; margin-top: 9px; padding: 11px;
+      border: 2px ridge #9c7442; border-radius: 3px;
+      background: linear-gradient(145deg, #342416, #21170f);
+      box-shadow: inset 0 0 12px rgba(0,0,0,.4);
+    }
+    .chess-rpg-bando-slot__name,
+    .chess-rpg-bando-slot__level {
+      position: static !important; grid-column: 1 / -1;
+      display: block; text-align: center;
+      text-shadow: 1px 2px #100a05 !important;
+      overflow-wrap: anywhere;
+    }
+    .chess-rpg-bando-slot__name {
+      color: #ffe5b1 !important; font: bold 17px/1.2 Georgia,serif !important;
+    }
+    .chess-rpg-bando-slot__level {
+      color: #d9b77c !important; font: 12px/1.2 Georgia,serif !important;
+      margin-top: -3px;
+    }
+    .chess-rpg-bando-slot__rename,
+    .chess-rpg-bando-slot__controller {
+      position: static !important; inset: auto !important;
+      grid-column: span 1; width: 100%; min-width: 0;
+      min-height: 42px !important; padding: 7px 5px;
+      border: 2px ridge #c39a58 !important; border-radius: 3px;
+      background: linear-gradient(#684a2b,#3a2818) !important;
+      color: #ffebc5 !important; opacity: 1 !important;
+      box-shadow: 0 3px 0 #130d08 !important;
+      font: bold 12px/1.25 Georgia, "Times New Roman", serif !important;
+      text-shadow: 1px 1px #1b1008;
+      cursor: pointer;
+    }
+    .chess-rpg-bando-slot__controller { border-color: #9eaa8b !important; }
+    .chess-rpg-bando-slot__rename:hover,
+    .chess-rpg-bando-slot__controller:hover {
+      filter: brightness(1.2);
+    }
+    .chess-rpg-bando-slot__rename:disabled,
+    .chess-rpg-bando-slot__controller:disabled {
+      opacity: .5 !important; cursor: not-allowed;
+    }
+    .chess-rpg-bando-slot__controller[hidden] { display: none !important; }
+    .chess-rpg-bando-preview-layer {
+      z-index: 0 !important; pointer-events: none; overflow: hidden;
+    }
+    .chess-rpg-bando-preview-layer canvas {
+      pointer-events: none; display: block; width: 100%; height: 100%;
+    }
+    .chess-rpg-bando-empty {
+      grid-column: 1 / -1; padding: 28px;
+      border: 2px dashed #a77b43; color: #e5c996;
+      background: rgba(24,16,10,.65);
+      text-align: center; font: 17px Georgia,serif;
+    }
+    @media (max-width: 640px) {
+      .chess-rpg-bando-panel { padding: 10px !important; }
+      .chess-rpg-bando-grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 9px !important; }
+      .chess-rpg-bando-slot { padding: 6px !important; grid-template-rows: minmax(125px,1fr) auto !important; }
+      .chess-rpg-bando-slot__portrait { min-height: 125px; }
+      .chess-rpg-bando-slot__options { gap: 6px; padding: 7px; }
+      .chess-rpg-bando-slot__name { font-size: 14px !important; }
+      .chess-rpg-bando-slot__rename,.chess-rpg-bando-slot__controller { min-height: 40px !important; font-size: 11px !important; }
+    }
+    @media (max-width: 360px) {
+      .chess-rpg-bando-grid { grid-template-columns: 1fr !important; }
+    }
+
   `;
   document.head.appendChild(style);
 }
@@ -888,6 +1021,11 @@ function syncBandoSlots(display) {
     if (!slot) {
       const element = display.root.ownerDocument.createElement("article");
       element.className = "chess-rpg-bando-slot";
+      const portrait = display.root.ownerDocument.createElement("div");
+      portrait.className = "chess-rpg-bando-slot__portrait";
+      portrait.setAttribute("aria-label", "Prévia 3D do personagem");
+      const options = display.root.ownerDocument.createElement("div");
+      options.className = "chess-rpg-bando-slot__options";
       const name = display.root.ownerDocument.createElement("span");
       name.className = "chess-rpg-bando-slot__name";
       const level = display.root.ownerDocument.createElement("span");
@@ -908,10 +1046,11 @@ function syncBandoSlots(display) {
         event.stopPropagation();
         display.onAssignBandoController?.(member.id);
       });
-      element.append(name, level, rename, controller);
+      options.append(name, level, rename, controller);
+      element.append(portrait, options);
       display.bandoGrid.appendChild(element);
       const model = createBandoPreview(display, member);
-      slot = { element, name, level, rename, controller, model, source: member.object };
+      slot = { element, portrait, options, name, level, rename, controller, model, source: member.object };
       display.bandoSlots.set(member.id, slot);
     } else if (slot.source !== member.object) {
       display.bandoPreviewScene?.remove(slot.model);
@@ -989,7 +1128,7 @@ function renderBandoPreviews(display) {
   for (const member of display.bandoMembers) {
     const slot = display.bandoSlots.get(member.id);
     if (!slot) continue;
-    const rect = slot.element.getBoundingClientRect();
+    const rect = slot.portrait.getBoundingClientRect();
     const x = Math.max(0, Math.floor(rect.left - layerRect.left));
     const top = Math.max(0, Math.floor(rect.top - layerRect.top));
     const w = Math.max(1, Math.min(width - x, Math.floor(rect.width)));
