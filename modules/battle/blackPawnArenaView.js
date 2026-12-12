@@ -95,6 +95,12 @@ function addArenaStyles() {
     .black-pawn-defeat-overlay__actions{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:24px}
     .black-pawn-defeat-overlay__actions button{min-width:190px;min-height:48px;padding:10px 16px;border:3px ridge #c39a65;background:linear-gradient(#75502f,#382416);color:#fff0d2;font:bold 13px Georgia,serif;cursor:pointer;box-shadow:0 4px 0 #09070a}
     .black-pawn-defeat-overlay__actions button:hover{filter:brightness(1.2);transform:translateY(-1px)}
+    .black-pawn-timeout-overlay{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at center,rgba(66,43,10,.78),rgba(5,7,12,.96));animation:defeat-overlay-in .55s ease-out both}
+    .black-pawn-timeout-overlay__panel{width:min(760px,94vw);padding:clamp(20px,4vw,38px);border:5px ridge #d8b45e;background:linear-gradient(145deg,#302719,#11131a 72%);box-shadow:0 0 0 5px #09070a,0 18px 55px #000;color:#fff0cc;text-align:center;font:clamp(10px,1.45vw,15px)/1.9 Georgia,serif;animation:defeat-panel-in .7s cubic-bezier(.16,.8,.2,1) both}
+    .black-pawn-timeout-overlay__title{margin:0 0 18px;color:#f2ca72;font:bold clamp(20px,4vw,34px)/1.2 Georgia,serif;letter-spacing:.08em;text-shadow:0 3px 0 #493414,0 0 20px #b8862e}
+    .black-pawn-timeout-overlay__actions{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:24px}
+    .black-pawn-timeout-overlay__actions button{min-width:190px;min-height:48px;padding:10px 16px;border:3px ridge #dfc17a;background:linear-gradient(#85602e,#463016);color:#fff4d6;font:bold 13px Georgia,serif;cursor:pointer;box-shadow:0 4px 0 #09070a}
+    .black-pawn-timeout-overlay__actions button:hover{filter:brightness(1.2);transform:translateY(-1px)}
     @keyframes defeat-overlay-in{from{opacity:0}to{opacity:1}}
     @keyframes defeat-panel-in{from{opacity:0;transform:translateY(36px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
     .black-pawn-round-banner{position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.72);animation:defeat-overlay-in .3s ease-out both}
@@ -1245,20 +1251,20 @@ export function createBlackPawnArenaView(THREE, {
       tipsButton.disabled = true;
       if (defeatOverlay) return;
       defeatOverlay = document.createElement("div");
-      defeatOverlay.className = "black-pawn-defeat-overlay";
+      defeatOverlay.className = "black-pawn-timeout-overlay";
       defeatOverlay.setAttribute("role", "dialog");
       defeatOverlay.setAttribute("aria-modal", "true");
       const panel = document.createElement("div");
-      panel.className = "black-pawn-defeat-overlay__panel";
+      panel.className = "black-pawn-timeout-overlay__panel";
       const heading = document.createElement("h2");
-      heading.className = "black-pawn-defeat-overlay__title";
+      heading.className = "black-pawn-timeout-overlay__title";
       heading.textContent = "TEMPO ESGOTADO";
       const description = document.createElement("p");
       description.textContent = message || "O tempo acabou...";
       const question = document.createElement("p");
       question.textContent = "RECOMEÇAR?";
       const actions = document.createElement("div");
-      actions.className = "black-pawn-defeat-overlay__actions";
+      actions.className = "black-pawn-timeout-overlay__actions";
       const restart = document.createElement("button");
       restart.type = "button";
       restart.textContent = "RECOMEÇAR";
