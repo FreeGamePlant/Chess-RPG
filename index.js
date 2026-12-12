@@ -29,7 +29,7 @@ import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorl
 import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js?v=dynamicHeadAnchor01";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=multiPlayerInteractionActor01";
 import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, isChestLootAdjacent, getChestLootInteractionHint, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js?v=gamepadLootInteract02";
-import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBandoControllerHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=multiGamepadBando03";
+import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBandoControllerHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=horseRoster01";
 
 import { createCharacterModel } from "./modules/characters/characters.js?v=idleAnimation02";
 import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, restoreCharacterInventories, getInventorySlotUpgradeCost, getItemStackUpgradeCost, getInventoryItemStackLimit, upgradeItemStackCapacity } from "./modules/inventory/inventory.js";
@@ -1307,7 +1307,10 @@ function createInterface() {
         purchaseBishopStock(choice);
         return 0;
       }
-      if (choice.horseRecruit) recruitBlackHorse(choice.horseRecruit);
+      if (choice.horseRecruit && !recruitBlackHorse(choice.horseRecruit)) {
+        choice.nextId = "food-question";
+        choice.speech = "Ainda não consegui entregar os alimentos...";
+      }
       const rawLabel = String(choice.label ?? "").trim();
       const separator = rawLabel.indexOf(":");
       if (!speechBubbles) return 0;
@@ -2329,7 +2332,9 @@ function recruitBlackHorse(characterId, { silent = false, restoring = false } = 
   }
 
   const model = mapPiece.model;
-  const displayName = horseState.displayName || config.displayName;
+  const displayName = restoring
+    ? horseState.displayName || config.displayName
+    : getUniquePartyDisplayName(horseState.displayName || config.displayName, characterId);
   ensureCharacterInventory(characterInventories, characterId, 2);
   if (!horseState.gccGranted) {
     const grant = addInventoryItem(characterInventories, characterId, itemCatalog, "gcc-coin", config.gcc);
