@@ -812,6 +812,7 @@ async function createScene() {
   setCameraFollowTarget(cameraController, playerModel);
 
   worldStatusDisplay = createWorldStatusDisplay({ THREE, root: app, camera: cameraController.camera, renderer, initialGCC: 0 });
+  setWorldStatusBandoControllerHandler(worldStatusDisplay, handleBandoControllerAssignment);
   setWorldStatusBandoRenameHandler(worldStatusDisplay, (characterId) => {
     if (characterId === "joker-pawn" || characterId === "makemake") return false;
     const currentName = getPartyMemberDisplayName(characterId);
@@ -2535,6 +2536,9 @@ function handleGameStateChange(state, ui) {
           ),
         },
       });
+      explorationSessionsByCharacter.clear();
+      explorationSessionsByCharacter.set(activeCharacterId, explorationSession);
+      explorationControllersByCharacter.clear();
       refreshExplorationMoveMarkers();
       notify(ui.notifications, "Joker Pawn e Makemake chegaram ao Reino do Xadrez.", {
         type: NOTIFICATION_TYPES.SUCCESS,
@@ -2581,6 +2585,32 @@ function getPartyMembers() {
   // Um aliado recrutado sem modelo é uma inconsistência real: não deve sumir
   // silenciosamente do ciclo Q nem dos sistemas de administração do grupo.
   return members.filter((member) => member.model?.position && member.model.visible !== false);
+}
+
+function ensureCharacterExplorationSession(characterId) {
+  const member = getPartyMembers().find((entry) => entry.id === characterId);
+  if (!member?.model || explorationSession?.status !== "active") return null;
+  if (characterId === activeCharacterId) {
+    explorationSessionsByCharacter.set(characterId, explorationSession);
+    return explorationSession;
+  }
+  const existing = explorationSessionsByCharacter.get(characterId);
+  if (existing?.status === "active" && existing.character === member.model) return existing;
+
+  const controller = createWorldController({ moveSpeed: 4, runMultiplier: 1.7 });
+  const session = createExploration({
+    THREE, world, controller, camera: cameraController.camera, limitations,
+    character: member.model, board, tileOccupancy, actorId: characterId,
+    options: {
+      tileSize: board.tileSize,
+      getMovementSpeedMultiplier: () => getCharacterMovementMultiplier(
+        characterId === "joker-pawn" ? "joker-pawn-player" : characterId
+      ),
+    },
+  });
+  explorationControllersByCharacter.set(characterId, controller);
+  explorationSessionsByCharacter.set(characterId, session);
+  return session;
 }
 
 function awardRecruitmentTrainingXP(enemyCharacterId, excludedCharacterIds = []) {
@@ -2747,6 +2777,9 @@ function switchControlledCharacter(direction = 1) {
   if (!next?.model) return false;
 
   clearWorldInput(explorationController);
+  for (const [characterId, session] of [...explorationSessionsByCharacter]) {
+    if (session === explorationSession) explorationSessionsByCharacter.delete(characterId);
+  }
   explorationMoveMarkersVisible = false;
   clearExplorationMoveMarkers();
   if (gamepadInputState.tileMarker) gamepadInputState.tileMarker.visible = false;
@@ -2757,6 +2790,11 @@ function switchControlledCharacter(direction = 1) {
   setGamepadInteractionTarget(null);
   configurePartyFollowers();
   switchExplorationCharacter(explorationSession, activeCharacterModel, activeCharacterId);
+  explorationSessionsByCharacter.set(activeCharacterId, explorationSession);
+  if (connectedGamepadIndexes.length === 1) {
+    gamepadAssignments.set(connectedGamepadIndexes[0], activeCharacterId);
+    refreshGlobalGCC();
+  }
   setCameraFollowTarget(cameraController, activeCharacterModel);
   if (worldInteractions) worldInteractions.player = activeCharacterModel;
   setWorldStatusActiveCharacter(worldStatusDisplay, getActiveStatusId());
