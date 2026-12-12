@@ -49,14 +49,14 @@ import {
   chooseBlackPawnBotMove,
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
-} from "./modules/battle/blackPawnBattle.js?v=enemyOnlyReset09";
+} from "./modules/battle/blackPawnBattle.js?v=playerFormationReset01";
 import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=partyBattleFootsteps05";
 import {
   createWhitePawnGangBattle, getWhitePawnGangBattleLegalMoves,
   playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
   chooseWhitePawnGangBotMove, getWhitePawnGangBattleTimer,
   updateWhitePawnGangBattleTimer, skipWhitePawnGangBattleTurn,
-} from "./modules/battle/whitePawnGangBattle.js?v=enemyOnlyReset11";
+} from "./modules/battle/whitePawnGangBattle.js?v=playerFormationReset01";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
@@ -65,7 +65,7 @@ import {
   chooseBlackBishopBotMove,
   updateBlackBishopBattleTimer,
   getBlackBishopBattleTimer,
-} from "./modules/battle/blackBishopBattle.js?v=enemyOnlyReset09";
+} from "./modules/battle/blackBishopBattle.js?v=playerFormationReset01";
 import {
   createBlackHorsePairBattle,
   getBlackHorsePairBattleLegalMoves,
@@ -75,7 +75,7 @@ import {
   updateBlackHorsePairBattleTimer,
   getBlackHorsePairBattleTimer,
   skipBlackHorsePairBattleTurn,
-} from "./modules/battle/blackHorsePairBattle.js?v=enemySpacing12";
+} from "./modules/battle/blackHorsePairBattle.js?v=playerFormationReset01";
 import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
