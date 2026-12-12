@@ -191,7 +191,8 @@ export function playBlackPawnBattleMove(battle, pieceId, destination, options = 
   const wasMated = battle.turn === PIECE_COLORS.WHITE &&
     isBlackPawnCheckmated(battle, pawnBeforeMove);
   const moved = performBattleMove(battle, pieceId, destination, options);
-  const released = releaseMakemakeEffectsAfterMove(moved, pieceId);
+  const rawReleased = releaseMakemakeEffectsAfterMove(moved, pieceId);
+  const released = { ...rawReleased, metadata: { ...rawReleased.metadata, preVictoryNotice: null } };
   const next = released.metadata?.illusions?.some((illusion) => illusion.position === destination)
     ? { ...released, metadata: { ...released.metadata,
         illusions: released.metadata.illusions.filter((illusion) => illusion.position !== destination) } }
@@ -253,7 +254,8 @@ export function playBlackPawnMakemakeAbility(battle, abilityId, params = {}) {
   if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) throw new Error("A batalha do Peão Preto não está ativa.");
   const pawnBeforeAbility = getPieceById(battle.pieces, "black-pawn-r14");
   const wasMated = isBlackPawnCheckmated(battle, pawnBeforeAbility);
-  const next = performMakemakeAbility(battle, abilityId, params);
+  const rawNext = performMakemakeAbility(battle, abilityId, params);
+  const next = { ...rawNext, metadata: { ...rawNext.metadata, preVictoryNotice: null } };
   const pawn = getPieceById(next.pieces, "black-pawn-r14");
   const isMated = isBlackPawnCheckmated(next, pawn);
   const isStalemated = isBlackPawnStalemated(next, pawn);
