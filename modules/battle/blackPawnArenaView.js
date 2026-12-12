@@ -479,6 +479,10 @@ export function createBlackPawnArenaView(THREE, {
   let pendingRoundTimer = null;
   let abilityPieceId = null;
   let abilityDestinations = [];
+  const abilityTargetSquares = new Set();
+  let illusionsRevealed = false;
+  let lastAbilityVisualTimestamp = null;
+  const abilityVisuals = [];
 
   const deckStack = abilityBar.querySelector("[data-deck-stack]");
   const deckCounter = abilityBar.querySelector("[data-deck-counter]");
@@ -512,6 +516,7 @@ export function createBlackPawnArenaView(THREE, {
       selectedAbilityId = null;
       abilityPieceId = null;
       abilityDestinations = [];
+      abilityTargetSquares.clear();
     }
     const aura = battle?.metadata?.makemakeAura?.aura ?? 0;
     for (const button of abilityBar.querySelectorAll("[data-ability]")) {
@@ -543,13 +548,28 @@ export function createBlackPawnArenaView(THREE, {
     selectedAbilityId = selectedAbilityId === button.dataset.ability ? null : button.dataset.ability;
     abilityPieceId = null;
     abilityDestinations = [];
+    abilityTargetSquares.clear();
     legalSquares = [];
+    if (selectedAbilityId === "truque" || selectedAbilityId === "extensaoSombria") {
+      const occupied = new Set((getBattle()?.pieces ?? []).filter(piece => piece.status === "active").map(piece => piece.position));
+      const from = pieceModels.get("makemake-battle")?.userData.square;
+      for (const square of tiles.keys()) {
+        if (occupied.has(square) || blockedSquares.has(square)) continue;
+        if (selectedAbilityId === "truque") abilityTargetSquares.add(square);
+        else if (from) {
+          const df = Math.abs(arenaFiles.indexOf(square[0]) - arenaFiles.indexOf(from[0]));
+          const dr = Math.abs(arenaRanks.indexOf(String(square).slice(1)) - arenaRanks.indexOf(String(from).slice(1)));
+          if (df === 0 || dr === 0 || df === dr) abilityTargetSquares.add(square);
+        }
+      }
+    }
+    illusionsRevealed = false;
     for (const marker of illusionMarkers.values()) marker.visible = false;
     const messages = {
-      tentaculada: "Escolha uma peça e depois uma casa vazia alinhada.",
-      ilusionismo: "Escolha uma peça e uma casa vazia para criar uma cópia falsa.",
-      extensaoSombria: "Escolha o fim da barreira (até 3 casas de Makemake).",
-      truque: "Escolha uma casa vazia para teleportar Makemake.",
+      tentaculada: "Escolha a peça que será agarrada pelo tentáculo.",
+      ilusionismo: "Escolha uma peça e duas casas vazias para criar ilusões.",
+      extensaoSombria: "Escolha uma casa vazia alinhada para estender o tentáculo.",
+      truque: "Escolha qualquer casa vazia para teleportar Makemake.",
       aprisionamento: "Escolha uma peça inimiga a até 3 casas.",
     };
     setAbilityStatus(selectedAbilityId ? messages[selectedAbilityId] : "");
@@ -562,11 +582,13 @@ export function createBlackPawnArenaView(THREE, {
       const selected = square === pieceModels.get(selectedPieceId)?.userData.square;
       const destinationIndex = legalSquares.indexOf(square);
       const legal = destinationIndex >= 0;
+      const abilityTarget = abilityTargetSquares.has(square);
       const focusedDestination = legal && destinationIndex === selectedDestinationIndex;
       material.color.setHex(
         selected ? 0xd5a84f
           : focusedDestination ? 0xe7c75b
-            : legal ? 0x6d8d58
+            : abilityTarget ? 0x72a85b
+              : legal ? 0x6d8d58
               : blockedSquares.has(square) ? (initialBattle.board.obstacles.find((entry) => entry.square === square)?.type === "lake" ? 0x174d68 : 0x6a4932)
           : baseColors[(arenaFiles.indexOf(square[0]) + arenaRanks.indexOf(String(square).slice(1))) % 2]
       );
@@ -671,6 +693,9 @@ export function createBlackPawnArenaView(THREE, {
   function update(battle, timerSnapshot = null) {
     if (!battle) return;
     const currentBattleRound = battle.metadata?.battleRound ?? 1;
+    const latestAbility = battle.lastAbility;
+    const newAbilityVisual = Boolean(latestAbility && latestAbility.timestamp !== lastAbilityVisualTimestamp);
+    if (newAbilityVisual) lastAbilityVisualTimestamp = latestAbility.timestamp;
     const roundWasReset = currentBattleRound !== lastRenderedBattleRound;
     if (roundPresentationActive || pendingRoundPresentationCallback) {
       pendingRoundBattle = battle;
@@ -730,7 +755,13 @@ export function createBlackPawnArenaView(THREE, {
         moveAnimations.delete(piece.id);
         model.userData.square = piece.position;
       } else if (model.userData.square !== piece.position) {
-        schedulePieceMovement(piece, model, piece.position);
+        if (newAbilityVisual && latestAbility.abilityId === "truque" && piece.id === "makemake-battle") {
+          model.userData.square = piece.position;
+          startTrickVisual(model, latestAbility);
+        } else if (newAbilityVisual && latestAbility.abilityId === "tentaculada" && piece.id === latestAbility.pieceId) {
+          model.userData.square = piece.position;
+          startTentaculadaVisual(model, latestAbility);
+        } else schedulePieceMovement(piece, model, piece.position);
       }
       model.userData.pieceColor = piece.color;
     }
@@ -792,11 +823,11 @@ export function createBlackPawnArenaView(THREE, {
       }
       const position = squareToWorld(illusion.position, arenaFiles, arenaRanks);
       model.position.set(position.x, 0, position.z);
-      model.visible = true;
+      model.visible = illusionsRevealed;
       const marker = illusionMarkers.get(illusion.id);
       if (marker) {
         marker.position.set(position.x, 0.13, position.z);
-        marker.visible = selectedPieceId === "makemake-battle";
+        marker.visible = illusionsRevealed && selectedPieceId === "makemake-battle";
       }
     }
     for (const [id, model] of illusionModels) {
@@ -812,7 +843,7 @@ export function createBlackPawnArenaView(THREE, {
       if (!barrier) {
         barrier = new THREE.Group();
         const material = new THREE.MeshStandardMaterial({
-          color: 0x24152f, emissive: 0x7d35c9, emissiveIntensity: 1.15,
+          color: 0xff8a24, emissive: 0xc94f08, emissiveIntensity: 1.25,
           transparent: true, opacity: 0.9, roughness: 0.4,
         });
         const coil = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.12, 8, 24), material);
@@ -836,24 +867,90 @@ export function createBlackPawnArenaView(THREE, {
     );
     if (trappedPiece) {
       if (!prisonMarker) {
-        prisonMarker = new THREE.Mesh(
-          new THREE.TorusGeometry(0.72, 0.14, 10, 28),
-          new THREE.MeshStandardMaterial({
-            color: 0x31112f, emissive: 0x9b287c, emissiveIntensity: 1.2,
-            transparent: true, opacity: 0.92,
-          })
-        );
-        prisonMarker.rotation.x = Math.PI / 2;
+        prisonMarker = new THREE.Group();
+        for (let i = 0; i < 4; i += 1) {
+          const coil = new THREE.Mesh(new THREE.TorusGeometry(0.48 + i * 0.07, 0.075, 8, 24),
+            new THREE.MeshStandardMaterial({ color: 0xff8a24, emissive: 0xc94f08, emissiveIntensity: 1.3, transparent: true, opacity: 0.95 }));
+          coil.rotation.x = Math.PI / 2;
+          coil.rotation.z = i * Math.PI / 4;
+          coil.position.y = 0.18 + i * 0.18;
+          prisonMarker.add(coil);
+        }
         group.add(prisonMarker);
       }
       const position = squareToWorld(trappedPiece.position, arenaFiles, arenaRanks);
-      prisonMarker.position.set(position.x, 0.16, position.z);
+      prisonMarker.position.set(position.x, 0.02, position.z);
       prisonMarker.visible = true;
     } else if (prisonMarker) {
       prisonMarker.visible = false;
     }
     showMoveWarnings(battle.lastEvaluation);
     paintSelection();
+  }
+
+  function createAbilitySmoke(position) {
+    const smoke = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8),
+      new THREE.MeshBasicMaterial({ color: 0x914de8, transparent: true, opacity: 0.8, depthWrite: false }));
+    smoke.position.copy(position);
+    group.add(smoke);
+    return smoke;
+  }
+  function startTrickVisual(model, ability) {
+    const point = squareToWorld(ability.destination, arenaFiles, arenaRanks);
+    abilityVisuals.push({ kind: "trick", model, smoke: createAbilitySmoke(model.position.clone()),
+      from: model.position.clone(), to: new THREE.Vector3(point.x, 0, point.z),
+      scale: model.scale.clone(), elapsed: 0, duration: 0.82 });
+  }
+  function startTentaculadaVisual(model, ability) {
+    const origin = squareToWorld(ability.from, arenaFiles, arenaRanks);
+    const source = squareToWorld(ability.makemakePosition, arenaFiles, arenaRanks);
+    const destination = squareToWorld(ability.destination, arenaFiles, arenaRanks);
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(source.x, 0.8, source.z),
+      new THREE.Vector3((source.x + origin.x) / 2, 1.45, (source.z + origin.z) / 2),
+      new THREE.Vector3(origin.x, 0.75, origin.z),
+    ]);
+    const tentacle = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.09, 7, false),
+      new THREE.MeshStandardMaterial({ color: 0xff8a24, emissive: 0xc94f08, emissiveIntensity: 1.2, transparent: true }));
+    group.add(tentacle);
+    abilityVisuals.push({ kind: "throw", model, tentacle,
+      from: new THREE.Vector3(origin.x, 0, origin.z),
+      to: new THREE.Vector3(destination.x, 0, destination.z), elapsed: 0, duration: 1.15 });
+  }
+  function updateAbilityVisuals(dt) {
+    for (let i = abilityVisuals.length - 1; i >= 0; i -= 1) {
+      const effect = abilityVisuals[i];
+      effect.elapsed = Math.min(effect.duration, effect.elapsed + dt);
+      const p = effect.elapsed / effect.duration;
+      if (effect.kind === "trick") {
+        if (p < 0.42) effect.model.scale.copy(effect.scale).multiplyScalar(1 - p / 0.42);
+        else {
+          if (p < 0.5) effect.model.position.copy(effect.to);
+          effect.model.scale.copy(effect.scale).multiplyScalar(Math.min(1, (p - 0.42) / 0.08));
+        }
+        effect.smoke.scale.setScalar(0.8 + p * 2.4);
+        effect.smoke.material.opacity = Math.max(0, 0.8 * (1 - p));
+      } else {
+        if (p < 0.34) effect.model.position.copy(effect.from);
+        else {
+          const flight = (p - 0.34) / 0.66;
+          effect.model.position.lerpVectors(effect.from, effect.to, flight);
+          effect.model.position.y = Math.sin(flight * Math.PI) * 0.95;
+        }
+        effect.tentacle.material.opacity = Math.max(0, 1 - p);
+      }
+      if (p >= 1) {
+        if (effect.kind === "trick") {
+          effect.model.position.copy(effect.to);
+          effect.model.scale.copy(effect.scale);
+          effect.smoke.geometry.dispose(); effect.smoke.material.dispose(); group.remove(effect.smoke);
+        } else {
+          effect.model.position.copy(effect.to); effect.model.position.y = 0;
+          effect.tentacle.geometry.dispose(); effect.tentacle.material.dispose(); group.remove(effect.tentacle);
+        }
+        abilityVisuals.splice(i, 1);
+      }
+    }
   }
 
   function updateAnimations(deltaTime) {
@@ -877,6 +974,7 @@ export function createBlackPawnArenaView(THREE, {
       );
       particle.material.opacity = 0.48 + (Math.sin(auraElapsed * 2 + index) + 1) * 0.22;
     });
+    updateAbilityVisuals(dt);
     for (const [pieceId, animation] of moveAnimations) {
       const model = pieceModels.get(pieceId);
       if (!model) {
@@ -972,11 +1070,14 @@ export function createBlackPawnArenaView(THREE, {
       const ability = selectedAbilityId;
       if (ability === "tentaculada" || ability === "ilusionismo") {
         if (!abilityPieceId) {
-          if (hitPiece) {
+          if (hitPiece && !(ability === "tentaculada" && hitPiece.userData.battlePieceId === "makemake-battle")) {
             abilityPieceId = hitPiece.userData.battlePieceId;
+            abilityTargetSquares.clear();
+            const occupied = new Set(battle.pieces.filter(piece => piece.status === "active").map(piece => piece.position));
+            for (const square of tiles.keys()) if (!occupied.has(square) && !blockedSquares.has(square)) abilityTargetSquares.add(square);
             setAbilityStatus(ability === "ilusionismo"
-              ? "Escolha duas casas vazias para embaralhar a peça e suas cópias."
-              : "Agora escolha uma casa vazia alinhada.");
+              ? "Escolha duas casas vazias; clique em Makemake para revelar as ilusões."
+              : "Agora escolha a casa para onde a peça será arremessada.");
           }
           return;
         }
@@ -995,13 +1096,14 @@ export function createBlackPawnArenaView(THREE, {
           selectedAbilityId = null;
           abilityPieceId = null;
           abilityDestinations = [];
+          abilityTargetSquares.clear();
           setAbilityStatus("");
           updateAbilityButtons(getBattle());
         }
         return;
       }
       if (ability === "extensaoSombria" || ability === "truque") {
-        if (destination && !hitPiece) {
+        if (destination && !hitPiece && abilityTargetSquares.has(destination)) {
           onAbility(ability, { destination });
           selectedAbilityId = null;
           setAbilityStatus("");
@@ -1012,6 +1114,7 @@ export function createBlackPawnArenaView(THREE, {
       if (ability === "aprisionamento" && hitPiece && hitPiece.userData.pieceColor === "black") {
         onAbility(ability, { pieceId: hitPiece.userData.battlePieceId });
         selectedAbilityId = null;
+        abilityTargetSquares.clear();
         setAbilityStatus("");
         updateAbilityButtons(getBattle());
         return;
@@ -1025,12 +1128,21 @@ export function createBlackPawnArenaView(THREE, {
 
     if (hitPiece?.userData.pieceColor === "white") {
       const clickedPieceId = hitPiece.userData.battlePieceId;
+      if (clickedPieceId === "makemake-battle" && (battle.metadata?.illusions?.length ?? 0) > 0) {
+        illusionsRevealed = true;
+        for (const [id, model] of illusionModels) {
+          const exists = battle.metadata.illusions.some(illusion => illusion.id === id);
+          model.visible = exists;
+          const marker = illusionMarkers.get(id);
+          if (marker) marker.visible = exists;
+        }
+      }
       selectedPieceId = selectedPieceId === clickedPieceId ? null : clickedPieceId;
       legalSquares = selectedPieceId ? getLegalMoves(battle, selectedPieceId) : [];
       selectedDestinationIndex = legalSquares.length ? 0 : -1;
       updateAbilityButtons(battle);
       for (const [id, marker] of illusionMarkers) {
-        marker.visible = selectedPieceId === "makemake-battle" && illusionModels.get(id)?.visible === true;
+        marker.visible = illusionsRevealed && selectedPieceId === "makemake-battle" && illusionModels.get(id)?.visible === true;
       }
       paintSelection();
       return;
@@ -1039,6 +1151,7 @@ export function createBlackPawnArenaView(THREE, {
     selectedPieceId = null;
     legalSquares = [];
     selectedDestinationIndex = -1;
+    abilityTargetSquares.clear();
     for (const marker of illusionMarkers.values()) marker.visible = false;
     updateAbilityButtons(battle);
     paintSelection();
@@ -1138,6 +1251,11 @@ export function createBlackPawnArenaView(THREE, {
     illusionMarkers.clear();
     for (const barrier of barrierModels.values()) group.remove(barrier);
     barrierModels.clear();
+    for (const effect of abilityVisuals) {
+      if (effect.smoke) { effect.smoke.geometry.dispose(); effect.smoke.material.dispose(); group.remove(effect.smoke); }
+      if (effect.tentacle) { effect.tentacle.geometry.dispose(); effect.tentacle.material.dispose(); group.remove(effect.tentacle); }
+    }
+    abilityVisuals.length = 0;
     if (prisonMarker) group.remove(prisonMarker);
     prisonMarker = null;
     scene.remove(group);
