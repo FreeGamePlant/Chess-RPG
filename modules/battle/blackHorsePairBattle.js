@@ -109,7 +109,7 @@ function isMated(battle, target) {
   return target?.status === "active" && isThreatened(battle, target) && getSafeMoves(battle, target).length === 0;
 }
 function getProgress(battle, id) {
-  return battle.metadata?.checkmateProgress?.[id] ?? { count: 0, required: 8 };
+  return battle.metadata?.checkmateProgress?.[id] ?? { count: 0, required: 1 };
 }
 function countMates(battle, targetId, newlyMated) {
   if (!newlyMated) return battle;
@@ -120,7 +120,7 @@ function countMates(battle, targetId, newlyMated) {
       ...battle.metadata,
       checkmateProgress: {
         ...battle.metadata.checkmateProgress,
-        [targetId]: { ...current, count: Math.min(8, current.count + 1) },
+        [targetId]: { ...current, count: Math.min(1, current.count + 1) },
       },
     },
   };
@@ -147,7 +147,7 @@ function finalize(battle) {
   const progress = battle.metadata.checkmateProgress;
   const result = [a, b].some((piece) => piece?.status === "captured" && piece.color === PIECE_COLORS.BLACK)
     ? aCaptured && bCaptured ? BLACK_HORSE_PAIR_RESULT.ELIMINATION : BLACK_HORSE_PAIR_RESULT.ACTIVE
-    : progress[ENEMIES[0]].count >= 8 && progress[ENEMIES[1]].count >= 8
+    : progress[ENEMIES[0]].count >= 1 && progress[ENEMIES[1]].count >= 1
       ? BLACK_HORSE_PAIR_RESULT.CHECKMATE
       : BLACK_HORSE_PAIR_RESULT.ACTIVE;
   return {
@@ -180,8 +180,8 @@ export function createBlackHorsePairBattle({ makemakeAura = null, now } = {}) {
       makemakeAura: makemakeAura ?? undefined,
       enemyPieceIds: ENEMIES,
       checkmateProgress: {
-        [ENEMIES[0]]: { count: 0, required: 8 },
-        [ENEMIES[1]]: { count: 0, required: 8 },
+        [ENEMIES[0]]: { count: 0, required: 1 },
+        [ENEMIES[1]]: { count: 0, required: 1 },
       },
     },
   });
