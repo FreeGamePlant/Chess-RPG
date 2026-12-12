@@ -56,7 +56,7 @@ import {
   playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
   chooseWhitePawnGangBotMove, getWhitePawnGangBattleTimer,
   updateWhitePawnGangBattleTimer, skipWhitePawnGangBattleTurn,
-} from "./modules/battle/whitePawnGangBattle.js?v=eliminationLoot02";
+} from "./modules/battle/whitePawnGangBattle.js?v=goldRockCheckmate01";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
