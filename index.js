@@ -1040,9 +1040,14 @@ async function createScene() {
         return lootInteraction;
       }
 
+      // A coordenada muda quando uma peça patrulha. A identidade persistente
+      // (pieceId) é a fonte de verdade para interações dos Cavalos.
       const targetCoordinate = String(target.userData?.coordinate ?? "");
-      const isBlackHorseA = targetCoordinate === "f20" && target.userData?.pieceType === "N" && target.userData?.color === "black";
-      const isBlackHorseB = targetCoordinate === "i23" && target.userData?.pieceType === "N" && target.userData?.color === "black";
+      const targetPieceId = String(target.userData?.pieceId ?? "");
+      const isBlackHorseA = targetPieceId === "map-piece-f20" ||
+        (targetCoordinate === "f20" && target.userData?.pieceType === "N" && target.userData?.color === "black");
+      const isBlackHorseB = targetPieceId === "map-piece-i23" ||
+        (targetCoordinate === "i23" && target.userData?.pieceType === "N" && target.userData?.color === "black");
       if (isBlackHorseA || isBlackHorseB) {
         const horseId = isBlackHorseA ? "black-horse-a" : "black-horse-b";
         dialogueNpcSpeakerModel = target;
@@ -1074,9 +1079,11 @@ async function createScene() {
         return;
       }
 
-      const isBlackRookANpc = target.userData?.coordinate === "~7" &&
-        target.userData?.pieceType === "R" && target.userData?.color === "black";
+      const isBlackRookANpc = targetPieceId === "map-piece-~7" ||
+        (target.userData?.coordinate === "~7" &&
+          target.userData?.pieceType === "R" && target.userData?.color === "black");
       if (isBlackRookANpc) {
+        dialogueNpcSpeakerModel = target;
         const bothRecruited = areBothBlackHorsesRecruited(blackHorseStoryState);
         const bothDefeated = areBothBlackHorsesDefeated(blackHorseStoryState);
         if (!blackHorseStoryState.towerReleased && (bothRecruited || bothDefeated)) {
@@ -1267,6 +1274,9 @@ function createInterface() {
       }
       audioEvents?.play("dialogue");
       noteBlackPawnDialogueNode(blackPawnStoryState, node, dialogueId);
+      if (dialogueId === "black-horse-a-dialogue" || dialogueId === "black-horse-b-dialogue") {
+        blackHorseStoryState.lastNodeId = node.id;
+      }
       if (
         dialogueId === "black-bishop-a-greeting" ||
         dialogueId === "black-bishop-recruitment"
