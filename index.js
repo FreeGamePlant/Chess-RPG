@@ -1414,7 +1414,7 @@ function finishWhitePawnGangBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState || activeBattleKind !== "white-pawns") return;
   if (result === "elimination" && !battleVictoryPresentationPending) {
     battleVictoryPresentationPending = true;
-    blackPawnArenaView.showVictoryPresentation("VITÓRIA! OS 11 PEÕES BRANCOS FORAM ELIMINADOS!\\nO caminho até o baú está livre!", 5);
+    blackPawnArenaView.showVictoryPresentation("VITÓRIA! OS 11 PEÕES BRANCOS FORAM ELIMINADOS!\nO caminho até o baú está livre!", 5);
     globalThis.setTimeout(() => finishWhitePawnGangBattle(result), 5000);
     return;
   }
