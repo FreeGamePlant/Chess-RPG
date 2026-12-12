@@ -163,6 +163,7 @@ let explorationSession = null;
 let speechBubbles = null;
 let dialogueNpcSpeakerModel = null;
 let activeNarrativeBubbleId = null;
+let activeCollectiveBubbleIds = [];
 let ambientBanterBubbleId = null;
 let companionBanterState = createCompanionBanterState();
 let lastBanterPawnPosition = null;
@@ -993,6 +994,10 @@ function createInterface() {
       if (activeNarrativeBubbleId && speechBubbles) {
         hideWorldSpeechBubble(speechBubbles, activeNarrativeBubbleId);
       }
+      if (speechBubbles) {
+        activeCollectiveBubbleIds.forEach((id) => hideWorldSpeechBubble(speechBubbles, id));
+        activeCollectiveBubbleIds = [];
+      }
       applyCurrentPartyNamesToDialogue(node);
       const speakerName = String(node.speaker ?? "").trim().toLocaleLowerCase("pt-BR");
       const speakerId = resolvePartyCharacterIdBySpeaker(node.speaker);
@@ -1022,7 +1027,33 @@ function createInterface() {
         ? 1100
         : Math.max(150, letterCount * 150);
 
-      if (speechBubbles && speakerModel) {
+      if (speechBubbles && speakerName === "peões brancos") {
+        activeNarrativeBubbleId = null;
+        const coordinates = ["b10", "a9", "c9", "a8", "b8", "a7", "b7", "c7", "a6", "c6", "d6"];
+        const laughs = [
+          "HAHAHAHAHAHA!", "KKKKKKKK!", "Hihihihihi!", "AHAHAHAHA!",
+          "HÁ! HÁ! HÁ!", "HUEHUEHUE!", "HAHAHA! KKK!", "AHAHAHAHAHA!",
+          "Hihihihihihi!", "KKKKKKKKKK!", "HAHAHAHAHAHA!",
+        ];
+        coordinates.forEach((coordinate, index) => {
+          const model = board?.pieces?.find((piece) => piece.coordinate === coordinate)?.model;
+          if (!model) return;
+          const id = `white-pawn-collective-${coordinate}`;
+          activeCollectiveBubbleIds.push(id);
+          showWorldSpeechBubble(speechBubbles, {
+            id,
+            speaker: coordinate === "b10" ? "Peão Branco Chefe" : `Peão Branco ${coordinate.toUpperCase()}`,
+            text: laughs[index],
+            object: model,
+            animationDurationMs: Math.max(850, laughs[index].length * 110),
+            typingIntervalMs: 24,
+            onCharacter: index === 0 ? (character, speaker) => audioEvents?.playVoice(speaker, character) : undefined,
+            screenOffsetX: ((index % 4) - 1.5) * 42,
+            screenOffsetY: Math.floor(index / 4) * 24,
+            dismissible: false,
+          });
+        });
+      } else if (speechBubbles && speakerModel) {
         activeNarrativeBubbleId = ({
           "joker-pawn": "joker-pawn-player",
           makemake: "makemake",
@@ -1130,6 +1161,10 @@ function createInterface() {
       cinematicOriginalFov = null;
       if (activeNarrativeBubbleId && speechBubbles) {
         hideWorldSpeechBubble(speechBubbles, activeNarrativeBubbleId);
+      }
+      if (speechBubbles) {
+        activeCollectiveBubbleIds.forEach((id) => hideWorldSpeechBubble(speechBubbles, id));
+        activeCollectiveBubbleIds = [];
       }
       activeNarrativeBubbleId = null;
       if (cinematicCameraTimer !== null) {
