@@ -255,6 +255,19 @@ function installStyles(document) {
     }
     .chess-rpg-piece-status__fill { height:100%; width:0; background:#58c987; }
     .chess-rpg-piece-status[hidden] { display:none; }
+
+    /* Cartas do Bando: a prévia 3D fica atrás dos controles em todas as telas. */
+    .chess-rpg-bando-preview-layer { z-index:1; top:38px; bottom:76px; }
+    .chess-rpg-bando-slot { z-index:2; min-height:230px; overflow:hidden; }
+    @media (max-width:520px) {
+      .chess-rpg-bando-panel {
+        inset:0 !important; top:0 !important; left:0 !important;
+        width:100vw !important; height:100dvh !important;
+        max-height:100dvh !important; padding:10px !important;
+      }
+      .chess-rpg-bando-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+      .chess-rpg-bando-slot { min-height:205px; }
+    }
   `;
   document.head.appendChild(style);
 }
