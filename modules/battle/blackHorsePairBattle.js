@@ -268,7 +268,7 @@ export function playBlackHorsePairBattleMove(battle, pieceId, destination, optio
     allowCustomCoordinates: true,
   });
   const released = releaseMakemakeEffectsAfterMove(moved, pieceId);
-  const cleanNotice = { ...released, metadata: { ...released.metadata, preVictoryNotice: null } };
+  const cleanNotice = { ...released, metadata: { ...released.metadata, preVictoryNotice: battle.turn === PIECE_COLORS.WHITE ? null : battle.metadata?.preVictoryNotice ?? null } };
   const { battle: counted, newlyMatedIds } = updateMateCounters(
     battle, cleanNotice, battle.turn === PIECE_COLORS.WHITE
   );
