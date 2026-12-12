@@ -210,7 +210,14 @@ export function resetBattleFormation(battle, {
     }
     const destination = candidates[Math.floor(Math.random() * candidates.length)] ?? piece.position;
     used.add(destination);
-    return { ...piece, position: destination };
+    const attributes = piece.type === PIECE_TYPES.PAWN
+      ? {
+          ...piece.attributes,
+          movementDirection: piece.color === PIECE_COLORS.WHITE ? 1 : -1,
+          hasReversedDirection: false,
+        }
+      : piece.attributes;
+    return { ...piece, position: destination, attributes };
   });
   return {
     ...battle,
