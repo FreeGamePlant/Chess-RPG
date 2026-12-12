@@ -134,7 +134,7 @@ export function createWorldInteractionSystem({ THREE, element, camera, player, g
     const target = hits.map((hit) => getInteractableObject(hit.object)).find(Boolean);
     if (!target) return;
     const context = getInteractionContext(player, target, tileSize);
-    onInteract({ target, context, text: resolveWorldPieceReaction(target, context) });
+    onInteract({ target, context, actor: player, text: resolveWorldPieceReaction(target, context) });
   }
 
   element.addEventListener("pointermove", handlePointerMove);
