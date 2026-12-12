@@ -6,67 +6,67 @@ import {
   createJokerPawnWorldModel,
   createJokerPawnBattleModel,
   getJokerPawnDefinition,
-} from "./jokerPawn.js?v=dualEyeGlow01";
+} from "./jokerPawn.js?v=battleScale02";
 import {
   createMakemakeWorldModel,
   createMakemakeBattleModel,
   getMakemakeDefinition,
-} from "./makemake.js?v=tiltedHatDualGlow01";
+} from "./makemake.js?v=battleScale02";
 import {
   createPawnWorldModel,
   createPawnBattleModel,
   getPawnDefinition,
-} from "./pawn.js";
+} from "./pawn.js?v=battleScale02";
 import {
   createHorseWorldModel,
   createHorseBattleModel,
   getHorseDefinition,
-} from "./horse.js";
+} from "./horse.js?v=battleScale02";
 import {
   createBishopWorldModel,
   createBishopBattleModel,
   getBishopDefinition,
-} from "./bishop.js";
+} from "./bishop.js?v=battleScale02";
 import {
   createRookWorldModel,
   createRookBattleModel,
   getRookDefinition,
-} from "./rook.js";
+} from "./rook.js?v=battleScale02";
 import {
   createCardinalWorldModel,
   createCardinalBattleModel,
   getCardinalDefinition,
-} from "./cardinal.js";
+} from "./cardinal.js?v=battleScale02";
 import {
   createQueenWorldModel,
   createQueenBattleModel,
   getQueenDefinition,
-} from "./queen.js";
+} from "./queen.js?v=battleScale02";
 import {
   createKingWorldModel,
   createKingBattleModel,
   getKingDefinition,
-} from "./king.js";
+} from "./king.js?v=battleScale02";
 import {
   createJokerWorldModel,
   createJokerBattleModel,
   getJokerDefinition,
-} from "./joker.js";
+} from "./joker.js?v=battleScale02";
 import {
   createJesterWorldModel,
   createJesterBattleModel,
   getJesterDefinition,
-} from "./jester.js";
+} from "./jester.js?v=battleScale02";
 import {
   createWizardWorldModel,
   createWizardBattleModel,
   getWizardDefinition,
-} from "./wizard.js";
+} from "./wizard.js?v=battleScale02";
 import {
   createMagicianWorldModel,
   createMagicianBattleModel,
   getMagicianDefinition,
-} from "./magician.js";
+} from "./magician.js?v=battleScale02";
 
 const CHARACTER_MODULES = Object.freeze({
   "joker-pawn": {
