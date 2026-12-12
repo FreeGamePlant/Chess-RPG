@@ -28,7 +28,7 @@ import { createExploration, updateExploration, switchExplorationCharacter, getEx
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js?v=dynamicHeadAnchor01";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=multiPlayerInteractionActor01";
-import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, isChestLootAdjacent, getChestLootInteractionHint, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js?v=gamepadLootInteract02";
+import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, isChestLootAdjacent, getChestLootInteractionHint, updateChestLootSystem, dropInventoryItem, spawnGroundItemAt, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js?v=massiveGoldRock01";
 import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBandoControllerHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=horseRoster01";
 
 import { createCharacterModel } from "./modules/characters/characters.js?v=idleAnimation02";
@@ -99,7 +99,7 @@ import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/
 import { getWhitePawnChiefDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=staggeredLaughter01";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
 import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=partyBanter01";
-import { BLACK_HORSE_CONFIG, createBlackHorseStoryState, getBlackHorseDialogue, markBlackHorseRecruited } from "./modules/narrative/blackHorsePairStory.js?v=horseRecruit01";
+import { BLACK_HORSE_CONFIG, createBlackHorseStoryState, getBlackHorseDialogue, getBlackRookDepartureDialogue, areBothBlackHorsesRecruited, areBothBlackHorsesDefeated, markBlackHorseRecruited } from "./modules/narrative/blackHorsePairStory.js?v=rookDeparture01";
 import {
   BLACK_BISHOP_COORDINATE,
   createBlackBishopStoryState,
@@ -265,6 +265,14 @@ function ensureCoreItemDefinitions(catalog) {
       weight: 0.35,
       baseStackLimit: 10,
       description: "Peixe vendido pelo Bispo Preto A.",
+    },
+    {
+      id: "massive-gold-rock",
+      name: "Rocha Maciça de Ouro",
+      type: "quest",
+      weight: 10,
+      baseStackLimit: 1,
+      description: "Uma rocha de ouro absurdamente pesada. O Peão Branco Chefe parece saber o que ela vale.",
     },
   ];
 
@@ -1057,10 +1065,18 @@ async function createScene() {
       const isBlackRookANpc = target.userData?.coordinate === "~7" &&
         target.userData?.pieceType === "R" && target.userData?.color === "black";
       if (isBlackRookANpc) {
+        const bothRecruited = areBothBlackHorsesRecruited(blackHorseStoryState);
+        const bothDefeated = areBothBlackHorsesDefeated(blackHorseStoryState);
+        if (!blackHorseStoryState.towerReleased && (bothRecruited || bothDefeated)) {
+          dialogueNpcSpeakerModel = target;
+          const outcome = bothDefeated ? "defeated" : "recruited";
+          startDialogue(interfaceUI.dialogs, getBlackRookDepartureDialogue(outcome));
+          return;
+        }
         showWorldSpeechBubble(speechBubbles, {
           id: "black-rook-a",
           speaker: "Torre Preta A",
-          text,
+          text: blackHorseStoryState.towerReleased ? "..." : text,
           object: target,
         });
         return;
@@ -1202,6 +1218,9 @@ function createInterface() {
       if (dialogueId === "white-pawn-gang-chest-guards") whitePawnDialogueLastNodeId = node.id;
       if (dialogueId === "black-horse-a-dialogue" || dialogueId === "black-horse-b-dialogue") {
         blackHorseStoryState.lastNodeId = node.id;
+      }
+      if (dialogueId === "black-rook-a-departure") {
+        blackHorseStoryState.towerLastNodeId = node.id;
       }
       clearWorldInput(explorationController);
       setWorldControlsEnabled(explorationController, false);
@@ -1413,6 +1432,24 @@ function createInterface() {
         if (lastNodeId === "battle-ready" && result === "completed") {
           globalThis.setTimeout(() => startBlackHorsePairBattle(), 180);
         } else if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) {
+          setWorldControlsEnabled(explorationController, true);
+        }
+      }
+      if (dialogueId === "black-rook-a-departure") {
+        const lastNodeId = blackHorseStoryState.towerLastNodeId;
+        blackHorseStoryState.towerLastNodeId = null;
+        if (lastNodeId === "departure" && result === "completed" && !blackHorseStoryState.towerReleased) {
+          blackHorseStoryState.towerReleased = true;
+          blackHorseStoryState.towerOutcome = areBothBlackHorsesDefeated(blackHorseStoryState) ? "defeated" : "recruited";
+          removeBlackRookFromWorld();
+          const rock = spawnGroundItemAt(chestLootSystem, "~7", "massive-gold-rock", 1, null);
+          if (rock) {
+            showLootNotification("A Torre Preta saiu da passagem e deixou uma ROCHA MACIÇA DE OURO! Peso: 10.", "success");
+          } else {
+            showLootNotification("A Torre saiu, mas não foi possível posicionar a Rocha Maciça de Ouro. Verifique a casa ~7.", "warning");
+          }
+        }
+        if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) {
           setWorldControlsEnabled(explorationController, true);
         }
       }
@@ -2111,6 +2148,27 @@ function startBlackBishopPostBattleDialogue(result, battle) {
     blackPawnBStoryState.defeated = !includePawnB;
     startDialogue(interfaceUI.dialogs, getBlackBishopRecruitmentDialogue({ includePawnB }));
   }
+}
+
+function removeBlackRookFromWorld() {
+  const coordinate = "~7";
+  const piece = board?.pieces?.find((entry) => entry.coordinate === coordinate);
+  const model = piece?.model ?? board?.group?.getObjectByProperty?.("userData.coordinate", coordinate);
+  if (model) {
+    model.visible = false;
+    model.parent?.remove(model);
+  }
+  if (piece) {
+    piece.model = null;
+    const parsed = parseKingdomCoordinate(coordinate, board.mapData.rows);
+    if (parsed) {
+      const index = parsed.row * board.mapData.cols + parsed.column;
+      if (board.mapData.cells[index]?.piece) board.mapData.cells[index].piece = null;
+    }
+    if (piece.id) unregisterTileOccupant(tileOccupancy, piece.id);
+  }
+  unregisterTileOccupant(tileOccupancy, "map-piece-~7");
+  return Boolean(piece || model);
 }
 
 function removeBlackHorseFromWorld(characterId) {
@@ -3721,6 +3779,7 @@ function loadCurrentCampaign(notifications) {
     blackBishopStoryState = createBlackBishopStoryState(data.story?.blackBishop ?? {});
     blackPawnBStoryState = createBlackPawnBStoryState(data.story?.blackPawnB ?? {});
     blackHorseStoryState = createBlackHorseStoryState(data.story?.blackHorses ?? {});
+    if (blackHorseStoryState.towerReleased) removeBlackRookFromWorld();
     if (blackPawnStoryState.defeated) removeBlackPawnFromWorld();
     if (blackBishopStoryState.released) {
       const bishopPiece = board?.pieces?.find((piece) => piece.coordinate === BLACK_BISHOP_COORDINATE);
