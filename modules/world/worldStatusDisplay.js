@@ -914,7 +914,7 @@ function renderCurrency(display) {
   display.amount.textContent = `GCC: ${display.gcc}`;
 }
 
-export function registerWorldPieceStatus(display, { id, object, name, type = "P", level = 1, xp = 0, xpToNext = 100, totalXP = null }) {
+export function registerWorldPieceStatus(display, { id, object, name, type = "P", level = 1, xp = 0, xpToNext = 100, totalXP = null, strengthLevel = 0 }) {
   validate(display);
   if (!id || !object?.getWorldPosition) throw new TypeError("Peça e modelo 3D são obrigatórios.");
   if (display.entries.has(String(id))) unregisterWorldPieceStatus(display, id);
@@ -939,7 +939,7 @@ export function registerWorldPieceStatus(display, { id, object, name, type = "P"
   const entry = {
     id: String(id), object, name: title.textContent, titleElement: title, type,
     ...progression,
-    strengthLevel: 0,
+    strengthLevel: Math.max(0, Math.floor(Number(strengthLevel) || 0)),
     auraMaximum: String(id) === "makemake" ? 10 : null,
     auraMaximumLevel: 0,
     element, levelLabel, fill, bubbleVisible: false,
@@ -1395,7 +1395,10 @@ export function restoreWorldStatusSnapshot(display, snapshot) {
       const entry = display.entries.get(String(saved.id));
       if (!entry) continue;
       restoreCharacterProgression(entry, saved);
-      entry.strengthLevel = Math.max(0, Math.floor(Number(saved.strengthLevel) || 0));
+      entry.strengthLevel = Math.max(
+        entry.id === "black-bishop-a" ? 3 : 0,
+        Math.floor(Number(saved.strengthLevel) || 0)
+      );
       entry.timeContributionLevel = Math.max(0, Math.floor(Number(saved.timeContributionLevel) || 0));
       if (entry.id === "makemake") {
         entry.auraMaximumLevel = Math.max(0, Math.floor(Number(saved.auraMaximumLevel) || 0));
