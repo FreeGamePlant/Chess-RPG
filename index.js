@@ -96,7 +96,7 @@ import {
   setBlackPawnPendingName,
 } from "./modules/narrative/pawnBlackAStory.js?v=defaultPawnName01";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
-import { getWhitePawnChiefDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=staggeredLaughter01";
+import { getWhitePawnChiefDialogue, getWhitePawnGoldRockDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=goldRockDialogue01";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
 import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=partyBanter01";
 import { BLACK_HORSE_CONFIG, createBlackHorseStoryState, getBlackHorseDialogue, getBlackRookDepartureDialogue, areBothBlackHorsesRecruited, areBothBlackHorsesDefeated, markBlackHorseRecruited } from "./modules/narrative/blackHorsePairStory.js?v=rookDeparture01";
@@ -1050,7 +1050,12 @@ async function createScene() {
       if (isWhitePawnGuard) {
         if (targetCoordinate === "b10") {
           dialogueNpcSpeakerModel = target;
-          startDialogue(interfaceUI.dialogs, getWhitePawnChiefDialogue());
+          const hasGoldRock = getPartyCharacterIds().some((characterId) =>
+            countInventoryItem(characterInventories, characterId, "massive-gold-rock") >= 1
+          );
+          startDialogue(interfaceUI.dialogs, hasGoldRock
+            ? getWhitePawnGoldRockDialogue()
+            : getWhitePawnChiefDialogue());
         } else {
           showWorldSpeechBubble(speechBubbles, {
             id: `white-pawn-guard-${targetCoordinate}`,
@@ -1215,7 +1220,7 @@ function createInterface() {
       audioEvents?.playVoice(speaker, character);
     },
     onNode: (node, dialogueId) => {
-      if (dialogueId === "white-pawn-gang-chest-guards") whitePawnDialogueLastNodeId = node.id;
+      if (dialogueId === "white-pawn-gang-chest-guards" || dialogueId === "white-pawn-gold-rock-challenge") whitePawnDialogueLastNodeId = node.id;
       if (dialogueId === "black-horse-a-dialogue" || dialogueId === "black-horse-b-dialogue") {
         blackHorseStoryState.lastNodeId = node.id;
       }
@@ -1399,11 +1404,14 @@ function createInterface() {
       return animationDurationMs + 420;
     },
     onInputSubmit: (value, dialogueId, nodeId) => {
-      if (dialogueId === "white-pawn-gang-chest-guards") {
+      if (dialogueId === "white-pawn-gang-chest-guards" || dialogueId === "white-pawn-gold-rock-challenge") {
         const lastNodeId = whitePawnDialogueLastNodeId;
         whitePawnDialogueLastNodeId = null;
-        if (lastNodeId === "battle-ready") startWhitePawnGangBattle();
-        else if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) {
+        if (dialogueId === "white-pawn-gold-rock-challenge" && lastNodeId === "gold-rock-battle-ready") {
+          startWhitePawnGangBattle({ goldRockChallenge: true });
+        } else if (dialogueId === "white-pawn-gang-chest-guards" && lastNodeId === "battle-ready") {
+          startWhitePawnGangBattle();
+        } else if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) {
           setWorldControlsEnabled(explorationController, true);
         }
         return;
@@ -1417,11 +1425,13 @@ function createInterface() {
     },
     onComplete: (dialogueId, result) => {
       stopWhitePawnLaughterSequence();
-      if (dialogueId === "white-pawn-gang-chest-guards") {
+      if (dialogueId === "white-pawn-gang-chest-guards" || dialogueId === "white-pawn-gold-rock-challenge") {
         const lastNodeId = whitePawnDialogueLastNodeId;
         whitePawnDialogueLastNodeId = null;
-        if (lastNodeId === "battle-ready" && result === "completed") {
-          globalThis.setTimeout(() => startWhitePawnGangBattle(), 180);
+        const isGoldRockBattle = dialogueId === "white-pawn-gold-rock-challenge" && lastNodeId === "gold-rock-battle-ready";
+        const isOriginalBattle = dialogueId === "white-pawn-gang-chest-guards" && lastNodeId === "battle-ready";
+        if ((isGoldRockBattle || isOriginalBattle) && result === "completed") {
+          globalThis.setTimeout(() => startWhitePawnGangBattle({ goldRockChallenge: isGoldRockBattle }), 180);
         } else if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) {
           setWorldControlsEnabled(explorationController, true);
         }
@@ -1594,7 +1604,7 @@ function removeWhitePawnGangFromWorld() {
   if (chestLootSystem) chestLootSystem.guardiansCleared = true;
 }
 
-function startWhitePawnGangBattle() {
+function startWhitePawnGangBattle({ goldRockChallenge = false } = {}) {
   battleVictoryPresentationPending = false;
   if (blackPawnArenaView || !world || !cameraController || !renderer || whitePawnGangCleared) return false;
   const camera = cameraController.camera;
@@ -1630,9 +1640,10 @@ function startWhitePawnGangBattle() {
   }
   camera.updateProjectionMatrix();
 
-  activeBattleKind = "white-pawns";
+  activeBattleKind = goldRockChallenge ? "white-pawns-gold-rock" : "white-pawns";
   const makemakeProgress = getWorldPieceStatus(worldStatusDisplay, "makemake");
   blackPawnBattleState = createWhitePawnGangBattle({
+    goldRockChallenge,
     makemakeAura: {
       maximum: makemakeProgress.auraMaximum ?? 10,
       level: makemakeProgress.auraMaximumLevel ?? 0,
@@ -1643,7 +1654,7 @@ function startWhitePawnGangBattle() {
     if (blackPawnBattleState?.result !== "active") finishWhitePawnGangBattle(blackPawnBattleState.result);
   };
   const runEnemyTurn = () => {
-    if (!blackPawnArenaView || activeBattleKind !== "white-pawns" ||
+    if (!blackPawnArenaView || !activeBattleKind.startsWith("white-pawns") ||
         blackPawnBattleState?.result !== "active" || blackPawnBattleState.turn !== "black") return;
     try {
       const move = chooseWhitePawnGangBotMove(blackPawnBattleState);
@@ -1662,7 +1673,7 @@ function startWhitePawnGangBattle() {
 
   blackPawnArenaView = createBlackPawnArenaView(THREE, {
     scene: world.scene, camera, renderer, viewport,
-    title: "CONFRONTO: OS 11 PEÕES BRANCOS",
+    title: goldRockChallenge ? "DESAFIO DA ROCHA MACIÇA DE OURO" : "CONFRONTO: OS 11 PEÕES BRANCOS",
     enemyTurnLabel: "Gangue dos Peões Brancos",
     battleCharacters: [
       { id: "joker-pawn-battle", characterId: "joker-pawn" },
@@ -1674,7 +1685,9 @@ function startWhitePawnGangBattle() {
     ],
     tipsLines: [
       "1. O tabuleiro representa a região A6 até F12 do mapa original.",
-      "2. Elimine os onze peões brancos para vencer. Não existe xeque-mate nem recrutamento.",
+      goldRockChallenge
+        ? "2. Dê xeque-mate em dez peões brancos diferentes. Cada peão só conta uma vez."
+        : "2. Elimine os onze peões brancos para vencer. Não existe xeque-mate nem recrutamento.",
       "3. Casas com construções e água são obstáculos intransponíveis.",
       "4. As construções ocupam F6, F7, F8 e B9; a água ocupa F9 e F10.",
       "5. Joker Pawn e Makemake jogam juntos. Os peões brancos respondem em equipe.",
@@ -1692,7 +1705,7 @@ function startWhitePawnGangBattle() {
     onMove: (pieceId, destination) => {
       try {
         blackPawnBattleState = playWhitePawnGangBattleMove(blackPawnBattleState, pieceId, destination);
-        awardBattleCaptureRewards(blackPawnBattleState);
+        if (!goldRockChallenge) awardBattleCaptureRewards(blackPawnBattleState);
         blackPawnArenaView?.update(blackPawnBattleState, getWhitePawnGangBattleTimer(blackPawnBattleState));
         finishIfNeeded();
         if (blackPawnBattleState.result === "active" && blackPawnBattleState.turn === "black") queueEnemyTurn();
@@ -1701,7 +1714,7 @@ function startWhitePawnGangBattle() {
     onAbility: (abilityId, params) => {
       try {
         blackPawnBattleState = playWhitePawnGangMakemakeAbility(blackPawnBattleState, abilityId, params);
-        awardBattleCaptureRewards(blackPawnBattleState);
+        if (!goldRockChallenge) awardBattleCaptureRewards(blackPawnBattleState);
         blackPawnArenaView?.update(blackPawnBattleState, getWhitePawnGangBattleTimer(blackPawnBattleState));
         finishIfNeeded();
         if (blackPawnBattleState.result === "active" && blackPawnBattleState.turn === "black") queueEnemyTurn();
@@ -1714,15 +1727,22 @@ function startWhitePawnGangBattle() {
 }
 
 function finishWhitePawnGangBattle(result) {
-  if (!blackPawnArenaView || !blackPawnBattleRestoreState || activeBattleKind !== "white-pawns") return;
-  if (result === "elimination" && !battleVictoryPresentationPending) {
+  if (!blackPawnArenaView || !blackPawnBattleRestoreState || !activeBattleKind.startsWith("white-pawns")) return;
+  const goldRockChallenge = activeBattleKind === "white-pawns-gold-rock";
+  const victory = goldRockChallenge ? result === "gold-rock-checkmate" : result === "elimination";
+  if (victory && !battleVictoryPresentationPending) {
     battleVictoryPresentationPending = true;
-    blackPawnArenaView.showVictoryPresentation("VITÓRIA! OS 11 PEÕES BRANCOS FORAM ELIMINADOS!\nO caminho até o baú está livre!", 5);
+    blackPawnArenaView.showVictoryPresentation(
+      goldRockChallenge
+        ? "VITÓRIA! DEZ PEÕES RECEBERAM XEQUE-MATE!\nA Rocha Maciça de Ouro continua com vocês!"
+        : "VITÓRIA! OS 11 PEÕES BRANCOS FORAM ELIMINADOS!\nO caminho até o baú está livre!",
+      5
+    );
     globalThis.setTimeout(() => finishWhitePawnGangBattle(result), 5000);
     return;
   }
   letterbox?.close();
-  if (result === "elimination") removeWhitePawnGangFromWorld();
+  if (result === "elimination" && !goldRockChallenge) removeWhitePawnGangFromWorld();
   blackPawnArenaView.snapToBattleState(blackPawnBattleState);
   blackPawnArenaView.destroy();
   blackPawnArenaView = null;
@@ -1749,8 +1769,10 @@ function finishWhitePawnGangBattle(result) {
   setGameState(GAME_STATES.EXPLORATION);
   setWorldStatusBattleMode(worldStatusDisplay, false);
   setWorldControlsEnabled(explorationController, false);
-  if (result === "elimination") {
+  if (result === "elimination" && !goldRockChallenge) {
     showLootNotification("Vitória! Os onze guardas foram derrotados. O baú B6 está livre!", "success");
+  } else if (result === "gold-rock-checkmate") {
+    showLootNotification("Vitória! Dez Peões Brancos receberam xeque-mate. A Rocha Maciça de Ouro permanece com o Bando.", "success");
   } else if (result === "timeout") {
     showLootNotification("Tempo esgotado! Os onze guardas continuam protegendo o baú.", "warning");
   } else {
