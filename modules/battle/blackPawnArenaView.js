@@ -521,40 +521,14 @@ export function createBlackPawnArenaView(THREE, {
         model.position.set(destination.x, 0, destination.z);
         moveAnimations.delete(piece.id);
       } else if (model.userData.square !== piece.position) {
-        const fromSquare = model.userData.square;
-        const fromFile = arenaFiles.indexOf(fromSquare[0]);
-        const fromRank = arenaRanks.indexOf(String(fromSquare).slice(1));
-        const toFile = arenaFiles.indexOf(piece.position[0]);
-        const toRank = arenaRanks.indexOf(String(piece.position).slice(1));
-        const fileDelta = toFile - fromFile;
-        const rankDelta = toRank - fromRank;
-        const diagonalSteps = Math.min(Math.abs(fileDelta), Math.abs(rankDelta));
-        const fileStep = Math.sign(fileDelta);
-        const rankStep = Math.sign(rankDelta);
-        const waypoints = [];
-        let file = fromFile;
-        let rank = fromRank;
-        for (let step = 0; step < diagonalSteps; step += 1) {
-          file += fileStep;
-          rank += rankStep;
-          waypoints.push(squareToWorld(arenaFiles[file] + arenaRanks[rank], arenaFiles, arenaRanks));
-        }
-        while (file !== toFile) {
-          file += fileStep;
-          waypoints.push(squareToWorld(arenaFiles[file] + rank, arenaFiles, arenaRanks));
-        }
-        while (rank !== toRank) {
-          rank += rankStep;
-          waypoints.push(squareToWorld(arenaFiles[file] + rank, arenaFiles, arenaRanks));
-        }
-        if (!waypoints.length) waypoints.push(destination);
+        // A animação termina exatamente na casa lógica escolhida. Evita rotas
+        // artificiais que podiam levar a peça visualmente para outra região.
         moveAnimations.set(piece.id, {
-          waypoints: waypoints.map(point => new THREE.Vector3(point.x, 0, point.z)),
-          waypointIndex: 0,
           from: model.position.clone(),
-          to: null,
+          to: new THREE.Vector3(destination.x, 0, destination.z),
           elapsed: 0,
-          duration: 0.19,
+          duration: piece.type === "knight" ? 0.34 : 0.22,
+          jumpHeight: piece.type === "knight" ? 1.15 : 0.42,
         });
       }
       model.userData.square = piece.position;
@@ -700,12 +674,11 @@ export function createBlackPawnArenaView(THREE, {
         moveAnimations.delete(pieceId);
         continue;
       }
-      if (!animation.to) animation.to = animation.waypoints[animation.waypointIndex];
       animation.elapsed = Math.min(animation.duration, animation.elapsed + dt);
       const progress = animation.elapsed / animation.duration;
       const eased = progress * progress * (3 - 2 * progress);
       model.position.lerpVectors(animation.from, animation.to, eased);
-      model.position.y = Math.sin(progress * Math.PI) * 0.42;
+      model.position.y = Math.sin(progress * Math.PI) * animation.jumpHeight;
       const dx = animation.to.x - animation.from.x;
       const dz = animation.to.z - animation.from.z;
       if (Math.hypot(dx, dz) > 0.001) {
@@ -718,14 +691,7 @@ export function createBlackPawnArenaView(THREE, {
       if (progress >= 1) {
         model.position.copy(animation.to);
         model.position.y = 0;
-        animation.waypointIndex += 1;
-        if (animation.waypointIndex >= animation.waypoints.length) {
-          moveAnimations.delete(pieceId);
-        } else {
-          animation.from.copy(animation.to);
-          animation.to = animation.waypoints[animation.waypointIndex];
-          animation.elapsed = 0;
-        }
+        moveAnimations.delete(pieceId);
       }
     }
     const movingMakemake = pieceModels.get("makemake-battle");
@@ -752,6 +718,9 @@ export function createBlackPawnArenaView(THREE, {
     const rect = renderer.domElement.getBoundingClientRect();
     pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    // OrbitControls pode alterar a câmera entre frames; atualize a matriz
+    // antes do Raycaster para converter o clique pela posição real da câmera.
+    camera.updateMatrixWorld(true);
     raycaster.setFromCamera(pointer, camera);
     const intersections = raycaster.intersectObject(group, true);
     if (!intersections.length) return;
