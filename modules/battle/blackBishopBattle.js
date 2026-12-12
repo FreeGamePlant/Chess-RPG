@@ -207,7 +207,7 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
       "Bispo Preto A", Math.max(0, progress.required - progress.count)
     ) },
   } : withBonus;
-  const rounded = bishopNewlyMated ? resetBattleFormation(withNotice, {
+  const rounded = bishopNewlyMated && result === BLACK_BISHOP_BATTLE_RESULT.ACTIVE ? resetBattleFormation(withNotice, {
     playerStartPositions: { "joker-pawn-battle": "b1", "makemake-battle": "c1" },
     enemyPieceIds: ENEMIES,
   }) : withNotice;
@@ -262,7 +262,7 @@ export function playBlackBishopMakemakeAbility(battle, abilityId, params = {}) {
       "Bispo Preto A", Math.max(0, progress.required - progress.count)
     ) },
   } : withBonus;
-  const rounded = bishopNewlyMated ? resetBattleFormation(withNotice, {
+  const rounded = bishopNewlyMated && result === BLACK_BISHOP_BATTLE_RESULT.ACTIVE ? resetBattleFormation(withNotice, {
     playerStartPositions: { "joker-pawn-battle": "b1", "makemake-battle": "c1" },
     enemyPieceIds: ENEMIES,
   }) : withNotice;
