@@ -311,9 +311,13 @@ export function createBlackPawnArenaView(THREE, {
   }
 
   for (const entry of battleCharacters) {
-    // Personagens recrutados mantêm o modelo 3D original do World; inimigos
-    // sem identidade de personagem usam as peças Staunton da arena.
-    const isSpecialCharacter = entry.characterId !== "pawn" && (
+    // As seis peças tradicionais sempre usam o modelo Staunton do World,
+    // mesmo quando o registro lógico marca que possui um modelo de personagem.
+    const isStandardChessPiece = [
+      "pawn", "horse", "knight", "bishop", "rook", "queen", "king",
+    ].includes(entry.characterId);
+    // Personagens especiais/recrutados continuam usando seu modelo original do World.
+    const isSpecialCharacter = !isStandardChessPiece && (
       entry.useCharacterModel === true ||
       ["joker-pawn", "makemake"].includes(entry.characterId)
     );
