@@ -58,7 +58,7 @@ export function getBlackHorseDialogue(characterId, state, foodQuantity = 0) {
           speech: "Aqui estão! (づ｡◕‿‿◕｡)づ",
         })]
       : [choice("no-food", "Não temos alimentos...", "no-food-end", {
-          action: true, speaker: "Joker Pawn", speech: "Não temos peixes..." ,
+          action: true, speaker: "Joker Pawn", speech: `Não temos ${config.foodName.toLocaleLowerCase("pt-BR")}...`,
         })]),
     node("no-food-end", config.displayName, "..."),
     node("food-recruited", config.displayName, "Prrrr! Negócio fechado! Agora somos parceiros!"),
