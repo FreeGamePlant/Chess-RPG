@@ -1,7 +1,7 @@
 // Renderização e interação por clique das arenas de batalha configuráveis.
 
 import { createCharacterModel } from "../characters/characters.js";
-import { createStandardChessPieceModel as createStauntonPieceModel } from "../characters/standardChessPiece.js?v=stauntonRefine04";
+import { createStandardChessPieceModel as createStauntonPieceModel } from "../characters/standardChessPiece.js?v=horseTorsoAligned03";
 
 const FILES = "abcde";
 const TILE_SIZE = 2;
