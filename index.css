@@ -753,7 +753,9 @@ button { font: inherit; }
   color: #fff0bd;
   box-shadow: 3px 3px 0 #090c13;
   font: 8px/1.4 "Press Start 2P", monospace;
-  white-space: nowrap;
+  max-width: min(260px, calc(100vw - 24px));
+  white-space: normal;
+  text-align: center;
   pointer-events: none;
 }
 #chess-rpg-gamepad-hint {
