@@ -99,7 +99,7 @@ import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/
 import { getWhitePawnChiefDialogue, getWhitePawnGoldExchangeDialogue, getWhitePawnGoldRockDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=goldRockExchange01";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
 import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=partyBanter01";
-import { BLACK_HORSE_CONFIG, createBlackHorseStoryState, getBlackHorseDialogue, getBlackRookDepartureDialogue, areBothBlackHorsesRecruited, areBothBlackHorsesDefeated, markBlackHorseRecruited } from "./modules/narrative/blackHorsePairStory.js?v=oneMateEach01";
+import { BLACK_HORSE_CONFIG, createBlackHorseStoryState, getBlackHorseDialogue, getBlackRookDepartureDialogue, areBothBlackHorsesRecruited, areBothBlackHorsesDefeated, markBlackHorseRecruited } from "./modules/narrative/blackHorsePairStory.js?v=horseFoodQuantities02";
 import {
   BLACK_BISHOP_COORDINATE,
   createBlackBishopStoryState,
@@ -2945,24 +2945,29 @@ function recruitBlackHorse(characterId, { silent = false, restoring = false } = 
   }
 
   if (!horseState.recruited && !restoring) {
-    const availableFood = getPartyCharacterIds().reduce((total, memberId) =>
-      total + countInventoryItem(characterInventories, memberId, config.foodId), 0);
-    if (availableFood < 2) {
-      if (!silent) showLootNotification(`Você precisa de 2 unidades de ${config.foodName.toLocaleLowerCase("pt-BR")}.`, "warning");
+    const requiredFood = config.foodQuantity;
+    const foodOwnerId = getActiveCharacterId();
+    const availableFood = countInventoryItem(characterInventories, foodOwnerId, config.foodId);
+    if (availableFood < requiredFood) {
+      if (!silent) showLootNotification(
+        `Você precisa de ${requiredFood} unidade(s) de ${config.foodName.toLocaleLowerCase("pt-BR")} no inventário de quem está entregando.`,
+        "warning"
+      );
       return false;
     }
-    let remainingFood = 2;
-    for (const memberId of getPartyCharacterIds()) {
-      if (remainingFood <= 0) break;
-      const amount = Math.min(remainingFood, countInventoryItem(characterInventories, memberId, config.foodId));
-      if (amount <= 0) continue;
-      const removed = removeInventoryItem(characterInventories, memberId, itemCatalog, config.foodId, amount);
-      remainingFood -= removed.removed;
-    }
-    if (remainingFood > 0) {
-      if (!silent) showLootNotification("Não foi possível concluir a entrega dos alimentos.", "warning");
+
+    const removed = removeInventoryItem(
+      characterInventories, foodOwnerId, itemCatalog, config.foodId, requiredFood
+    );
+    if (removed.removed !== requiredFood) {
+      if (removed.removed > 0) {
+        addInventoryItem(characterInventories, foodOwnerId, itemCatalog, config.foodId, removed.removed);
+      }
+      if (!silent) showLootNotification("Não foi possível concluir a entrega; os alimentos foram devolvidos.", "warning");
+      refreshWorldStatusCharacterPanel(worldStatusDisplay);
       return false;
     }
+    refreshWorldStatusCharacterPanel(worldStatusDisplay);
   }
 
   const model = mapPiece.model;
