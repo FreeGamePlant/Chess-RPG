@@ -1239,6 +1239,40 @@ export function createBlackPawnArenaView(THREE, {
       viewport.append(defeatOverlay);
       restart.focus();
     },
+    showTimeoutPresentation(message, { onRestart, onExit } = {}) {
+      inputFrozen = true;
+      abilityBar.style.pointerEvents = "none";
+      tipsButton.disabled = true;
+      if (defeatOverlay) return;
+      defeatOverlay = document.createElement("div");
+      defeatOverlay.className = "black-pawn-defeat-overlay";
+      defeatOverlay.setAttribute("role", "dialog");
+      defeatOverlay.setAttribute("aria-modal", "true");
+      const panel = document.createElement("div");
+      panel.className = "black-pawn-defeat-overlay__panel";
+      const heading = document.createElement("h2");
+      heading.className = "black-pawn-defeat-overlay__title";
+      heading.textContent = "TEMPO ESGOTADO";
+      const description = document.createElement("p");
+      description.textContent = message || "O tempo acabou...";
+      const question = document.createElement("p");
+      question.textContent = "RECOMEÇAR?";
+      const actions = document.createElement("div");
+      actions.className = "black-pawn-defeat-overlay__actions";
+      const restart = document.createElement("button");
+      restart.type = "button";
+      restart.textContent = "RECOMEÇAR";
+      const exit = document.createElement("button");
+      exit.type = "button";
+      exit.textContent = "SAIR";
+      restart.addEventListener("click", () => { defeatOverlay?.remove(); defeatOverlay = null; onRestart?.(); }, { once: true });
+      exit.addEventListener("click", () => { defeatOverlay?.remove(); defeatOverlay = null; onExit?.(); }, { once: true });
+      actions.append(restart, exit);
+      panel.append(heading, description, question, actions);
+      defeatOverlay.append(panel);
+      viewport.append(defeatOverlay);
+      restart.focus();
+    },
     destroy,
     clearSelection() {
       selectedPieceId = null;
