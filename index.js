@@ -2569,7 +2569,7 @@ async function startBlackHorsePairBattle() {
     tipsLines: [
       "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
       "1. Arena: a13 até o24 (15 colunas × 12 linhas).",
-      "2. Cada cavalo precisa receber 8 xeques-mates. Os contadores são independentes.",
+      "2. Dê um xeque-mate em cada cavalo. Cada um precisa receber apenas um, e os contadores são independentes.",
       "3. Casas e lagos reproduzem os obstáculos do mapa original e bloqueiam movimento, captura e poderes.",
       "4. Capturar os dois cavalos não completa o desafio de xeque-mate.",
       "5. Joker Pawn e Makemake jogam juntos; os dois cavalos respondem pela equipe preta.",
@@ -2634,7 +2634,7 @@ function finishBlackHorsePairBattle(result) {
   const timeoutExit = result === "timeout-exit";
   if (result === "checkmate" && !battleVictoryPresentationPending) {
     battleVictoryPresentationPending = true;
-    blackPawnArenaView.showVictoryPresentation("VITÓRIA! Os dois Cavalos receberam 8 xeques-mates!\nRecompensa: 10 GCC.", 5);
+    blackPawnArenaView.showVictoryPresentation("VITÓRIA! Cada Cavalo recebeu um xeque-mate!\nRecompensa: 10 GCC.", 5);
     globalThis.setTimeout(() => finishBlackHorsePairBattle(result), 5000);
     return;
   }
