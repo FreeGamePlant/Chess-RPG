@@ -988,13 +988,29 @@ function createInterface() {
       applyCurrentPartyNamesToDialogue(node);
       const speakerName = String(node.speaker ?? "").trim().toLocaleLowerCase("pt-BR");
       const speakerId = resolvePartyCharacterIdBySpeaker(node.speaker);
+      const whitePawnSpeakerCoordinates = {
+        "peão branco chefe": "b10",
+        "peão branco c9": "c9",
+        "peão branco a8": "a8",
+        "peão branco b7": "b7",
+        "peão branco c7": "c7",
+        "peão branco a7": "a7",
+        "peão branco b6": "b6",
+        "peões brancos": "b10",
+      };
+      const whitePawnCoordinate = whitePawnSpeakerCoordinates[speakerName];
+      const whitePawnSpeakerModel = whitePawnCoordinate
+        ? board?.pieces?.find((piece) => piece.coordinate === whitePawnCoordinate)?.model
+          ?? (whitePawnCoordinate === "b10" ? dialogueNpcSpeakerModel : null)
+        : null;
       const speakerModel = speakerId === "joker-pawn" ? playerModel
         : speakerId === "makemake" ? companionModel
         : speakerId === "black-bishop-a"
           ? blackBishopModel ?? findMapPieceForRecruitment(BLACK_BISHOP_COORDINATE)?.model ?? dialogueNpcSpeakerModel
         : speakerId === "black-pawn-b"
           ? blackPawnBModel ?? findMapPieceForRecruitment("y10")?.model
-        : speakerId === "black-pawn-a" ? dialogueNpcSpeakerModel ?? blackPawnModel : null;
+        : speakerId === "black-pawn-a" ? dialogueNpcSpeakerModel ?? blackPawnModel
+        : whitePawnSpeakerModel ?? (speakerName === "peão branco chefe" ? dialogueNpcSpeakerModel : null);
       if (speakerModel) stagePartyForDialogue(speakerModel);
       const letterCount = [...node.text].filter((character) => character.toLocaleLowerCase() !== character.toLocaleUpperCase()).length;
       const animationDurationMs = dialogueId === "black-pawn-b-interaction"
@@ -1008,7 +1024,7 @@ function createInterface() {
           "black-bishop-a": "black-bishop-x9",
           "black-pawn-b": "black-pawn-y10",
           "black-pawn-a": "black-pawn-r14",
-        })[speakerId] ?? "ambient-party-banter";
+        })[speakerId] ?? (whitePawnCoordinate ? `white-pawn-${whitePawnCoordinate}` : "ambient-party-banter");
         showWorldSpeechBubble(speechBubbles, {
           id: activeNarrativeBubbleId,
           speaker: node.speaker,
