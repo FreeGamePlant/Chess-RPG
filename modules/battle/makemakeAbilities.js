@@ -138,6 +138,9 @@ export function performMakemakeAbility(battle, abilityId, params = {}) {
     details.from = originalPosition;
     details.illusions = illusions;
     details.truePosition = truePosition;
+    if (isMakemake(target)) {
+      battle = { ...battle, metadata: { ...battle.metadata, darkBarriers: [], darkTentacles: [], trappedPieceId: null } };
+    }
   } else if (abilityId === "extensaoSombria") {
     const endpoint = params.destination;
     const path = alignedPath(makemake.position, endpoint, files, ranks);
