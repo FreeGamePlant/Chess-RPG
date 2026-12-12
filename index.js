@@ -3492,7 +3492,7 @@ function updateDialogueParty(deltaTime) {
   const partyModels = new Set(party.map((member) => member.model));
   for (const session of getPartyFollowerSessions()) {
     if (session.follower === dialogueFocusModel || !partyModels.has(session.follower) ||
-        isCharacterHumanControlled(session.actorId)) continue;
+        (isCharacterHumanControlled(session.actorId) && !session.stepTarget)) continue;
     session.leader = dialogueFocusModel;
     session.forceFollow = true;
 
@@ -3503,8 +3503,16 @@ function updateDialogueParty(deltaTime) {
       session.follower, dialogueFocusModel
     ) <= 2;
     if (withinDialogueRadius) {
+      // Se o diálogo começar durante um salto, conclui o passo já reservado
+      // antes de manter o aliado parado. Resetar aqui interromperia o arco do
+      // salto e deixaria o personagem suspenso no ar durante toda a conversa.
+      if (session.stepTarget) {
+        updateCompanionFollower(session, deltaTime);
+        if (!session.stepTarget) session.dialogueHold = true;
+        continue;
+      }
       if (!session.dialogueHold) {
-        resetCompanionFollower(session);
+        session.followTarget = null;
         session.dialogueHold = true;
       }
       continue;
