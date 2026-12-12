@@ -86,7 +86,7 @@ import {
   setBlackPawnPendingName,
 } from "./modules/narrative/pawnBlackAStory.js?v=defaultPawnName01";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
-import { getWhitePawnChiefDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=cinematicWhiteGang03";
+import { getWhitePawnChiefDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=battleEntryCallback01";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
 import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=partyBanter01";
 import {
@@ -951,6 +951,7 @@ function createInterface() {
       audioEvents?.playVoice(speaker, character);
     },
     onNode: (node, dialogueId) => {
+      if (dialogueId === "white-pawn-gang-chest-guards") whitePawnDialogueLastNodeId = node.id;
       clearWorldInput(explorationController);
       setWorldControlsEnabled(explorationController, false);
       if (ambientBanterBubbleId && speechBubbles) {
@@ -1154,6 +1155,15 @@ function createInterface() {
       }
     },
     onComplete: (dialogueId, result) => {
+      if (dialogueId === "white-pawn-gang-chest-guards") {
+        const lastNodeId = whitePawnDialogueLastNodeId;
+        whitePawnDialogueLastNodeId = null;
+        if (lastNodeId === "battle-ready" && result === "completed") {
+          globalThis.setTimeout(() => startWhitePawnGangBattle(), 180);
+        } else if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) {
+          setWorldControlsEnabled(explorationController, true);
+        }
+      }
       restorePartyAfterDialogue();
       letterbox?.clearTension();
       if (cinematicOriginalFov !== null && cameraController?.camera?.isPerspectiveCamera && !blackPawnArenaView) {
