@@ -428,8 +428,17 @@ export function updateExploration(session, deltaTime) {
     }
   }
 
+  // Mantém a velocidade do trajeto por clique sincronizada com Shift.
+  // Ao alternar corrida no meio de um salto, preserva o progresso já feito.
+  session.moveSpeed = speed;
   if (session.stepTarget) {
     const step = session.stepTarget;
+    const previousProgress = step.duration > 0 ? step.elapsed / step.duration : 1;
+    const nextDuration = step.distance / Math.max(speed, 0.01);
+    if (Math.abs(nextDuration - step.duration) > 0.0001) {
+      step.duration = nextDuration;
+      step.elapsed = Math.min(step.duration, previousProgress * step.duration);
+    }
     step.elapsed = Math.min(step.duration, step.elapsed + dt);
     const progress = step.duration > 0 ? step.elapsed / step.duration : 1;
     const eased = progress * progress * (3 - 2 * progress);
@@ -625,7 +634,10 @@ export function requestExplorationMove(session, coordinate) {
   const movementMultiplier = Number.isFinite(requestedMultiplier)
     ? Math.min(1, Math.max(0.25, requestedMultiplier))
     : 1;
-  const speed = session.controller.moveSpeed * movementMultiplier;
+  const running = session.controller.actions.has("run");
+  const speed = session.controller.moveSpeed *
+    (running ? session.controller.runMultiplier : 1) *
+    movementMultiplier;
   const direction = {
     x: Math.sign(parsed.column - current.column),
     z: Math.sign(parsed.row - current.row),
