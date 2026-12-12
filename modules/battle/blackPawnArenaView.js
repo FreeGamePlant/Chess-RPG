@@ -918,8 +918,8 @@ export function createBlackPawnArenaView(THREE, {
       let remaining = Math.max(0, Math.floor(seconds));
       const renderCountdown = () => {
         victoryBanner.textContent = remaining > 0
-          ? `${message}\\nA arena será encerrada em ${remaining}...`
-          : `${message}\\nPreparando o retorno...`;
+          ? `${message}\nA arena será encerrada em ${remaining}...`
+          : `${message}\nPreparando o retorno...`;
       };
       renderCountdown();
       victoryCountdownTimer = globalThis.setInterval(() => {
