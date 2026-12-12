@@ -133,8 +133,9 @@ export function createWorldInteractionSystem({ THREE, element, camera, player, g
     const hits = system.raycaster.intersectObjects(getInteractables(), true);
     const target = hits.map((hit) => getInteractableObject(hit.object)).find(Boolean);
     if (!target) return;
-    const context = getInteractionContext(player, target, tileSize);
-    onInteract({ target, context, actor: player, text: resolveWorldPieceReaction(target, context) });
+    const actor = system.player;
+    const context = getInteractionContext(actor, target, tileSize);
+    onInteract({ target, context, actor, text: resolveWorldPieceReaction(target, context) });
   }
 
   element.addEventListener("pointermove", handlePointerMove);
