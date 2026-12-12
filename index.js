@@ -29,7 +29,7 @@ import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorl
 import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js?v=dynamicHeadAnchor01";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=blackRookGuard01";
 import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, isChestLootAdjacent, getChestLootInteractionHint, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js?v=gamepadLootInteract01";
-import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=bishopStrengthStart03";
+import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBandoControllerHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=bishopStrengthStart03";
 
 import { createCharacterModel } from "./modules/characters/characters.js?v=idleAnimation02";
 import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, restoreCharacterInventories, getInventorySlotUpgradeCost, getItemStackUpgradeCost, getInventoryItemStackLimit, upgradeItemStackCapacity } from "./modules/inventory/inventory.js";
@@ -131,6 +131,11 @@ let blackPawnBModel = null;
 let blackPawnBFollower = null;
 let activeCharacterModel = null;
 let activeCharacterId = "joker-pawn";
+const gamepadAssignments = new Map(); // índice do controle -> ID da peça
+const gamepadStates = new Map(); // estado independente de cada controle secundário
+const explorationSessionsByCharacter = new Map();
+const explorationControllersByCharacter = new Map();
+let connectedGamepadIndexes = [];
 let controllingMakemake = false;
 let cameraController;
 let audioSystem;
@@ -151,6 +156,8 @@ const gamepadInputState = {
   navigationCooldown: 0,
   connectedIndex: null,
   lastCoordinate: null,
+  moveMarkers: [],
+  moveMarkersVisible: false,
 };
 
 let lastFootstepTime = 0;
@@ -330,6 +337,86 @@ function getPartyCharacterIds() {
   ];
 }
 
+function getConnectedGamepads() {
+  return [...(globalThis.navigator?.getGamepads?.() ?? [])]
+    .filter((pad) => pad?.connected)
+    .sort((a, b) => a.index - b.index);
+}
+
+function getControllerNumberForCharacter(characterId) {
+  const index = connectedGamepadIndexes.findIndex((padIndex) =>
+    gamepadAssignments.get(padIndex) === characterId
+  );
+  return index < 0 ? 0 : index + 1;
+}
+
+function syncGamepadAssignments(pads = getConnectedGamepads()) {
+  const party = getPartyMembers();
+  const partyIds = new Set(party.map((member) => member.id));
+  const indexes = pads.map((pad) => pad.index);
+  const indexSet = new Set(indexes);
+  let changed = indexes.length !== connectedGamepadIndexes.length ||
+    indexes.some((index, position) => connectedGamepadIndexes[position] !== index);
+  connectedGamepadIndexes = indexes;
+
+  for (const [index, characterId] of [...gamepadAssignments]) {
+    if (!indexSet.has(index) || (characterId && !partyIds.has(characterId))) {
+      gamepadAssignments.delete(index);
+      changed = true;
+    }
+  }
+
+  const assigned = new Set([...gamepadAssignments.values()].filter(Boolean));
+  for (const pad of pads) {
+    if (gamepadAssignments.get(pad.index)) continue;
+    const available = party.find((member) => !assigned.has(member.id));
+    const characterId = available?.id ?? null;
+    if (gamepadAssignments.get(pad.index) !== characterId || !gamepadAssignments.has(pad.index)) {
+      gamepadAssignments.set(pad.index, characterId);
+      changed = true;
+    }
+    if (characterId) assigned.add(characterId);
+  }
+
+  if (changed && worldStatusDisplay) {
+    refreshGlobalGCC();
+    configurePartyFollowers();
+    const primary = pads[0] && gamepadAssignments.get(pads[0].index);
+    const primaryMember = party.find((member) => member.id === primary);
+    if (primaryMember?.model) setCameraFollowTarget(cameraController, primaryMember.model);
+  }
+  return changed;
+}
+
+function isCharacterHumanControlled(characterId) {
+  return characterId === activeCharacterId ||
+    [...gamepadAssignments.values()].includes(characterId);
+}
+
+function handleBandoControllerAssignment(characterId) {
+  const pads = getConnectedGamepads();
+  if (pads.length < 2) return false;
+  const currentIndex = pads.findIndex((pad) => gamepadAssignments.get(pad.index) === characterId);
+  const nextSlot = currentIndex < 0 ? 0 : (currentIndex + 1) % (pads.length + 1);
+
+  if (nextSlot === pads.length) {
+    const currentPad = pads[currentIndex];
+    if (currentPad) gamepadAssignments.set(currentPad.index, null);
+  } else {
+    const targetPad = pads[nextSlot];
+    const occupant = gamepadAssignments.get(targetPad.index) ?? null;
+    const currentPad = currentIndex >= 0 ? pads[currentIndex] : null;
+    gamepadAssignments.set(targetPad.index, characterId);
+    if (currentPad) gamepadAssignments.set(currentPad.index, occupant);
+  }
+  refreshGlobalGCC();
+  configurePartyFollowers();
+  const primaryId = pads[0] && gamepadAssignments.get(pads[0].index);
+  const primaryMember = getPartyMembers().find((member) => member.id === primaryId);
+  if (primaryMember?.model) setCameraFollowTarget(cameraController, primaryMember.model);
+  return true;
+}
+
 function getTotalCarriedGCC() {
   if (!characterInventories) return 0;
   return getPartyCharacterIds().reduce((total, characterId) =>
@@ -344,7 +431,11 @@ function refreshGlobalGCC() {
     const statusId = member.id === "joker-pawn" ? "joker-pawn-player" : member.id;
     let level = 1;
     try { level = getWorldPieceStatus(worldStatusDisplay, statusId).level; } catch {}
-    return { id: member.id, name: getPartyMemberDisplayName(member.id), level, object: member.model };
+    return {
+      id: member.id, name: getPartyMemberDisplayName(member.id), level, object: member.model,
+      controllerNumber: getControllerNumberForCharacter(member.id),
+      controllerCount: connectedGamepadIndexes.length,
+    };
   }));
   return setWorldGCC(worldStatusDisplay, getTotalCarriedGCC());
 }
