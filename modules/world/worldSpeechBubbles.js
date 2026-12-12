@@ -67,6 +67,7 @@ export function createWorldSpeechBubbles({ THREE, root, camera, renderer, onBubb
   const system = {
     THREE, root, camera, renderer, bubbles: new Map(), status: "active",
     vector: new THREE.Vector3(),
+    bounds: new THREE.Box3(),
     onBubbleVisibilityChange,
   };
   systems.add(system);
@@ -195,8 +196,11 @@ export function updateWorldSpeechBubbles(system, deltaTime = 1 / 60) {
         entry.pulse.baseScale.z * (1 - bounce * 0.055)
       );
     }
+    entry.object.updateWorldMatrix?.(true, true);
     entry.object.getWorldPosition(point);
-    point.y += Number(entry.object.userData?.speechHeight ?? 2.2);
+    const bounds = system.bounds.setFromObject(entry.object);
+    const fallbackTop = point.y + Number(entry.object.userData?.speechHeight ?? 2.2);
+    point.y = bounds.isEmpty() ? fallbackTop : Math.max(fallbackTop, bounds.max.y + 0.38);
     point.project(system.camera);
     const visible = point.z >= -1 && point.z <= 1;
     entry.element.hidden = !visible;
