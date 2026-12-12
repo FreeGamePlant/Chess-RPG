@@ -17,7 +17,7 @@ import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
 import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=bishopHeight12x01stauntonMap01";
-import { createWorldController, clearWorldInput, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
+import { createWorldController, clearWorldInput, pressWorldKey, releaseWorldKey, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=doorAccessAnyPiece02";
 import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=rookStationaryIdentity02";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
@@ -3455,6 +3455,18 @@ function switchControlledCharacter(direction = 1) {
 }
 
 function handleKeyDown(event, ui) {
+  // Shift funciona como corrida temporária: acelera apenas enquanto pressionado.
+  if (event.code === "ShiftLeft" || event.code === "ShiftRight") {
+    if (explorationSession?.status === "active" &&
+        getGameState().current === GAME_STATES.EXPLORATION &&
+        !getGameState().isPaused && !interfaceUI?.dialogs?.session &&
+        !dropItemDialog?.isOpen()) {
+      pressWorldKey(explorationController, event.code);
+      event.preventDefault();
+    }
+    return;
+  }
+
   if (dropItemDialog?.isOpen()) {
     if (event.code === "Escape") {
       dropItemDialog.close();
@@ -3502,8 +3514,11 @@ function handleKeyDown(event, ui) {
   // A exploração agora é controlada exclusivamente por cliques no mapa.
 }
 
-function handleKeyUp() {
-  // A exploração não utiliza mais comandos de movimento pelo teclado.
+function handleKeyUp(event) {
+  if (event?.code === "ShiftLeft" || event?.code === "ShiftRight") {
+    releaseWorldKey(explorationController, event.code);
+  }
+  // A exploração continua sendo controlada por cliques no mapa.
 }
 
 function getBanterTileDistance(first, second) {
