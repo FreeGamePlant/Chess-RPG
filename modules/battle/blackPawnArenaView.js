@@ -130,6 +130,7 @@ export function createBlackPawnArenaView(THREE, {
   renderer,
   viewport,
   onMove,
+  onAudioEvent = () => {},
   onAbility = null,
   getBattle,
   getLegalMoves,
@@ -276,16 +277,27 @@ export function createBlackPawnArenaView(THREE, {
   overhead.name = "BlackPawnArenaOverheadLight";
   group.add(overhead);
 
-  const battleCharacters = configuredBattleCharacters ?? [
+  const battleCharacters = [...(configuredBattleCharacters ?? [
     { id: "joker-pawn-battle", characterId: "joker-pawn" },
     { id: "makemake-battle", characterId: "makemake" },
     { id: "black-pawn-r14", characterId: "pawn", primaryColor: 0x181818, accentColor: 0x050505 },
-  ];
+  ])];
+  const configuredIds = new Set(battleCharacters.map((entry) => entry.id));
+  for (const piece of initialBattle?.pieces ?? []) {
+    if (configuredIds.has(piece.id) || !piece.attributes?.characterId) continue;
+    battleCharacters.push({
+      id: piece.id,
+      characterId: piece.attributes.characterId,
+      useCharacterModel: true,
+    });
+    configuredIds.add(piece.id);
+  }
 
   for (const entry of battleCharacters) {
-    // Joker Pawn e Makemake mantêm seus modelos próprios; as demais peças usam
-    // silhuetas tridimensionais clássicas de xadrez (estilo Staunton).
-    const isSpecialCharacter = ["joker-pawn", "makemake"].includes(entry.characterId);
+    // Personagens recrutados mantêm o modelo 3D original do World; inimigos
+    // sem identidade de personagem usam as peças Staunton da arena.
+    const isSpecialCharacter = entry.useCharacterModel === true ||
+      ["joker-pawn", "makemake"].includes(entry.characterId);
     const model = isSpecialCharacter
       ? createCharacterModel(THREE, entry.characterId, "world", {
           primaryColor: entry.primaryColor,
@@ -884,6 +896,16 @@ export function createBlackPawnArenaView(THREE, {
       if (progress >= 1) {
         model.position.copy(segment.to);
         model.position.y = 0;
+        const movingPiece = getBattle()?.pieces?.find((piece) => piece.id === pieceId);
+        const isLastSegment = animation.segmentIndex >= animation.segments.length - 1;
+        if (movingPiece?.type === "rook") {
+          if (isLastSegment) onAudioEvent("mapRookSlide", { volume: 0.5 });
+        } else if (movingPiece?.type === "knight") {
+          if (isLastSegment) onAudioEvent("pieceMove", { volume: 0.48 });
+        } else {
+          // Um "tomm" por casa aterrissada, sincronizado com o fim de cada pulo.
+          onAudioEvent("mapPieceHop", { volume: 0.48 });
+        }
         animation.segmentIndex += 1;
         animation.elapsed = 0;
         if (animation.segmentIndex >= animation.segments.length) {
