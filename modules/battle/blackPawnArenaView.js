@@ -646,7 +646,7 @@ export function createBlackPawnArenaView(THREE, {
     const horseB = battle.metadata?.checkmateProgress?.["black-horse-b-battle"];
     const gold = battle.metadata?.goldRockCheckmateProgress;
     const progress = horseA && horseB
-      ? { count: (horseA.count ?? 0) + (horseB.count ?? 0), required: (horseA.required ?? 8) + (horseB.required ?? 8) }
+      ? { count: (horseA.count ?? 0) + (horseB.count ?? 0), required: (horseA.required ?? 1) + (horseB.required ?? 1) }
       : gold ?? battle.metadata?.checkmateProgress ?? { count: 0, required: 1 };
     roundPresentationActive = true;
     inputFrozen = true;
@@ -795,9 +795,11 @@ export function createBlackPawnArenaView(THREE, {
     } else if (horseProgress && secondHorseProgress) {
       const a = horseProgress.count ?? 0;
       const b = secondHorseProgress.count ?? 0;
+      const requiredA = horseProgress.required ?? 1;
+      const requiredB = secondHorseProgress.required ?? 1;
       if (progressTitle) progressTitle.textContent = "XEQUES-MATES POR CAVALO";
-      progressLabel.textContent = `Cavalo A ${a}/8  •  Cavalo B ${b}/8`;
-      progressFill.style.width = `${Math.min(100, ((a + b) / 16) * 100)}%`;
+      progressLabel.textContent = `Cavalo A ${a}/${requiredA}  •  Cavalo B ${b}/${requiredB}`;
+      progressFill.style.width = `${Math.min(100, ((a + b) / Math.max(1, requiredA + requiredB)) * 100)}%`;
     } else {
       const progress = elimination ?? battle.metadata?.checkmateProgress ?? { count: 0, required: 2 };
       if (progressTitle) progressTitle.textContent = elimination ? "PEÕES ELIMINADOS" : "XEQUES-MATES";
