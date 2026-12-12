@@ -552,10 +552,12 @@ export function createBlackPawnArenaView(THREE, {
     abilityTargetSquares.clear();
     legalSquares = [];
     if (selectedAbilityId === "truque" || selectedAbilityId === "extensaoSombria") {
-      const occupied = new Set((getBattle()?.pieces ?? []).filter(piece => piece.status === "active").map(piece => piece.position));
+      const currentBattle = getBattle();
+      const occupied = new Set((currentBattle?.pieces ?? []).filter(piece => piece.status === "active").map(piece => piece.position));
+      const forbidden = new Set([...blockedSquares, ...(currentBattle?.metadata?.darkBarriers ?? [])]);
       const from = pieceModels.get("makemake-battle")?.userData.square;
       for (const square of tiles.keys()) {
-        if (occupied.has(square) || blockedSquares.has(square)) continue;
+        if (occupied.has(square) || forbidden.has(square)) continue;
         if (selectedAbilityId === "truque") abilityTargetSquares.add(square);
         else if (from) {
           const df = Math.abs(arenaFiles.indexOf(square[0]) - arenaFiles.indexOf(from[0]));
@@ -1098,7 +1100,8 @@ export function createBlackPawnArenaView(THREE, {
             abilityPieceId = hitPiece.userData.battlePieceId;
             abilityTargetSquares.clear();
             const occupied = new Set(battle.pieces.filter(piece => piece.status === "active").map(piece => piece.position));
-            for (const square of tiles.keys()) if (!occupied.has(square) && !blockedSquares.has(square)) abilityTargetSquares.add(square);
+            const forbidden = new Set([...blockedSquares, ...(battle.metadata?.darkBarriers ?? [])]);
+            for (const square of tiles.keys()) if (!occupied.has(square) && !forbidden.has(square)) abilityTargetSquares.add(square);
             setAbilityStatus(ability === "ilusionismo"
               ? "Escolha duas casas vazias; clique em Makemake para revelar as ilusões."
               : "Agora escolha a casa para onde a peça será arremessada.");
