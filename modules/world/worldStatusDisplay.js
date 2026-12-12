@@ -995,6 +995,7 @@ function renderPieceStatus(entry) {
 
 const PIECE_TYPE_LABELS = Object.freeze({
   P: "Peão",
+  N: "Cavalo",
   B: "Bispo",
   JP: "Bobo da Corte",
   M: "Mágico",
