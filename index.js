@@ -1322,7 +1322,13 @@ function createInterface() {
         : speakerId === "black-pawn-a" ? dialogueNpcSpeakerModel ?? blackPawnModel
         : whitePawnSpeakerModel ?? dialogueNpcSpeakerModel ?? null;
       if (speakerModel) {
-        stagePartyForDialogue(speakerModel, resolveDialogueModelByName(node.lookAt));
+        const defaultDialogueTarget = speakerModel === activeCharacterModel
+          ? (speakerModel === playerModel ? companionModel : playerModel)
+          : activeCharacterModel;
+        const lookTargetModel = node.lookAt === null && !node._lookAtExplicit
+          ? defaultDialogueTarget
+          : resolveDialogueModelByName(node.lookAt);
+        stagePartyForDialogue(speakerModel, lookTargetModel);
       }
       const letterCount = [...node.text].filter((character) => character.toLocaleLowerCase() !== character.toLocaleUpperCase()).length;
       const animationDurationMs = Number.isFinite(node.animationDurationMs)
