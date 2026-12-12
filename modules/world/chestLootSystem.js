@@ -283,6 +283,26 @@ function makeDroppedItem(system, coordinate, itemId, quantity, ownerId = null) {
     key.add(ring, shaft, toothA, toothB);
     key.name = `GroundKingdomKey-${coordinate}`;
     group.add(key);
+  } else if (itemId === "massive-gold-rock") {
+    const rockMaterial = new THREE.MeshStandardMaterial({
+      color: 0xe7ae25, metalness: 0.86, roughness: 0.2,
+      emissive: 0x6d4200, emissiveIntensity: 0.16,
+      flatShading: true,
+    });
+    const rock = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(system.board.tileSize * 0.29, 1),
+      rockMaterial
+    );
+    rock.name = "MassiveGoldRockModel";
+    rock.scale.set(1.18, 0.78, 0.94);
+    rock.position.y = system.board.tileSize * 0.22;
+    group.add(rock);
+    const glint = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(system.board.tileSize * 0.075, 0),
+      new THREE.MeshStandardMaterial({ color: 0xffe58a, metalness: 0.9, roughness: 0.12, emissive: 0x9a6900, emissiveIntensity: 0.22 })
+    );
+    glint.position.set(-system.board.tileSize * 0.1, system.board.tileSize * 0.39, system.board.tileSize * 0.1);
+    group.add(glint);
   } else if (itemId === "gcc-coin") {
     const coin = new THREE.Mesh(new THREE.CylinderGeometry(system.board.tileSize * 0.13, system.board.tileSize * 0.13, system.board.tileSize * 0.045, 12), gold);
     coin.name = `GroundGCCCoin-${coordinate}`;
@@ -539,6 +559,21 @@ export function dropInventoryItem(system, characterId, itemId, quantity = 1, slo
   system.refreshCurrency?.();
   system.notify?.(`Você deixou ${result.removed}x ${system.getItemDefinition(droppedItemId).name} no chão.`, "success");
   return { ...result, itemId: droppedItemId, dropped };
+}
+
+export function spawnGroundItemAt(system, coordinate, itemId, quantity = 1, ownerId = null) {
+  assertSystem(system);
+  if (typeof coordinate !== "string" || !system.board.getCell(coordinate)) {
+    throw new TypeError("Coordenada inválida para criar item no chão.");
+  }
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    throw new RangeError("A quantidade do item precisa ser positiva.");
+  }
+  if ([...system.droppedItems].some((item) => item.userData.coordinate === coordinate)) {
+    return null;
+  }
+  system.getItemDefinition(itemId);
+  return makeDroppedItem(system, coordinate, itemId, quantity, ownerId);
 }
 
 export function getChestLootInteractables(system) {
