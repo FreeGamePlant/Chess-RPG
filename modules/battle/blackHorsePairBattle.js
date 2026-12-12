@@ -225,34 +225,25 @@ function resetFormationAfterMate(battle, newlyMatedIds, winningPieceId) {
   const activePieces = battle.pieces.filter((piece) => piece.status === "active");
   const nextPositions = new Map();
 
-  // Preserva primeiro qualquer aliado adicional que não participa do sorteio.
-  for (const piece of activePieces) {
-    if (Object.hasOwn(PLAYER_STARTS, piece.id) || ENEMIES.includes(piece.id)) continue;
-    used.add(piece.position);
+  // Protagonistas e todos os aliados permanecem exatamente onde terminaram.
+  // Apenas os dois Cavalos Pretos são reposicionados.
+  const friendlyPieces = activePieces.filter((piece) => !ENEMIES.includes(piece.id));
+  for (const piece of friendlyPieces) {
+    if (piece.position) used.add(piece.position);
   }
 
-  // As casas fixas dos protagonistas também passam pela validação de ocupação
-  // e de obstáculos, em vez de serem reservadas cegamente.
-  for (const piece of activePieces) {
-    if (!Object.hasOwn(PLAYER_STARTS, piece.id)) continue;
-    const preferred = PLAYER_STARTS[piece.id];
-    let destination = isArenaSquare(preferred) && !used.has(preferred) ? preferred : null;
-    if (!destination) {
-      const available = FILES.flatMap((file) => RANKS.map((rank) => file + rank))
-        .filter((square) => isArenaSquare(square) && !used.has(square))
-        .sort((a, b) => {
-          const distance = (square) =>
-            Math.abs(FILES.indexOf(square[0]) - FILES.indexOf(preferred[0])) +
-            Math.abs(RANKS.indexOf(String(square).slice(1)) - RANKS.indexOf(String(preferred).slice(1)));
-          return distance(a) - distance(b);
-        });
-      destination = available[0] ?? piece.position;
-    }
-    nextPositions.set(piece.id, destination);
-    used.add(destination);
-  }
+  const distanceToFriendly = (square) => {
+    const file = FILES.indexOf(square[0]);
+    const rank = RANKS.indexOf(String(square).slice(1));
+    if (file < 0 || rank < 0) return -1;
+    if (!friendlyPieces.length) return Number.POSITIVE_INFINITY;
+    return Math.min(...friendlyPieces.map((ally) => {
+      const allyFile = FILES.indexOf(ally.position[0]);
+      const allyRank = RANKS.indexOf(String(ally.position).slice(1));
+      return Math.abs(file - allyFile) + Math.abs(rank - allyRank);
+    }));
+  };
 
-  // Sorteia os inimigos somente entre casas livres, válidas e sem decoração.
   for (const piece of activePieces) {
     if (!ENEMIES.includes(piece.id)) continue;
     const previous = piece.position;
@@ -262,7 +253,17 @@ function resetFormationAfterMate(battle, newlyMatedIds, winningPieceId) {
       candidates = FILES.flatMap((file) => RANKS.map((rank) => file + rank))
         .filter((square) => isArenaSquare(square) && !used.has(square));
     }
-    const destination = candidates[Math.floor(Math.random() * candidates.length)] ?? previous;
+    if (!candidates.length) continue;
+
+    // Mantém os inimigos preferencialmente a 4 casas dos aliados; depois 3.
+    const atFour = candidates.filter((square) => distanceToFriendly(square) >= 4);
+    const atThree = candidates.filter((square) => distanceToFriendly(square) >= 3);
+    let preferred = atFour.length ? atFour : atThree.length ? atThree : candidates;
+    if (!atFour.length && !atThree.length) {
+      const maxDistance = Math.max(...preferred.map(distanceToFriendly));
+      preferred = preferred.filter((square) => distanceToFriendly(square) === maxDistance);
+    }
+    const destination = preferred[Math.floor(Math.random() * preferred.length)];
     nextPositions.set(piece.id, destination);
     used.add(destination);
   }
@@ -297,8 +298,6 @@ function resetFormationAfterMate(battle, newlyMatedIds, winningPieceId) {
     progress[id].count >= progress[id].required
   );
   if (completedBothHorses) {
-    // Mantém o movimento vencedor na casa escolhida; não reinicia a formação
-    // antes de a arena concluir a animação e apresentar a vitória.
     return {
       ...rewardedBattle,
       metadata: { ...rewardedBattle.metadata, preVictoryNotice: notice },
@@ -319,6 +318,7 @@ function resetFormationAfterMate(battle, newlyMatedIds, winningPieceId) {
     lastEvaluation,
   };
 }
+
 export function playBlackHorsePairBattleMove(battle, pieceId, destination, options = {}) {
   if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) throw new Error("A batalha dos Cavalos Pretos não está ativa.");
   if (!isArenaSquare(destination)) throw new Error("O destino está fora da arena ou bloqueado por uma construção/laguinho.");
