@@ -1600,7 +1600,7 @@ function createInterface() {
   return { menus, dialogs, notifications };
 }
 
-function recruitWhitePawnArmy({ silent = false } = {}) {
+function recruitWhitePawnArmy({ silent = false, restoring = false } = {}) {
   if (!board || !characterInventories || !worldStatusDisplay) return false;
   if (whitePawnArmyModels.length === 10) return true;
   const mapPieces = whitePawnArmyCoordinates.map((coordinate) => ({
@@ -1685,6 +1685,11 @@ function removeWhitePawnGangFromWorld() {
   const coordinates = ["b10", "a9", "c9", "a8", "b8", "a7", "b7", "c7", "a6", "c6", "d6"];
   for (const coordinate of coordinates) {
     const piece = board?.pieces?.find((entry) => entry.coordinate === coordinate);
+    // Os dez peões recrutados continuam no mundo: a limpeza da gangue
+    // remove apenas os guardas que ainda pertencem ao grupo inimigo.
+    const isRecruitedArmyMember = whitePawnArmyState.recruited &&
+      /^white-pawn-army-\\d+$/.test(piece?.id ?? "");
+    if (isRecruitedArmyMember) continue;
     if (piece?.model) {
       piece.model.visible = false;
       piece.model.parent?.remove(piece.model);
@@ -3989,20 +3994,11 @@ function loadCurrentCampaign(notifications) {
     refreshWorldStatusCharacterPanel(worldStatusDisplay);
 
     const savedActiveCharacter = data.activeCharacter === "black-pawn" ? "black-pawn-a" : data.activeCharacter;
-    if (["makemake", "joker-pawn", "black-pawn-a", "black-bishop-a", "black-pawn-b", "black-horse-a", "black-horse-b"].includes(savedActiveCharacter) &&
-        (savedActiveCharacter !== "black-pawn-a" || blackPawnStoryState.recruited) &&
-        (savedActiveCharacter !== "black-bishop-a" || blackBishopStoryState.recruited) &&
-        (savedActiveCharacter !== "black-pawn-b" || blackBishopStoryState.pawnBRecruited) &&
-        (savedActiveCharacter !== "black-horse-a" || blackHorseStoryState["black-horse-a"].recruited) &&
-        (savedActiveCharacter !== "black-horse-b" || blackHorseStoryState["black-horse-b"].recruited)) {
+    const savedActiveMember = getPartyMembers().find((member) => member.id === savedActiveCharacter);
+    if (savedActiveMember?.model) {
       activeCharacterId = savedActiveCharacter;
       controllingMakemake = activeCharacterId === "makemake";
-      activeCharacterModel = activeCharacterId === "makemake" ? companionModel
-        : activeCharacterId === "black-pawn-a" ? blackPawnModel
-        : activeCharacterId === "black-bishop-a" ? blackBishopModel
-        : activeCharacterId === "black-pawn-b" ? blackPawnBModel
-        : activeCharacterId === "black-horse-a" ? blackHorseAModel
-        : activeCharacterId === "black-horse-b" ? blackHorseBModel : playerModel;
+      activeCharacterModel = savedActiveMember.model;
       configurePartyFollowers();
       if (explorationSession?.status === "active") {
         clearWorldInput(explorationController);
