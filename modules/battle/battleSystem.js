@@ -174,7 +174,6 @@ export function createBattle({
 // As peças aliadas voltam às casas iniciais; inimigos ativos recebem novas casas
 // válidas, sem obstáculos, colisões ou repetição imediata da posição anterior.
 export function resetBattleFormation(battle, {
-  playerStartPositions = {},
   enemyPieceIds = [],
   protectedEnemyIds = [],
 } = {}) {
@@ -229,7 +228,10 @@ export function resetBattleFormation(battle, {
       return piece.type !== PIECE_TYPES.PAWN ||
         (rankIndex + direction >= 0 && rankIndex + direction < ranks.length);
     });
-    if (!candidates.length) continue;
+    if (!candidates.length) {
+      if (piece.position && !occupied.has(piece.position)) occupied.add(piece.position);
+      continue;
+    }
 
     // Prioridade para 4 casas; se não houver espaço suficiente, 3.
     // Em arenas congestionadas, escolhe uma das casas mais distantes possíveis.
