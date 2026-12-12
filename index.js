@@ -1014,7 +1014,7 @@ async function createScene() {
         return;
       }
 
-      const isBlackRookANpc = target.userData?.coordinate === "~5" &&
+      const isBlackRookANpc = target.userData?.coordinate === "~7" &&
         target.userData?.pieceType === "R" && target.userData?.color === "black";
       if (isBlackRookANpc) {
         showWorldSpeechBubble(speechBubbles, {
