@@ -17,7 +17,7 @@ function squareToWorld(square, files = FILES, ranks = "12345") {
 
 // Gera uma casa intermediária por vez para peças que se deslocam saltando.
 // Cavalo e torre recebem tratamento próprio no controlador da animação.
-function getSquareBySquareWaypoints(fromSquare, toSquare, files, ranks) {
+function getSquareBySquareWaypoints(THREE, fromSquare, toSquare, files, ranks) {
   const fromFile = files.indexOf(String(fromSquare).charAt(0));
   const toFile = files.indexOf(String(toSquare).charAt(0));
   const fromRank = ranks.indexOf(String(fromSquare).slice(1));
@@ -631,7 +631,7 @@ export function createBlackPawnArenaView(THREE, {
         const isRook = piece.type === "rook";
         const waypoints = isKnight || isRook
           ? [destinationVector]
-          : getSquareBySquareWaypoints(model.userData.square, piece.position, arenaFiles, arenaRanks);
+          : getSquareBySquareWaypoints(THREE, model.userData.square, piece.position, arenaFiles, arenaRanks);
         const segments = [];
         let segmentStart = model.position.clone();
         for (const waypoint of waypoints) {
