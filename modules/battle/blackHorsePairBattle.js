@@ -273,6 +273,24 @@ function resetFormationAfterMate(battle, newlyMatedIds, winningPieceId) {
     pieceIds: [winningPieceId], priority: 11, duration: 3200,
   });
   const rewardedBattle = addBattleTimeBonus(battle, newlyMatedIds.length);
+  const lastEvaluation = {
+    ...(battle.lastEvaluation ?? {}),
+    indicators: [...(battle.lastEvaluation?.indicators ?? []), ...indicators],
+    analyzedAt: Date.now(),
+    movedPieceId: winningPieceId,
+  };
+  const completedBothHorses = ENEMIES.every((id) =>
+    progress[id].count >= progress[id].required
+  );
+  if (completedBothHorses) {
+    // Mantém o movimento vencedor na casa escolhida; não reinicia a formação
+    // antes de a arena concluir a animação e apresentar a vitória.
+    return {
+      ...rewardedBattle,
+      metadata: { ...rewardedBattle.metadata, preVictoryNotice: notice },
+      lastEvaluation,
+    };
+  }
   return {
     ...rewardedBattle,
     pieces: nextPieces,
@@ -281,12 +299,7 @@ function resetFormationAfterMate(battle, newlyMatedIds, winningPieceId) {
       battleRound: (battle.metadata.battleRound ?? 1) + 1,
       preVictoryNotice: notice,
     },
-    lastEvaluation: {
-      ...(battle.lastEvaluation ?? {}),
-      indicators: [...(battle.lastEvaluation?.indicators ?? []), ...indicators],
-      analyzedAt: Date.now(),
-      movedPieceId: winningPieceId,
-    },
+    lastEvaluation,
   };
 }
 export function playBlackHorsePairBattleMove(battle, pieceId, destination, options = {}) {
