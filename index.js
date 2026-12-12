@@ -29,7 +29,7 @@ import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorl
 import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js?v=dynamicHeadAnchor01";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=blackRookGuard01";
 import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, isChestLootAdjacent, getChestLootInteractionHint, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js?v=gamepadLootInteract01";
-import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBandoControllerHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=bishopStrengthStart03";
+import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBandoControllerHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=multiGamepadBando01";
 
 import { createCharacterModel } from "./modules/characters/characters.js?v=idleAnimation02";
 import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, restoreCharacterInventories, getInventorySlotUpgradeCost, getItemStackUpgradeCost, getInventoryItemStackLimit, upgradeItemStackCapacity } from "./modules/inventory/inventory.js";
@@ -389,8 +389,10 @@ function syncGamepadAssignments(pads = getConnectedGamepads()) {
 }
 
 function isCharacterHumanControlled(characterId) {
-  return characterId === activeCharacterId ||
-    [...gamepadAssignments.values()].includes(characterId);
+  if (connectedGamepadIndexes.length) {
+    return [...gamepadAssignments.values()].includes(characterId);
+  }
+  return characterId === activeCharacterId;
 }
 
 function handleBandoControllerAssignment(characterId) {
@@ -3011,12 +3013,16 @@ function animate() {
   } else if (explorationSession?.status === "active") {
     // Mantém a dupla protagonista junta: somente o protagonista não controlado
     // executa a rotina de acompanhamento do personagem atualmente selecionado.
+    const primaryGamepadCharacterId = connectedGamepadIndexes.length
+      ? gamepadAssignments.get(connectedGamepadIndexes[0]) : null;
+    const primaryGamepadMember = getPartyMembers().find((member) => member.id === primaryGamepadCharacterId);
+    const partyLeader = primaryGamepadMember?.model ?? activeCharacterModel;
     for (const protagonistFollower of [companionFollower, jokerFollower]) {
       if (!protagonistFollower || protagonistFollower.status !== "active" ||
-          protagonistFollower.follower === activeCharacterModel ||
+          protagonistFollower.follower === partyLeader ||
           isCharacterHumanControlled(protagonistFollower.actorId)) continue;
-      if (protagonistFollower.leader !== activeCharacterModel) {
-        protagonistFollower.leader = activeCharacterModel;
+      if (protagonistFollower.leader !== partyLeader) {
+        protagonistFollower.leader = partyLeader;
         resetCompanionFollower(protagonistFollower);
       }
       protagonistFollower.forceFollow = false;
@@ -3919,7 +3925,27 @@ function updateGamepadControls(deltaTime) {
     const characterId = gamepadAssignments.get(pad.index);
     if (!characterId) {
       hideGamepadVisuals(state);
-      if (isPrimary && hint) {
+      if (isPrimary && visibleMenu &&
+          ([GAME_STATES.MAIN_MENU, GAME_STATES.GAME_OVER].includes(game.current) || game.isPaused)) {
+        const menuButtons = getGamepadFocusableElements(visibleMenu);
+        if (menuButtons.length && !visibleMenu.contains(document.activeElement)) {
+          menuButtons[0].focus({ preventScroll: true });
+        }
+        for (const index of [2, 12, 13]) {
+          if (isGamepadButtonPressed(pad.buttons[index]) && !state.previousButtons[index]) {
+            if (index === 2) {
+              const focused = menuButtons.includes(document.activeElement) ? document.activeElement : menuButtons[0];
+              focused?.click();
+            } else moveMenuGamepadFocus(index === 12 ? -1 : 1, visibleMenu);
+          }
+          state.previousButtons[index] = isGamepadButtonPressed(pad.buttons[index]);
+        }
+        const vertical = Math.abs(pad.axes[1] ?? 0) > 0.55 ? pad.axes[1] : 0;
+        if (vertical && state.navigationCooldown <= 0) {
+          moveMenuGamepadFocus(vertical > 0 ? 1 : -1, visibleMenu);
+          state.navigationCooldown = 0.22;
+        } else state.navigationCooldown = Math.max(0, state.navigationCooldown - deltaTime);
+      } else if (isPrimary && hint) {
         hint.hidden = false;
         hint.textContent = "CONTROLE 1 • AGUARDANDO UMA PEÇA NO BANDO (" + getPartyMembers().length + " integrantes)";
       }
