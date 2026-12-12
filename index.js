@@ -16,7 +16,7 @@ import {
 import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
-import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=stauntonMap01";
+import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=bishopHeight12x01stauntonMap01";
 import { createWorldController, clearWorldInput, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=controlSwitchLanding01";
 import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=whiteChiefStationary01";
@@ -26,10 +26,10 @@ import { parseKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
 import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } from "./modules/world/tileOccupancy.js";
 import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js?v=doorGuardZone01";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
-import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js?v=kaomojiScale02";
+import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js?v=dynamicHeadAnchor01";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=blackRookGuard01";
 import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, updateChestLootSystem, dropInventoryItem, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js?v=guardedChest01";
-import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=bandoRename01";
+import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=bishopStrengthStart03";
 
 import { createCharacterModel } from "./modules/characters/characters.js?v=idleAnimation02";
 import { createCharacterInventories, getInventorySnapshot, getInventorySnapshots, restoreCharacterInventories, getInventorySlotUpgradeCost, getItemStackUpgradeCost, getInventoryItemStackLimit, upgradeItemStackCapacity } from "./modules/inventory/inventory.js";
@@ -86,7 +86,7 @@ import {
   setBlackPawnPendingName,
 } from "./modules/narrative/pawnBlackAStory.js?v=defaultPawnName01";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
-import { getWhitePawnChiefDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=readableDialoguePause02";
+import { getWhitePawnChiefDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=staggeredLaughter01";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
 import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=partyBanter01";
 import {
@@ -164,6 +164,8 @@ let speechBubbles = null;
 let dialogueNpcSpeakerModel = null;
 let activeNarrativeBubbleId = null;
 let activeCollectiveBubbleIds = [];
+let whitePawnLaughterTimers = new Set();
+let whitePawnLaughterGeneration = 0;
 let ambientBanterBubbleId = null;
 let companionBanterState = createCompanionBanterState();
 let lastBanterPawnPosition = null;
@@ -258,6 +260,63 @@ function ensureCoreItemDefinitions(catalog) {
   }
 
   return catalog;
+}
+
+function stopWhitePawnLaughterSequence() {
+  whitePawnLaughterGeneration += 1;
+  for (const timer of whitePawnLaughterTimers) globalThis.clearTimeout(timer);
+  whitePawnLaughterTimers.clear();
+  if (speechBubbles) {
+    for (const id of activeCollectiveBubbleIds) hideWorldSpeechBubble(speechBubbles, id);
+  }
+  activeCollectiveBubbleIds = [];
+}
+
+function startWhitePawnLaughterSequence() {
+  stopWhitePawnLaughterSequence();
+  const generation = whitePawnLaughterGeneration;
+  const coordinates = ["b10", "a9", "c9", "a8", "b8", "a7", "b7", "c7", "a6", "c6", "d6"];
+  const laughs = [
+    "HAHAHAHA!", "KKKKKK!", "Hihihihi!", "AHAHAHA!",
+    "HÁ! HÁ! HÁ!", "HUEHUE!", "HAHAHA! KKK!", "AHAHAHAHA!",
+    "Hihihihi!", "KKKKKKKK!", "HAHAHAHAHA!",
+  ];
+  const scheduleLaugh = (coordinate, laughIndex, delay) => {
+    const timer = globalThis.setTimeout(() => {
+      whitePawnLaughterTimers.delete(timer);
+      if (generation !== whitePawnLaughterGeneration || !speechBubbles) return;
+      const model = board?.pieces?.find((piece) =>
+        String(piece.coordinate ?? "").toLowerCase() === coordinate
+      )?.model;
+      if (model?.parent) {
+        const id = `white-pawn-collective-${coordinate}`;
+        if (!activeCollectiveBubbleIds.includes(id)) activeCollectiveBubbleIds.push(id);
+        const text = laughs[(coordinates.indexOf(coordinate) + laughIndex * 3) % laughs.length];
+        showWorldSpeechBubble(speechBubbles, {
+          id,
+          speaker: coordinate === "b10" ? "Peão Branco Chefe" : `Peão Branco ${coordinate.toUpperCase()}`,
+          text,
+          object: model,
+          animationDurationMs: 900,
+          typingIntervalMs: 22,
+          onCharacter: (character, speaker) => audioEvents?.playVoice(speaker, character),
+          dismissible: false,
+        });
+        const hideTimer = globalThis.setTimeout(() => {
+          whitePawnLaughterTimers.delete(hideTimer);
+          if (generation !== whitePawnLaughterGeneration || !speechBubbles) return;
+          hideWorldSpeechBubble(speechBubbles, id);
+          activeCollectiveBubbleIds = activeCollectiveBubbleIds.filter((activeId) => activeId !== id);
+        }, 1150);
+        whitePawnLaughterTimers.add(hideTimer);
+      }
+      if (laughIndex < 1) {
+        scheduleLaugh(coordinate, laughIndex + 1, 1500 + Math.random() * 1500);
+      }
+    }, delay);
+    whitePawnLaughterTimers.add(timer);
+  };
+  coordinates.forEach((coordinate) => scheduleLaugh(coordinate, 0, Math.random() * 1500));
 }
 
 function getPartyCharacterIds() {
@@ -992,12 +1051,9 @@ function createInterface() {
         noteBlackBishopDialogueNode(blackBishopStoryState, node);
       }
 
+      stopWhitePawnLaughterSequence();
       if (activeNarrativeBubbleId && speechBubbles) {
         hideWorldSpeechBubble(speechBubbles, activeNarrativeBubbleId);
-      }
-      if (speechBubbles) {
-        activeCollectiveBubbleIds.forEach((id) => hideWorldSpeechBubble(speechBubbles, id));
-        activeCollectiveBubbleIds = [];
       }
       applyCurrentPartyNamesToDialogue(node);
       const speakerName = String(node.speaker ?? "").trim().toLocaleLowerCase("pt-BR");
@@ -1011,7 +1067,12 @@ function createInterface() {
       };
       const whitePawnCoordinate = whitePawnSpeakerCoordinates[speakerName];
       const whitePawnSpeakerModel = whitePawnCoordinate
-        ? board?.pieces?.find((piece) => piece.coordinate === whitePawnCoordinate)?.model
+        ? board?.pieces?.find((piece) =>
+            String(piece.coordinate ?? "").toLowerCase() === whitePawnCoordinate
+          )?.model
+          ?? board?.pieces?.find((piece) =>
+            String(piece.model?.userData?.coordinate ?? "").toLowerCase() === whitePawnCoordinate
+          )?.model
           ?? (whitePawnCoordinate === "b10" ? dialogueNpcSpeakerModel : null)
         : null;
       const speakerModel = speakerId === "joker-pawn" ? playerModel
@@ -1032,30 +1093,7 @@ function createInterface() {
 
       if (speechBubbles && speakerName === "peões brancos") {
         activeNarrativeBubbleId = null;
-        const coordinates = ["b10", "a9", "c9", "a8", "b8", "a7", "b7", "c7", "a6", "c6", "d6"];
-        const laughs = [
-          "HAHAHAHAHAHA!", "KKKKKKKK!", "Hihihihihi!", "AHAHAHAHA!",
-          "HÁ! HÁ! HÁ!", "HUEHUEHUE!", "HAHAHA! KKK!", "AHAHAHAHAHA!",
-          "Hihihihihihi!", "KKKKKKKKKK!", "HAHAHAHAHAHA!",
-        ];
-        coordinates.forEach((coordinate, index) => {
-          const model = board?.pieces?.find((piece) => piece.coordinate === coordinate)?.model;
-          if (!model) return;
-          const id = `white-pawn-collective-${coordinate}`;
-          activeCollectiveBubbleIds.push(id);
-          showWorldSpeechBubble(speechBubbles, {
-            id,
-            speaker: coordinate === "b10" ? "Peão Branco Chefe" : `Peão Branco ${coordinate.toUpperCase()}`,
-            text: laughs[index],
-            object: model,
-            animationDurationMs: Math.max(850, laughs[index].length * 110),
-            typingIntervalMs: 24,
-            onCharacter: index === 0 ? (character, speaker) => audioEvents?.playVoice(speaker, character) : undefined,
-            screenOffsetX: ((index % 4) - 1.5) * 42,
-            screenOffsetY: Math.floor(index / 4) * 24,
-            dismissible: false,
-          });
-        });
+        startWhitePawnLaughterSequence();
       } else if (speechBubbles && speakerModel) {
         activeNarrativeBubbleId = ({
           "joker-pawn": "joker-pawn-player",
@@ -2115,6 +2153,7 @@ function recruitBlackBishopAndPawnB({
     };
     registerWorldPieceStatus(worldStatusDisplay, {
       id: characterId, object: model, name: displayName, type, totalXP,
+      strengthLevel: characterId === "black-bishop-a" ? 3 : 0,
     });
     const follower = createCompanionFollower(THREE, activeCharacterModel ?? playerModel, model, {
       board, tileOccupancy, actorId: characterId, limitations, canOccupyPosition,
