@@ -569,6 +569,7 @@ export function restoreChestLootSnapshot(system, snapshot) {
     });
   }
   system.droppedItems.clear();
+  system.guardiansCleared = Boolean(snapshot.guardiansCleared);
 
   for (const state of system.chests.values()) {
     state.opened = false;
