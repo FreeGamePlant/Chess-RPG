@@ -1,3 +1,5 @@
+import { renderPixelKaomojis } from "./pixelKaomoji.js?v=kaomojiPixel01";
+
 /**
  * Chess RPG - Dialog System
  *
@@ -299,6 +301,7 @@ export function createDialogSystem(options = {}) {
         ? Math.max(12, options.typingIntervalMs)
         : 34;
     const finishTyping = () => {
+      renderPixelKaomojis(system.textElement, displayText);
       system.isTyping = false;
       system.revealComplete = true;
       system.revealTimer = null;
