@@ -263,9 +263,28 @@ function installStyles(document) {
     .chess-rpg-piece-status__fill { height:100%; width:0; background:#58c987; }
     .chess-rpg-piece-status[hidden] { display:none; }
 
-    /* Cartas do Bando: a prévia 3D fica atrás dos controles em todas as telas. */
-    .chess-rpg-bando-preview-layer { z-index:1; top:38px; bottom:76px; }
-    .chess-rpg-bando-slot { z-index:2; min-height:230px; overflow:hidden; }
+    /* Camadas isoladas: canvas 3D atrás dos cartões; controles sempre opacos e acima. */
+    .chess-rpg-bando-grid { position:relative; isolation:isolate; }
+    .chess-rpg-bando-preview-layer {
+      position:absolute; inset:0; z-index:0 !important;
+      pointer-events:none; overflow:hidden;
+    }
+    .chess-rpg-bando-preview-layer canvas {
+      display:block; width:100%; height:100%; pointer-events:none;
+    }
+    .chess-rpg-bando-slot {
+      position:relative; z-index:1 !important; min-height:230px;
+      overflow:hidden; background:rgba(25,30,45,.94) !important;
+      isolation:isolate;
+    }
+    .chess-rpg-bando-slot__name,
+    .chess-rpg-bando-slot__level { position:absolute; z-index:4 !important; }
+    .chess-rpg-bando-slot__rename,
+    .chess-rpg-bando-slot__controller {
+      position:absolute; z-index:5 !important;
+      background:#171d2a !important; opacity:1 !important;
+      box-shadow:0 0 0 2px rgba(9,12,19,.9);
+    }
     @media (max-width:520px) {
       .chess-rpg-bando-panel {
         inset:0 !important; top:0 !important; left:0 !important;
