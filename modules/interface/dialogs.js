@@ -46,9 +46,11 @@ function validateDialogue(dialogue) {
       typeof node.id !== "string" ||
       !node.id.trim() ||
       typeof node.speaker !== "string" ||
-      typeof node.text !== "string"
+      typeof node.text !== "string" ||
+      !Object.prototype.hasOwnProperty.call(node, "lookAt") ||
+      (node.lookAt !== null && (typeof node.lookAt !== "string" || !node.lookAt.trim()))
     ) {
-      throw new TypeError("Cada fala precisa de id, speaker e text válidos.");
+      throw new TypeError('Cada fala precisa de id, speaker, text e lookAt válidos (nome da peça ou null).');
     }
 
     if (nodeIds.has(node.id)) {
@@ -665,8 +667,22 @@ export function startDialogue(system, dialogue) {
 
   if (getGameState().activeDialog !== null) return false;
 
-  const firstNodeId = validateDialogue(dialogue);
-  const nodes = new Map(dialogue.nodes.map((node) => [node.id, node]));
+  // Contrato global de encenação: toda fala recebe lookAt.
+  // null significa fala sem destinatário visual; nomes apontam para a peça observada.
+  // Respostas escolhidas olham por padrão para quem acabou de falar.
+  const normalizedDialogue = {
+    ...dialogue,
+    nodes: dialogue.nodes.map((node) => ({
+      ...node,
+      lookAt: Object.prototype.hasOwnProperty.call(node, "lookAt") ? node.lookAt : null,
+      choices: (node.choices ?? []).map((choice) => ({
+        ...choice,
+        lookAt: Object.prototype.hasOwnProperty.call(choice, "lookAt") ? choice.lookAt : node.speaker,
+      })),
+    })),
+  };
+  const firstNodeId = validateDialogue(normalizedDialogue);
+  const nodes = new Map(normalizedDialogue.nodes.map((node) => [node.id, node]));
 
   const session = {
     dialogueId: String(dialogue.id ?? "dialogue"),
