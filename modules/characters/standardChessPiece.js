@@ -80,7 +80,7 @@ export function createStandardChessPieceModel(THREE, type, options = {}) {
     }
   } else if (type === "horse") {
     // Cavalo Staunton alinhado: pescoço firme, cabeça apoiada e orelhas encaixadas.
-    add(new THREE.CylinderGeometry(0.24, 0.34, 0.98, 18), bodyMaterial, 0, 0.99, 0, { z: -0.035 });
+    add(new THREE.CylinderGeometry(0.24, 0.34, 0.98, 18), bodyMaterial, 0, 0.99, 0);
     add(new THREE.SphereGeometry(0.255, 20, 16), bodyMaterial, 0, 1.49, 0.09);
     add(new THREE.BoxGeometry(0.27, 0.22, 0.39), bodyMaterial, 0, 1.405, 0.285, { x: -0.08 });
     // As orelhas começam dentro do topo da cabeça, sem peças desconectadas.
