@@ -3952,8 +3952,9 @@ function updateGamepadControls(deltaTime) {
     const characterId = gamepadAssignments.get(pad.index);
     if (!characterId) {
       hideGamepadVisuals(state);
-      if (isPrimary && visibleMenu &&
+      if (visibleMenu &&
           ([GAME_STATES.MAIN_MENU, GAME_STATES.GAME_OVER].includes(game.current) || game.isPaused)) {
+        if (!isPrimary) continue;
         const menuButtons = getGamepadFocusableElements(visibleMenu);
         if (menuButtons.length && !visibleMenu.contains(document.activeElement)) {
           menuButtons[0].focus({ preventScroll: true });
@@ -3972,6 +3973,22 @@ function updateGamepadControls(deltaTime) {
           moveMenuGamepadFocus(vertical > 0 ? 1 : -1, visibleMenu);
           state.navigationCooldown = 0.22;
         } else state.navigationCooldown = Math.max(0, state.navigationCooldown - deltaTime);
+      } else if (game.current === GAME_STATES.EXPLORATION && pads.length > 1) {
+        for (const index of [6, 7]) {
+          const down = isGamepadButtonPressed(pad.buttons[index]);
+          if (down && !state.previousButtons[index]) {
+            worldStatusDisplay?.setPanelOpen?.(false);
+            worldStatusDisplay?.setInventoryPanelOpen?.(false);
+            worldStatusDisplay?.setBandoPanelOpen?.(true);
+            if (isPrimary) globalThis.requestAnimationFrame?.(() =>
+              focusFirstGamepadElement(worldStatusDisplay?.bandoPanel));
+          }
+          state.previousButtons[index] = down;
+        }
+        if (isPrimary && hint) {
+          hint.hidden = false;
+          hint.textContent = "CONTROLE 1 • AGUARDANDO PEÇA • L2/R2: ABRIR BANDO";
+        }
       } else if (isPrimary && hint) {
         hint.hidden = false;
         hint.textContent = "CONTROLE 1 • AGUARDANDO UMA PEÇA NO BANDO (" + getPartyMembers().length + " integrantes)";
