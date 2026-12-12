@@ -2923,7 +2923,10 @@
     {
       "base": true,
       "decor": null,
-      "piece": null
+      "piece": {
+        "color": "b",
+        "type": "R"
+      }
     },
     {
       "base": false,
@@ -3252,10 +3255,7 @@
     {
       "base": true,
       "decor": null,
-      "piece": {
-        "color": "b",
-        "type": "R"
-      }
+      "piece": null
     },
     {
       "base": true,
