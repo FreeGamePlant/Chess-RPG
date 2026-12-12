@@ -22,6 +22,8 @@ const OBSTACLES = Object.freeze([
   { square: "g16", mapCoordinate: "g16", type: "mountain" },
 ]);
 const ENEMIES = Object.freeze(["black-horse-a-battle", "black-horse-b-battle"]);
+const PLAYER_STARTS = Object.freeze({ "joker-pawn-battle": "d14", "makemake-battle": "e14" });
+const ENEMY_STARTS = Object.freeze({ "black-horse-a-battle": "f20", "black-horse-b-battle": "i23" });
 
 // Esta arena usa coordenadas do mapa (a13-o24), fora do tabuleiro padrão
 // a1-h8 validado por createPiece(). Mantemos a validação global intacta e
@@ -208,6 +210,7 @@ export function playBlackHorsePairBattleMove(battle, pieceId, destination, optio
   const moved = performBattleMove(battle, pieceId, destination, {
     ...options,
     legalMoves: getBlackHorsePairBattleLegalMoves(battle, pieceId),
+    allowCustomCoordinates: true,
   });
   const released = releaseMakemakeEffectsAfterMove(moved, pieceId);
   const next = updateMateCounters(battle, released, battle.turn === PIECE_COLORS.WHITE);
