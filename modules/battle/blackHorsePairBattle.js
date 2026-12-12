@@ -230,7 +230,7 @@ function resetFormationAfterMate(battle, newlyMatedIds, winningPieceId) {
   const remaining = ENEMIES.reduce((total, id) =>
     total + Math.max(0, progress[id].required - progress[id].count), 0);
   const names = newlyMatedIds.map((id) => id === ENEMIES[0] ? "Cavalo Preto A" : "Cavalo Preto B");
-  const notice = `${names.join(" e ")} recebeu xeque-mate! Restam ${remaining} xeques-mates para vencer.`;
+  const notice = `${names.join(" e ")} ${names.length > 1 ? "receberam" : "recebeu"} xeque-mate! Restam ${remaining} xeques-mates para vencer.`;
   const indicators = newlyMatedIds.map((id) => ({
     symbol: "💔",
     label: `Xeque-mate em ${id === ENEMIES[0] ? "Cavalo Preto A" : "Cavalo Preto B"}`,
