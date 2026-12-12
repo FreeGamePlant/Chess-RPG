@@ -72,7 +72,7 @@ import {
 } from "./modules/narrative/pawnBlackBStory.js?v=interactionFast03";
 import { calculateBlackPawnEliminationXP, calculateBlackPawnCheckmateXP } from "./modules/battle/blackPawnRewards.js";
 import { createMenuSystem, openPauseMenu, closePauseMenu } from "./modules/interface/menus.js";
-import { createDialogSystem, startDialogue } from "./modules/interface/dialogs.js?v=defaultInput01";
+import { createDialogSystem, startDialogue } from "./modules/interface/dialogs.js?v=autoAdvanceCinematic01";
 import { createLetterbox } from "./modules/interface/letterbox.js";
 
 import {
@@ -86,7 +86,7 @@ import {
   setBlackPawnPendingName,
 } from "./modules/narrative/pawnBlackAStory.js?v=defaultPawnName01";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
-import { getWhitePawnChiefDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=cinematicWhiteGang02";
+import { getWhitePawnChiefDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=cinematicWhiteGang03";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
 import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=partyBanter01";
 import {
@@ -1023,9 +1023,11 @@ function createInterface() {
         : whitePawnSpeakerModel ?? (speakerName === "peão branco chefe" ? dialogueNpcSpeakerModel : null);
       if (speakerModel) stagePartyForDialogue(speakerModel);
       const letterCount = [...node.text].filter((character) => character.toLocaleLowerCase() !== character.toLocaleUpperCase()).length;
-      const animationDurationMs = dialogueId === "black-pawn-b-interaction"
-        ? 1100
-        : Math.max(150, letterCount * 150);
+      const animationDurationMs = Number.isFinite(node.animationDurationMs)
+        ? Math.max(150, node.animationDurationMs)
+        : dialogueId === "black-pawn-b-interaction"
+          ? 1100
+          : Math.max(150, letterCount * 150);
 
       if (speechBubbles && speakerName === "peões brancos") {
         activeNarrativeBubbleId = null;
