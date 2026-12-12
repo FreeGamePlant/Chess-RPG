@@ -1750,6 +1750,62 @@ async function closeWorldForBattleTransition() {
   }
 }
 
+function captureBattleCameraControls(controls) {
+  if (!controls) return null;
+  return {
+    enabled: controls.enabled,
+    enablePan: controls.enablePan,
+    enableRotate: controls.enableRotate,
+    enableZoom: controls.enableZoom,
+    minDistance: controls.minDistance,
+    maxDistance: controls.maxDistance,
+    minPolarAngle: controls.minPolarAngle,
+    maxPolarAngle: controls.maxPolarAngle,
+    screenSpacePanning: controls.screenSpacePanning,
+    mouseButtons: { ...controls.mouseButtons },
+  };
+}
+
+function configureBattleCameraControls(controls) {
+  if (!controls) return false;
+  controls.enabled = true;
+  controls.enablePan = true;
+  controls.enableRotate = true;
+  controls.enableZoom = true;
+  controls.minDistance = 3;
+  controls.maxDistance = 90;
+  controls.minPolarAngle = 0.035;
+  controls.maxPolarAngle = Math.PI - 0.035;
+  controls.screenSpacePanning = true;
+  // Clique esquerdo continua selecionando peças; direito gira; meio desloca.
+  controls.mouseButtons.LEFT = null;
+  controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
+  controls.mouseButtons.MIDDLE = THREE.MOUSE.PAN;
+  controls.update();
+  return true;
+}
+
+function restoreBattleCameraControls(controls, savedSettings, fallbackEnabled, savedTarget) {
+  if (!controls) return false;
+  if (savedSettings) {
+    controls.enablePan = savedSettings.enablePan;
+    controls.enableRotate = savedSettings.enableRotate;
+    controls.enableZoom = savedSettings.enableZoom;
+    controls.minDistance = savedSettings.minDistance;
+    controls.maxDistance = savedSettings.maxDistance;
+    controls.minPolarAngle = savedSettings.minPolarAngle;
+    controls.maxPolarAngle = savedSettings.maxPolarAngle;
+    controls.screenSpacePanning = savedSettings.screenSpacePanning;
+    if (savedSettings.mouseButtons) Object.assign(controls.mouseButtons, savedSettings.mouseButtons);
+    controls.enabled = savedSettings.enabled;
+  } else {
+    controls.enabled = fallbackEnabled;
+  }
+  if (savedTarget) controls.target.copy(savedTarget);
+  controls.update();
+  return true;
+}
+
 async function startWhitePawnGangBattle({ goldRockChallenge = false } = {}) {
   battleVictoryPresentationPending = false;
   if (blackPawnArenaView || !world || !cameraController || !renderer || whitePawnGangCleared) return false;
@@ -1764,6 +1820,7 @@ async function startWhitePawnGangBattle({ goldRockChallenge = false } = {}) {
     cameraUp: camera.up.clone(),
     controlsEnabled: controls?.enabled ?? false,
     controlsTarget: controls?.target?.clone?.() ?? new THREE.Vector3(),
+    cameraControls: captureBattleCameraControls(controls),
     playerPosition: playerModel.position.clone(),
     companionPosition: companionModel.position.clone(),
   };
@@ -1785,6 +1842,7 @@ async function startWhitePawnGangBattle({ goldRockChallenge = false } = {}) {
     controls.update();
   }
   camera.updateProjectionMatrix();
+  configureBattleCameraControls(controls);
 
   activeBattleKind = goldRockChallenge ? "white-pawns-gold-rock" : "white-pawns";
   const makemakeProgress = getWorldPieceStatus(worldStatusDisplay, "makemake");
@@ -1830,6 +1888,7 @@ async function startWhitePawnGangBattle({ goldRockChallenge = false } = {}) {
       })),
     ],
     tipsLines: [
+      "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
       "1. O tabuleiro representa a região A6 até F12 do mapa original.",
       goldRockChallenge
         ? "2. Dê xeque-mate em dez peões brancos diferentes. Cada peão só conta uma vez."
@@ -1907,11 +1966,12 @@ function finishWhitePawnGangBattle(result) {
   restoredCamera.up.copy(saved.cameraUp);
   if (Number.isFinite(saved.cameraFov) && restoredCamera.isPerspectiveCamera) restoredCamera.fov = saved.cameraFov;
   restoredCamera.updateProjectionMatrix();
-  if (cameraController.controls) {
-    cameraController.controls.enabled = saved.controlsEnabled;
-    cameraController.controls.target.copy(saved.controlsTarget);
-    cameraController.controls.update();
-  }
+  restoreBattleCameraControls(
+    cameraController.controls,
+    saved.cameraControls,
+    saved.controlsEnabled,
+    saved.controlsTarget
+  );
   setCameraFollowTarget(cameraController, activeCharacterModel);
   setGameState(GAME_STATES.EXPLORATION);
   setWorldStatusBattleMode(worldStatusDisplay, false);
@@ -1956,6 +2016,7 @@ async function startBlackPawnBattle() {
     cameraUp: camera.up.clone(),
     controlsEnabled: controls?.enabled ?? false,
     controlsTarget: controls?.target?.clone?.() ?? new THREE.Vector3(),
+    cameraControls: captureBattleCameraControls(controls),
     playerPosition: playerModel.position.clone(),
     companionPosition: companionModel.position.clone(),
   };
@@ -1978,6 +2039,7 @@ async function startBlackPawnBattle() {
     controls.update();
   }
   camera.updateProjectionMatrix();
+  configureBattleCameraControls(controls);
 
   activeBattleKind = "pawn";
   const makemakeProgress = getWorldPieceStatus(worldStatusDisplay, "makemake");
@@ -1991,6 +2053,7 @@ async function startBlackPawnBattle() {
     camera,
     renderer,
     viewport,
+    tipsLines: ["Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom."],
     getBattle: () => blackPawnBattleState,
     getLegalMoves: (battle, pieceId) => getBlackPawnBattleLegalMoves(battle, pieceId),
     onTipsDismiss: () => {
@@ -2102,6 +2165,7 @@ async function startBlackBishopBattle() {
     cameraUp: camera.up.clone(),
     controlsEnabled: controls?.enabled ?? false,
     controlsTarget: controls?.target?.clone?.() ?? new THREE.Vector3(),
+    cameraControls: captureBattleCameraControls(controls),
     playerPosition: playerModel.position.clone(),
     companionPosition: companionModel.position.clone(),
   };
@@ -2122,6 +2186,7 @@ async function startBlackBishopBattle() {
     controls.update();
   }
   camera.updateProjectionMatrix();
+  configureBattleCameraControls(controls);
 
   activeBattleKind = "bishop";
   const makemakeProgress = getWorldPieceStatus(worldStatusDisplay, "makemake");
@@ -2148,6 +2213,7 @@ async function startBlackBishopBattle() {
       { id: "black-pawn-y10", characterId: "pawn", primaryColor: 0x202020, accentColor: 0x080808 },
     ],
     tipsLines: [
+      "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
       "1. A arena possui 4×4 casas e dois adversários.",
       "2. Você precisa conseguir 5 xeques-mates consecutivos para vencer. A barra superior mostra seu progresso.",
       "3. Depois de cada xeque-mate, os adversários ainda podem se movimentar e tentar escapar.",
@@ -2379,6 +2445,7 @@ async function startBlackHorsePairBattle() {
     cameraUp: camera.up.clone(),
     controlsEnabled: controls?.enabled ?? false,
     controlsTarget: controls?.target?.clone?.() ?? new THREE.Vector3(),
+    cameraControls: captureBattleCameraControls(controls),
     playerPosition: playerModel.position.clone(),
     companionPosition: companionModel.position.clone(),
   };
@@ -2399,6 +2466,7 @@ async function startBlackHorsePairBattle() {
     controls.update();
   }
   camera.updateProjectionMatrix();
+  configureBattleCameraControls(controls);
 
   activeBattleKind = "horses";
   const makemakeProgress = getWorldPieceStatus(worldStatusDisplay, "makemake");
@@ -2437,6 +2505,7 @@ async function startBlackHorsePairBattle() {
       { id: "black-horse-b-battle", characterId: "knight", primaryColor: 0x181818, accentColor: 0x050505 },
     ],
     tipsLines: [
+      "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
       "1. Arena: a13 até o24 (15 colunas × 12 linhas).",
       "2. Cada cavalo precisa receber 8 xeques-mates. Os contadores são independentes.",
       "3. Casas e lagos reproduzem os obstáculos do mapa original e bloqueiam movimento, captura e poderes.",
@@ -2523,11 +2592,12 @@ function finishBlackHorsePairBattle(result) {
   restoredCamera.up.copy(saved.cameraUp);
   if (Number.isFinite(saved.cameraFov) && restoredCamera.isPerspectiveCamera) restoredCamera.fov = saved.cameraFov;
   restoredCamera.updateProjectionMatrix();
-  if (cameraController.controls) {
-    cameraController.controls.enabled = saved.controlsEnabled;
-    cameraController.controls.target.copy(saved.controlsTarget);
-    cameraController.controls.update();
-  }
+  restoreBattleCameraControls(
+    cameraController.controls,
+    saved.cameraControls,
+    saved.controlsEnabled,
+    saved.controlsTarget
+  );
   setCameraFollowTarget(cameraController, activeCharacterModel);
   setGameState(GAME_STATES.EXPLORATION);
   setWorldStatusBattleMode(worldStatusDisplay, false);
@@ -2588,11 +2658,12 @@ function finishBlackBishopBattle(result) {
   restoredCamera.up.copy(saved.cameraUp);
   if (Number.isFinite(saved.cameraFov) && restoredCamera.isPerspectiveCamera) restoredCamera.fov = saved.cameraFov;
   restoredCamera.updateProjectionMatrix();
-  if (cameraController.controls) {
-    cameraController.controls.enabled = saved.controlsEnabled;
-    cameraController.controls.target.copy(saved.controlsTarget);
-    cameraController.controls.update();
-  }
+  restoreBattleCameraControls(
+    cameraController.controls,
+    saved.cameraControls,
+    saved.controlsEnabled,
+    saved.controlsTarget
+  );
   setCameraFollowTarget(cameraController, activeCharacterModel);
   setGameState(GAME_STATES.EXPLORATION);
   setWorldStatusBattleMode(worldStatusDisplay, false);
@@ -3112,11 +3183,12 @@ function finishBlackPawnBattle(result) {
   if (Number.isFinite(saved.cameraFov) && camera.isPerspectiveCamera) camera.fov = saved.cameraFov;
   camera.updateProjectionMatrix();
 
-  if (cameraController.controls) {
-    cameraController.controls.enabled = saved.controlsEnabled;
-    cameraController.controls.target.copy(saved.controlsTarget);
-    cameraController.controls.update();
-  }
+  restoreBattleCameraControls(
+    cameraController.controls,
+    saved.cameraControls,
+    saved.controlsEnabled,
+    saved.controlsTarget
+  );
   setCameraFollowTarget(cameraController, activeCharacterModel);
   setGameState(GAME_STATES.EXPLORATION);
   setWorldStatusBattleMode(worldStatusDisplay, false);
@@ -3862,7 +3934,8 @@ function animate() {
     }
   }
 
-  if (!blackPawnArenaView) updateWorldCamera(cameraController, deltaTime);
+  if (blackPawnArenaView) cameraController.controls?.update();
+  else updateWorldCamera(cameraController, deltaTime);
   if (dialogueTensionLevel > 0 && !blackPawnArenaView && cameraController?.camera) {
     const shake = dialogueTensionLevel;
     cameraController.camera.rotation.z += Math.sin(dialogueShakeTime * 31) * 0.0012 * shake;
