@@ -158,6 +158,10 @@ export function createBattle({
     castlingRights: castlingRights ? structuredClone(castlingRights) : null,
     metadata: {
       ...metadata,
+      // Snapshot imutável das casas de início da batalha, usado em todas as rodadas.
+      initialPiecePositions: metadata.initialPiecePositions ?? Object.fromEntries(
+        clonePieces(pieces).map((piece) => [piece.id, piece.position])
+      ),
       makemakeAura: createMakemakeAuraState(metadata.makemakeAura),
       participantCharacterIds,
       timeContributionSeconds,
@@ -187,15 +191,22 @@ export function resetBattleFormation(battle, {
     .filter((square) => !blocked.has(square));
   const occupied = new Set(blocked);
 
-  // Mantém protagonistas e todos os aliados exatamente nas casas atuais.
-  // Somente inimigos ativos e não protegidos entram no sorteio.
+  // Protagonistas e aliados retornam às casas em que começaram a batalha.
+  // Inimigos protegidos permanecem na posição atual; os demais são sorteados.
+  const initialPositions = battle.metadata?.initialPiecePositions ?? {};
   const friendlyPieces = battle.pieces.filter((piece) =>
     piece.status === "active" && !enemyIds.has(piece.id)
   );
   const protectedEnemyPieces = battle.pieces.filter((piece) =>
     piece.status === "active" && enemyIds.has(piece.id) && protectedIds.has(piece.id)
   );
-  for (const piece of [...friendlyPieces, ...protectedEnemyPieces]) {
+  const friendlyPositions = new Map();
+  for (const piece of friendlyPieces) {
+    const initialPosition = initialPositions[piece.id] ?? piece.position;
+    if (initialPosition) friendlyPositions.set(piece.id, initialPosition);
+    if (initialPosition) occupied.add(initialPosition);
+  }
+  for (const piece of protectedEnemyPieces) {
     if (piece.position) occupied.add(piece.position);
   }
 
@@ -248,6 +259,9 @@ export function resetBattleFormation(battle, {
   }
 
   const nextPieces = battle.pieces.map((piece) => {
+    if (friendlyPositions.has(piece.id)) {
+      return { ...piece, position: friendlyPositions.get(piece.id) };
+    }
     if (!enemyPositions.has(piece.id)) return piece;
     const attributes = piece.type === PIECE_TYPES.PAWN
       ? {
