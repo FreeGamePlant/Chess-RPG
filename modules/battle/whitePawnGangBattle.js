@@ -53,7 +53,7 @@ function finalize(battle) {
   const result = getResult(battle);
   return { ...battle, result, status: result === WHITE_PAWN_BATTLE_RESULT.ACTIVE
     ? BATTLE_STATUS.ACTIVE
-    : result === WHITE_PAWN_BATTLE_RESULT.DEFEAT ? BATTLE_STATUS.ABANDONED : BATTLE_STATUS.CHECKMATE,
+    : result === WHITE_PAWN_BATTLE_RESULT.DEFEAT ? BATTLE_STATUS.ABANDONED : BATTLE_STATUS.ELIMINATION,
     metadata: { ...battle.metadata, eliminationProgress: { count: countCapturedEnemies(battle), required: ENEMY_COORDINATES.length } } };
 }
 
@@ -67,7 +67,7 @@ export function createWhitePawnGangBattle({ makemakeAura = null, now } = {}) {
       enemyPieceIds: ENEMY_COORDINATES.map(([coordinate]) => `white-pawn-guard-${coordinate}`),
       arenaId: "white-pawn-gang-arena",
       boardSize: { columns: 6, rows: 7 },
-      durationSeconds: 240,
+      timeContributionSeconds: 60,
       makemakeAura: makemakeAura ?? undefined,
       eliminationProgress: { count: 0, required: ENEMY_COORDINATES.length },
     },
