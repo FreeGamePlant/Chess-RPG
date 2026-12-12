@@ -22,6 +22,14 @@ const OBSTACLES = Object.freeze([
   { square: "g16", mapCoordinate: "g16", type: "mountain" },
 ]);
 const ENEMIES = Object.freeze(["black-horse-a-battle", "black-horse-b-battle"]);
+
+// Esta arena usa coordenadas do mapa (a13-o24), fora do tabuleiro padrão
+// a1-h8 validado por createPiece(). Mantemos a validação global intacta e
+// adaptamos apenas as peças desta arena.
+function createArenaPiece(data) {
+  const piece = createPiece({ ...data, position: null });
+  return { ...piece, position: data.position, status: "active" };
+}
 const isArenaSquare = (square) => typeof square === "string" &&
   /^[a-o](1[3-9]|2[0-4])$/.test(square) && !OBSTACLES.some((obstacle) => obstacle.square === square);
 const FILE_INDEX = new Map([...FILES].map((file, index) => [file, index]));
@@ -104,15 +112,15 @@ function countMates(battle, targetId, newlyMated) {
 }
 function createInitialPieces() {
   return [
-    createPiece({ id: ENEMIES[0], type: PIECE_TYPES.KNIGHT, color: PIECE_COLORS.BLACK,
+    createArenaPiece({ id: ENEMIES[0], type: PIECE_TYPES.KNIGHT, color: PIECE_COLORS.BLACK,
       position: "f20", name: "Cavalo Preto A",
       attributes: { mapCoordinate: "f20", storedXP: 371, storedGCC: 15, arenaId: "black-horse-pair-a13-o24" } }),
-    createPiece({ id: ENEMIES[1], type: PIECE_TYPES.KNIGHT, color: PIECE_COLORS.BLACK,
+    createArenaPiece({ id: ENEMIES[1], type: PIECE_TYPES.KNIGHT, color: PIECE_COLORS.BLACK,
       position: "i23", name: "Cavalo Preto B",
       attributes: { mapCoordinate: "i23", storedXP: 371, storedGCC: 15, arenaId: "black-horse-pair-a13-o24" } }),
-    createPiece({ id: "joker-pawn-battle", type: PIECE_TYPES.JESTER, color: PIECE_COLORS.WHITE,
+    createArenaPiece({ id: "joker-pawn-battle", type: PIECE_TYPES.JESTER, color: PIECE_COLORS.WHITE,
       position: "d14", name: "Joker Pawn", attributes: { characterId: "joker-pawn", arenaId: "black-horse-pair-a13-o24" } }),
-    createPiece({ id: "makemake-battle", type: PIECE_TYPES.MAGICIAN, color: PIECE_COLORS.WHITE,
+    createArenaPiece({ id: "makemake-battle", type: PIECE_TYPES.MAGICIAN, color: PIECE_COLORS.WHITE,
       position: "e14", name: "Makemake", attributes: { characterId: "makemake", arenaId: "black-horse-pair-a13-o24" } }),
   ];
 }
