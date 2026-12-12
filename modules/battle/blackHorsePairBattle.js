@@ -1,0 +1,206 @@
+// Batalha conjunta dos Cavalos Pretos f20 e i23.
+// O tabuleiro preserva a região original a13-o24 e seus obstáculos do mapa.
+import { PIECE_TYPES, PIECE_COLORS, createPiece, getPieceById, getActivePieces } from "../chess/pieces.js";
+import { getPseudoLegalMoves } from "../chess/movement.js?v=magicianMovement02";
+import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=abilities08";
+import { createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, BATTLE_STATUS, skipBattleTurn } from "./battleSystem.js?v=horsePairBattle01";
+
+const FILES = "abcdefghijklmno";
+const RANKS = Object.freeze(Array.from({ length: 12 }, (_, index) => String(index + 13)));
+const HOUSE_SQUARES = Object.freeze([
+  "h13","m13","n13","o13","h14","j16","k16","l16","m16",
+  "f18","g18","h18","i18","o18","l19","o19","o20",
+  "f21","g21","h21","i21","o21","f22","g22","h22","i22","j22",
+]);
+const LAKE_SQUARES = Object.freeze([
+  "a13","c13","f13","g13","a14","c14","f14","a15","c15","f15","g15","h15","i15","j15","k15","l15","m15","n15","o15",
+  "a16","c16","f16","h16","n16","o16","a17","c17","f17","g17","h17","i17","o17",
+  "a18","c18","a19","c19","a20","c20","a21","c21","a22","c22","n22","o22",
+]);
+const OBSTACLES = Object.freeze([
+  ...HOUSE_SQUARES.map((square) => ({ square, mapCoordinate: square, type: "house" })),
+  ...LAKE_SQUARES.map((square) => ({ square, mapCoordinate: square, type: "lake" })),
+]);
+const ENEMIES = Object.freeze(["black-horse-a-battle", "black-horse-b-battle"]);
+const isArenaSquare = (square) => typeof square === "string" &&
+  /^[a-o](1[3-9]|2[0-4])$/.test(square) && !OBSTACLES.some((obstacle) => obstacle.square === square);
+const movesFor = (pieces, id) => getPseudoLegalMoves(pieces, id).filter(isArenaSquare);
+
+export const BLACK_HORSE_PAIR_RESULT = Object.freeze({
+  ACTIVE: "active", CHECKMATE: "checkmate", ELIMINATION: "elimination", TIMEOUT: "timeout", DEFEAT: "defeat",
+});
+
+function isThreatened(battle, target, position = target.position) {
+  const pieces = battle.pieces
+    .filter((piece) => !(piece.color === PIECE_COLORS.WHITE && piece.status === "active" && piece.position === position))
+    .map((piece) => piece.id === target.id ? { ...piece, position } : piece);
+  const simulated = { ...battle, pieces };
+  return pieces.some((piece) => piece.color === PIECE_COLORS.WHITE && piece.status === "active" &&
+    filterMakemakeAbilityRestrictions(simulated, piece.id, movesFor(pieces, piece.id)).includes(position));
+}
+function getSafeMoves(battle, target) {
+  if (!target || target.status !== "active") return [];
+  return filterMakemakeAbilityRestrictions(battle, target.id, movesFor(battle.pieces, target.id))
+    .filter((destination) => !isThreatened(battle, target, destination));
+}
+function isMated(battle, target) {
+  return target?.status === "active" && isThreatened(battle, target) && getSafeMoves(battle, target).length === 0;
+}
+function getProgress(battle, id) {
+  return battle.metadata?.checkmateProgress?.[id] ?? { count: 0, required: 8 };
+}
+function countMates(battle, targetId, newlyMated) {
+  if (!newlyMated) return battle;
+  const current = getProgress(battle, targetId);
+  return {
+    ...battle,
+    metadata: {
+      ...battle.metadata,
+      checkmateProgress: {
+        ...battle.metadata.checkmateProgress,
+        [targetId]: { ...current, count: Math.min(8, current.count + 1) },
+      },
+    },
+  };
+}
+function createInitialPieces() {
+  return [
+    createPiece({ id: ENEMIES[0], type: PIECE_TYPES.KNIGHT, color: PIECE_COLORS.BLACK,
+      position: "f20", name: "Cavalo Preto A",
+      attributes: { mapCoordinate: "f20", storedXP: 371, storedGCC: 15, arenaId: "black-horse-pair-a13-o24" } }),
+    createPiece({ id: ENEMIES[1], type: PIECE_TYPES.KNIGHT, color: PIECE_COLORS.BLACK,
+      position: "i23", name: "Cavalo Preto B",
+      attributes: { mapCoordinate: "i23", storedXP: 371, storedGCC: 15, arenaId: "black-horse-pair-a13-o24" } }),
+    createPiece({ id: "joker-pawn-battle", type: PIECE_TYPES.JESTER, color: PIECE_COLORS.WHITE,
+      position: "d14", name: "Joker Pawn", attributes: { characterId: "joker-pawn", arenaId: "black-horse-pair-a13-o24" } }),
+    createPiece({ id: "makemake-battle", type: PIECE_TYPES.MAGICIAN, color: PIECE_COLORS.WHITE,
+      position: "e14", name: "Makemake", attributes: { characterId: "makemake", arenaId: "black-horse-pair-a13-o24" } }),
+  ];
+}
+function finalize(battle) {
+  const a = getPieceById(battle.pieces, ENEMIES[0]);
+  const b = getPieceById(battle.pieces, ENEMIES[1]);
+  const aCaptured = a?.status === "captured";
+  const bCaptured = b?.status === "captured";
+  const progress = battle.metadata.checkmateProgress;
+  const result = [a, b].some((piece) => piece?.status === "captured" && piece.color === PIECE_COLORS.BLACK)
+    ? aCaptured && bCaptured ? BLACK_HORSE_PAIR_RESULT.ELIMINATION : BLACK_HORSE_PAIR_RESULT.ACTIVE
+    : progress[ENEMIES[0]].count >= 8 && progress[ENEMIES[1]].count >= 8
+      ? BLACK_HORSE_PAIR_RESULT.CHECKMATE
+      : BLACK_HORSE_PAIR_RESULT.ACTIVE;
+  return {
+    ...battle, result,
+    status: result === BLACK_HORSE_PAIR_RESULT.ACTIVE ? BATTLE_STATUS.ACTIVE
+      : result === BLACK_HORSE_PAIR_RESULT.DEFEAT ? BATTLE_STATUS.ABANDONED
+      : result === BLACK_HORSE_PAIR_RESULT.ELIMINATION ? BATTLE_STATUS.ELIMINATION : BATTLE_STATUS.CHECKMATE,
+    metadata: {
+      ...battle.metadata,
+      checkmateProgress: progress,
+      enemyPieceIds: ENEMIES,
+      defeatedHorseIds: ENEMIES.filter((id) => getPieceById(battle.pieces, id)?.status === "captured"),
+    },
+  };
+}
+function isPlayerDefeated(battle) {
+  return ["joker-pawn-battle", "makemake-battle"].some((id) => getPieceById(battle.pieces, id)?.status === "captured");
+}
+
+export function createBlackHorsePairBattle({ makemakeAura = null, now } = {}) {
+  const battle = createBattle({
+    id: "black-horse-pair-a13-o24",
+    pieces: createInitialPieces(),
+    firstTurn: PIECE_COLORS.WHITE,
+    metadata: {
+      participantCharacterIds: ["joker-pawn", "makemake"],
+      arenaId: "black-horse-pair-a13-o24",
+      boardSize: { columns: 15, rows: 12 },
+      durationSeconds: 180,
+      makemakeAura: makemakeAura ?? undefined,
+      enemyPieceIds: ENEMIES,
+      checkmateProgress: {
+        [ENEMIES[0]]: { count: 0, required: 8 },
+        [ENEMIES[1]]: { count: 0, required: 8 },
+      },
+    },
+  });
+  if (Number.isFinite(now)) {
+    battle.metadata.timerStartedAt = now;
+    battle.metadata.timerDeadline = now + 180_000;
+  }
+  return {
+    ...battle, result: BLACK_HORSE_PAIR_RESULT.ACTIVE,
+    board: {
+      files: FILES, ranks: RANKS, size: { columns: 15, rows: 12 },
+      mapArea: { from: "a13", to: "o24" },
+      obstacles: OBSTACLES,
+    },
+  };
+}
+
+export function getBlackHorsePairBattleLegalMoves(battle, pieceId) {
+  if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) return [];
+  const piece = getPieceById(battle.pieces, pieceId);
+  if (!piece || piece.color !== battle.turn || piece.status !== "active") return [];
+  return filterMakemakeAbilityRestrictions(battle, pieceId, movesFor(battle.pieces, pieceId));
+}
+function updateMateCounters(before, after, playerMove) {
+  if (!playerMove) return after;
+  let next = after;
+  for (const id of ENEMIES) {
+    const target = getPieceById(next.pieces, id);
+    const wasMated = isMated(before, getPieceById(before.pieces, id));
+    const nowMated = isMated(next, target);
+    next = countMates(next, id, nowMated && !wasMated);
+  }
+  return next;
+}
+export function playBlackHorsePairBattleMove(battle, pieceId, destination, options = {}) {
+  if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) throw new Error("A batalha dos Cavalos Pretos não está ativa.");
+  if (!isArenaSquare(destination)) throw new Error("O destino está fora da arena ou bloqueado por uma construção/laguinho.");
+  if (!getBlackHorsePairBattleLegalMoves(battle, pieceId).includes(destination)) throw new Error("Movimento inválido ou bloqueado.");
+  const moved = performBattleMove(battle, pieceId, destination, options);
+  const released = releaseMakemakeEffectsAfterMove(moved, pieceId);
+  const next = updateMateCounters(battle, released, battle.turn === PIECE_COLORS.WHITE);
+  const finalized = finalize(next);
+  if (isPlayerDefeated(finalized)) return { ...finalized, result: BLACK_HORSE_PAIR_RESULT.DEFEAT, status: BATTLE_STATUS.ABANDONED };
+  return finalized;
+}
+export function playBlackHorsePairMakemakeAbility(battle, abilityId, params = {}) {
+  if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) throw new Error("A batalha dos Cavalos Pretos não está ativa.");
+  const destinations = [params.destination, ...(params.destinations ?? [])].filter(Boolean);
+  if (destinations.some((square) => !isArenaSquare(square))) throw new Error("O poder não pode ocupar obstáculos ou sair da arena.");
+  const next = performMakemakeAbility(battle, abilityId, params);
+  const counted = updateMateCounters(battle, next, true);
+  const finalized = finalize(counted);
+  if (isPlayerDefeated(finalized)) return { ...finalized, result: BLACK_HORSE_PAIR_RESULT.DEFEAT, status: BATTLE_STATUS.ABANDONED };
+  return finalized;
+}
+export function chooseBlackHorsePairBotMove(battle) {
+  if (!battle || battle.turn !== PIECE_COLORS.BLACK || battle.status !== BATTLE_STATUS.ACTIVE) return null;
+  const options = ENEMIES.flatMap((id) => {
+    const horse = getPieceById(battle.pieces, id);
+    if (!horse || horse.status !== "active" || isMated(battle, horse)) return [];
+    return filterMakemakeAbilityRestrictions(battle, id, movesFor(battle.pieces, id)).map((destination) => ({
+      pieceId: id, destination,
+      capture: battle.pieces.some((piece) => piece.status === "active" &&
+        piece.color === PIECE_COLORS.WHITE && piece.position === destination),
+    }));
+  });
+  if (!options.length) return null;
+  return options.find((option) => option.capture) ?? options[Math.floor(Math.random() * options.length)];
+}
+export function updateBlackHorsePairBattleTimer(battle, now) {
+  const updated = updateBattleTimer(battle, now);
+  return updated.status === BATTLE_STATUS.TIME_EXPIRED
+    ? { ...updated, result: BLACK_HORSE_PAIR_RESULT.TIMEOUT } : updated;
+}
+export function getBlackHorsePairBattleTimer(battle, now) {
+  return getBattleTimerSnapshot(battle, now);
+}
+export function skipBlackHorsePairBattleTurn(battle, reason = "no-legal-moves") {
+  const skipped = skipBattleTurn(battle, reason);
+  return finalize(skipped);
+}
+export function getBlackHorsePairBattleActivePieces(battle) {
+  return getActivePieces(battle.pieces);
+}
