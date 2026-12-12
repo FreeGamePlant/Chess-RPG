@@ -108,7 +108,8 @@ export function createStandardChessPieceModel(THREE, type, options = {}) {
     add(new THREE.BoxGeometry(0.29,0.09,0.09),accentMaterial,0,1.24,0);
   }
   // O bispo deve se destacar claramente das demais peças tradicionais.
-  if (["bishop", "rook", "horse"].includes(type)) model.scale.setScalar(1.5);
+  if (type === "bishop") model.scale.set(1.5, 1.8, 1.5);
+  else if (["rook", "horse"].includes(type)) model.scale.setScalar(1.5);
   model.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
   return model;
 }
