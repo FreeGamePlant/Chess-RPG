@@ -39,7 +39,7 @@ import { createItemCatalog, createItemDefinition, getItemCatalogSnapshot, getIte
 import { addInventoryItem, countInventoryItem, getInventoryWeight, removeInventoryItem, setItemStackUpgradeLevel, getItemStackUpgradeLevel, ensureCharacterInventory } from "./modules/inventory/inventory.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
 import { createGameAudioEvents } from "./modules/audio/audioEvents.js";
-import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattleTimer, skipBattleTurn } from "./modules/battle/battleSystem.js?v=battleRounds06";
+import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattleTimer, skipBattleTurn } from "./modules/battle/battleSystem.js?v=battleRounds07";
 import { BATTLE_TYPES } from "./modules/battle/combat.js?v=pawnEdgeFlip02";
 import {
   createBlackPawnBattle,
@@ -50,7 +50,7 @@ import {
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js?v=mateAnimationSync06";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=battleVisualParity03";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=roundAnimationSequence04";
 import {
   createWhitePawnGangBattle, getWhitePawnGangBattleLegalMoves,
   playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
