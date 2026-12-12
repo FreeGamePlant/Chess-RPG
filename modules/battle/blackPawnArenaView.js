@@ -176,7 +176,7 @@ export function createBlackPawnArenaView(THREE, {
       );
       door.position.set(0, 0.31, 0.64);
       decoration.add(body, roof, door);
-    } else {
+    } else if (obstacle.type === "lake") {
       const water = new THREE.Mesh(
         new THREE.BoxGeometry(1.82, 0.09, 1.82),
         new THREE.MeshStandardMaterial({ color: 0x277da1, emissive: 0x0c3449, emissiveIntensity: 0.5, roughness: 0.28, metalness: 0.12 })
@@ -189,6 +189,18 @@ export function createBlackPawnArenaView(THREE, {
       ripple.rotation.x = Math.PI / 2;
       ripple.position.y = 0.1;
       decoration.add(water, ripple);
+    } else {
+      const mountain = new THREE.Mesh(
+        new THREE.ConeGeometry(0.86, 1.35, 5),
+        makeMaterial(THREE, 0x78966f)
+      );
+      mountain.position.y = 0.66;
+      const snow = new THREE.Mesh(
+        new THREE.ConeGeometry(0.32, 0.48, 5),
+        makeMaterial(THREE, 0xe8eadb)
+      );
+      snow.position.y = 1.13;
+      decoration.add(mountain, snow);
     }
     decoration.traverse((child) => { child.castShadow = true; child.receiveShadow = true; });
     group.add(decoration);
