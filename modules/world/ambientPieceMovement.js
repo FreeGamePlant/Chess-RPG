@@ -199,6 +199,7 @@ function finishMove(session, piece, move) {
   if (!completed) {
     // A reserva pode ter sido invalidada por uma troca de estado no mesmo frame.
     // Nunca deixe o modelo avançar enquanto o registro continua na casa anterior.
+    cancelTileMove(session.tileOccupancy, piece.id);
     const originKey = getTileKey(session.tileOccupancy, move.start);
     if (originKey) teleportTileOccupant(session.tileOccupancy, piece.id, originKey);
     piece.model.position.copy(move.start);
