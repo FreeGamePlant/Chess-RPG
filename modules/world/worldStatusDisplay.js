@@ -102,12 +102,15 @@ function installStyles(document) {
     }
     .chess-rpg-bando-slot__name { top:6px; color:#fff0bd; font-size:7px; overflow-wrap:anywhere; }
     .chess-rpg-bando-slot__level { top:24px; color:#d6c0ff; font-size:6px; }
-    .chess-rpg-bando-slot__rename {
-      position:absolute; z-index:3; left:5px; right:5px; bottom:6px;
+    .chess-rpg-bando-slot__rename,.chess-rpg-bando-slot__controller {
+      position:absolute; z-index:3; left:5px; right:5px;
       min-height:27px; border:1px solid #a98bd8; background:#202838;
       color:#e8dcff; font:6px/1.4 "Press Start 2P",monospace; cursor:pointer;
     }
-    .chess-rpg-bando-slot__rename:disabled { opacity:.4; cursor:not-allowed; }
+    .chess-rpg-bando-slot__rename { bottom:38px; }
+    .chess-rpg-bando-slot__controller { bottom:6px; border-color:#78a9c8; color:#d9f0ff; }
+    .chess-rpg-bando-slot__rename:disabled,.chess-rpg-bando-slot__controller:disabled { opacity:.4; cursor:not-allowed; }
+    .chess-rpg-bando-slot__controller[hidden] { display:none; }
     .chess-rpg-bando-empty {
       grid-column:1/-1; padding:18px; border:2px dashed rgba(169,139,216,.45);
       color:#b9bdc8; text-align:center; line-height:2;
@@ -115,7 +118,7 @@ function installStyles(document) {
     @media (max-width:520px) {
       .chess-rpg-bando-panel { top:68px; left:8px; width:calc(100vw - 16px); padding:10px; }
       .chess-rpg-bando-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-      .chess-rpg-bando-slot { min-height:145px; }
+      .chess-rpg-bando-slot { min-height:180px; }
     }
     .chess-rpg-character-button {
       min-width: 48px; min-height: 46px; padding: 7px 10px;
@@ -303,7 +306,7 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   bandoHeader.className = "chess-rpg-bando-panel__header";
   const bandoTitle = document.createElement("h2");
   bandoTitle.className = "chess-rpg-bando-panel__title";
-  bandoTitle.textContent = "BANDO";
+  bandoTitle.textContent = "BANDO • 0 CONTROLES";
   const bandoCloseButton = document.createElement("button");
   bandoCloseButton.type = "button";
   bandoCloseButton.className = "chess-rpg-bando-panel__close";
@@ -729,7 +732,7 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   const display = {
     THREE, root, camera, renderer, hud, currency, amount, followers, followersAmount,
     characterButton, characterPanel, setPanelOpen, inventoryButton, inventoryPanel, setInventoryPanelOpen, statNodes,
-    bandoButton, bandoPanel, bandoGrid, bandoPreviewLayer, setBandoPanelOpen,
+    bandoButton, bandoPanel, bandoTitle, bandoGrid, bandoPreviewLayer, setBandoPanelOpen,
     bandoMembers: [], bandoSlots: new Map(), bandoPreviewRenderer: null,
     bandoPreviewScene: null, bandoPreviewCamera: null, bandoPreviewLight: null,
     slotsValue, slotsCostValue, upgradeSlotsButton, upgradeMessage,
@@ -830,10 +833,18 @@ function syncBandoSlots(display) {
         event.stopPropagation();
         display.onRenameBandoMember?.(member.id);
       });
-      element.append(name, level, rename);
+      const controller = display.root.ownerDocument.createElement("button");
+      controller.type = "button";
+      controller.className = "chess-rpg-bando-slot__controller";
+      controller.textContent = "IA • SEM CONTROLE";
+      controller.addEventListener("click", (event) => {
+        event.stopPropagation();
+        display.onAssignBandoController?.(member.id);
+      });
+      element.append(name, level, rename, controller);
       display.bandoGrid.appendChild(element);
       const model = createBandoPreview(display, member);
-      slot = { element, name, level, rename, model, source: member.object };
+      slot = { element, name, level, rename, controller, model, source: member.object };
       display.bandoSlots.set(member.id, slot);
     } else if (slot.source !== member.object) {
       display.bandoPreviewScene?.remove(slot.model);
@@ -845,6 +856,10 @@ function syncBandoSlots(display) {
     const canRename = member.id !== "joker-pawn" && member.id !== "makemake";
     slot.rename.disabled = !canRename;
     slot.rename.textContent = canRename ? "RENOMEAR" : "NOME FIXO";
+    slot.controller.hidden = (Number(member.controllerCount) || 0) < 2;
+    slot.controller.textContent = member.controllerNumber
+      ? `CONTROLE ${member.controllerNumber}`
+      : "IA • SEM CONTROLE";
     slot.element.dataset.characterId = member.id;
   }
   // Mantém o canvas como primeiro filho, atrás dos cartões e dos nomes.
@@ -868,10 +883,21 @@ export function setWorldBandoMembers(display, members) {
         name: String(member.name ?? member.id),
         level: Math.max(1, Math.floor(Number(member.level) || 1)),
         object: member.object,
+        controllerNumber: Math.max(0, Math.floor(Number(member.controllerNumber) || 0)),
+        controllerCount: Math.max(0, Math.floor(Number(member.controllerCount) || 0)),
       }))
     : [];
+  const controllerCount = display.bandoMembers.reduce((count, member) =>
+    Math.max(count, member.controllerCount), 0);
+  display.bandoTitle.textContent = `BANDO • ${controllerCount} ${controllerCount === 1 ? "CONTROLE" : "CONTROLES"}`;
   if (!display.bandoPanel.hidden) syncBandoSlots(display);
   return display.bandoMembers.length;
+}
+
+export function setWorldStatusBandoControllerHandler(display, handler) {
+  validate(display);
+  display.onAssignBandoController = typeof handler === "function" ? handler : null;
+  return Boolean(display.onAssignBandoController);
 }
 
 function renderBandoPreviews(display) {
