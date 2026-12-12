@@ -3446,6 +3446,8 @@ function addPartyAlliesToBattle(battle) {
 
     const type = member.id.includes("horse") ? "knight"
       : member.id.includes("bishop") ? "bishop" : "pawn";
+    const characterModelId = type === "knight" ? "horse" : type;
+    const isDarkAlly = member.id.startsWith("black-");
     const pieceId = `party-${member.id}-battle`;
     const piece = {
       id: pieceId,
@@ -3457,6 +3459,9 @@ function addPartyAlliesToBattle(battle) {
       capturedBy: null,
       attributes: {
         characterId: member.id,
+        characterModelId,
+        primaryColor: isDarkAlly ? 0x181818 : 0xe9e5dc,
+        accentColor: isDarkAlly ? 0x050505 : 0xb8b0a2,
         arenaId: battle.metadata?.arenaId ?? battle.id,
         isPartyAlly: true,
         ...(type === "pawn" ? { movementDirection: 1, hasReversedDirection: false } : {}),
