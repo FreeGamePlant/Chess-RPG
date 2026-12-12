@@ -297,6 +297,9 @@ function resetFormationAfterMate(battle, newlyMatedIds, winningPieceId) {
     metadata: {
       ...rewardedBattle.metadata,
       battleRound: (battle.metadata.battleRound ?? 1) + 1,
+      roundTransitionFromPositions: Object.fromEntries(
+        battle.pieces.filter((piece) => piece.status === "active").map((piece) => [piece.id, piece.position])
+      ),
       preVictoryNotice: notice,
     },
     lastEvaluation,
