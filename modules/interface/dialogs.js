@@ -243,6 +243,21 @@ export function createDialogSystem(options = {}) {
     },
   };
 
+  function rememberChoiceSpeaker(choice) {
+    const label = String(choice?.label ?? "").trim();
+    const separator = label.indexOf(":");
+    const speakerName = choice?.action
+      ? String(choice.speaker ?? "Joker Pawn").trim()
+      : separator >= 0 ? label.slice(0, separator).trim() : "";
+    if (!speakerName || !system.session) return;
+    const session = system.session;
+    if (session.previousSpeaker &&
+        session.previousSpeaker.toLocaleLowerCase("pt-BR") !== speakerName.toLocaleLowerCase("pt-BR")) {
+      session.previousDifferentSpeaker = session.previousSpeaker;
+    }
+    session.previousSpeaker = speakerName;
+  }
+
   function finishDialogue(result = "closed", closeElement = true) {
     const session = system.session;
     if (!session || session.finished) return false;
@@ -362,6 +377,7 @@ export function createDialogSystem(options = {}) {
         // animação do balão antes de apresentar a reação do próximo personagem.
         const speechDuration = options.onChoice?.(choice, system.session.dialogueId);
         const delay = Number.isFinite(speechDuration) ? Math.max(0, speechDuration) : 0;
+        if (delay > 0) rememberChoiceSpeaker(choice);
         for (const optionButton of system.choicesElement.querySelectorAll("button")) {
           optionButton.disabled = true;
         }
@@ -655,6 +671,7 @@ export function createDialogSystem(options = {}) {
 
   system.finishDialogue = finishDialogue;
   system.moveToNode = moveToNode;
+  system.rememberChoiceSpeaker = rememberChoiceSpeaker;
 
   dialogSystems.add(system);
   return system;
@@ -753,7 +770,8 @@ export function chooseDialogueOption(system, choiceId) {
 
   if (!choice) return false;
 
-  system.options.onChoice?.(choice, session.dialogueId);
+  const speechDuration = system.options.onChoice?.(choice, session.dialogueId);
+  if (Number.isFinite(speechDuration) && speechDuration > 0) system.rememberChoiceSpeaker?.(choice);
   return system.moveToNode(choice.nextId, choice.id);
 }
 
