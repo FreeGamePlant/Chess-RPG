@@ -186,22 +186,33 @@ function createFigure(THREE, options = {}) {
   addMesh(THREE, root, new THREE.SphereGeometry(0.035, 6, 4), eye, "leftEye", [-0.115, 1.46, 0.275]);
   addMesh(THREE, root, new THREE.SphereGeometry(0.035, 10, 8), eye, "rightEye", [0.115, 1.46, 0.275]);
 
-  // Gravata roxa com nó, lâmina central e ponta facetada.
-  addMesh(
+  // Gravata borboleta roxa: duas abas simétricas e um nó central.
+  const bowTieLeft = addMesh(
     THREE, root,
-    new THREE.BoxGeometry(0.14, 0.32, 0.07),
+    new THREE.SphereGeometry(0.115, 8, 6),
     tie,
-    "redTie",
-    [0, 1.06, 0.31]
+    "bowTieLeftWing",
+    [-0.105, 1.055, 0.315]
   );
-  addMesh(
+  bowTieLeft.scale.set(1.12, 0.72, 0.42);
+  bowTieLeft.rotation.z = -0.2;
+  const bowTieRight = addMesh(
     THREE, root,
-    new THREE.ConeGeometry(0.105, 0.19, 4),
+    new THREE.SphereGeometry(0.115, 8, 6),
     tie,
-    "tiePoint",
-    [0, 0.81, 0.31],
-    [Math.PI, 0, 0]
+    "bowTieRightWing",
+    [0.105, 1.055, 0.315]
   );
+  bowTieRight.scale.set(1.12, 0.72, 0.42);
+  bowTieRight.rotation.z = 0.2;
+  const bowTieKnot = addMesh(
+    THREE, root,
+    new THREE.SphereGeometry(0.052, 8, 6),
+    tie,
+    "bowTieKnot",
+    [0, 1.055, 0.345]
+  );
+  bowTieKnot.scale.set(0.85, 1, 0.55);
 
   // Cartola em rig próprio: flutua com Aura e repousa na cabeça quando ela zera.
   const hatRig = new THREE.Group();
