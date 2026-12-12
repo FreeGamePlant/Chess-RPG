@@ -19,7 +19,7 @@ import { parseKingdomCoordinate, formatKingdomCoordinate, getPairedDoorExit, AI_
 export const STATIONARY_MAP_PIECES = Object.freeze([
   // Bispo preto que guarda a passagem da chave.
   "x9",
-  // Torre Preta A permanece imóvel diante do portão trancado.
+  // Torre Preta A (identidade e casa de origem); não deve patrulhar.
   "~7",
   // Grupo de peões brancos que protege o baú do tesouro em b6.
   "a6", "c6", "d6", "b10",
@@ -70,6 +70,10 @@ const DIRECTIONS = Object.freeze([
   [1, 0], [-1, 0], [0, 1], [0, -1],
   [1, 1], [1, -1], [-1, 1], [-1, -1],
 ]);
+
+function isStationaryMapPiece(piece) {
+  return piece?.id === "map-piece-~7" || STATIONARY_MAP_PIECES.includes(piece?.coordinate);
+}
 
 function randomInterval(random) {
   return 10 + random() * 10;
@@ -272,7 +276,7 @@ export function createAmbientPieceMovement(board, tileOccupancy, options = {}) {
       piece.model?.userData?.recruited === true ||
       session.isAllied?.(piece) === true;
     if (allied || !piece.model || (
-      STATIONARY_MAP_PIECES.includes(piece.coordinate) &&
+      isStationaryMapPiece(piece) &&
       piece.model.userData?.ambientMovementEnabled !== true
     )) continue;
     session.timers.set(piece.id, randomInterval(session.random));
@@ -335,8 +339,11 @@ export function updateAmbientPieceMovement(session, deltaTime, options = {}) {
       continue;
     }
     if (!piece.model || !piece.model.parent || !piece.model.visible ||
-        (STATIONARY_MAP_PIECES.includes(piece.coordinate) &&
-         piece.model.userData?.ambientMovementEnabled !== true)) continue;
+        (isStationaryMapPiece(piece) &&
+         piece.model.userData?.ambientMovementEnabled !== true)) {
+      if (isStationaryMapPiece(piece)) cancelAmbientMove(session, piece);
+      continue;
+    }
 
     if (piece.ambientMove) {
       const move = piece.ambientMove;
