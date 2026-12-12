@@ -1016,6 +1016,18 @@ async function createScene() {
       }
 
       const targetCoordinate = String(target.userData?.coordinate ?? "");
+      const isBlackHorseA = targetCoordinate === "f20" && target.userData?.pieceType === "N" && target.userData?.color === "black";
+      const isBlackHorseB = targetCoordinate === "i23" && target.userData?.pieceType === "N" && target.userData?.color === "black";
+      if (isBlackHorseA || isBlackHorseB) {
+        const horseId = isBlackHorseA ? "black-horse-a" : "black-horse-b";
+        dialogueNpcSpeakerModel = target;
+        const foodId = BLACK_HORSE_CONFIG[horseId].foodId;
+        const foodQuantity = getPartyCharacterIds().reduce((total, characterId) =>
+          total + countInventoryItem(characterInventories, characterId, foodId), 0);
+        startDialogue(interfaceUI.dialogs, getBlackHorseDialogue(horseId, blackHorseStoryState, foodQuantity));
+        return;
+      }
+
       const isWhitePawnGuard = target.userData?.pieceType === "P" && target.userData?.color === "white";
       if (isWhitePawnGuard) {
         if (targetCoordinate === "b10") {
