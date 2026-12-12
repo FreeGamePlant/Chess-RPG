@@ -939,7 +939,14 @@ export function createBlackPawnArenaView(THREE, {
     const tentacle = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.09, 7, false),
       new THREE.MeshStandardMaterial({ color: 0xff8a24, emissive: 0xc94f08, emissiveIntensity: 1.2, transparent: true }));
     group.add(tentacle);
-    abilityVisuals.push({ kind: "throw", model, tentacle,
+    const wrap = new THREE.Mesh(
+      new THREE.TorusGeometry(0.42, 0.09, 8, 20),
+      new THREE.MeshStandardMaterial({ color: 0xff9a32, emissive: 0xd65a08, emissiveIntensity: 1.25, transparent: true })
+    );
+    wrap.position.set(origin.x, 0.52, origin.z);
+    wrap.rotation.x = Math.PI / 2;
+    group.add(wrap);
+    abilityVisuals.push({ kind: "throw", model, tentacle, wrap,
       from: new THREE.Vector3(origin.x, 0, origin.z),
       to: new THREE.Vector3(destination.x, 0, destination.z), elapsed: 0, duration: 1.15 });
   }
@@ -964,6 +971,9 @@ export function createBlackPawnArenaView(THREE, {
           effect.model.position.y = Math.sin(flight * Math.PI) * 0.95;
         }
         effect.tentacle.material.opacity = Math.max(0, 1 - p);
+        effect.wrap.position.set(effect.model.position.x, 0.52 + effect.model.position.y, effect.model.position.z);
+        effect.wrap.rotation.z += dt * 5;
+        effect.wrap.material.opacity = Math.max(0, 1 - p);
       }
       if (p >= 1) {
         if (effect.kind === "trick") {
@@ -973,6 +983,7 @@ export function createBlackPawnArenaView(THREE, {
         } else {
           effect.model.position.copy(effect.to); effect.model.position.y = 0;
           effect.tentacle.geometry.dispose(); effect.tentacle.material.dispose(); group.remove(effect.tentacle);
+          effect.wrap.geometry.dispose(); effect.wrap.material.dispose(); group.remove(effect.wrap);
         }
         abilityVisuals.splice(i, 1);
       }
@@ -1285,6 +1296,7 @@ export function createBlackPawnArenaView(THREE, {
     for (const effect of abilityVisuals) {
       if (effect.smoke) { effect.smoke.geometry.dispose(); effect.smoke.material.dispose(); group.remove(effect.smoke); }
       if (effect.tentacle) { effect.tentacle.geometry.dispose(); effect.tentacle.material.dispose(); group.remove(effect.tentacle); }
+      if (effect.wrap) { effect.wrap.geometry.dispose(); effect.wrap.material.dispose(); group.remove(effect.wrap); }
     }
     abilityVisuals.length = 0;
     if (prisonMarker) group.remove(prisonMarker);
