@@ -16,7 +16,7 @@ import {
 import {
   BATTLE_TYPES,
   resolveCombatMove,
-} from "./combat.js?v=customArenaCoords02";
+} from "./combat.js?v=pawnArenaEdge01";
 import { evaluateChessMove } from "./moveEvaluation.js?v=tacticalWarnings03";
 import { createMakemakeAuraState, restoreMakemakeAuraForCapture } from "./makemakeAura.js?v=auraSystem03";
 
@@ -349,6 +349,7 @@ export function performBattleMove(
     castlingRights: battle.castlingRights,
     legalMoves: options.legalMoves ?? null,
     allowCustomCoordinates: options.allowCustomCoordinates === true,
+    boardRanks: battle.board?.ranks ?? null,
   });
 
   if (options.onAudioEvent !== undefined && typeof options.onAudioEvent !== "function") {
