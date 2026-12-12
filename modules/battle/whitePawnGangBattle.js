@@ -90,8 +90,7 @@ function finalizeGoldRockBattle(battle) {
       },
     }, newlyMatedIds.length);
     progressed = progress.count >= progress.required ? prepared : resetBattleFormation(prepared, {
-      playerStartPositions: { "joker-pawn-battle": "d6", "makemake-battle": "e6" },
-      enemyPieceIds: collected.metadata.enemyPieceIds ?? [],
+        enemyPieceIds: collected.metadata.enemyPieceIds ?? [],
     });
   }
   const result = ["joker-pawn-battle", "makemake-battle"].some((id) =>
