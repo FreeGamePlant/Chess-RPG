@@ -373,13 +373,6 @@ function resolvePartyCharacterIdBySpeaker(speaker) {
 
 function applyCurrentPartyNamesToDialogue(dialogueNode) {
   if (!dialogueNode) return;
-  const replacements = [
-    ["Peão Preto A", getPartyMemberDisplayName("black-pawn-a")],
-    ["Peão Preto B", getPartyMemberDisplayName("black-pawn-b")],
-    ["Bispo Preto A", getPartyMemberDisplayName("black-bishop-a")],
-    ["Peão Preto", getPartyMemberDisplayName("black-pawn-a")],
-    ["Bispo Preto", getPartyMemberDisplayName("black-bishop-a")],
-  ];
   const replace = (value) => {
     let text = String(value ?? "");
     const protectedNames = [
