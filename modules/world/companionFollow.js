@@ -163,10 +163,22 @@ function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighb
     }
 
     const neighbors = [];
-    for (const direction of profile.directions) {
-      const limit = profile.mode === "magician" && direction.column && direction.row
-        ? 1
-        : profile.maxDistance;
+    const cardinalDoorDirections = [
+      { column: 1, row: 0 }, { column: -1, row: 0 },
+      { column: 0, row: 1 }, { column: 0, row: -1 },
+    ];
+    const directionKey = (direction) => `${direction.column},${direction.row}`;
+    const movementDirections = [...profile.directions];
+    for (const direction of cardinalDoorDirections) {
+      if (!movementDirections.some((item) => directionKey(item) === directionKey(direction))) {
+        movementDirections.push(direction);
+      }
+    }
+    for (const direction of movementDirections) {
+      const normalDirection = profile.directions.some((item) => directionKey(item) === directionKey(direction));
+      const limit = normalDirection
+        ? (profile.mode === "magician" && direction.column && direction.row ? 1 : profile.maxDistance)
+        : 1;
       for (let distance = 1; distance <= limit; distance += 1) {
         const next = {
           column: current.column + direction.column * distance,
@@ -181,6 +193,11 @@ function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighb
           if (blocked(previousSquare)) break;
         }
         const portalExit = getPortalNeighbor?.(next);
+        // Direções fora do movimento natural da peça só são aceitas para
+        // entrar diretamente numa porta aberta e alinhada.
+        if (!normalDirection && (!portalExit || distance !== 1 || !canEnterPortal?.(current, next))) {
+          continue;
+        }
         if (portalExit && (distance !== 1 || !canEnterPortal?.(current, next))) {
           if (profile.mode === "jump") continue;
           break;
@@ -562,11 +579,12 @@ export function updateCompanionFollower(session, deltaTime) {
         (!session.tileOccupancy || (exitKey && isTileAvailable(session.tileOccupancy, session.actorId, exitKey))));
       if (exitClear) {
         if (session.tileOccupancy) {
-          completeTileMove(session.tileOccupancy, session.actorId);
-          if (!teleportTileOccupant(session.tileOccupancy, session.actorId, exitKey)) {
+          const completed = completeTileMove(session.tileOccupancy, session.actorId);
+          if (!completed || !teleportTileOccupant(session.tileOccupancy, session.actorId, exitKey)) {
             follower.position.set(step.start.x, step.start.y, step.start.z);
             cancelTileMove(session.tileOccupancy, session.actorId);
             session.stepTarget = null;
+            session.blockedSeconds += Math.min(deltaTime, 0.1);
             return true;
           }
         }
