@@ -23,14 +23,14 @@ function isMakemake(piece) {
 function coordinates(square, files, ranks) {
   if (typeof square !== "string") return null;
   const file = files.indexOf(square[0]);
-  const rank = Number(square.slice(1)) - 1;
-  if (file < 0 || rank < 0 || rank >= ranks.length || !ranks.includes(String(rank + 1))) return null;
+  const rank = ranks.indexOf(String(square).slice(1));
+  if (file < 0 || rank < 0 || rank >= ranks.length) return null;
   return { file, rank };
 }
 
 function squareAt(file, rank, files, ranks) {
   if (file < 0 || rank < 0 || file >= files.length || rank >= ranks.length) return null;
-  return files[file] + String(rank + 1);
+  return files[file] + ranks[rank];
 }
 
 function occupantAt(pieces, square) {
