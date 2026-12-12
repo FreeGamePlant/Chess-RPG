@@ -19,7 +19,7 @@ import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js"
 import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=bishopHeight12x01stauntonMap01";
 import { createWorldController, clearWorldInput, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=doorAccessAnyPiece02";
-import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=towerAtTilde7";
+import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=rookStationaryIdentity02";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
@@ -27,7 +27,7 @@ import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } fro
 import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js?v=doorAccessAnyPiece02";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js?v=stableVerticalAnchor02";
-import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=multiPlayerInteractionActor01";
+import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=rookClickDialogue02";
 import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, isChestLootAdjacent, getChestLootInteractionHint, updateChestLootSystem, dropInventoryItem, spawnGroundItemAt, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js?v=massiveGoldRock01";
 import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBandoControllerHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=bandoCanvasBehindCards04";
 
