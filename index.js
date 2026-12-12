@@ -96,7 +96,7 @@ import {
   setBlackPawnPendingName,
 } from "./modules/narrative/pawnBlackAStory.js?v=defaultPawnName01";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
-import { getWhitePawnChiefDialogue, getWhitePawnGoldRockDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=goldRockDialogue01";
+import { getWhitePawnChiefDialogue, getWhitePawnGoldExchangeDialogue, getWhitePawnGoldRockDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=goldRockDialogue01";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
 import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=partyBanter01";
 import { BLACK_HORSE_CONFIG, createBlackHorseStoryState, getBlackHorseDialogue, getBlackRookDepartureDialogue, areBothBlackHorsesRecruited, areBothBlackHorsesDefeated, markBlackHorseRecruited } from "./modules/narrative/blackHorsePairStory.js?v=rookDeparture01";
@@ -211,6 +211,10 @@ let letterbox = null;
 let battleVictoryPresentationPending = false;
 let whitePawnGangCleared = false;
 let whitePawnDialogueLastNodeId = null;
+let whitePawnArmyState = { recruited: false, accepted: false, declined: false, displayNames: [] };
+const whitePawnArmyCoordinates = ["a9", "c9", "a8", "b8", "a7", "b7", "c7", "a6", "c6", "d6"];
+const whitePawnArmyModels = [];
+const whitePawnArmyFollowers = [];
 let cinematicOriginalFov = null;
 let cinematicCameraTimer = null;
 let dialogueFocusModel = null;
@@ -3065,6 +3069,11 @@ function getPartyMembers() {
   ];
   // Um aliado recrutado sem modelo é uma inconsistência real: não deve sumir
   // silenciosamente do ciclo Q nem dos sistemas de administração do grupo.
+  if (whitePawnArmyState.recruited) {
+    whitePawnArmyModels.forEach((model, index) => {
+      if (model?.position) members.push({ id: `white-pawn-army-${index + 1}`, model });
+    });
+  }
   return members.filter((member) => member.model?.position && member.model.visible !== false);
 }
 
@@ -3131,9 +3140,11 @@ function getPartyFollowerSessions() {
   ].filter(Boolean);
   if (blackHorseStoryState["black-horse-a"].recruited) recruitedModels.push(blackHorseAModel);
   if (blackHorseStoryState["black-horse-b"].recruited) recruitedModels.push(blackHorseBModel);
-  return [blackPawnFollower, blackBishopFollower, blackPawnBFollower, blackHorseAFollower, blackHorseBFollower]
-    .filter((session) => session?.status === "active" &&
-      recruitedModels.includes(session.follower));
+  return [
+    blackPawnFollower, blackBishopFollower, blackPawnBFollower, blackHorseAFollower, blackHorseBFollower,
+    ...whitePawnArmyFollowers,
+  ].filter((session) => session?.status === "active" &&
+    (recruitedModels.includes(session.follower) || whitePawnArmyModels.includes(session.follower)));
 }
 
 function stagePartyForDialogue(speakerModel) {
@@ -3220,6 +3231,17 @@ function getNearestProtagonist(model) {
 function configurePartyFollowers() {
   const following = getPartyFollowerSessions();
   following.forEach((session, index) => {
+    const armyIndex = whitePawnArmyFollowers.indexOf(session);
+    if (armyIndex >= 0) {
+      const previous = armyIndex === 0
+        ? (activeCharacterModel ?? playerModel)
+        : whitePawnArmyModels[armyIndex - 1];
+      session.leader = previous;
+      session.options.distance = (board?.tileSize ?? 2) * 0.72;
+      session.options.lateralOffset = 0;
+      resetCompanionFollower(session);
+      return;
+    }
     const row = Math.floor(index / 2);
     const side = index % 2 === 0 ? -1 : 1;
     const tileSize = board?.tileSize ?? 2;
@@ -3644,7 +3666,7 @@ function restorePartyPositions(savedPositions) {
 
 function getCurrentCampaignData() {
   return {
-    version: 7,
+    version: 8,
     world: world?.name ?? "Chess RPG",
     savedAt: new Date().toISOString(),
     player: captureCharacterTransform(playerModel),
@@ -3664,6 +3686,9 @@ function getCurrentCampaignData() {
         ? { "black-horse-a": captureCharacterTransform(blackHorseAModel) } : {}),
       ...(blackHorseStoryState["black-horse-b"].recruited && blackHorseBModel
         ? { "black-horse-b": captureCharacterTransform(blackHorseBModel) } : {}),
+      ...Object.fromEntries(whitePawnArmyModels.map((model, index) =>
+        [`white-pawn-army-${index + 1}`, captureCharacterTransform(model)]
+      )),
     },
     progression: getWorldStatusSnapshot(worldStatusDisplay),
     itemCatalog: getItemCatalogSnapshot(itemCatalog),
@@ -3710,6 +3735,10 @@ function getCurrentCampaignData() {
         displayName: blackPawnBStoryState.displayName,
       },
       blackHorses: blackHorseStoryState,
+      whitePawnArmy: {
+        ...whitePawnArmyState,
+        displayNames: [...whitePawnArmyState.displayNames],
+      },
     },
     pieces: [],
   };
@@ -3801,6 +3830,13 @@ function loadCurrentCampaign(notifications) {
     blackBishopStoryState = createBlackBishopStoryState(data.story?.blackBishop ?? {});
     blackPawnBStoryState = createBlackPawnBStoryState(data.story?.blackPawnB ?? {});
     blackHorseStoryState = createBlackHorseStoryState(data.story?.blackHorses ?? {});
+    whitePawnArmyState = {
+      recruited: Boolean(data.story?.whitePawnArmy?.recruited),
+      accepted: Boolean(data.story?.whitePawnArmy?.accepted),
+      declined: Boolean(data.story?.whitePawnArmy?.declined),
+      displayNames: Array.isArray(data.story?.whitePawnArmy?.displayNames)
+        ? data.story.whitePawnArmy.displayNames.slice(0, 10) : [],
+    };
     if (blackHorseStoryState.towerReleased) removeBlackRookFromWorld();
     if (blackPawnStoryState.defeated) removeBlackPawnFromWorld();
     if (blackBishopStoryState.released) {
@@ -3815,6 +3851,7 @@ function loadCurrentCampaign(notifications) {
     }
     if (blackHorseStoryState["black-horse-a"].recruited) recruitBlackHorse("black-horse-a", { silent: true, restoring: true });
     if (blackHorseStoryState["black-horse-b"].recruited) recruitBlackHorse("black-horse-b", { silent: true, restoring: true });
+    if (whitePawnArmyState.recruited) recruitWhitePawnArmy({ silent: true, restoring: true });
     if (blackBishopStoryState.recruited) {
       recruitBlackBishopAndPawnB({
         silent: true,
