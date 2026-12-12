@@ -132,6 +132,7 @@ let blackPawnBFollower = null;
 let activeCharacterModel = null;
 let activeCharacterId = "joker-pawn";
 const gamepadAssignments = new Map(); // índice do controle -> ID da peça
+const manuallyUnassignedGamepads = new Set();
 const gamepadStates = new Map(); // estado independente de cada controle secundário
 const explorationSessionsByCharacter = new Map();
 const explorationControllersByCharacter = new Map();
@@ -363,13 +364,14 @@ function syncGamepadAssignments(pads = getConnectedGamepads()) {
   for (const [index, characterId] of [...gamepadAssignments]) {
     if (!indexSet.has(index) || (characterId && !partyIds.has(characterId))) {
       gamepadAssignments.delete(index);
+      manuallyUnassignedGamepads.delete(index);
       changed = true;
     }
   }
 
   const assigned = new Set([...gamepadAssignments.values()].filter(Boolean));
   for (const pad of pads) {
-    if (gamepadAssignments.get(pad.index)) continue;
+    if (gamepadAssignments.get(pad.index) || manuallyUnassignedGamepads.has(pad.index)) continue;
     const available = party.find((member) => !assigned.has(member.id));
     const characterId = available?.id ?? null;
     if (gamepadAssignments.get(pad.index) !== characterId || !gamepadAssignments.has(pad.index)) {
@@ -414,13 +416,22 @@ function handleBandoControllerAssignment(characterId) {
 
   if (nextSlot === pads.length) {
     const currentPad = pads[currentIndex];
-    if (currentPad) gamepadAssignments.set(currentPad.index, null);
+    if (currentPad) {
+      gamepadAssignments.set(currentPad.index, null);
+      manuallyUnassignedGamepads.add(currentPad.index);
+    }
   } else {
     const targetPad = pads[nextSlot];
     const occupant = gamepadAssignments.get(targetPad.index) ?? null;
+    const occupantWasManual = manuallyUnassignedGamepads.has(targetPad.index);
     const currentPad = currentIndex >= 0 ? pads[currentIndex] : null;
     gamepadAssignments.set(targetPad.index, characterId);
-    if (currentPad) gamepadAssignments.set(currentPad.index, occupant);
+    manuallyUnassignedGamepads.delete(targetPad.index);
+    if (currentPad) {
+      gamepadAssignments.set(currentPad.index, occupant);
+      if (occupantWasManual) manuallyUnassignedGamepads.add(currentPad.index);
+      else manuallyUnassignedGamepads.delete(currentPad.index);
+    }
   }
   refreshGlobalGCC();
   configurePartyFollowers();
@@ -2809,6 +2820,7 @@ function switchControlledCharacter(direction = 1) {
   explorationSessionsByCharacter.set(activeCharacterId, explorationSession);
   if (connectedGamepadIndexes.length === 1) {
     gamepadAssignments.set(connectedGamepadIndexes[0], activeCharacterId);
+    manuallyUnassignedGamepads.delete(connectedGamepadIndexes[0]);
     refreshGlobalGCC();
     configurePartyFollowers();
   }
