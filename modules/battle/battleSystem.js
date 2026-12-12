@@ -223,7 +223,7 @@ export function resetBattleFormation(battle, {
     if (point.file < 0 || point.rank < 0) return -1;
     if (!friendlyPieces.length) return Number.POSITIVE_INFINITY;
     return Math.min(...friendlyPieces.map((piece) => {
-      const ally = gridPoint(piece.position);
+      const ally = gridPoint(friendlyPositions.get(piece.id) ?? piece.position);
       if (ally.file < 0 || ally.rank < 0) return Number.POSITIVE_INFINITY;
       return Math.abs(point.file - ally.file) + Math.abs(point.rank - ally.rank);
     }));
