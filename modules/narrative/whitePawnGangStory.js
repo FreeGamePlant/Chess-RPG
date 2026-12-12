@@ -72,3 +72,27 @@ export function getWhitePawnGoldRockDialogue() {
     ],
   };
 }
+
+export function getWhitePawnGoldExchangeDialogue() {
+  return {
+    id: "white-pawn-gold-exchange",
+    startId: "exchange-reaction",
+    nodes: [
+      node("exchange-reaction", "Peão Branco Chefe", "ISSO NÃO FAZ SENTIDO! Dez xeques-mates?! Vocês realmente conseguiram...", "exchange-joker"),
+      node("exchange-joker", "Joker Pawn", "A gente ganhou! A gente ganhou! A rocha continua pesada? (ﾉ◕ヮ◕)ﾉ", "exchange-makemake"),
+      node("exchange-makemake", "Makemake", "Continua. Aparentemente, até o ouro tem prazer em dificultar nossa vida.", "exchange-crowd"),
+      node("exchange-crowd", "Peões Brancos", "UAAAAU! Eles conseguiram! Dez xeques-mates!", "exchange-chief"),
+      node("exchange-chief", "Peão Branco Chefe", "CALEM A BOCA! ...Muito bem. Proponho uma troca: a Rocha Maciça de Ouro inteira pelos meus dez peões. Aceitam?", "exchange-choice", null, { typingIntervalMs: 34 }),
+      node("exchange-choice", "Joker Pawn", "DEZ PEÕES?! Isso dá uma fila enoooorme! (•̀ᴗ•́)و", null, [
+        choice("accept-white-pawn-army", "Aceitar a troca: entregar a Rocha Maciça de Ouro", "exchange-accepted"),
+        choice("decline-white-pawn-army", "Recusar a troca e ficar com a Rocha", "exchange-declined"),
+      ]),
+      node("exchange-accepted", "Makemake", "Negócio fechado. Tente não se arrepender de ter colocado dez peões no mercado.", "exchange-chief-leaves"),
+      node("exchange-chief-leaves", "Peão Branco Chefe", "Eu... vou embora. Não tenho mais nada a fazer aqui.", "exchange-final"),
+      node("exchange-final", "Joker Pawn", "Temos dez novos amigos! Quem vai ser o primeiro da fila? (ﾉ◕ヮ◕)ﾉ"),
+      node("exchange-declined", "Makemake", "Uma decisão sensata. Dez seguidores e uma rocha de dez unidades de peso seriam um problema logístico.", "exchange-chief-declined"),
+      node("exchange-chief-declined", "Peão Branco Chefe", "Então fiquem com essa coisa! Mas não pensem que isso acabou!", "exchange-declined-final"),
+      node("exchange-declined-final", "Joker Pawn", "A rocha continua nossa! ...Alguém sabe onde guardar? (ಠ_ಠ)"),
+    ],
+  };
+}
