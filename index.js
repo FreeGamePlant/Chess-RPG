@@ -50,7 +50,13 @@ import {
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js?v=checkmateStreak01";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=stauntonBattleModels02";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=whiteGangArena01";
+import {
+  createWhitePawnGangBattle, getWhitePawnGangBattleLegalMoves,
+  playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
+  chooseWhitePawnGangBotMove, getWhitePawnGangBattleTimer,
+  updateWhitePawnGangBattleTimer, skipWhitePawnGangBattleTurn,
+} from "./modules/battle/whitePawnGangBattle.js?v=elimination01";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
@@ -176,6 +182,8 @@ let dropItemDialog = null;
 let dropDialogCharacterId = null;
 let letterbox = null;
 let battleVictoryPresentationPending = false;
+let whitePawnGangCleared = false;
+let whitePawnDialogueLastNodeId = null;
 let cinematicOriginalFov = null;
 let cinematicCameraTimer = null;
 let dialogueFocusModel = null;
@@ -989,13 +997,10 @@ function createInterface() {
       const speakerName = String(node.speaker ?? "").trim().toLocaleLowerCase("pt-BR");
       const speakerId = resolvePartyCharacterIdBySpeaker(node.speaker);
       const whitePawnSpeakerCoordinates = {
-        "peão branco chefe": "b10",
-        "peão branco c9": "c9",
-        "peão branco a8": "a8",
-        "peão branco b7": "b7",
-        "peão branco c7": "c7",
-        "peão branco a7": "a7",
-        "peão branco b6": "b6",
+        "peão branco chefe": "b10", "peão branco c9": "c9", "peão branco a8": "a8",
+        "peão branco b7": "b7", "peão branco c7": "c7", "peão branco a7": "a7",
+        "peão branco b6": "b6", "peão branco a9": "a9", "peão branco b8": "b8",
+        "peão branco a6": "a6", "peão branco c6": "c6", "peão branco d6": "d6",
         "peões brancos": "b10",
       };
       const whitePawnCoordinate = whitePawnSpeakerCoordinates[speakerName];
@@ -1099,6 +1104,15 @@ function createInterface() {
       return animationDurationMs + 420;
     },
     onInputSubmit: (value, dialogueId, nodeId) => {
+      if (dialogueId === "white-pawn-gang-chest-guards") {
+        const lastNodeId = whitePawnDialogueLastNodeId;
+        whitePawnDialogueLastNodeId = null;
+        if (lastNodeId === "battle-ready") startWhitePawnGangBattle();
+        else if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) {
+          setWorldControlsEnabled(explorationController, true);
+        }
+        return;
+      }
       if (dialogueId === "black-pawn-recruitment-offer") {
         setBlackPawnPendingName(blackPawnStoryState, value);
       } else if (dialogueId === "black-bishop-recruitment") {
