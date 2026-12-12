@@ -26,6 +26,7 @@ export const BATTLE_STATUS = Object.freeze({
   STALEMATE: "stalemate",
   ABANDONED: "abandoned",
   TIME_EXPIRED: "timeExpired",
+  ELIMINATION: "elimination",
 });
 
 function validateBattleConfig({ id, type, pieces, firstTurn }) {
