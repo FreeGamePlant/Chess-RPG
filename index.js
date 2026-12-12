@@ -2370,6 +2370,8 @@ function recruitBlackHorse(characterId, { silent = false, restoring = false } = 
     totalXP: config.xp,
   });
 
+  const previousFollower = characterId === "black-horse-a" ? blackHorseAFollower : blackHorseBFollower;
+  if (previousFollower?.status === "active") stopCompanionFollower(previousFollower);
   const follower = createCompanionFollower(THREE, activeCharacterModel ?? playerModel, model, {
     board, tileOccupancy, actorId: characterId, limitations, canOccupyPosition,
     stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42, smoothness: 5,
@@ -2951,6 +2953,8 @@ function getActiveCharacterName() {
   return activeCharacterId === "black-pawn-a" ? blackPawnStoryState.displayName
     : activeCharacterId === "black-bishop-a" ? blackBishopStoryState.displayName
     : activeCharacterId === "black-pawn-b" ? blackBishopStoryState.pawnBName
+    : activeCharacterId === "black-horse-a" ? blackHorseStoryState["black-horse-a"].displayName
+    : activeCharacterId === "black-horse-b" ? blackHorseStoryState["black-horse-b"].displayName
     : activeCharacterId === "makemake" ? "Makemake" : "Joker Pawn";
 }
 
