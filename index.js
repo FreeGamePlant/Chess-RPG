@@ -50,7 +50,7 @@ import {
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js?v=mateAnimationSync07";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=roundAnimationSequence04";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=partyBattleFootsteps05";
 import {
   createWhitePawnGangBattle, getWhitePawnGangBattleLegalMoves,
   playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
@@ -75,7 +75,7 @@ import {
   updateBlackHorsePairBattleTimer,
   getBlackHorsePairBattleTimer,
   skipBlackHorsePairBattleTurn,
-} from "./modules/battle/blackHorsePairBattle.js?v=mateAnimationSync09";
+} from "./modules/battle/blackHorsePairBattle.js?v=partyBattleFootsteps10";
 import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
