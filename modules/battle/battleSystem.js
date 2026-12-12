@@ -209,6 +209,7 @@ export function performBattleMove(
     battleType: battle.type,
     promotionType: options.promotionType ?? null,
     castlingRights: battle.castlingRights,
+    legalMoves: options.legalMoves ?? null,
   });
 
   if (options.onAudioEvent !== undefined && typeof options.onAudioEvent !== "function") {
