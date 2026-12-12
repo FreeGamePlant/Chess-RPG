@@ -1106,8 +1106,10 @@ export function createBlackPawnArenaView(THREE, {
         if (destination && !hitPiece && abilityTargetSquares.has(destination)) {
           onAbility(ability, { destination });
           selectedAbilityId = null;
+          abilityTargetSquares.clear();
           setAbilityStatus("");
           updateAbilityButtons(getBattle());
+          paintSelection();
         }
         return;
       }
