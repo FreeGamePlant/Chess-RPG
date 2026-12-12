@@ -891,12 +891,13 @@ export function setWorldBandoMembers(display, members) {
         object: member.object,
         controllerNumber: Math.max(0, Math.floor(Number(member.controllerNumber) || 0)),
         controllerCount: Math.max(0, Math.floor(Number(member.controllerCount) || 0)),
+        waitingControllerCount: Math.max(0, Math.floor(Number(member.waitingControllerCount) || 0)),
       }))
     : [];
   const controllerCount = display.bandoMembers.reduce((count, member) =>
     Math.max(count, member.controllerCount), 0);
-  const assignedCount = display.bandoMembers.filter((member) => member.controllerNumber > 0).length;
-  const waitingCount = Math.max(0, controllerCount - assignedCount);
+  const waitingCount = display.bandoMembers.reduce((count, member) =>
+    Math.max(count, member.waitingControllerCount), 0);
   display.bandoTitle.textContent = `BANDO • ${controllerCount} ${controllerCount === 1 ? "CONTROLE" : "CONTROLES"}`;
   display.bandoControllerNotice.textContent = waitingCount > 0
     ? `${waitingCount} controle(s) aguardando um novo integrante. Até lá, os jogadores podem revezar!`
