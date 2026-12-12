@@ -90,7 +90,8 @@ function isDestinationAvailable(session, piece, coordinate) {
   const cell = session.board.getCell(coordinate);
   if (cell?.decor === "gateOpen") {
     const exitCoordinate = getPairedDoorExit(coordinate, session.board.rows);
-    if (!exitCoordinate || !session.board.isWalkable(exitCoordinate) ||
+    if (!exitCoordinate || AI_RESERVED_COORDINATES.includes(exitCoordinate) ||
+        !session.board.isWalkable(exitCoordinate) ||
         session.board.isSquareOccupiedByPiece(exitCoordinate)) return false;
     const exitPosition = session.board.getWorldPosition(exitCoordinate);
     const exitKey = exitPosition && getTileKey(session.tileOccupancy, exitPosition);
