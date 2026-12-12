@@ -5070,6 +5070,7 @@ function updateGamepadControls(deltaTime) {
     if (!usedIndexes.has(index)) {
       hideGamepadVisuals(state);
       gamepadStates.delete(index);
+      gamepadTriggerStates.delete(index);
     }
   }
 }
