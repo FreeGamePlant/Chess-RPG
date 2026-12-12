@@ -75,7 +75,7 @@ import {
   updateBlackHorsePairBattleTimer,
   getBlackHorsePairBattleTimer,
   skipBlackHorsePairBattleTurn,
-} from "./modules/battle/blackHorsePairBattle.js?v=oneMateEach03";
+} from "./modules/battle/blackHorsePairBattle.js?v=oneMateEach04";
 import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
