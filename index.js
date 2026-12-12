@@ -1857,6 +1857,7 @@ async function startWhitePawnGangBattle({ goldRockChallenge = false } = {}) {
       mastery: makemakeProgress.masteryPoints ?? 0,
     },
   });
+  blackPawnBattleState = addPartyAlliesToBattle(blackPawnBattleState);
   const finishIfNeeded = () => {
     const result = blackPawnBattleState?.result;
     if (!result || result === "active") return;
@@ -1883,6 +1884,7 @@ async function startWhitePawnGangBattle({ goldRockChallenge = false } = {}) {
   const queueEnemyTurn = () => blackPawnArenaView?.afterAnimations(runEnemyTurn);
 
   blackPawnArenaView = createBlackPawnArenaView(THREE, {
+    onAudioEvent: (eventName, soundOptions) => audioEvents?.play(eventName, soundOptions),
     scene: world.scene, camera, renderer, viewport,
     title: goldRockChallenge ? "DESAFIO DA ROCHA MACIÇA DE OURO" : "CONFRONTO: OS 11 PEÕES BRANCOS",
     enemyTurnLabel: "Gangue dos Peões Brancos",
@@ -2081,7 +2083,9 @@ async function startBlackPawnBattle() {
     level: makemakeProgress.auraMaximumLevel ?? 0,
     mastery: makemakeProgress.masteryPoints ?? 0,
   } });
+  blackPawnBattleState = addPartyAlliesToBattle(blackPawnBattleState);
   blackPawnArenaView = createBlackPawnArenaView(THREE, {
+    onAudioEvent: (eventName, soundOptions) => audioEvents?.play(eventName, soundOptions),
     scene: world.scene,
     camera,
     renderer,
@@ -2232,7 +2236,9 @@ async function startBlackBishopBattle() {
       mastery: makemakeProgress.masteryPoints ?? 0,
     },
   });
+  blackPawnBattleState = addPartyAlliesToBattle(blackPawnBattleState);
   blackPawnArenaView = createBlackPawnArenaView(THREE, {
+    onAudioEvent: (eventName, soundOptions) => audioEvents?.play(eventName, soundOptions),
     scene: world.scene,
     camera,
     renderer,
@@ -2510,6 +2516,7 @@ async function startBlackHorsePairBattle() {
       mastery: makemakeProgress.masteryPoints ?? 0,
     },
   });
+  blackPawnBattleState = addPartyAlliesToBattle(blackPawnBattleState);
   const finishIfNeeded = () => {
     const result = blackPawnBattleState?.result;
     if (!result || result === "active") return;
@@ -2533,6 +2540,7 @@ async function startBlackHorsePairBattle() {
   const queueEnemyTurn = () => blackPawnArenaView?.afterAnimations(runEnemyTurn);
 
   blackPawnArenaView = createBlackPawnArenaView(THREE, {
+    onAudioEvent: (eventName, soundOptions) => audioEvents?.play(eventName, soundOptions),
     scene: world.scene, camera, renderer, viewport,
     title: "CONFRONTO: OS DOIS CAVALOS PRETOS",
     enemyTurnLabel: "Cavalos Pretos A e B",
@@ -3420,8 +3428,7 @@ function addPartyAlliesToBattle(battle) {
     .filter(Boolean));
   const party = getPartyMembers().filter((member) =>
     !["joker-pawn", "makemake"].includes(member.id) &&
-    !representedCharacterIds.has(member.id) &&
-    !Object.values(BATTLE_ENEMY_CHARACTER_IDS).includes(member.id)
+    !representedCharacterIds.has(member.id)
   );
   const addedPieces = [];
 
