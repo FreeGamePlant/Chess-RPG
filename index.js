@@ -1603,14 +1603,17 @@ function createInterface() {
 function recruitWhitePawnArmy({ silent = false } = {}) {
   if (!board || !characterInventories || !worldStatusDisplay) return false;
   if (whitePawnArmyModels.length === 10) return true;
+  const mapPieces = whitePawnArmyCoordinates.map((coordinate) => ({
+    coordinate, mapPiece: findMapPieceForRecruitment(coordinate),
+  }));
+  const missing = mapPieces.find(({ mapPiece }) => !mapPiece?.model);
+  if (missing) {
+    if (!silent) showLootNotification(`Não foi possível localizar o Peão Branco em ${missing.coordinate}.`, "warning");
+    return false;
+  }
   const models = [];
-  for (let index = 0; index < whitePawnArmyCoordinates.length; index += 1) {
-    const coordinate = whitePawnArmyCoordinates[index];
-    const mapPiece = findMapPieceForRecruitment(coordinate);
-    if (!mapPiece?.model) {
-      if (!silent) showLootNotification(`Não foi possível localizar o Peão Branco em ${coordinate}.`, "warning");
-      return false;
-    }
+  for (let index = 0; index < mapPieces.length; index += 1) {
+    const { coordinate, mapPiece } = mapPieces[index];
     const id = `white-pawn-army-${index + 1}`;
     const displayName = whitePawnArmyState.displayNames[index] ?? `Peão Branco ${index + 1}`;
     const model = mapPiece.model;
