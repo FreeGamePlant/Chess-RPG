@@ -365,6 +365,7 @@ function getPartyCharacterIds() {
       ? ["black-pawn-b"] : []),
     ...(blackHorseStoryState["black-horse-a"].recruited && blackHorseAModel ? ["black-horse-a"] : []),
     ...(blackHorseStoryState["black-horse-b"].recruited && blackHorseBModel ? ["black-horse-b"] : []),
+    ...(whitePawnArmyState.recruited ? whitePawnArmyModels.map((_, index) => `white-pawn-army-${index + 1}`) : []),
   ];
 }
 
@@ -1224,7 +1225,7 @@ function createInterface() {
       audioEvents?.playVoice(speaker, character);
     },
     onNode: (node, dialogueId) => {
-      if (dialogueId === "white-pawn-gang-chest-guards" || dialogueId === "white-pawn-gold-rock-challenge") whitePawnDialogueLastNodeId = node.id;
+      if (dialogueId === "white-pawn-gang-chest-guards" || dialogueId === "white-pawn-gold-rock-challenge" || dialogueId === "white-pawn-gold-exchange") whitePawnDialogueLastNodeId = node.id;
       if (dialogueId === "black-horse-a-dialogue" || dialogueId === "black-horse-b-dialogue") {
         blackHorseStoryState.lastNodeId = node.id;
       }
@@ -1429,6 +1430,18 @@ function createInterface() {
     },
     onComplete: (dialogueId, result) => {
       stopWhitePawnLaughterSequence();
+      if (dialogueId === "white-pawn-gold-exchange") {
+        const lastNodeId = whitePawnDialogueLastNodeId;
+        whitePawnDialogueLastNodeId = null;
+        if (result === "completed" && lastNodeId === "exchange-final") acceptWhitePawnGoldExchange();
+        else if (result === "completed" && lastNodeId === "exchange-declined-final") {
+          whitePawnArmyState.declined = true;
+          whitePawnArmyState.accepted = false;
+        }
+        restorePartyAfterDialogue();
+        if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) setWorldControlsEnabled(explorationController, true);
+        return;
+      }
       if (dialogueId === "white-pawn-gang-chest-guards" || dialogueId === "white-pawn-gold-rock-challenge") {
         const lastNodeId = whitePawnDialogueLastNodeId;
         whitePawnDialogueLastNodeId = null;
@@ -1811,6 +1824,7 @@ function startWhitePawnGangBattle({ goldRockChallenge = false } = {}) {
 function finishWhitePawnGangBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState || !activeBattleKind.startsWith("white-pawns")) return;
   const goldRockChallenge = activeBattleKind === "white-pawns-gold-rock";
+  const startGoldExchange = goldRockChallenge && result === "gold-rock-checkmate";
   const victory = goldRockChallenge ? result === "gold-rock-checkmate" : result === "elimination";
   if (victory && !battleVictoryPresentationPending) {
     battleVictoryPresentationPending = true;
@@ -1862,7 +1876,10 @@ function finishWhitePawnGangBattle(result) {
   }
   letterbox?.openAfter(1000).then(() => {
     if (result === "defeat") startWhitePawnGangBattle();
-    else if (explorationSession?.status === "active" && !getGameState().isPaused) {
+    else if (startGoldExchange) {
+      setWorldControlsEnabled(explorationController, false);
+      startDialogue(interfaceUI.dialogs, getWhitePawnGoldExchangeDialogue());
+    } else if (explorationSession?.status === "active" && !getGameState().isPaused) {
       setWorldControlsEnabled(explorationController, true);
     }
   });
