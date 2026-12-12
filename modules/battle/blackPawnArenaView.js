@@ -576,6 +576,9 @@ export function createBlackPawnArenaView(THREE, {
       progressLabel.textContent = `${progress.count ?? 0}/${progress.required ?? 2}`;
       progressFill.style.width = `${Math.min(100, ((progress.count ?? 0) / Math.max(1, progress.required ?? 2)) * 100)}%`;
     }
+    if (battle.metadata?.preVictoryNotice) {
+      progressLabel.textContent = `${progressLabel.textContent} • ${battle.metadata.preVictoryNotice}`;
+    }
     const makemakeModel = pieceModels.get("makemake-battle");
     auraCloud.visible = Boolean(makemakeModel?.visible && (aura?.aura ?? 0) > 0);
     if (makemakeModel) auraCloud.position.set(makemakeModel.position.x, 0, makemakeModel.position.z);
