@@ -104,10 +104,12 @@ function addBishopResultIndicators(battle, { bishopMated, pawnMated, pawnWasMate
 function createInitialPieces({ pawnBCheckmated = false, pawnBDefeated = false } = {}) {
   return [
     createPiece({ id: "black-bishop-x9", type: PIECE_TYPES.BISHOP, color: PIECE_COLORS.BLACK,
-      position: "c4", name: "Bispo Preto A", attributes: { arenaId: "black-bishop-x9-arena" } }),
+      position: "c4", name: "Bispo Preto A", attributes: { storedXP: 350, storedGCC: 45, arenaId: "black-bishop-x9-arena" } }),
     createPiece({ id: "black-pawn-y10", type: PIECE_TYPES.PAWN, color: PIECE_COLORS.BLACK,
       position: "b4", name: "Peão Preto B", attributes: {
       arenaId: "black-bishop-x9-arena",
+      storedXP: 150,
+      storedGCC: 10,
       surrendered: false,
       checkmated: false,
     } }),
