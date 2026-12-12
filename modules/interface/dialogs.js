@@ -293,9 +293,11 @@ export function createDialogSystem(options = {}) {
 
     const characters = [...displayText];
     let characterIndex = 0;
-    const typingIntervalMs = Number.isFinite(options.typingIntervalMs)
-      ? Math.max(12, options.typingIntervalMs)
-      : 34;
+    const typingIntervalMs = Number.isFinite(node.typingIntervalMs)
+      ? Math.max(12, node.typingIntervalMs)
+      : Number.isFinite(options.typingIntervalMs)
+        ? Math.max(12, options.typingIntervalMs)
+        : 34;
     const finishTyping = () => {
       system.isTyping = false;
       system.revealComplete = true;
@@ -306,10 +308,12 @@ export function createDialogSystem(options = {}) {
       if (node.input && system.gamepadMode) {
         system.choicesElement.querySelector(".chess-rpg-dialog__virtual-key")?.focus({ preventScroll: true });
       }
-      if (options.autoAdvance && !hasChoices && !node.input) {
-        const extraPause = Number.isFinite(options.speechPauseMs)
-          ? Math.max(0, options.speechPauseMs)
-          : 350;
+      if ((Number.isFinite(node.autoAdvanceMs) || options.autoAdvance) && !hasChoices && !node.input) {
+        const extraPause = Number.isFinite(node.autoAdvanceMs)
+          ? Math.max(0, node.autoAdvanceMs)
+          : Number.isFinite(options.speechPauseMs)
+            ? Math.max(0, options.speechPauseMs)
+            : 350;
         system.autoAdvanceTimer = globalThis.setTimeout(() => {
           system.autoAdvanceTimer = null;
           handleNext();
