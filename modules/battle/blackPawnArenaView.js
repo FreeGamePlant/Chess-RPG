@@ -1,7 +1,7 @@
 // Renderização e interação por clique das arenas de batalha configuráveis.
 
 import { createCharacterModel } from "../characters/characters.js";
-import { createStandardChessPieceModel as createStauntonPieceModel } from "../characters/standardChessPiece.js?v=horseTorsoAligned03";
+
 
 const FILES = "abcde";
 const TILE_SIZE = 2;
@@ -119,9 +119,11 @@ function makeMaterial(THREE, color, extra = {}) {
 }
 
 function createBattleChessPieceModel(THREE, type, options = {}) {
-  // A arena reaproveita exatamente os modelos Staunton do mapa.
-  // O motor de batalha chama o cavalo de "knight"; o modelo compartilhado usa "horse".
-  return createStauntonPieceModel(THREE, type === "knight" ? "horse" : type, options);
+  // A batalha usa o mesmo registro e a mesma fábrica visual da exploração.
+  // Assim, peões, cavalos, bispos, torres, rainhas e reis preservam o design
+  // canônico do Mundo, em vez de receber uma silhueta Staunton alternativa.
+  const characterId = type === "knight" ? "horse" : type;
+  return createCharacterModel(THREE, characterId, "world", options);
 }
 
 export function createBlackPawnArenaView(THREE, {
