@@ -86,7 +86,24 @@ export function createStandardChessPieceModel(THREE, type, options = {}) {
     // As orelhas começam dentro do topo da cabeça, sem peças desconectadas.
     add(new THREE.ConeGeometry(0.072, 0.43, 10), bodyMaterial, -0.125, 1.86, 0.015, { z: -0.12 });
     add(new THREE.ConeGeometry(0.072, 0.43, 10), bodyMaterial, 0.125, 1.86, 0.015, { z: -0.12 });
-    add(new THREE.SphereGeometry(0.045, 12, 10), accentMaterial, 0.14, 1.48, 0.505);
+    // Narinas discretas e embutidas no focinho: substituem a antiga esfera
+    // lateral, que parecia uma bolinha solta. As duas ficam simétricas e rasas.
+    const leftNostril = add(
+      new THREE.SphereGeometry(0.024, 10, 8),
+      accentMaterial,
+      -0.075,
+      1.45,
+      0.477
+    );
+    leftNostril.scale.set(1.15, 0.55, 0.22);
+    const rightNostril = add(
+      new THREE.SphereGeometry(0.024, 10, 8),
+      accentMaterial,
+      0.075,
+      1.45,
+      0.477
+    );
+    rightNostril.scale.set(1.15, 0.55, 0.22);
     for (let n = 0; n < 4; n += 1) {
       add(new THREE.ConeGeometry(0.075, 0.2, 8), accentMaterial, 0, 1.46 - n * 0.16, -0.19, { x: Math.PI / 2 });
     }
@@ -94,7 +111,7 @@ export function createStandardChessPieceModel(THREE, type, options = {}) {
     // começava acima da base. Reunimos as peças e baixamos o conjunto
     // para que o tronco encoste na base sem alterar suas proporções.
     const horseAssembly = new THREE.Group();
-    const horseParts = model.children.splice(model.children.length - 10);
+    const horseParts = model.children.splice(model.children.length - 11);
     for (const part of horseParts) horseAssembly.add(part);
     horseAssembly.position.y = -0.37;
     model.add(horseAssembly);
