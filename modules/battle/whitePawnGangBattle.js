@@ -16,6 +16,62 @@ const ARENA_SQUARE = /^[a-f][1-7]$/;
 const isArenaSquare = (square) => typeof square === "string" && ARENA_SQUARE.test(square) && !OBSTACLES.includes(square);
 const getMoves = (pieces, id) => getPseudoLegalMoves(pieces, id).filter(isArenaSquare);
 
+function isWhitePawnThreatened(battle, pawn, position = pawn.position) {
+  const pieces = battle.pieces.map((piece) =>
+    piece.id === pawn.id ? { ...piece, position } : piece
+  );
+  return pieces.some((piece) => {
+    if (piece.color !== PIECE_COLORS.WHITE || piece.status !== "active") return false;
+    return getPseudoLegalMoves(pieces, piece.id).includes(position);
+  });
+}
+
+function getWhitePawnSafeMoves(battle, pawn) {
+  if (!pawn || pawn.status !== "active") return [];
+  return getMoves(battle.pieces, pawn.id).filter((destination) =>
+    !isWhitePawnThreatened(battle, pawn, destination)
+  );
+}
+
+function collectNewWhitePawnMates(battle) {
+  const progress = battle.metadata?.goldRockCheckmateProgress ?? { count: 0, required: 10, matedPawnIds: [] };
+  const matedPawnIds = new Set(progress.matedPawnIds ?? []);
+  for (const pawn of battle.pieces) {
+    if (pawn.color !== PIECE_COLORS.BLACK || pawn.status !== "active" || matedPawnIds.has(pawn.id)) continue;
+    if (isWhitePawnThreatened(battle, pawn) && getWhitePawnSafeMoves(battle, pawn).length === 0) {
+      matedPawnIds.add(pawn.id);
+    }
+  }
+  return {
+    ...battle,
+    metadata: {
+      ...battle.metadata,
+      goldRockCheckmateProgress: {
+        count: matedPawnIds.size,
+        required: 10,
+        matedPawnIds: [...matedPawnIds],
+      },
+    },
+  };
+}
+
+function finalizeGoldRockBattle(battle) {
+  if (!battle.metadata?.goldRockChallenge) return battle;
+  const progressed = battle.turn === PIECE_COLORS.BLACK ? battle : collectNewWhitePawnMates(battle);
+  const progress = progressed.metadata.goldRockCheckmateProgress;
+  const result = ["joker-pawn-battle", "makemake-battle"].some((id) =>
+    getPieceById(progressed.pieces, id)?.status === "captured"
+  ) ? WHITE_PAWN_BATTLE_RESULT.DEFEAT
+    : progress.count >= progress.required ? "gold-rock-checkmate"
+      : WHITE_PAWN_BATTLE_RESULT.ACTIVE;
+  return {
+    ...progressed,
+    result,
+    status: result === WHITE_PAWN_BATTLE_RESULT.ACTIVE ? BATTLE_STATUS.ACTIVE
+      : result === WHITE_PAWN_BATTLE_RESULT.DEFEAT ? BATTLE_STATUS.ABANDONED : BATTLE_STATUS.CHECKMATE,
+  };
+}
+
 export const WHITE_PAWN_BATTLE_RESULT = Object.freeze({
   ACTIVE: "active", ELIMINATION: "elimination", TIMEOUT: "timeout", DEFEAT: "defeat",
 });
@@ -63,7 +119,7 @@ function finalize(battle) {
     metadata: { ...battle.metadata, eliminationProgress: { count: countCapturedEnemies(battle), required: ENEMY_COORDINATES.length } } };
 }
 
-export function createWhitePawnGangBattle({ makemakeAura = null, now } = {}) {
+export function createWhitePawnGangBattle({ makemakeAura = null, now, goldRockChallenge = false } = {}) {
   const battle = createBattle({
     id: "white-pawn-gang-b6",
     pieces: createInitialPieces(),
@@ -75,6 +131,8 @@ export function createWhitePawnGangBattle({ makemakeAura = null, now } = {}) {
       boardSize: { columns: 6, rows: 7 },
       makemakeAura: makemakeAura ?? undefined,
       eliminationProgress: { count: 0, required: ENEMY_COORDINATES.length },
+      goldRockChallenge: Boolean(goldRockChallenge),
+      ...(goldRockChallenge ? { goldRockCheckmateProgress: { count: 0, required: 10, matedPawnIds: [] } } : {}),
     },
   });
   if (Number.isFinite(now)) {
@@ -103,6 +161,7 @@ export function getWhitePawnGangBattleLegalMoves(battle, pieceId) {
   if (!battle || battle.status !== BATTLE_STATUS.ACTIVE) return [];
   const piece = getPieceById(battle.pieces, pieceId);
   if (!piece || piece.color !== battle.turn || piece.status !== "active") return [];
+  if (battle.metadata?.goldRockChallenge && battle.metadata.goldRockCheckmateProgress?.matedPawnIds?.includes(pieceId)) return [];
   return filterMakemakeAbilityRestrictions(battle, pieceId, getMoves(battle.pieces, pieceId));
 }
 
@@ -112,7 +171,7 @@ export function playWhitePawnGangBattleMove(battle, pieceId, destination, option
   if (!getWhitePawnGangBattleLegalMoves(battle, pieceId).includes(destination)) throw new Error("Movimento inválido ou bloqueado por um obstáculo.");
   const moved = performBattleMove(battle, pieceId, destination, options);
   const released = releaseMakemakeEffectsAfterMove(moved, pieceId);
-  return finalize(released);
+  return battle.metadata?.goldRockChallenge ? finalizeGoldRockBattle(released) : finalize(released);
 }
 
 export function playWhitePawnGangMakemakeAbility(battle, abilityId, params = {}) {
@@ -120,12 +179,15 @@ export function playWhitePawnGangMakemakeAbility(battle, abilityId, params = {})
   const destinations = [params.destination, ...(params.destinations ?? [])].filter(Boolean);
   if (destinations.some((square) => !isArenaSquare(square))) throw new Error("O poder não pode ocupar uma casa bloqueada ou fora da arena.");
   const next = performMakemakeAbility(battle, abilityId, params);
-  return finalize(next);
+  return battle.metadata?.goldRockChallenge ? finalizeGoldRockBattle(next) : finalize(next);
 }
 
 export function chooseWhitePawnGangBotMove(battle) {
   if (!battle || battle.turn !== PIECE_COLORS.BLACK || battle.status !== BATTLE_STATUS.ACTIVE) return null;
-  const pawns = getActivePieces(battle.pieces).filter((piece) => piece.color === PIECE_COLORS.BLACK);
+  const matedPawnIds = new Set(battle.metadata?.goldRockCheckmateProgress?.matedPawnIds ?? []);
+  const pawns = getActivePieces(battle.pieces).filter((piece) =>
+    piece.color === PIECE_COLORS.BLACK && !matedPawnIds.has(piece.id)
+  );
   const options = pawns.flatMap((piece) => getMoves(battle.pieces, piece.id)
     .map((destination) => ({ pieceId: piece.id, destination, capture: battle.pieces.some((target) =>
       target.status === "active" && target.color === PIECE_COLORS.WHITE && target.position === destination) })));
