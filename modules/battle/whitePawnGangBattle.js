@@ -27,7 +27,13 @@ function createInitialPieces() {
     color: PIECE_COLORS.BLACK,
     position,
     name: mapCoordinate === "b10" ? "Peão Branco Chefe" : `Peão Branco ${mapCoordinate.toUpperCase()}`,
-    attributes: { movementDirection: 1, hasReversedDirection: true, mapCoordinate, arenaId: "white-pawn-gang-arena" },
+    attributes: {
+      movementDirection: 1, hasReversedDirection: false,
+      forwardEdgeRank: "7", backwardEdgeRank: "1",
+      storedXP: mapCoordinate === "b10" ? 95 : 45,
+      storedGCC: mapCoordinate === "b10" ? 15 : 5,
+      mapCoordinate, arenaId: "white-pawn-gang-arena",
+    },
   }));
   return [
     ...enemies,
