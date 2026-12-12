@@ -65,11 +65,33 @@ function installStyles(document) {
     .chess-rpg-followers__icon { color: #8ed0f4; font-size: 13px; }
     .chess-rpg-bando-button { width:100%; min-height:38px; border-color:#a98bd8; color:#e8dcff; }
     .chess-rpg-bando-panel {
-      position:fixed; z-index:29; top:76px; left:16px;
-      width:min(720px,calc(100vw - 32px)); max-height:min(76vh,650px);
-      overflow:auto; padding:16px; border:3px solid #a98bd8;
-      background:rgba(20,23,35,.98); color:#f4f1e9;
-      box-shadow:5px 5px 0 #090c13; font:8px/1.7 "Press Start 2P",monospace;
+      position:fixed; z-index:80; inset:0; width:100vw; height:100dvh;
+      max-height:100dvh; overflow:auto; padding:clamp(12px,2.5vw,30px);
+      border:4px solid #a98bd8; background:rgba(12,15,25,.985);
+      color:#f4f1e9; box-shadow:none; font:8px/1.8 "Press Start 2P",monospace;
+      display:flex; flex-direction:column;
+    }
+    .chess-rpg-bando-panel[hidden] { display:none; }
+    .chess-rpg-bando-panel__header { flex:0 0 auto; }
+    .chess-rpg-bando-grid {
+      flex:1 0 auto; align-content:start;
+      grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));
+      gap:14px; min-height:0; padding:4px 2px 24px;
+    }
+    .chess-rpg-bando-preview-layer { top:38px; bottom:76px; z-index:1; }
+    .chess-rpg-bando-slot {
+      z-index:2; min-height:230px; border:2px solid #a98bd8;
+      border-radius:4px; background:linear-gradient(160deg,rgba(48,53,75,.82),rgba(21,26,40,.94));
+      box-shadow:3px 3px 0 #070a12;
+    }
+    .chess-rpg-bando-slot__rename { bottom:40px; }
+    .chess-rpg-bando-slot__controller { bottom:7px; }
+    .chess-rpg-bando-slot__name { top:7px; font-size:8px; }
+    .chess-rpg-bando-slot__level { top:27px; font-size:7px; }
+    @media (max-width:520px) {
+      .chess-rpg-bando-panel { inset:0; width:100vw; height:100dvh; padding:10px; }
+      .chess-rpg-bando-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+      .chess-rpg-bando-slot { min-height:205px; }
     }
     .chess-rpg-bando-panel[hidden] { display:none; }
     .chess-rpg-bando-panel__header {
