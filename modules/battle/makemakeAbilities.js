@@ -170,7 +170,7 @@ export function performMakemakeAbility(battle, abilityId, params = {}) {
     if (!target || target.color === makemake.color) throw new Error("Escolha uma peça adversária ativa.");
     if (battle.metadata?.trappedPieceId) throw new Error("Já existe uma peça aprisionada.");
     const path = alignedPath(makemake.position, target.position, files, ranks);
-    if (!path || path.length === 0) throw new Error("O alvo precisa estar em linha reta ou diagonal em relação a Makemake.");
+    if (!path || path.length > 3) throw new Error("O alvo precisa estar a até três casas, em linha reta ou diagonal.");
     if (path.slice(0, -1).some((square) => occupantAt(pieces, square))) {
       throw new Error("Não é possível aprisionar através de outra peça.");
     }
