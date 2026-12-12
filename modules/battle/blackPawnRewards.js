@@ -49,3 +49,26 @@ export function calculateBlackPawnCheckmateXP(contributingCharacterIds) {
     gcc: 0,
   };
 }
+
+
+export function calculateEliminationXP(eliminatorId, alliedCharacterIds, storedXP, storedGCC = 0) {
+  if (typeof eliminatorId !== "string" || !eliminatorId.trim()) throw new TypeError("Informe quem realizou a eliminação.");
+  if (!Array.isArray(alliedCharacterIds) || alliedCharacterIds.length === 0) throw new TypeError("Informe o bando.");
+  if (!Number.isFinite(storedXP) || storedXP < 0 || !Number.isFinite(storedGCC) || storedGCC < 0) throw new RangeError("Recompensa inválida.");
+  const allies = [...new Set(alliedCharacterIds.map(String))];
+  if (!allies.includes(eliminatorId)) throw new Error("O eliminador precisa fazer parte do bando.");
+  const round = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
+  const eliminatorXP = round(storedXP * 0.67);
+  const sharedXP = round(storedXP - eliminatorXP);
+  const recipients = allies.filter((id) => id !== eliminatorId);
+  const sharedPerAlly = recipients.length ? round(sharedXP / recipients.length) : 0;
+  return {
+    totalStoredXP: round(storedXP), eliminatorId,
+    allocations: allies.map((id) => ({
+      characterId: id,
+      xp: id === eliminatorId ? eliminatorXP : sharedPerAlly,
+      role: id === eliminatorId ? "eliminator" : "ally-share",
+    })),
+    gcc: Math.floor(storedGCC),
+  };
+}
