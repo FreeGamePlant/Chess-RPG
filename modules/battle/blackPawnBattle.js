@@ -20,7 +20,7 @@ import {
   addBattleTimeBonus,
   createCheckmateProgressNotice,
   BATTLE_STATUS,
-} from "./battleSystem.js?v=battleRounds07";
+} from "./battleSystem.js?v=battleRounds08";
 
 const FILES = "abcde";
 const RANKS = "12345";
