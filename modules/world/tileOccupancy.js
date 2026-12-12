@@ -81,7 +81,11 @@ export function completeTileMove(registry, actorId) {
   const id = String(actorId);
   const actor = registry.actors.get(id);
   if (!actor?.target) return false;
-  if (registry.occupants.get(actor.tile) === id) registry.occupants.delete(actor.tile);
+  // Só conclui um passo se a reserva ainda pertence ao ator e a origem
+  // continua ocupada por ele. Isso impede commits de movimento obsoletos.
+  if (registry.reservations.get(actor.target) !== id ||
+      registry.occupants.get(actor.tile) !== id) return false;
+  registry.occupants.delete(actor.tile);
   registry.reservations.delete(actor.target);
   registry.edges.delete(actor.edge);
   actor.tile = actor.target;
