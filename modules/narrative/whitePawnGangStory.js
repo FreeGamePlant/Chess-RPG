@@ -1,6 +1,7 @@
 // Conversa dos guardas brancos do baú em B6.
 const node = (id, speaker, text, nextId = null, choices = undefined) => ({
-  id, speaker, text, ...(nextId ? { nextId } : {}), ...(choices ? { choices } : {}),
+  id, speaker, text, tension: 0.32,
+  ...(nextId ? { nextId } : {}), ...(choices ? { choices } : {}),
 });
 const choice = (id, label, nextId) => ({ id, label, nextId });
 
