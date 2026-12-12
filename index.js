@@ -56,7 +56,7 @@ import {
   playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
   chooseWhitePawnGangBotMove, getWhitePawnGangBattleTimer,
   updateWhitePawnGangBattleTimer, skipWhitePawnGangBattleTurn,
-} from "./modules/battle/whitePawnGangBattle.js?v=elimination02";
+} from "./modules/battle/whitePawnGangBattle.js?v=elimination03";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
@@ -1379,7 +1379,7 @@ function startWhitePawnGangBattle() {
       "3. Casas com construções e água são obstáculos intransponíveis.",
       "4. As construções ocupam F6, F7, F8 e B9; a água ocupa F9 e F10.",
       "5. Joker Pawn e Makemake jogam juntos. Os peões brancos respondem em equipe.",
-      "Você tem 4 minutos. Se o tempo acabar, o confronto termina em empate.",
+      "Você tem 3 minutos. Se o tempo acabar, o confronto termina em empate.",
     ],
     getBattle: () => blackPawnBattleState,
     getLegalMoves: (battle, pieceId) => getWhitePawnGangBattleLegalMoves(battle, pieceId),
@@ -1387,7 +1387,7 @@ function startWhitePawnGangBattle() {
       if (!blackPawnBattleState?.metadata) return;
       const now = globalThis.performance?.now?.() ?? Date.now();
       blackPawnBattleState.metadata.timerStartedAt = now;
-      blackPawnBattleState.metadata.timerDeadline = now + 240_000;
+      blackPawnBattleState.metadata.timerDeadline = now + 180_000;
       blackPawnArenaView?.update(blackPawnBattleState, getWhitePawnGangBattleTimer(blackPawnBattleState, now));
     },
     onMove: (pieceId, destination) => {
