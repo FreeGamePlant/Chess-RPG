@@ -17,6 +17,7 @@ import {
   updateBattleTimer,
   getBattleTimerSnapshot,
   resetBattleFormation,
+  addBattleTimeBonus,
   createCheckmateProgressNotice,
   BATTLE_STATUS,
 } from "./battleSystem.js?v=battleRounds05";
@@ -225,7 +226,7 @@ export function playBlackPawnBattleMove(battle, pieceId, destination, options = 
           : BLACK_PAWN_BATTLE_RESULT.ACTIVE;
   const newlyMated = battle.turn === PIECE_COLORS.WHITE && !wasMated && isMated;
   const completed = newlyMated
-    ? addPawnCheckmateIndicators(progressed, "black-pawn-r14", pieceId)
+    ? addBattleTimeBonus(addPawnCheckmateIndicators(progressed, "black-pawn-r14", pieceId), 1)
     : progressed;
   const withNotice = newlyMated ? {
     ...completed,
@@ -272,7 +273,7 @@ export function playBlackPawnMakemakeAbility(battle, abilityId, params = {}) {
           : BLACK_PAWN_BATTLE_RESULT.ACTIVE;
   const newlyMated = !wasMated && isMated;
   const completed = newlyMated
-    ? addPawnCheckmateIndicators(progressed, "black-pawn-r14", "makemake-battle")
+    ? addBattleTimeBonus(addPawnCheckmateIndicators(progressed, "black-pawn-r14", "makemake-battle"), 1)
     : progressed;
   const withNotice = newlyMated ? {
     ...completed,
