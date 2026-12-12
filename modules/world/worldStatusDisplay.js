@@ -78,12 +78,19 @@ function installStyles(document) {
       grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));
       gap:14px; min-height:0; padding:4px 2px 24px;
     }
+    /* A prévia 3D fica numa camada intermediária: acima do fundo das cartas,
+       mas abaixo dos textos e controles HTML. O cartão não cria stacking context. */
     .chess-rpg-bando-preview-layer { top:38px; bottom:76px; z-index:1; }
     .chess-rpg-bando-slot {
-      z-index:2; min-height:230px; border:2px solid #a98bd8;
-      border-radius:4px; background:linear-gradient(160deg,rgba(48,53,75,.82),rgba(21,26,40,.94));
+      position:relative; z-index:auto; min-height:230px;
+      border:2px solid #a98bd8; border-radius:4px;
+      background:linear-gradient(160deg,rgba(48,53,75,.30),rgba(21,26,40,.42));
       box-shadow:3px 3px 0 #070a12;
     }
+    .chess-rpg-bando-slot__name,
+    .chess-rpg-bando-slot__level,
+    .chess-rpg-bando-slot__rename,
+    .chess-rpg-bando-slot__controller { z-index:5; }
     .chess-rpg-bando-slot__rename { bottom:40px; }
     .chess-rpg-bando-slot__controller { bottom:7px; }
     .chess-rpg-bando-slot__name { top:7px; font-size:8px; }
@@ -119,7 +126,7 @@ function installStyles(document) {
       display:block; width:100%; height:100%; pointer-events:none;
     }
     .chess-rpg-bando-slot {
-      position:relative; z-index:0; min-height:170px; overflow:hidden;
+      position:relative; z-index:auto; min-height:170px; overflow:hidden;
       border:2px solid rgba(169,139,216,.65); background:rgba(38,43,60,.62);
     }
     .chess-rpg-bando-slot__name,.chess-rpg-bando-slot__level {
