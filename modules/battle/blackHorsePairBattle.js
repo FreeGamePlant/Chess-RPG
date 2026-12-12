@@ -241,8 +241,9 @@ function resetFormationAfterMate(battle, newlyMatedIds, winningPieceId) {
     if (file < 0 || rank < 0) return -1;
     if (!friendlyPieces.length) return Number.POSITIVE_INFINITY;
     return Math.min(...friendlyPieces.map((ally) => {
-      const allyFile = FILES.indexOf(ally.position[0]);
-      const allyRank = RANKS.indexOf(String(ally.position).slice(1));
+      const position = friendlyPositions.get(ally.id) ?? ally.position;
+      const allyFile = FILES.indexOf(position[0]);
+      const allyRank = RANKS.indexOf(String(position).slice(1));
       return Math.abs(file - allyFile) + Math.abs(rank - allyRank);
     }));
   };
