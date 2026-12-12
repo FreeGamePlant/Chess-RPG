@@ -77,6 +77,10 @@ function installStyles(document) {
       gap:12px; margin-bottom:14px; color:#e8dcff;
     }
     .chess-rpg-bando-panel__title { margin:0; font-size:11px; }
+    .chess-rpg-bando-panel__controller-notice {
+      margin:0 0 12px; color:#f4d995; font:7px/1.8 "Press Start 2P",monospace;
+    }
+    .chess-rpg-bando-panel__controller-notice:empty { display:none; }
     .chess-rpg-bando-panel__close {
       min-width:34px; min-height:34px; border:2px solid #a98bd8;
       background:#292f3c; color:#fff; cursor:pointer;
@@ -313,12 +317,14 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   bandoCloseButton.textContent = "X";
   bandoCloseButton.setAttribute("aria-label", "Fechar painel do Bando");
   bandoHeader.append(bandoTitle, bandoCloseButton);
+  const bandoControllerNotice = document.createElement("p");
+  bandoControllerNotice.className = "chess-rpg-bando-panel__controller-notice";
   const bandoGrid = document.createElement("div");
   bandoGrid.className = "chess-rpg-bando-grid";
   const bandoPreviewLayer = document.createElement("div");
   bandoPreviewLayer.className = "chess-rpg-bando-preview-layer";
   bandoGrid.appendChild(bandoPreviewLayer);
-  bandoPanel.append(bandoHeader, bandoGrid);
+  bandoPanel.append(bandoHeader, bandoControllerNotice, bandoGrid);
 
   const characterButton = document.createElement("button");
   characterButton.type = "button";
@@ -732,7 +738,7 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   const display = {
     THREE, root, camera, renderer, hud, currency, amount, followers, followersAmount,
     characterButton, characterPanel, setPanelOpen, inventoryButton, inventoryPanel, setInventoryPanelOpen, statNodes,
-    bandoButton, bandoPanel, bandoTitle, bandoGrid, bandoPreviewLayer, setBandoPanelOpen,
+    bandoButton, bandoPanel, bandoTitle, bandoControllerNotice, bandoGrid, bandoPreviewLayer, setBandoPanelOpen,
     bandoMembers: [], bandoSlots: new Map(), bandoPreviewRenderer: null,
     bandoPreviewScene: null, bandoPreviewCamera: null, bandoPreviewLight: null,
     slotsValue, slotsCostValue, upgradeSlotsButton, upgradeMessage,
@@ -889,7 +895,12 @@ export function setWorldBandoMembers(display, members) {
     : [];
   const controllerCount = display.bandoMembers.reduce((count, member) =>
     Math.max(count, member.controllerCount), 0);
+  const assignedCount = display.bandoMembers.filter((member) => member.controllerNumber > 0).length;
+  const waitingCount = Math.max(0, controllerCount - assignedCount);
   display.bandoTitle.textContent = `BANDO • ${controllerCount} ${controllerCount === 1 ? "CONTROLE" : "CONTROLES"}`;
+  display.bandoControllerNotice.textContent = waitingCount > 0
+    ? `${waitingCount} controle(s) aguardando um novo integrante. Até lá, os jogadores podem revezar!`
+    : "";
   if (!display.bandoPanel.hidden) syncBandoSlots(display);
   return display.bandoMembers.length;
 }
