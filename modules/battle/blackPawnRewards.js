@@ -25,7 +25,7 @@ export function calculateBlackPawnEliminationXP(eliminatorId, alliedCharacterIds
     eliminatorId,
     allocations: allies.map((id) => ({
       characterId: id,
-      xp: id === eliminatorId ? eliminatorXP : sharedPerAlly,
+      xp: id === eliminatorId ? soloEliminatorXP : sharedPerAlly,
       role: id === eliminatorId ? "eliminator" : "ally-share",
     })),
     gcc: BLACK_PAWN_GCC_REWARD,
@@ -62,6 +62,7 @@ export function calculateEliminationXP(eliminatorId, alliedCharacterIds, storedX
   const sharedXP = round(storedXP - eliminatorXP);
   const recipients = allies.filter((id) => id !== eliminatorId);
   const sharedPerAlly = recipients.length ? round(sharedXP / recipients.length) : 0;
+  const soloEliminatorXP = recipients.length ? eliminatorXP : round(storedXP);
   return {
     totalStoredXP: round(storedXP), eliminatorId,
     allocations: allies.map((id) => ({
