@@ -3090,7 +3090,11 @@ function loadCurrentCampaign(notifications) {
       chestLootSystem.catalog = itemCatalog;
     }
     refreshGlobalGCC();
-    if (data.loot && chestLootSystem) restoreChestLootSnapshot(chestLootSystem, data.loot);
+    if (data.loot && chestLootSystem) {
+      restoreChestLootSnapshot(chestLootSystem, data.loot);
+      whitePawnGangCleared = Boolean(chestLootSystem.guardiansCleared);
+      if (whitePawnGangCleared) removeWhitePawnGangFromWorld();
+    }
     refreshWorldStatusCharacterPanel(worldStatusDisplay);
 
     const savedActiveCharacter = data.activeCharacter === "black-pawn" ? "black-pawn-a" : data.activeCharacter;
