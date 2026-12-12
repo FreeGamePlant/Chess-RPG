@@ -39,8 +39,8 @@ import { createItemCatalog, createItemDefinition, getItemCatalogSnapshot, getIte
 import { addInventoryItem, countInventoryItem, getInventoryWeight, removeInventoryItem, setItemStackUpgradeLevel, getItemStackUpgradeLevel, ensureCharacterInventory } from "./modules/inventory/inventory.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
 import { createGameAudioEvents } from "./modules/audio/audioEvents.js";
-import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattleTimer, skipBattleTurn } from "./modules/battle/battleSystem.js?v=tacticalWarnings05";
-import { BATTLE_TYPES } from "./modules/battle/combat.js";
+import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattleTimer, skipBattleTurn } from "./modules/battle/battleSystem.js?v=pawnEdgeFlip02";
+import { BATTLE_TYPES } from "./modules/battle/combat.js?v=pawnEdgeFlip02";
 import {
   createBlackPawnBattle,
   getBlackPawnBattleLegalMoves,
@@ -49,14 +49,14 @@ import {
   chooseBlackPawnBotMove,
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
-} from "./modules/battle/blackPawnBattle.js?v=checkmateStreak01";
+} from "./modules/battle/blackPawnBattle.js?v=eliminationLoot02";
 import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=whiteGangArena02";
 import {
   createWhitePawnGangBattle, getWhitePawnGangBattleLegalMoves,
   playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
   chooseWhitePawnGangBotMove, getWhitePawnGangBattleTimer,
   updateWhitePawnGangBattleTimer, skipWhitePawnGangBattleTurn,
-} from "./modules/battle/whitePawnGangBattle.js?v=elimination03";
+} from "./modules/battle/whitePawnGangBattle.js?v=eliminationLoot02";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
@@ -65,7 +65,7 @@ import {
   chooseBlackBishopBotMove,
   updateBlackBishopBattleTimer,
   getBlackBishopBattleTimer,
-} from "./modules/battle/blackBishopBattle.js?v=checkmateStreak01";
+} from "./modules/battle/blackBishopBattle.js?v=eliminationLoot02";
 import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
@@ -1412,6 +1412,7 @@ function startWhitePawnGangBattle() {
     onAbility: (abilityId, params) => {
       try {
         blackPawnBattleState = playWhitePawnGangMakemakeAbility(blackPawnBattleState, abilityId, params);
+        awardBattleCaptureRewards(blackPawnBattleState);
         blackPawnArenaView?.update(blackPawnBattleState, getWhitePawnGangBattleTimer(blackPawnBattleState));
         finishIfNeeded();
         if (blackPawnBattleState.result === "active" && blackPawnBattleState.turn === "black") queueEnemyTurn();
@@ -1592,6 +1593,7 @@ function startBlackPawnBattle() {
     onAbility: (abilityId, params) => {
       try {
         blackPawnBattleState = playBlackPawnMakemakeAbility(blackPawnBattleState, abilityId, params);
+        awardBattleCaptureRewards(blackPawnBattleState);
         blackPawnArenaView?.update(blackPawnBattleState, getBlackPawnBattleTimer(blackPawnBattleState));
         if (blackPawnBattleState.result !== "active") {
           finishBlackPawnBattle(blackPawnBattleState.result);
@@ -1760,6 +1762,7 @@ function startBlackBishopBattle() {
       try {
         const pawnBWasCheckmated = Boolean(blackPawnBattleState.metadata?.pawnCheckmated);
         blackPawnBattleState = playBlackBishopMakemakeAbility(blackPawnBattleState, abilityId, params);
+        awardBattleCaptureRewards(blackPawnBattleState);
         if (blackPawnBattleState.metadata?.pawnCheckmated) blackPawnBStoryState.checkmated = true;
         if (!pawnBWasCheckmated && blackPawnBattleState.metadata?.pawnCheckmated) {
           showLootNotification("Xeque-mate no Peão Preto B! Ele se rendeu, mas o confronto continua contra o Bispo.", "info");
@@ -2204,43 +2207,50 @@ function getBattleStatusId(characterId) {
   return characterId === "joker-pawn" ? "joker-pawn-player" : characterId;
 }
 function awardBattleCaptureRewards(battle) {
-  const capture = battle?.moveHistory?.at?.(-1);
-  if (!capture?.capturedPieceId) return null;
-  const capturedId = capture.capturedPieceId;
-  const rewarded = new Set(battle.metadata?.rewardedCaptureIds ?? []);
-  if (rewarded.has(capturedId)) return null;
-  const eliminatorPiece = battle.pieces.find((piece) => piece.id === capture.pieceId);
-  const defeatedPiece = battle.pieces.find((piece) => piece.id === capturedId);
-  const eliminatorCharacterId = getBattleCharacterId(eliminatorPiece);
-  if (!eliminatorCharacterId || !defeatedPiece || defeatedPiece.color === eliminatorPiece?.color) return null;
+  if (!battle?.pieces || !battle.metadata) return [];
+  const rewarded = new Set(battle.metadata.rewardedCaptureIds ?? []);
   const partyIds = getPartyMembers().map((member) => member.id);
-  if (!partyIds.includes(eliminatorCharacterId)) return null;
-  const defaults = { pawn: [5, 3], knight: [12, 8], bishop: [12, 8], rook: [18, 12], queen: [30, 20], king: [40, 30] };
-  const [defaultXP, defaultGCC] = defaults[defeatedPiece.type] ?? [0, 0];
-  const storedXP = Number(defeatedPiece.attributes?.storedXP ?? defeatedPiece.attributes?.rewardXP ?? defaultXP);
-  const storedGCC = Number(defeatedPiece.attributes?.storedGCC ?? defeatedPiece.attributes?.rewardGCC ?? defaultGCC);
-  const eliminatorStatusId = getBattleStatusId(eliminatorCharacterId);
-  const reward = calculateEliminationXP(
-    eliminatorStatusId, partyIds.map(getBattleStatusId), storedXP, storedGCC
-  );
-  for (const allocation of reward.allocations) {
-    if (allocation.xp > 0) addWorldPieceXP(worldStatusDisplay, allocation.characterId, allocation.xp);
+  const rewards = [];
+  for (const defeatedPiece of battle.pieces) {
+    if (defeatedPiece.status !== "captured" || !defeatedPiece.capturedBy || rewarded.has(defeatedPiece.id)) continue;
+    const eliminatorPiece = battle.pieces.find((piece) => piece.id === defeatedPiece.capturedBy);
+    const eliminatorCharacterId = getBattleCharacterId(eliminatorPiece);
+    if (!eliminatorCharacterId || defeatedPiece.color === eliminatorPiece?.color || !partyIds.includes(eliminatorCharacterId)) continue;
+
+    const defaults = { pawn: [5, 3], knight: [12, 8], bishop: [12, 8], rook: [18, 12], queen: [30, 20], king: [40, 30] };
+    const [defaultXP, defaultGCC] = defaults[defeatedPiece.type] ?? [0, 0];
+    const storedXP = Number(defeatedPiece.attributes?.storedXP ?? defeatedPiece.attributes?.rewardXP ?? defaultXP);
+    const storedGCC = Number(defeatedPiece.attributes?.storedGCC ?? defeatedPiece.attributes?.rewardGCC ?? defaultGCC);
+    const eliminatorStatusId = getBattleStatusId(eliminatorCharacterId);
+    const reward = calculateEliminationXP(
+      eliminatorStatusId, partyIds.map(getBattleStatusId), storedXP, storedGCC
+    );
+    for (const allocation of reward.allocations) {
+      if (allocation.xp > 0) addWorldPieceXP(worldStatusDisplay, allocation.characterId, allocation.xp);
+    }
+    const coins = reward.gcc > 0
+      ? addInventoryItem(characterInventories, eliminatorCharacterId, itemCatalog, "gcc-coin", reward.gcc)
+      : { added: 0, remaining: 0, complete: true };
+    rewarded.add(defeatedPiece.id);
+    rewards.push({
+      capturedPieceId: defeatedPiece.id, eliminatorCharacterId,
+      xp: reward.totalStoredXP, gcc: reward.gcc, allocations: reward.allocations,
+      coins,
+    });
+    if (!coins.complete) showLootNotification(`${coins.remaining} GCC não couberam no inventário de ${eliminatorCharacterId}.`, "warning");
+    const eliminatorXP = reward.allocations.find((entry) => entry.characterId === eliminatorStatusId)?.xp ?? 0;
+    showLootNotification(`${eliminatorCharacterId} eliminou ${defeatedPiece.name ?? defeatedPiece.id}: +${eliminatorXP} XP e ${coins.added ?? 0} GCC. XP compartilhado com o bando!`, "success");
   }
-  const coins = reward.gcc > 0
-    ? addInventoryItem(characterInventories, eliminatorCharacterId, itemCatalog, "gcc-coin", reward.gcc)
-    : { added: 0, remaining: 0, complete: true };
-  rewarded.add(capturedId);
-  const rewardLog = [...(battle.metadata.eliminationRewards ?? []), {
-    capturedPieceId: capturedId, eliminatorCharacterId, xp: reward.totalStoredXP,
-    gcc: reward.gcc, allocations: reward.allocations,
-  }];
-  battle.metadata = { ...battle.metadata, rewardedCaptureIds: [...rewarded], eliminationRewards: rewardLog };
-  refreshGlobalGCC();
-  refreshWorldStatusCharacterPanel(worldStatusDisplay);
-  if (!coins.complete) showLootNotification(`${coins.remaining} GCC não couberam no inventário de ${eliminatorCharacterId}.`, "warning");
-  const eliminatorXP = reward.allocations.find((entry) => entry.characterId === eliminatorStatusId)?.xp ?? 0;
-  showLootNotification(`${eliminatorCharacterId} eliminou ${defeatedPiece.name ?? defeatedPiece.id}: +${eliminatorXP} XP e ${coins.added ?? 0} GCC. XP compartilhado com o bando!`, "success");
-  return { ...reward, coins, eliminatorCharacterId, capturedPieceId: capturedId };
+  if (rewards.length) {
+    battle.metadata = {
+      ...battle.metadata,
+      rewardedCaptureIds: [...rewarded],
+      eliminationRewards: [...(battle.metadata.eliminationRewards ?? []), ...rewards],
+    };
+    refreshGlobalGCC();
+    refreshWorldStatusCharacterPanel(worldStatusDisplay);
+  }
+  return rewards;
 }
 
 function awardBlackPawnCheckmateRewards(battle) {
