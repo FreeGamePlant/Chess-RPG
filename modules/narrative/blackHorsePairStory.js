@@ -9,11 +9,11 @@ const choice = (id, label, nextId, extra = {}) => ({ id, label, nextId, ...extra
 export const BLACK_HORSE_CONFIG = Object.freeze({
   "black-horse-a": Object.freeze({
     coordinate: "f20", displayName: "Cavalo Preto A", foodId: "fish", foodName: "Peixes",
-    xp: 371, mastery: 3, gcc: 15, battleMateTarget: 8,
+    xp: 371, mastery: 3, gcc: 15, battleMateTarget: 1,
   }),
   "black-horse-b": Object.freeze({
     coordinate: "i23", displayName: "Cavalo Preto B", foodId: "bread", foodName: "Pão",
-    xp: 371, mastery: 3, gcc: 15, battleMateTarget: 8,
+    xp: 371, mastery: 3, gcc: 15, battleMateTarget: 1,
   }),
 });
 
@@ -89,12 +89,12 @@ export function getBlackHorseDialogue(characterId, state, foodQuantity = 0) {
     node("no-food-end", horseName, "..."),
     node("food-recruited", horseName, "Prrrr! Negócio fechado! Agora somos parceiros!"),
     node("challenge-offer", horseName,
-      "Sim! Uma batalha de eu e meu amigo ali contra vocês! Vocês terão que dar 8 xeques-mates em mim e nele para ganhar. Eu darei como recompensa de treino 10 moedas GCCs.",
+      "Sim! Uma batalha de eu e meu amigo ali contra vocês! Vocês terão que dar um xeque-mate em mim e outro no meu amigo para ganhar. Eu darei como recompensa de treino 10 moedas GCCs.",
       null, [
         choice("accept-challenge", "Aceitar o desafio", "battle-ready"),
         choice("reject-challenge", "Rejeitar", "challenge-declined"),
       ]),
-    node("battle-ready", "Makemake", "Oito em cada um? Muito bem. Vamos acabar logo com isso."),
+    node("battle-ready", "Makemake", "Um em cada um? Muito bem. Vamos acabar logo com isso."),
     node("challenge-declined", horseName, "Prrrr... quando mudarem de ideia, estaremos por aqui."),
   ];
   return { id: `${characterId}-dialogue`, startId: "greeting", nodes };
