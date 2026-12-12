@@ -1,6 +1,7 @@
 // Renderização e interação por clique das arenas de batalha configuráveis.
 
 import { createCharacterModel } from "../characters/characters.js";
+import { createStandardChessPieceModel } from "../characters/standardChessPiece.js";
 
 
 const FILES = "abcde";
@@ -125,9 +126,13 @@ function makeMaterial(THREE, color, extra = {}) {
 }
 
 function createBattleChessPieceModel(THREE, type, options = {}) {
-  // A batalha usa o mesmo registro e a mesma fábrica visual da exploração.
-  // Assim, peões, cavalos, bispos, torres, rainhas e reis preservam o design
-  // canônico do Mundo, em vez de receber uma silhueta Staunton alternativa.
+  // Peões comuns são peças tradicionais de xadrez, não personagens humanoides.
+  // Reutiliza exatamente o modelo Staunton usado no tabuleiro do Mundo.
+  if (type === "pawn") {
+    return createStandardChessPieceModel(THREE, "pawn", options);
+  }
+
+  // As demais peças preservam seus modelos canônicos já usados na exploração.
   const characterId = type === "knight" ? "horse" : type;
   return createCharacterModel(THREE, characterId, "world", options);
 }
@@ -307,8 +312,10 @@ export function createBlackPawnArenaView(THREE, {
   for (const entry of battleCharacters) {
     // Personagens recrutados mantêm o modelo 3D original do World; inimigos
     // sem identidade de personagem usam as peças Staunton da arena.
-    const isSpecialCharacter = entry.useCharacterModel === true ||
-      ["joker-pawn", "makemake"].includes(entry.characterId);
+    const isSpecialCharacter = entry.characterId !== "pawn" && (
+      entry.useCharacterModel === true ||
+      ["joker-pawn", "makemake"].includes(entry.characterId)
+    );
     const model = isSpecialCharacter
       ? createCharacterModel(THREE, entry.characterId, "world", {
           primaryColor: entry.primaryColor,
