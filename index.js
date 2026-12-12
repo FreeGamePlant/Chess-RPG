@@ -2113,6 +2113,27 @@ function startBlackBishopPostBattleDialogue(result, battle) {
   }
 }
 
+function removeBlackHorseFromWorld(characterId) {
+  const coordinate = BLACK_HORSE_CONFIG[characterId]?.coordinate;
+  if (!coordinate) return false;
+  const piece = board?.pieces?.find((entry) => entry.coordinate === coordinate);
+  if (piece?.model) {
+    piece.model.visible = false;
+    piece.model.parent?.remove(piece.model);
+    piece.model = null;
+  }
+  if (piece) {
+    const parsed = parseKingdomCoordinate(coordinate, board.mapData.rows);
+    if (parsed) {
+      const index = parsed.row * board.mapData.cols + parsed.column;
+      if (board.mapData.cells[index]?.piece) board.mapData.cells[index].piece = null;
+    }
+    if (piece.id) unregisterTileOccupant(tileOccupancy, piece.id);
+  }
+  unregisterTileOccupant(tileOccupancy, `map-piece-${coordinate}`);
+  return true;
+}
+
 function startBlackHorsePairBattle() {
   battleVictoryPresentationPending = false;
   if (blackPawnArenaView || !world || !cameraController || !renderer) return false;
@@ -2245,8 +2266,7 @@ function finishBlackHorsePairBattle(result) {
   } else if (result === "elimination") {
     for (const [id, coordinate] of [["black-horse-a","f20"],["black-horse-b","i23"]]) {
       blackHorseStoryState[id].defeated = true;
-      const mapPiece = board?.pieces?.find((piece) => piece.coordinate === coordinate);
-      if (mapPiece?.model) { mapPiece.model.visible = false; mapPiece.model.parent?.remove(mapPiece.model); }
+      removeBlackHorseFromWorld(id);
     }
     message = "Os dois cavalos foram eliminados. Seus recursos foram recolhidos pelo Bando; não houve recompensa de desafio.";
   } else if (result === "timeout") {
