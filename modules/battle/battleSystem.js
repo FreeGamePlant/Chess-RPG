@@ -184,55 +184,39 @@ export function resetBattleFormation(battle, {
   const blocked = new Set((battle.board.obstacles ?? []).map((entry) => entry.square));
   const protectedIds = new Set(protectedEnemyIds);
   const enemyIds = new Set(enemyPieceIds);
-  const playerIds = new Set(Object.keys(playerStartPositions));
   const validSquares = files.flatMap((file) => ranks.map((rank) => file + rank))
     .filter((square) => !blocked.has(square));
   const occupied = new Set(blocked);
 
-  // Primeiro reservamos todas as peças que não serão reposicionadas.
-  // Isso inclui aliados adicionais do Bando e inimigos protegidos.
-  for (const piece of battle.pieces) {
-    if (piece.status !== "active") continue;
-    if (playerIds.has(piece.id) || (enemyIds.has(piece.id) && !protectedIds.has(piece.id))) continue;
-    occupied.add(piece.position);
+  // Mantém protagonistas e todos os aliados exatamente nas casas atuais.
+  // Somente inimigos ativos e não protegidos entram no sorteio.
+  const friendlyPieces = battle.pieces.filter((piece) =>
+    piece.status === "active" && !enemyIds.has(piece.id)
+  );
+  for (const piece of friendlyPieces) {
+    if (piece.position) occupied.add(piece.position);
   }
 
-  const assignedPositions = new Map();
-  const findNearestFreeSquare = (preferredSquare) => {
-    const preferredFile = files.indexOf(String(preferredSquare).charAt(0));
-    const preferredRank = ranks.indexOf(String(preferredSquare).slice(1));
-    const candidates = validSquares.filter((square) => !occupied.has(square));
-    candidates.sort((a, b) => {
-      const distance = (square) => {
-        const fileDistance = Math.abs(files.indexOf(square[0]) - preferredFile);
-        const rankDistance = Math.abs(ranks.indexOf(String(square).slice(1)) - preferredRank);
-        return fileDistance + rankDistance;
-      };
-      return distance(a) - distance(b);
-    });
-    return candidates[0] ?? null;
+  const enemyPieces = battle.pieces.filter((piece) =>
+    piece.status === "active" && enemyIds.has(piece.id) && !protectedIds.has(piece.id)
+  );
+  const enemyPositions = new Map();
+  const gridPoint = (square) => ({
+    file: files.indexOf(String(square).charAt(0)),
+    rank: ranks.indexOf(String(square).slice(1)),
+  });
+  const distanceToFriendly = (square) => {
+    const point = gridPoint(square);
+    if (point.file < 0 || point.rank < 0) return -1;
+    if (!friendlyPieces.length) return Number.POSITIVE_INFINITY;
+    return Math.min(...friendlyPieces.map((piece) => {
+      const ally = gridPoint(piece.position);
+      if (ally.file < 0 || ally.rank < 0) return Number.POSITIVE_INFINITY;
+      return Math.abs(point.file - ally.file) + Math.abs(point.rank - ally.rank);
+    }));
   };
 
-  // As posições iniciais dos protagonistas também precisam ser válidas e livres.
-  for (const piece of battle.pieces) {
-    if (piece.status !== "active" || !playerIds.has(piece.id)) continue;
-    const preferred = playerStartPositions[piece.id];
-    const destination = validSquares.includes(preferred) && !occupied.has(preferred)
-      ? preferred
-      : findNearestFreeSquare(preferred);
-    if (destination) {
-      assignedPositions.set(piece.id, destination);
-      occupied.add(destination);
-    }
-  }
-
-  const nextPieces = battle.pieces.map((piece) => {
-    if (piece.status !== "active") return piece;
-    if (assignedPositions.has(piece.id)) {
-      return { ...piece, position: assignedPositions.get(piece.id) };
-    }
-    if (!enemyIds.has(piece.id) || protectedIds.has(piece.id)) return piece;
-
+  for (const piece of enemyPieces) {
     const candidates = validSquares.filter((square) => {
       if (occupied.has(square) || square === piece.position) return false;
       const rankIndex = ranks.indexOf(String(square).slice(1));
@@ -242,10 +226,24 @@ export function resetBattleFormation(battle, {
       return piece.type !== PIECE_TYPES.PAWN ||
         (rankIndex + direction >= 0 && rankIndex + direction < ranks.length);
     });
-    const destination = candidates.length
-      ? candidates[Math.floor(Math.random() * candidates.length)]
-      : findNearestFreeSquare(piece.position) ?? piece.position;
+    if (!candidates.length) continue;
+
+    // Prioridade para 4 casas; se não houver espaço suficiente, 3.
+    // Em arenas congestionadas, escolhe uma das casas mais distantes possíveis.
+    const atFour = candidates.filter((square) => distanceToFriendly(square) >= 4);
+    const atThree = candidates.filter((square) => distanceToFriendly(square) >= 3);
+    let preferred = atFour.length ? atFour : atThree.length ? atThree : candidates;
+    if (!atFour.length && !atThree.length) {
+      const maxDistance = Math.max(...preferred.map(distanceToFriendly));
+      preferred = preferred.filter((square) => distanceToFriendly(square) === maxDistance);
+    }
+    const destination = preferred[Math.floor(Math.random() * preferred.length)];
+    enemyPositions.set(piece.id, destination);
     occupied.add(destination);
+  }
+
+  const nextPieces = battle.pieces.map((piece) => {
+    if (!enemyPositions.has(piece.id)) return piece;
     const attributes = piece.type === PIECE_TYPES.PAWN
       ? {
           ...piece.attributes,
@@ -253,7 +251,7 @@ export function resetBattleFormation(battle, {
           hasReversedDirection: false,
         }
       : piece.attributes;
-    return { ...piece, position: destination, attributes };
+    return { ...piece, position: enemyPositions.get(piece.id), attributes };
   });
 
   return {
