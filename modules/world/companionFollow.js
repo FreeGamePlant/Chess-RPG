@@ -6,7 +6,7 @@
  */
 
 import { getTileKey, isTileAvailable, reserveTileMove, completeTileMove, cancelTileMove, unregisterTileOccupant, teleportTileOccupant } from "./tileOccupancy.js";
-import { formatKingdomCoordinate, parseKingdomCoordinate, getPairedDoorExit, getDoorEntryOrientation } from "./kingdomMapConfig.js";
+import { formatKingdomCoordinate, parseKingdomCoordinate, getPairedDoorExit, getDoorEntryOrientation, AI_RESERVED_COORDINATES } from "./kingdomMapConfig.js";
 
 const sessions = new WeakSet();
 
@@ -234,6 +234,7 @@ function isBlocked(session, square) {
     session.follower.position.y
   );
   const coordinate = formatKingdomCoordinate(square.column, square.row, session.board.rows ?? 8);
+  if (AI_RESERVED_COORDINATES.includes(coordinate)) return true;
   if (typeof session.board.isWalkable === "function" && !session.board.isWalkable(coordinate)) return true;
   const cell = session.board.getCell?.(coordinate);
   if (cell?.decor === "gateOpen") {
@@ -351,7 +352,11 @@ export function updateCompanionFollower(session, deltaTime) {
       Math.abs(followerSquare.column - leaderSquare.column),
       Math.abs(followerSquare.row - leaderSquare.row)
     ) <= 1;
-    if (withinFollowArea) {
+    const followerCoordinate = formatKingdomCoordinate(
+      followerSquare.column, followerSquare.row, board.rows ?? 8
+    );
+    const followerNeedsToLeaveReservedTile = AI_RESERVED_COORDINATES.includes(followerCoordinate);
+    if (withinFollowArea && !followerNeedsToLeaveReservedTile) {
       session.followTarget = null;
       return false;
     }
