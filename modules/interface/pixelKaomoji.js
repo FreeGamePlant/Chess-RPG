@@ -1,7 +1,7 @@
 /**
- * Renderiza kaomojis como pequenos sprites rasterizados em baixa resolução.
- * Isso evita que símbolos Unicode usem fontes de fallback visualmente diferentes
- * do texto pixel-art do Chess RPG.
+ * Mantém os kaomojis como texto Unicode real, no mesmo tamanho e linha
+ * tipográfica da fala. O navegador aplica o fallback de fonte por caractere,
+ * sem rasterizar os símbolos em um canvas minúsculo.
  */
 const KAOMOJI_PATTERN = /(?:\([^()\n]{1,38}\)(?:[وﾉノง]+)?|\+_+\+|ಠ_ಠ|╯▔皿▔\)╯)/gu;
 
@@ -13,48 +13,37 @@ export function renderPixelKaomojis(container, originalText) {
 
   const fragment = document.createDocumentFragment();
   let cursor = 0;
-  const computed = document.defaultView?.getComputedStyle?.(container);
-  const color = computed?.color || "#f4f1e9";
 
   for (const match of matches) {
     const value = match[0];
     const index = match.index ?? 0;
-    if (index > cursor) fragment.append(document.createTextNode(originalText.slice(cursor, index)));
-
-    const canvas = document.createElement("canvas");
-    const context = canvas.getContext("2d");
-    if (!context) {
-      fragment.append(document.createTextNode(value));
-      cursor = index + value.length;
-      continue;
+    if (index > cursor) {
+      fragment.append(document.createTextNode(originalText.slice(cursor, index)));
     }
 
-    const fontSize = 6;
-    context.font = `${fontSize}px "Press Start 2P", "Courier New", monospace`;
-    const measured = Math.ceil(context.measureText(value).width);
-    canvas.width = Math.max(8, measured + 4);
-    canvas.height = 10;
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    context.font = `${fontSize}px "Press Start 2P", "Courier New", monospace`;
-    context.textBaseline = "middle";
-    context.fillStyle = color;
-    context.imageSmoothingEnabled = false;
-    context.fillText(value, 2, 5);
+    const kaomoji = document.createElement("span");
+    kaomoji.className = "chess-rpg-pixel-kaomoji";
+    kaomoji.textContent = value;
+    kaomoji.setAttribute("aria-label", value);
+    kaomoji.dataset.kaomoji = "true";
+    kaomoji.style.display = "inline";
+    kaomoji.style.fontFamily = "inherit";
+    kaomoji.style.fontSize = "1em";
+    kaomoji.style.fontWeight = "inherit";
+    kaomoji.style.fontStyle = "inherit";
+    kaomoji.style.lineHeight = "inherit";
+    kaomoji.style.letterSpacing = "inherit";
+    kaomoji.style.color = "inherit";
+    kaomoji.style.verticalAlign = "baseline";
+    kaomoji.style.whiteSpace = "nowrap";
+    fragment.append(kaomoji);
 
-    canvas.className = "chess-rpg-pixel-kaomoji";
-    canvas.style.width = `${canvas.width * 1.5}px`;
-    canvas.style.height = "15px";
-    canvas.style.imageRendering = "pixelated";
-    canvas.style.display = "inline-block";
-    canvas.style.verticalAlign = "-4px";
-    canvas.style.margin = "0 2px";
-    canvas.setAttribute("role", "img");
-    canvas.setAttribute("aria-label", value);
-    canvas.title = value;
-    fragment.append(canvas);
     cursor = index + value.length;
   }
 
-  if (cursor < originalText.length) fragment.append(document.createTextNode(originalText.slice(cursor)));
+  if (cursor < originalText.length) {
+    fragment.append(document.createTextNode(originalText.slice(cursor)));
+  }
+
   container.replaceChildren(fragment);
 }
