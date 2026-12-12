@@ -210,6 +210,7 @@ export function performBattleMove(
     promotionType: options.promotionType ?? null,
     castlingRights: battle.castlingRights,
     legalMoves: options.legalMoves ?? null,
+    allowCustomCoordinates: options.allowCustomCoordinates === true,
   });
 
   if (options.onAudioEvent !== undefined && typeof options.onAudioEvent !== "function") {
