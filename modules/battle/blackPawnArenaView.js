@@ -179,6 +179,7 @@ export function createBlackPawnArenaView(THREE, {
   const illusionModels = new Map();
   const illusionMarkers = new Map();
   const barrierModels = new Map();
+  const darkTentacleModels = new Map();
   let prisonMarker = null;
   const moveAnimations = new Map();
   const animationCallbacks = [];
@@ -862,6 +863,29 @@ export function createBlackPawnArenaView(THREE, {
     for (const [square, barrier] of barrierModels) {
       if (!barrierSquares.has(square)) barrier.visible = false;
     }
+    const liveDarkTentacles = new Set((battle.metadata?.darkTentacles ?? []).map((entry) => entry.id));
+    for (const entry of battle.metadata?.darkTentacles ?? []) {
+      let tentacle = darkTentacleModels.get(entry.id);
+      if (!tentacle) {
+        const from = squareToWorld(entry.from, arenaFiles, arenaRanks);
+        const to = squareToWorld(entry.to, arenaFiles, arenaRanks);
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(from.x, 0.45, from.z),
+          new THREE.Vector3((from.x + to.x) / 2, 1.05, (from.z + to.z) / 2),
+          new THREE.Vector3(to.x, 0.45, to.z),
+        ]);
+        tentacle = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, Math.max(12, entry.squares.length * 6), 0.11, 8, false),
+          new THREE.MeshStandardMaterial({ color: 0xff8a24, emissive: 0xc94f08, emissiveIntensity: 1.35, roughness: 0.38 })
+        );
+        group.add(tentacle);
+        darkTentacleModels.set(entry.id, tentacle);
+      }
+      tentacle.visible = true;
+    }
+    for (const [id, tentacle] of darkTentacleModels) {
+      if (!liveDarkTentacles.has(id)) tentacle.visible = false;
+    }
     const trappedPiece = battle.pieces.find((piece) =>
       piece.id === battle.metadata?.trappedPieceId && piece.status === "active"
     );
@@ -1253,6 +1277,8 @@ export function createBlackPawnArenaView(THREE, {
     illusionMarkers.clear();
     for (const barrier of barrierModels.values()) group.remove(barrier);
     barrierModels.clear();
+    for (const tentacle of darkTentacleModels.values()) group.remove(tentacle);
+    darkTentacleModels.clear();
     for (const effect of abilityVisuals) {
       if (effect.smoke) { effect.smoke.geometry.dispose(); effect.smoke.material.dispose(); group.remove(effect.smoke); }
       if (effect.tentacle) { effect.tentacle.geometry.dispose(); effect.tentacle.material.dispose(); group.remove(effect.tentacle); }
