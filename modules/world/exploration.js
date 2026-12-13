@@ -242,7 +242,7 @@ export function switchExplorationCharacter(session, character, actorId) {
 }
 
 /** Atualiza a exploração respeitando o alcance e as direções da peça controlada. */
-export function updateExploration(session, deltaTime) {
+export function updateExploration(session, deltaTime, updateOptions = {}) {
   assertSession(session);
   if (session.status !== "active") return { updated: false, reason: "session-inactive" };
   if (session.world.status !== "active") return { updated: false, reason: "world-inactive" };
@@ -275,7 +275,7 @@ export function updateExploration(session, deltaTime) {
   // Cada personagem usa seu próprio padrão de movimento de xadrez.
   // O trajeto é validado casa por casa para impedir atravessar peças, terreno
   // bloqueado, portas ou obstáculos; somente a casa final recebe reserva.
-  if (!session.stepTarget && input.lengthSq() > 0) {
+  if (!updateOptions.completeCurrentStepOnly && !session.stepTarget && input.lengthSq() > 0) {
     const direction = getGridDirection(input);
     const currentSquare = findCurrentSquare(session.THREE, board, character.position);
 
@@ -508,7 +508,7 @@ export function updateExploration(session, deltaTime) {
 
       // Movimentos longos são executados como uma sequência de pulos
       // independentes: pousa nesta casa, reserva a próxima e então salta.
-      const nextStep = session.moveQueue?.shift();
+      const nextStep = updateOptions.completeCurrentStepOnly ? null : session.moveQueue?.shift();
       if (nextStep) {
         const nextKey = session.tileOccupancy
           ? getTileKey(session.tileOccupancy, nextStep.destination)
