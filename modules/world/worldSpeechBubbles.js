@@ -54,6 +54,21 @@ function installStyles(document) {
       color: #8a3c22;
       font-size: 8px;
     }
+    @media (max-width:800px),(pointer:coarse) {
+      .chess-rpg-world-bubble {
+        max-width:min(280px,calc(100vw - 24px));
+        padding:8px 10px;
+        font-size:clamp(8px,2vw,10px);
+        line-height:1.6;
+        max-height:34dvh;
+        overflow-y:auto;
+        overscroll-behavior:contain;
+      }
+      .chess-rpg-world-bubble__speaker{font-size:7px;line-height:1.6}
+    }
+    @media (orientation:landscape) and (max-height:520px) and (pointer:coarse) {
+      .chess-rpg-world-bubble{max-width:min(260px,54vw);max-height:38dvh}
+    }
   `;
   document.head.appendChild(style);
 }
@@ -227,7 +242,12 @@ export function updateWorldSpeechBubbles(system, deltaTime = 1 / 60) {
     const visible = point.z >= -1 && point.z <= 1;
     entry.element.hidden = !visible;
     if (!visible) continue;
-    entry.element.style.left = `${rect.left + (point.x * 0.5 + 0.5) * rect.width + entry.screenOffsetX}px`;
+    const projectedLeft = rect.left + (point.x * 0.5 + 0.5) * rect.width + entry.screenOffsetX;
+    const bubbleWidth = entry.element.getBoundingClientRect().width || 0;
+    const minLeft = rect.left + bubbleWidth / 2 + 8;
+    const maxLeft = rect.right - bubbleWidth / 2 - 8;
+    const safeLeft = Math.max(minLeft, Math.min(maxLeft, projectedLeft));
+    entry.element.style.left = `${safeLeft}px`;
     entry.element.style.top = `${rect.top + (-point.y * 0.5 + 0.5) * rect.height + entry.screenOffsetY}px`;
   }
   return system.bubbles.size;
