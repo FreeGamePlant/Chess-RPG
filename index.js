@@ -26,7 +26,7 @@ import { parseKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
 import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } from "./modules/world/tileOccupancy.js";
 import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js?v=bishopDoorException01";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
-import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, clearWorldSpeechBubbles, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js?v=clearOnBattle01";
+import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, clearWorldSpeechBubbles, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js?v=bubbleTypingPerf01";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=rookClickDialogue02";
 import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, isChestLootAdjacent, getChestLootInteractionHint, updateChestLootSystem, dropInventoryItem, spawnGroundItemAt, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js?v=massiveGoldRock01";
 import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBandoControllerHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=bandoMedievalCards02";
@@ -82,7 +82,7 @@ import {
 } from "./modules/narrative/pawnBlackBStory.js?v=interactionFast03";
 import { calculateEliminationXP, calculateBlackPawnCheckmateXP } from "./modules/battle/blackPawnRewards.js?v=sharedEliminationRewards01";
 import { createMenuSystem, openPauseMenu, closePauseMenu } from "./modules/interface/menus.js";
-import { createDialogSystem, startDialogue } from "./modules/interface/dialogs.js?v=dialogueGaze03";
+import { createDialogSystem, startDialogue } from "./modules/interface/dialogs.js?v=dialogueTypingPerf01";
 import { createLetterbox } from "./modules/interface/letterbox.js?v=battleTransition02";
 
 import {
@@ -318,6 +318,7 @@ function stopWhitePawnLaughterSequence() {
 function startWhitePawnLaughterSequence() {
   stopWhitePawnLaughterSequence();
   const generation = whitePawnLaughterGeneration;
+  let lastCollectiveVoiceAt = 0;
   const coordinates = ["b10", "a9", "c9", "a8", "b8", "a7", "b7", "c7", "a6", "c6", "d6"];
   const laughs = [
     "HAHAHAHA!", "KKKKKK!", "Hihihihi!", "AHAHAHA!",
@@ -342,7 +343,12 @@ function startWhitePawnLaughterSequence() {
           object: model,
           animationDurationMs: 900,
           typingIntervalMs: 22,
-          onCharacter: (character, speaker) => audioEvents?.playVoice(speaker, character),
+          onCharacter: (character, speaker) => {
+            const now = globalThis.performance?.now?.() ?? Date.now();
+            if (now - lastCollectiveVoiceAt < 85) return;
+            lastCollectiveVoiceAt = now;
+            audioEvents?.playVoice(speaker, character);
+          },
           dismissible: false,
         });
         const hideTimer = globalThis.setTimeout(() => {
@@ -2109,7 +2115,14 @@ async function startBlackPawnBattle() {
     camera,
     renderer,
     viewport,
-    tipsLines: ["Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom."],
+    tipsLines: [
+      "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
+      "1. A arena contém o Peão Preto A e seus aliados enfrentam apenas esse adversário.",
+      "2. 1ª forma de vencer: consiga dois xeques-mates no Peão Preto A, sem capturá-lo. Complete a barra para concluir o desafio e poder recrutá-lo.",
+      "3. 2ª forma de vencer: capture o Peão Preto A. Nesse caso, ele será eliminado e não poderá ser recrutado.",
+      "4. Afogamento também vence imediatamente: deixe o Peão sem movimentos possíveis e sem estar ameaçado.",
+      "Você tem 3 minutos. Se o tempo acabar, o confronto termina em empate.",
+    ],
     getBattle: () => blackPawnBattleState,
     getLegalMoves: (battle, pieceId) => getBlackPawnBattleLegalMoves(battle, pieceId),
     onTipsDismiss: () => {
@@ -2276,7 +2289,7 @@ async function startBlackBishopBattle() {
       "2. Você precisa conseguir 5 xeques-mates consecutivos para vencer. A barra superior mostra seu progresso.",
       "3. Depois de cada xeque-mate, os adversários ainda podem se movimentar e tentar escapar.",
       "4. Afogamento também vence imediatamente: deixe um adversário sem movimentos possíveis e sem estar ameaçado.",
-      "5. Se o Peão B for capturado, ele não poderá entrar no grupo.",
+      "5. Outra forma de vencer é capturar o Bispo Preto A. Nesse caso, ele será eliminado e não poderá ser recrutado. Se o Peão B for capturado, ele também não poderá entrar no grupo.",
       "Você tem 3 minutos. Se o tempo acabar, o confronto termina em empate.",
     ],
     getBattle: () => blackPawnBattleState,
@@ -2578,7 +2591,7 @@ async function startBlackHorsePairBattle() {
       "1. Arena: a13 até o24 (15 colunas × 12 linhas).",
       "2. Dê um xeque-mate em cada cavalo. Cada um precisa receber apenas um, e os contadores são independentes.",
       "3. Casas e lagos reproduzem os obstáculos do mapa original e bloqueiam movimento, captura e poderes.",
-      "4. Capturar os dois cavalos não completa o desafio de xeque-mate.",
+      "4. 2ª forma de vencer: capture os dois cavalos. Capturar apenas um não encerra a batalha. Essa vitória é por eliminação, não por xeque-mate.",
       "5. Joker Pawn e Makemake jogam juntos; os dois cavalos respondem pela equipe preta.",
       "Você tem 3 minutos para concluir o desafio.",
     ],
