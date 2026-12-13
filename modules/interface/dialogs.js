@@ -302,7 +302,8 @@ export function createDialogSystem(options = {}) {
     }
     system.speakerElement.textContent = node.speaker;
     const displayText = node.text.replace(/\{\{([\w-]+)\}\}/g, (_, key) => system.session?.inputValues?.[key] ?? "");
-    system.textElement.textContent = "";
+    const typingTextNode = document.createTextNode("");
+    system.textElement.replaceChildren(typingTextNode);
     system.isTyping = true;
     system.revealComplete = false;
     options.onNode?.({ ...node, text: displayText }, system.session?.dialogueId ?? null);
@@ -349,7 +350,7 @@ export function createDialogSystem(options = {}) {
         return;
       }
       const character = characters[characterIndex++];
-      system.textElement.textContent += character;
+      typingTextNode.appendData(character);
       if (character.toLocaleLowerCase() !== character.toLocaleUpperCase()) {
         options.onCharacter?.(character, node.speaker, system.session?.dialogueId ?? null);
       }
