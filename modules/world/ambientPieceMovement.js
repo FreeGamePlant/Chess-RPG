@@ -115,6 +115,11 @@ function getCandidateDestinations(session, piece) {
     if (!coordinate || coordinate === piece.coordinate ||
         candidates.has(coordinate) || !isInsidePatrolBounds(session, piece, coordinate) ||
         !isDestinationAvailable(session, piece, coordinate)) return;
+    // Depois de atravessar um portal, o Bispo não pode escolher imediatamente
+    // a porta de retorno: isso fazia a IA entrar e sair em um loop.
+    if (piece.type === "B" && piece.lastDoorTraversal &&
+        piece.coordinate === piece.lastDoorTraversal.exitCoordinate &&
+        coordinate === piece.lastDoorTraversal.entryCoordinate) return;
     candidates.set(coordinate, coordinate);
   };
 
@@ -225,6 +230,12 @@ function finishMove(session, piece, move) {
         !board.isSquareOccupiedByPiece(exitCoordinate) &&
         teleportTileOccupant(session.tileOccupancy, piece.id, exitKey)) {
       piece.model.position.set(exitPosition.x, exitPosition.y, exitPosition.z);
+      if (piece.type === "B") {
+        piece.lastDoorTraversal = {
+          entryCoordinate: move.destinationCoordinate,
+          exitCoordinate,
+        };
+      }
       finalCoordinate = exitCoordinate;
     } else {
       // A reserva da casa de origem precisa ser restaurada se a saída do
@@ -241,6 +252,13 @@ function finishMove(session, piece, move) {
     }
   }
 
+  if (piece.type === "B" && piece.lastDoorTraversal &&
+      move.fromCoordinate === piece.lastDoorTraversal.exitCoordinate &&
+      finalCoordinate !== piece.lastDoorTraversal.exitCoordinate) {
+    // Ao sair da casa de chegada, libera a possibilidade de usar essa porta
+    // novamente mais tarde, sem permitir o retorno imediato.
+    piece.lastDoorTraversal = null;
+  }
   piece.coordinate = finalCoordinate;
   piece.model.userData.coordinate = finalCoordinate;
   piece.model.userData.ambientMoving = false;
