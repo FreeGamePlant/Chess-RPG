@@ -2288,7 +2288,7 @@ async function startBlackBishopBattle() {
       "1. A arena possui 4×4 casas e dois adversários.",
       "2. Você precisa conseguir 5 xeques-mates consecutivos para vencer. A barra superior mostra seu progresso.",
       "3. Depois de cada xeque-mate, os adversários ainda podem se movimentar e tentar escapar.",
-      "4. Afogamento também vence imediatamente: deixe um adversário sem movimentos possíveis e sem estar ameaçado.",
+      "4. Afogamento também vence imediatamente: deixe o Bispo Preto A sem movimentos possíveis e sem estar ameaçado.",
       "5. Outra forma de vencer é capturar o Bispo Preto A. Nesse caso, ele será eliminado e não poderá ser recrutado. Se o Peão B for capturado, ele também não poderá entrar no grupo.",
       "Você tem 3 minutos. Se o tempo acabar, o confronto termina em empate.",
     ],
@@ -2740,9 +2740,14 @@ function finishBlackBishopBattle(result) {
   const defeatExit = result === "defeat-exit";
   const timeoutRestart = result === "timeout-restart";
   const timeoutExit = result === "timeout-exit";
-  if (result === "checkmate" && !battleVictoryPresentationPending) {
+  if ((result === "checkmate" || result === "stalemate") && !battleVictoryPresentationPending) {
     battleVictoryPresentationPending = true;
-    blackPawnArenaView.showVictoryPresentation("VITÓRIA! Joker Pawn e Makemake venceram!\nRecrutamento disponível!", 5);
+    blackPawnArenaView.showVictoryPresentation(
+      result === "stalemate"
+        ? "VITÓRIA POR AFOGAMENTO! O Bispo Preto A ficou sem movimentos possíveis.\nRecrutamento disponível!"
+        : "VITÓRIA! Joker Pawn e Makemake venceram!\nRecrutamento disponível!",
+      5
+    );
     // A contagem começa imediatamente; a animação continua em paralelo.
     // O encerramento sincroniza a posição final antes de destruir a arena.
     globalThis.setTimeout(() => { finishBlackBishopBattle(result); }, 5000);
@@ -2768,7 +2773,7 @@ function finishBlackBishopBattle(result) {
     blackBishopStoryState.checkmated = true;
     if (completedBattle?.metadata?.pawnCaptured) removePawnBFromWorld();
     postBattleMessage = result === "stalemate"
-      ? "Afogamento! Os adversários ficaram sem movimentos possíveis e o grupo venceu."
+      ? "Afogamento! O Bispo Preto A ficou sem movimentos possíveis e o grupo venceu."
       : "Cinco xeques-mates consecutivos! O Bispo se rendeu e o Peão Preto B também vai se juntar à rendição.";
   } else if (defeatRestart) {
     postBattleMessage = "Nova tentativa iniciada.";
