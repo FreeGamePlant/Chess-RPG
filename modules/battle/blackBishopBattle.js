@@ -178,6 +178,7 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
   const pawnCaptured = pawn?.status === "captured";
   const bishopMated = isCheckmated(next, bishop);
   const pawnMated = isCheckmated(next, pawn);
+  const bishopStalemated = isStalemated(next, bishop);
   const bishopNewlyMated = battle.turn === PIECE_COLORS.WHITE &&
     bishop?.status === "active" && bishopMated && !wasMated["black-bishop-x9"];
   const anyNewlyMated = battle.turn === PIECE_COLORS.WHITE &&
@@ -188,6 +189,7 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
   const progress = progressed.metadata?.checkmateProgress ?? { count: 0, required: 5 };
   const result = isPlayerDefeated(progressed) ? BLACK_BISHOP_BATTLE_RESULT.DEFEAT
     : bishopCaptured ? BLACK_BISHOP_BATTLE_RESULT.ELIMINATION
+    : bishopStalemated ? BLACK_BISHOP_BATTLE_RESULT.STALEMATE
     : progress.count >= progress.required ? BLACK_BISHOP_BATTLE_RESULT.CHECKMATE
     : BLACK_BISHOP_BATTLE_RESULT.ACTIVE;
   const withWarnings = anyNewlyMated
@@ -218,7 +220,9 @@ export function playBlackBishopBattleMove(battle, pieceId, destination, options 
       pawnCheckmated: pawnMated || Boolean(battle.metadata?.pawnCheckmated),
     },
     status: result === BLACK_BISHOP_BATTLE_RESULT.ACTIVE ? BATTLE_STATUS.ACTIVE
-      : result === BLACK_BISHOP_BATTLE_RESULT.DEFEAT ? BATTLE_STATUS.ABANDONED : BATTLE_STATUS.CHECKMATE,
+      : result === BLACK_BISHOP_BATTLE_RESULT.DEFEAT ? BATTLE_STATUS.ABANDONED
+      : result === BLACK_BISHOP_BATTLE_RESULT.STALEMATE ? BATTLE_STATUS.STALEMATE
+      : result === BLACK_BISHOP_BATTLE_RESULT.ELIMINATION ? BATTLE_STATUS.ELIMINATION : BATTLE_STATUS.CHECKMATE,
   };
 }
 export function playBlackBishopMakemakeAbility(battle, abilityId, params = {}) {
@@ -233,6 +237,7 @@ export function playBlackBishopMakemakeAbility(battle, abilityId, params = {}) {
   const pawn = getPieceById(next.pieces, "black-pawn-y10");
   const bishopMated = isCheckmated(next, bishop);
   const pawnMated = isCheckmated(next, pawn);
+  const bishopStalemated = isStalemated(next, bishop);
   const bishopNewlyMated = bishop?.status === "active" && bishopMated &&
     !wasMated["black-bishop-x9"];
   const anyNewlyMated = [bishop, pawn].some((target) =>
@@ -242,6 +247,7 @@ export function playBlackBishopMakemakeAbility(battle, abilityId, params = {}) {
   const progress = progressed.metadata?.checkmateProgress ?? { count: 0, required: 5 };
   const result = isPlayerDefeated(progressed) ? BLACK_BISHOP_BATTLE_RESULT.DEFEAT
     : bishop?.status === "captured" ? BLACK_BISHOP_BATTLE_RESULT.ELIMINATION
+    : bishopStalemated ? BLACK_BISHOP_BATTLE_RESULT.STALEMATE
     : progress.count >= progress.required ? BLACK_BISHOP_BATTLE_RESULT.CHECKMATE
     : BLACK_BISHOP_BATTLE_RESULT.ACTIVE;
   const withWarnings = anyNewlyMated
@@ -272,7 +278,9 @@ export function playBlackBishopMakemakeAbility(battle, abilityId, params = {}) {
       pawnCheckmated: pawnMated || Boolean(battle.metadata?.pawnCheckmated),
     },
     status: result === BLACK_BISHOP_BATTLE_RESULT.ACTIVE ? BATTLE_STATUS.ACTIVE
-      : result === BLACK_BISHOP_BATTLE_RESULT.DEFEAT ? BATTLE_STATUS.ABANDONED : BATTLE_STATUS.CHECKMATE,
+      : result === BLACK_BISHOP_BATTLE_RESULT.DEFEAT ? BATTLE_STATUS.ABANDONED
+      : result === BLACK_BISHOP_BATTLE_RESULT.STALEMATE ? BATTLE_STATUS.STALEMATE
+      : result === BLACK_BISHOP_BATTLE_RESULT.ELIMINATION ? BATTLE_STATUS.ELIMINATION : BATTLE_STATUS.CHECKMATE,
   };
 }
 export function chooseBlackBishopBotMove(battle) {
