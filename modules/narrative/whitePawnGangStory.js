@@ -69,6 +69,7 @@ export function getWhitePawnGoldRockDialogue() {
       node("gold-chief-rule", "Peão Branco Chefe", "Não precisamos carregar nada! Basta provar que vocês conseguem dar dez xeques-mates nos meus peões! Qualquer um deles! Dez vezes!", "gold-makemake-rule"),
       node("gold-makemake-rule", "Makemake", "Dez xeques-mates? Você transformou uma disputa por ouro em uma aula prática de xadrez. Que evolução.", "gold-chief-start"),
       node("gold-chief-start", "Peão Branco Chefe", "CHEGA DE CONVERSA! Guardas, às posições! A rocha será nossa!", "gold-rock-battle-ready"),
+      node("gold-rock-battle-ready", "Peão Branco Chefe", "GUARDAS, PREPAREM-SE! Ninguém vai levar essa rocha sem enfrentar nossa gangue!"),
     ],
   };
 }
