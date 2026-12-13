@@ -178,10 +178,13 @@ function chooseDestination(session, piece, destinations) {
 
 function startMove(session, piece, destinationCoordinate) {
   const board = session.board;
-  const destination = board.getWorldPosition(destinationCoordinate, piece.model.position.y);
+  const destination = board.getWorldPosition(destinationCoordinate);
   const destinationKey = destination && getTileKey(session.tileOccupancy, destination);
   if (!destinationKey || !reserveTileMove(session.tileOccupancy, piece.id, destinationKey)) return false;
 
+  // Reancora a peça à altura real da casa antes de iniciar outro movimento.
+  const groundedStart = board.getWorldPosition(piece.coordinate);
+  if (groundedStart) piece.model.position.y = groundedStart.y;
   const start = piece.model.position.clone();
   const distance = Math.hypot(destination.x - start.x, destination.z - start.z);
   const isKnight = piece.type === "N";
