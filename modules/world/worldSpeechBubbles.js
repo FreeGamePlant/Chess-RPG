@@ -97,7 +97,8 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
   name.className = "chess-rpg-world-bubble__speaker";
   name.textContent = String(speaker ?? "???");
   const content = document.createElement("span");
-  content.textContent = "";
+  const typingTextNode = document.createTextNode("");
+  content.appendChild(typingTextNode);
   bubble.append(name, content);
   system.root.appendChild(bubble);
   if (dismissible) {
@@ -151,7 +152,7 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
       return;
     }
     const character = characters[characterIndex++];
-    content.textContent += character;
+    typingTextNode.appendData(character);
     if (Boolean(character) && character.toLocaleLowerCase() !== character.toLocaleUpperCase()) onCharacter?.(character, speaker);
     const interval = Number.isFinite(typingIntervalMs) ? Math.max(12, typingIntervalMs) : 34;
     const pause = /[,.!?;:…]/u.test(character) ? interval * 4 : 0;
