@@ -431,8 +431,12 @@ export function updateCompanionFollower(session, deltaTime) {
     if (!leaderMoved && session.followTarget) {
       targets.push(session.followTarget);
     } else {
-      for (let dc = -2; dc <= 2; dc += 1) {
-        for (let dr = -2; dr <= 2; dr += 1) {
+      // Em formação normal, procura até duas casas do líder. Se estiver
+      // encostado a outro aliado, amplia só essa busca para encontrar uma
+      // casa de recuo sem abandonar o grupo.
+      const targetRadius = crowdedWithParty ? 3 : 2;
+      for (let dc = -targetRadius; dc <= targetRadius; dc += 1) {
+        for (let dr = -targetRadius; dr <= targetRadius; dr += 1) {
           const candidate = { column: leaderSquare.column + dc, row: leaderSquare.row + dr };
           if (candidate.column < 0 || candidate.column >= columns ||
               candidate.row < 0 || candidate.row >= rows ||
