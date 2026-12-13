@@ -537,6 +537,17 @@ function refreshGlobalGCC() {
   return setWorldGCC(worldStatusDisplay, getTotalCarriedGCC());
 }
 
+function getPartyVoiceProfileName(characterId) {
+  const profiles = {
+    "joker-pawn": "Joker Pawn", makemake: "Makemake",
+    "black-pawn-a": "Peão Preto", "black-pawn-b": "Peão Preto",
+    "black-bishop-a": "Bispo", "black-horse-a": "Cavalo", "black-horse-b": "Cavalo",
+  };
+  if (profiles[characterId]) return profiles[characterId];
+  if (String(characterId).startsWith("white-pawn-army-")) return "Peão Branco";
+  return null;
+}
+
 function getPartyMemberDisplayName(characterId) {
   if (characterId === "joker-pawn") return "Joker Pawn";
   if (characterId === "makemake") return "Makemake";
@@ -1355,7 +1366,15 @@ function createInterface() {
       }
       applyCurrentPartyNamesToDialogue(node);
       const speakerName = String(node.speaker ?? "").trim().toLocaleLowerCase("pt-BR");
-      const speakerId = resolvePartyCharacterIdBySpeaker(node.speaker);
+      const speakerId = node.partyMemberId ?? resolvePartyCharacterIdBySpeaker(node.speaker);
+      const partySpeakerModel = node.partyMemberId
+        ? getPartyMembers().find((member) => member.id === node.partyMemberId)?.model ?? null
+        : null;
+      const activeDialogueSession = interfaceUI?.dialogs?.session;
+      const storedNode = activeDialogueSession?.nodes?.get(node.id);
+      if (activeDialogueSession && storedNode?.nextId && !node.choices?.length && !node.input) {
+        storedNode.nextId = appendPartyInterjections(activeDialogueSession,node.speaker,node.id,storedNode.nextId);
+      }
       const whitePawnSpeakerCoordinates = {
         "peão branco chefe": "b10", "peão branco c9": "c9", "peão branco a8": "a8",
         "peão branco b7": "b7", "peão branco c7": "c7", "peão branco a7": "a7",
@@ -1373,7 +1392,7 @@ function createInterface() {
           )?.model
           ?? (whitePawnCoordinate === "b10" ? dialogueNpcSpeakerModel : null)
         : null;
-      const speakerModel = speakerId === "joker-pawn" ? playerModel
+      const speakerModel = partySpeakerModel ?? (speakerId === "joker-pawn" ? playerModel
         : speakerId === "makemake" ? companionModel
         : speakerId === "black-bishop-a"
           ? blackBishopModel ?? findMapPieceForRecruitment(BLACK_BISHOP_COORDINATE)?.model ?? dialogueNpcSpeakerModel
@@ -1382,7 +1401,7 @@ function createInterface() {
         : speakerId === "black-horse-a" ? blackHorseAModel ?? dialogueNpcSpeakerModel
         : speakerId === "black-horse-b" ? blackHorseBModel ?? dialogueNpcSpeakerModel
         : speakerId === "black-pawn-a" ? dialogueNpcSpeakerModel ?? blackPawnModel
-        : whitePawnSpeakerModel ?? dialogueNpcSpeakerModel ?? null;
+        : whitePawnSpeakerModel ?? dialogueNpcSpeakerModel ?? null);
       if (speakerModel) {
         const defaultDialogueTarget = speakerModel === activeCharacterModel
           ? (speakerModel === playerModel ? companionModel : playerModel)
@@ -1419,7 +1438,9 @@ function createInterface() {
           object: speakerModel,
           animationDurationMs,
           typingIntervalMs: 34,
-          onCharacter: (character, speaker) => audioEvents?.playVoice(speaker, character),
+          onCharacter: (character, speaker) => audioEvents?.playVoice(
+            getPartyVoiceProfileName(speakerId) ?? speaker, character
+          ),
           dismissible: false,
         });
       } else {
@@ -1439,6 +1460,14 @@ function createInterface() {
         // uma opção de entrega obsoleta, evitando o loop de diálogo.
         choice.nextId = "no-food-end";
         choice.speech = "Ainda não consegui entregar os alimentos...";
+      }
+      const activeDialogueSession = interfaceUI?.dialogs?.session;
+      const currentDialogueNode = activeDialogueSession?.nodes?.get(activeDialogueSession.currentNodeId);
+      if (activeDialogueSession && currentDialogueNode?.choices?.length) {
+        choice.nextId = appendPartyInterjections(
+          activeDialogueSession,currentDialogueNode.speaker,
+          currentDialogueNode.id + "-" + choice.id,choice.nextId
+        );
       }
       const rawLabel = String(choice.label ?? "").trim();
       const separator = rawLabel.indexOf(":");
@@ -1491,7 +1520,9 @@ function createInterface() {
         object: speakerModel,
         animationDurationMs,
         typingIntervalMs: 34,
-        onCharacter: (character, speaker) => audioEvents?.playVoice(speaker, character),
+        onCharacter: (character, speaker) => audioEvents?.playVoice(
+          getPartyVoiceProfileName(speakerId) ?? speaker, character
+        ),
         dismissible: false,
       });
       return animationDurationMs + 420;
@@ -3743,6 +3774,91 @@ function getPartyMembers() {
     });
   }
   return members.filter((member) => member.model?.position && member.model.visible !== false);
+}
+
+function getPartyMemberBySpeaker(speaker) {
+  const normalized = String(speaker ?? "").trim().toLocaleLowerCase("pt-BR");
+  if (!normalized) return null;
+  const resolvedId = resolvePartyCharacterIdBySpeaker(speaker);
+  return getPartyMembers().find((member) =>
+    member.id === resolvedId ||
+    getPartyMemberDisplayName(member.id).trim().toLocaleLowerCase("pt-BR") === normalized
+  ) ?? null;
+}
+
+function getPartyInterjectionText(member, npcSpeaker, partyCount) {
+  const authored = {
+    "black-pawn-a": [
+      "Não confio muito nessa peça ainda. Vamos ouvir, mas ficar atentos.",
+      "Antes de acreditar nele, prefiro observar suas atitudes.",
+      "Espero que essa conversa seja útil. Não gosto de perder tempo.",
+    ],
+    "black-bishop-a": [
+      "Sugiro ouvir todos os detalhes antes de tirar uma conclusão.",
+      "Há algo interessante nessa conversa. Uma análise cuidadosa será útil.",
+      "A prudência recomenda que não nos precipitemos.",
+    ],
+    "black-pawn-b": [
+      "Será que ele também já discutiu com uma porta?",
+      "Tenho uma pergunta... alguém aqui sabe o que uma nuvem pensa?",
+      "Não sei o que está acontecendo, mas parece importante.",
+    ],
+    "black-horse-a": [
+      "Vou ouvir. Mas espero que não seja uma conversa interminável.",
+      "Se precisarem de mim, estarei pronto para agir.",
+      "Uma conversa em grupo... quantos somos mesmo?",
+    ],
+    "black-horse-b": [
+      "Com tanta gente aqui, alguém certamente terá uma boa pergunta.",
+      "Vamos deixar a peça falar. Por enquanto.",
+      "Estou prestando atenção. Até demais, talvez.",
+    ],
+  };
+  const army = /^white-pawn-army-(\d+)$/.exec(member.id);
+  const armyLines = [
+    "Estamos todos ouvindo. Pode continuar.",
+    "Só para avisar: o grupo inteiro está prestando atenção.",
+    "Alguém deveria anotar isso. Eu não trouxe papel.",
+    "Com tanta gente reunida, esta conversa vai longe.",
+  ];
+  const choices = authored[member.id] ?? (army
+    ? [armyLines[(Number(army[1]) - 1) % armyLines.length]]
+    : ["Ainda não conheço essa peça. Melhor ouvir antes de confiar."]);
+  const line = choices[Math.floor(Math.random() * choices.length)];
+  return String(npcSpeaker ?? "").trim() ? line : line + " Somos " + partyCount + " no grupo, afinal.";
+}
+
+function appendPartyInterjections(dialogueSession, npcSpeaker, anchorId, originalNextId) {
+  if (!dialogueSession || dialogueSession.partyInterjectionsAdded || !originalNextId) return originalNextId;
+  if (getPartyMemberBySpeaker(npcSpeaker)) return originalNextId;
+  const allies = getPartyMembers().filter((member) =>
+    !["joker-pawn", "makemake"].includes(member.id) && member.model?.position
+  );
+  if (!allies.length) return originalNextId;
+  let nextId = originalNextId;
+  const safePart = (value) => String(value ?? "dialogue")
+    .toLocaleLowerCase("pt-BR")
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "dialogue";
+  for (let index = allies.length - 1; index >= 0; index -= 1) {
+    const member = allies[index];
+    const baseId = "party-interjection-" + safePart(anchorId) + "-" + safePart(member.id);
+    let nodeId = baseId, suffix = 2;
+    while (dialogueSession.nodes.has(nodeId)) nodeId = baseId + "-" + suffix++;
+    dialogueSession.nodes.set(nodeId, {
+      id: nodeId,
+      speaker: getPartyMemberDisplayName(member.id),
+      text: getPartyInterjectionText(member, npcSpeaker, allies.length),
+      lookAt: String(npcSpeaker),
+      _lookAtExplicit: true,
+      partyMemberId: member.id,
+      partyInterjection: true,
+      nextId,
+    });
+    nextId = nodeId;
+  }
+  dialogueSession.partyInterjectionsAdded = true;
+  return nextId;
 }
 
 const BATTLE_ENEMY_CHARACTER_IDS = Object.freeze({
