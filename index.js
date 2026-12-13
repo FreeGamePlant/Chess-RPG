@@ -1068,6 +1068,12 @@ async function createScene() {
       const isBlackRookChief = targetPieceId === "map-piece-y3" ||
         (targetCoordinate === "y3" && target.userData?.pieceType === "R" && target.userData?.color === "black");
       if (isBlackRookChief) {
+        const controlledCoordinate = String(actor?.userData?.coordinate ?? activeCharacterModel?.userData?.coordinate ?? "");
+        const targetParts = parseKingdomCoordinate("y3", board.mapData.rows);
+        const actorParts = controlledCoordinate ? parseKingdomCoordinate(controlledCoordinate, board.mapData.rows) : null;
+        const isAdjacent = Boolean(actorParts && targetParts &&
+          Math.abs(actorParts.column - targetParts.column) + Math.abs(actorParts.row - targetParts.row) === 1);
+        if (!isAdjacent) return;
         dialogueNpcSpeakerModel = target;
         if (blackRookChiefStoryState.battleCompleted || blackRookChiefStoryState.defeated) {
           showWorldSpeechBubble(speechBubbles, {
@@ -2728,9 +2734,9 @@ async function startBlackRookChiefBattle() {
     if (!blackPawnArenaView || activeBattleKind !== "rook-chief" ||
         blackPawnBattleState?.result !== "active" || blackPawnBattleState.turn !== "black") return;
     try {
-      const destination = chooseBlackRookChiefBotMove(blackPawnBattleState);
-      blackPawnBattleState = destination
-        ? playBlackRookChiefBattleMove(blackPawnBattleState, "black-rook-chief-battle", destination)
+      const botMove = chooseBlackRookChiefBotMove(blackPawnBattleState);
+      blackPawnBattleState = botMove
+        ? playBlackRookChiefBattleMove(blackPawnBattleState, botMove.pieceId, botMove.destination)
         : skipBlackRookChiefBattleTurn(blackPawnBattleState, "no-legal-moves");
       blackPawnArenaView.update(blackPawnBattleState, getBlackRookChiefBattleTimer(blackPawnBattleState));
       finishIfNeeded();
@@ -2741,19 +2747,26 @@ async function startBlackRookChiefBattle() {
     onAudioEvent: (eventName, soundOptions) => audioEvents?.play(eventName, soundOptions),
     scene: world.scene, camera, renderer, viewport,
     title: "CONFRONTO FINAL: TORRE PRETA CHEFE",
-    enemyTurnLabel: "Torre Preta Chefe",
+    enemyTurnLabel: "Exército da Torre Preta",
     battleCharacters: [
       { id: "joker-pawn-battle", characterId: "joker-pawn" },
       { id: "makemake-battle", characterId: "makemake" },
       { id: "black-rook-chief-battle", characterId: "rook", primaryColor: 0x343943, accentColor: 0x17191d },
+      { id: "black-rook-guard", characterId: "rook", primaryColor: 0x343943, accentColor: 0x17191d },
+      { id: "black-knight-a", characterId: "knight" },
+      { id: "black-knight-b", characterId: "knight" },
+      { id: "black-pawn-a", characterId: "pawn" },
+      { id: "black-pawn-b", characterId: "pawn" },
+      { id: "black-pawn-c", characterId: "pawn" },
+      { id: "black-pawn-d", characterId: "pawn" },
     ],
     tipsLines: [
       "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
       "1. Arena: m1 até y5 (13 colunas × 5 linhas).",
       "2. A montanha em x3 é o único obstáculo e bloqueia movimentos, capturas e poderes.",
-      "3. 1ª forma de vencer: dê dois xeques-mates na Torre Preta Chefe, sem eliminá-la.",
-      "4. 2ª forma de vencer: capture a Torre Preta Chefe para concluir por eliminação.",
-      "5. Joker Pawn e Makemake jogam juntos; a Torre Preta Chefe responde pela equipe preta.",
+      "3. Objetivo: elimine todas as 8 peças pretas para vencer. Não existe recrutamento nem vitória por xeque-mate.",
+      "4. Exército inimigo: 2 torres pretas (incluindo a Chefe), 2 cavalos pretos e 4 peões pretos.",
+      "5. Joker Pawn, Makemake e os aliados do Bando lutam juntos contra todo o exército.",
       "Você tem 3 minutos para concluir o confronto.",
     ],
     getBattle: () => blackPawnBattleState,
@@ -2824,8 +2837,8 @@ function finishBlackRookChiefBattle(result) {
   }
   letterbox?.close();
   if (victory) {
-    blackRookChiefStoryState.battleCompleted = result === "checkmate";
-    blackRookChiefStoryState.defeated = result !== "checkmate";
+    blackRookChiefStoryState.battleCompleted = true;
+    blackRookChiefStoryState.defeated = true;
     const tower = board?.pieces?.find(piece => piece.coordinate === "y3" ||
       piece.model?.userData?.coordinate === "y3" || piece.id === "map-piece-y3");
     if (tower?.model) {
@@ -2856,7 +2869,7 @@ function finishBlackRookChiefBattle(result) {
   setGameState(GAME_STATES.EXPLORATION);
   setWorldStatusBattleMode(worldStatusDisplay, false);
   setWorldControlsEnabled(explorationController, false);
-  if (victory) showLootNotification("A Torre Preta Chefe foi derrotada. O Ato 1 desta região foi concluído!", "success");
+  if (victory) showLootNotification("Todo o exército preto foi eliminado! O Ato 1 desta região foi concluído. O Ato 2 será acessível quando seu próximo mapa estiver pronto.", "success");
   else if (restart) showLootNotification("Nova tentativa iniciada.", "info");
   else if (exiting) showLootNotification("Você saiu da batalha. A Torre continua no mapa.", "info");
   letterbox?.openAfter(1000).then(() => {
