@@ -246,6 +246,16 @@ function releaseDefeatedPieceOccupant(session, coordinate, tileKey) {
 }
 
 function isBlocked(session, square) {
+  const coordinate = formatKingdomCoordinate(square.column, square.row, session.board.rows ?? 8);
+  const traversal = session.lastDoorTraversal;
+  if (traversal && coordinate === traversal.entryCoordinate) {
+    const current = getSquareAtPosition(session.THREE, session.board, session.follower.position);
+    const currentCoordinate = current
+      ? formatKingdomCoordinate(current.column, current.row, session.board.rows ?? 8)
+      : null;
+    // Impede apenas a porta de retorno imediatamente após a travessia.
+    if (currentCoordinate === traversal.exitCoordinate) return true;
+  }
   const position = getSquareWorldPosition(
     session.THREE,
     session.board,
@@ -323,6 +333,7 @@ export function createCompanionFollower(THREE, leader, follower, options = {}) {
     options: config,
     stepTarget: null,
     followTarget: null,
+    lastDoorTraversal: null,
     blockedSeconds: 0,
     status: "active",
     lastLeaderSquare: options.board
@@ -571,6 +582,7 @@ export function updateCompanionFollower(session, deltaTime) {
       step.destinationSquare.column, step.destinationSquare.row, board.rows ?? 8
     );
     const enteredCell = board.getCell?.(enteredCoordinate);
+    let finalCoordinate = enteredCoordinate;
     if (enteredCell?.decor === "gateOpen") {
       const exitCoordinate = getPairedDoorExit(enteredCoordinate, board.rows);
       const exitCell = exitCoordinate && board.getCell?.(exitCoordinate);
@@ -593,6 +605,8 @@ export function updateCompanionFollower(session, deltaTime) {
           }
         }
         follower.position.set(exitPosition.x, exitPosition.y, exitPosition.z);
+        finalCoordinate = exitCoordinate;
+        session.lastDoorTraversal = { entryCoordinate: enteredCoordinate, exitCoordinate };
       } else {
         follower.position.set(step.start.x, step.start.y, step.start.z);
         if (session.tileOccupancy) cancelTileMove(session.tileOccupancy, session.actorId);
@@ -606,6 +620,14 @@ export function updateCompanionFollower(session, deltaTime) {
       } else {
         session.blockedSeconds = 0;
       }
+    }
+    const fromCoordinate = formatKingdomCoordinate(
+      step.from.column, step.from.row, board.rows ?? 8
+    );
+    if (session.lastDoorTraversal &&
+        fromCoordinate === session.lastDoorTraversal.exitCoordinate &&
+        finalCoordinate !== session.lastDoorTraversal.exitCoordinate) {
+      session.lastDoorTraversal = null;
     }
     session.stepTarget = null;
   }
@@ -626,6 +648,7 @@ export function resetCompanionFollower(session) {
     session.stepTarget = null;
   }
   session.followTarget = null;
+  session.lastDoorTraversal = null;
   session.lastLeaderSquare = session.board
     ? getSquareAtPosition(session.THREE, session.board, session.leader.position)
     : null;
