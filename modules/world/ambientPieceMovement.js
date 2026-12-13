@@ -20,7 +20,7 @@ export const STATIONARY_MAP_PIECES = Object.freeze([
   // Bispo preto que guarda a passagem da chave.
   "x9",
   // Torre Preta A (identidade e casa de origem); não deve patrulhar.
-  "~7",
+  "~5",
   // Torre Preta Chefe do encerramento do Ato 1; permanece imóvel em y3.
   "y3",
   // Grupo de peões brancos que protege o baú do tesouro em b6.
@@ -74,7 +74,7 @@ const DIRECTIONS = Object.freeze([
 ]);
 
 function isStationaryMapPiece(piece) {
-  return piece?.id === "map-piece-~7" || STATIONARY_MAP_PIECES.includes(piece?.coordinate);
+  return piece?.id === "map-piece-~5" || STATIONARY_MAP_PIECES.includes(piece?.coordinate);
 }
 
 function randomInterval(random) {
