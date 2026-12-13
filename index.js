@@ -50,7 +50,7 @@ import {
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js?v=playerFormationReset01";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=horseCountersOneEach03";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=mobileBattleArenaUI01";
 import {
   createBlackRookChiefBattle, getBlackRookChiefBattleLegalMoves,
   playBlackRookChiefBattleMove, playBlackRookChiefMakemakeAbility,
@@ -1406,9 +1406,11 @@ function createInterface() {
         const defaultDialogueTarget = speakerModel === activeCharacterModel
           ? (speakerModel === playerModel ? companionModel : playerModel)
           : activeCharacterModel;
-        const lookTargetModel = node.lookAt === null && !node._lookAtExplicit
-          ? defaultDialogueTarget
-          : resolveDialogueModelByName(node.lookAt);
+        const lookTargetModel = node.partyInterjection
+          ? dialogueNpcSpeakerModel
+          : node.lookAt === null && !node._lookAtExplicit
+            ? defaultDialogueTarget
+            : resolveDialogueModelByName(node.lookAt);
         stagePartyForDialogue(speakerModel, lookTargetModel);
       }
       const letterCount = [...node.text].filter((character) => character.toLocaleLowerCase() !== character.toLocaleUpperCase()).length;
