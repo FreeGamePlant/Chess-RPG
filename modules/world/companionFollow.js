@@ -490,7 +490,7 @@ export function updateCompanionFollower(session, deltaTime) {
             if (square.column < 0 || square.column >= columns || square.row < 0 || square.row >= rows) continue;
             if (isBlocked(session, square)) continue;
             const coordinate = formatKingdomCoordinate(square.column, square.row, rows);
-            const position = board.getWorldPosition?.(coordinate, follower.position.y);
+            const position = board.getWorldPosition?.(coordinate);
             const key = position && getTileKey(session.tileOccupancy, position);
             if (position && key && isTileAvailable(session.tileOccupancy, session.actorId, key)) {
               candidates.push({ position, key, radius });
@@ -512,12 +512,14 @@ export function updateCompanionFollower(session, deltaTime) {
     session.followTarget = { ...bestTarget };
 
     const nextSquare = path[0];
+    const groundedStart = getSquareWorldPosition(THREE, board, followerSquare);
+    if (groundedStart) follower.position.y = groundedStart.y;
     const start = {
       x: follower.position.x,
-      y: follower.position.y,
+      y: groundedStart?.y ?? follower.position.y,
       z: follower.position.z,
     };
-    const destination = getSquareWorldPosition(THREE, board, nextSquare, start.y);
+    const destination = getSquareWorldPosition(THREE, board, nextSquare);
     const destinationKey = session.tileOccupancy ? getTileKey(session.tileOccupancy, destination) : null;
     if (session.tileOccupancy && (!destinationKey || !reserveTileMove(session.tileOccupancy, session.actorId, destinationKey))) {
       session.blockedSeconds += Math.min(deltaTime, 0.1);
@@ -572,7 +574,7 @@ export function updateCompanionFollower(session, deltaTime) {
     if (enteredCell?.decor === "gateOpen") {
       const exitCoordinate = getPairedDoorExit(enteredCoordinate, board.rows);
       const exitCell = exitCoordinate && board.getCell?.(exitCoordinate);
-      const exitPosition = exitCoordinate && board.getWorldPosition?.(exitCoordinate, step.destination.y);
+      const exitPosition = exitCoordinate && board.getWorldPosition?.(exitCoordinate);
       const exitKey = session.tileOccupancy && exitPosition ? getTileKey(session.tileOccupancy, exitPosition) : null;
       releaseDefeatedPieceOccupant(session, exitCoordinate, exitKey);
       const exitClear = Boolean(exitCoordinate && exitCell && exitPosition &&
