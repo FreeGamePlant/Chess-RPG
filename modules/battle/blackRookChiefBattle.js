@@ -77,7 +77,7 @@ function isMated(battle,target) {
   return target?.status==="active"&&isThreatened(battle,target)&&getSafeMoves(battle,target).length===0;
 }
 function isStalemated(battle,target) {
-  return target?.status==="active"&&movesFor(battle.pieces,target.id).length===0&&!isThreatened(battle,target);
+  return target?.status==="active"&&filterMakemakeAbilityRestrictions(battle,target.id,movesFor(battle.pieces,target.id)).length===0&&!isThreatened(battle,target);
 }
 function isPlayerDefeated(battle) {
   return ["joker-pawn-battle","makemake-battle"].some(id=>getPieceById(battle.pieces,id)?.status==="captured");
