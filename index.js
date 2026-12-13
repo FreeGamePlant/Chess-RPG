@@ -56,7 +56,7 @@ import {
   playBlackRookChiefBattleMove, playBlackRookChiefMakemakeAbility,
   chooseBlackRookChiefBotMove, updateBlackRookChiefBattleTimer,
   getBlackRookChiefBattleTimer, skipBlackRookChiefBattleTurn,
-} from "./modules/battle/blackRookChiefBattle.js?v=rookChiefArena04";
+} from "./modules/battle/blackRookChiefBattle.js?v=rookChiefElimination01";
 import {
   createWhitePawnGangBattle, getWhitePawnGangBattleLegalMoves,
   playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
@@ -2825,11 +2825,7 @@ function finishBlackRookChiefBattle(result) {
   if (victory && !battleVictoryPresentationPending) {
     battleVictoryPresentationPending = true;
     blackPawnArenaView.showVictoryPresentation(
-      result === "checkmate"
-        ? "VITÓRIA! A TORRE PRETA CHEFE RECEBEU DOIS XEQUES-MATES!"
-        : result === "stalemate"
-          ? "VITÓRIA! A TORRE PRETA CHEFE FICOU SEM JOGADAS POSSÍVEIS!"
-          : "VITÓRIA! A TORRE PRETA CHEFE FOI ELIMINADA!",
+      "VITÓRIA! TODO O EXÉRCITO PRETO FOI ELIMINADO! O ATO 1 ESTÁ CONCLUÍDO!",
       5
     );
     globalThis.setTimeout(() => finishBlackRookChiefBattle(result), 5000);
