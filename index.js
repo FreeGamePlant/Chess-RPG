@@ -1256,6 +1256,10 @@ function createInterface() {
         blackHorseStoryState.towerLastNodeId = node.id;
       }
       clearWorldInput(explorationController);
+      if (explorationSession) {
+        explorationSession.pendingMove = null;
+        explorationSession.moveQueue = [];
+      }
       setWorldControlsEnabled(explorationController, false);
       if (ambientBanterBubbleId && speechBubbles) {
         hideWorldSpeechBubble(speechBubbles, ambientBanterBubbleId);
@@ -4138,6 +4142,10 @@ function animate() {
   }
 
   if (explorationSession?.status === "active" && interfaceUI?.dialogs?.session) {
+    // Finaliza o salto atual do personagem controlado sem iniciar novos passos.
+    if (explorationSession.stepTarget) {
+      updateExploration(explorationSession, deltaTime, { completeCurrentStepOnly: true });
+    }
     updateDialogueParty(deltaTime);
   } else if (explorationSession?.status === "active") {
     // Mantém a dupla protagonista junta: somente o protagonista não controlado
@@ -4189,7 +4197,8 @@ function animate() {
   if (board?.status === "active") board.updateAnimations?.(deltaTime);
   if (ambientPieceMovement && explorationSession?.status === "active") {
     updateAmbientPieceMovement(ambientPieceMovement, deltaTime, {
-      paused: Boolean(interfaceUI?.dialogs?.session || blackPawnArenaView || getGameState().isPaused),
+      paused: Boolean(blackPawnArenaView || getGameState().isPaused),
+      continueExistingMoves: Boolean(interfaceUI?.dialogs?.session),
     });
   }
   if (blackPawnArenaView) {
