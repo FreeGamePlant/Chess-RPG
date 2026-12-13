@@ -918,3 +918,128 @@ button { font: inherit; }
   font-size: clamp(8px, 1.1vw, 11px);
   font-weight: 700;
 }
+
+
+/* Polimento mobile: os breakpoints de desktop e os layouts de console permanecem intactos. */
+@media (max-width: 800px), (pointer: coarse) {
+  #app, #game-viewport {
+    min-height: 0;
+    height: 100dvh;
+  }
+
+  .chess-rpg-dialog {
+    max-height: min(50dvh, 360px) !important;
+    padding: 12px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+  }
+  .chess-rpg-dialog__speaker {
+    font-size: clamp(8px, 2.2vw, 10px) !important;
+    line-height: 1.6 !important;
+  }
+  .chess-rpg-dialog__text {
+    margin: 10px 0 !important;
+    font-size: clamp(8px, 2.2vw, 10px) !important;
+    line-height: 1.85 !important;
+    overflow-wrap: anywhere;
+  }
+  .chess-rpg-dialog[data-mode="choices"] .chess-rpg-dialog__choice,
+  .chess-rpg-dialog[data-mode="input"] .chess-rpg-dialog__choice {
+    min-height: 48px !important;
+    padding: 10px !important;
+    font-size: clamp(7px, 2vw, 9px) !important;
+    line-height: 1.6 !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .chess-rpg-dialog[data-mode="choices"] .chess-rpg-dialog__choices {
+    align-items: stretch !important;
+  }
+  .chess-rpg-dialog__input {
+    min-height: 48px !important;
+    font-size: 10px !important;
+  }
+
+  .chess-rpg-character-panel {
+    max-height: min(64dvh, 520px) !important;
+    padding: 12px !important;
+    padding-bottom: max(14px, env(safe-area-inset-bottom)) !important;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+  .chess-rpg-character-panel__close,
+  .chess-rpg-bando-panel__close {
+    min-width: 42px !important;
+    min-height: 42px !important;
+  }
+  .chess-rpg-inventory__slot {
+    align-items: flex-start !important;
+    overflow-wrap: anywhere;
+  }
+  .chess-rpg-inventory__drop {
+    min-height: 42px !important;
+    touch-action: manipulation;
+  }
+  .chess-rpg-bando-panel {
+    padding-top: max(10px, env(safe-area-inset-top)) !important;
+    padding-bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    overscroll-behavior: contain;
+  }
+  .chess-rpg-bando-grid {
+    padding-bottom: max(24px, env(safe-area-inset-bottom)) !important;
+  }
+  .chess-rpg-bando-slot__rename,
+  .chess-rpg-bando-slot__controller {
+    min-height: 42px !important;
+    touch-action: manipulation;
+  }
+  .chess-rpg-notifications {
+    pointer-events: none;
+  }
+  .chess-rpg-notification {
+    max-width: calc(100vw - 18px);
+    overflow-wrap: anywhere;
+  }
+  #mobile-ui-toggle,
+  .chess-rpg-mobile-controls__button,
+  .chess-rpg-button {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@media (max-width: 480px) and (pointer: coarse) {
+  .chess-rpg-hud {
+    gap: 5px !important;
+    right: 62px !important;
+    max-width: calc(100vw - 76px) !important;
+  }
+  .chess-rpg-character-button {
+    min-width: 44px !important;
+    min-height: 42px !important;
+  }
+  .chess-rpg-dialog {
+    max-height: min(54dvh, 390px) !important;
+    padding: 10px !important;
+  }
+  .chess-rpg-dialog[data-mode="choices"] .chess-rpg-dialog__choice {
+    min-height: 46px !important;
+  }
+  .chess-rpg-mobile-controls {
+    transform: scale(.76);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  .chess-rpg-dialog {
+    max-height: min(54dvh, 270px) !important;
+  }
+  .chess-rpg-character-panel {
+    max-height: 72dvh !important;
+  }
+  .chess-rpg-notifications {
+    max-height: 28dvh !important;
+  }
+}
