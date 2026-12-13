@@ -248,13 +248,11 @@ function releaseDefeatedPieceOccupant(session, coordinate, tileKey) {
 function isBlocked(session, square) {
   const coordinate = formatKingdomCoordinate(square.column, square.row, session.board.rows ?? 8);
   const traversal = session.lastDoorTraversal;
-  if (traversal && coordinate === traversal.entryCoordinate) {
-    const current = getSquareAtPosition(session.THREE, session.board, session.follower.position);
-    const currentCoordinate = current
-      ? formatKingdomCoordinate(current.column, current.row, session.board.rows ?? 8)
-      : null;
-    // Impede apenas a porta de retorno imediatamente após a travessia.
-    if (currentCoordinate === traversal.exitCoordinate) return true;
+  if (traversal?.stepsRemaining > 0 &&
+      (coordinate === traversal.entryCoordinate || coordinate === traversal.exitCoordinate)) {
+    // Mantém o par de portas temporariamente fora da rota para a IA se afastar
+    // da saída antes de considerar uma nova travessia.
+    return true;
   }
   const position = getSquareWorldPosition(
     session.THREE,
@@ -605,7 +603,7 @@ export function updateCompanionFollower(session, deltaTime) {
         }
         follower.position.set(exitPosition.x, exitPosition.y, exitPosition.z);
         finalCoordinate = exitCoordinate;
-        session.lastDoorTraversal = { entryCoordinate: enteredCoordinate, exitCoordinate };
+        session.lastDoorTraversal = { entryCoordinate: enteredCoordinate, exitCoordinate, stepsRemaining: 2 };
       } else {
         follower.position.set(step.start.x, step.start.y, step.start.z);
         if (session.tileOccupancy) cancelTileMove(session.tileOccupancy, session.actorId);
@@ -623,10 +621,10 @@ export function updateCompanionFollower(session, deltaTime) {
     const fromCoordinate = formatKingdomCoordinate(
       step.from.column, step.from.row, board.rows ?? 8
     );
-    if (session.lastDoorTraversal &&
-        fromCoordinate === session.lastDoorTraversal.exitCoordinate &&
-        finalCoordinate !== session.lastDoorTraversal.exitCoordinate) {
-      session.lastDoorTraversal = null;
+    if (session.lastDoorTraversal && finalCoordinate !== session.lastDoorTraversal.exitCoordinate &&
+        finalCoordinate !== session.lastDoorTraversal.entryCoordinate) {
+      session.lastDoorTraversal.stepsRemaining -= 1;
+      if (session.lastDoorTraversal.stepsRemaining <= 0) session.lastDoorTraversal = null;
     }
     session.stepTarget = null;
   }
