@@ -96,7 +96,7 @@ import {
   setBlackPawnPendingName,
 } from "./modules/narrative/pawnBlackAStory.js?v=defaultPawnName01";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
-import { getWhitePawnChiefDialogue, getWhitePawnGoldExchangeDialogue, getWhitePawnGoldRockDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=goldRockExchange01";
+import { getWhitePawnChiefDialogue, getWhitePawnGoldExchangeDialogue, getWhitePawnGoldRockDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=goldRockBattleReady01";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
 import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=partyBanter01";
 import { BLACK_HORSE_CONFIG, createBlackHorseStoryState, getBlackHorseDialogue, getBlackRookDepartureDialogue, areBothBlackHorsesRecruited, areBothBlackHorsesDefeated, markBlackHorseRecruited } from "./modules/narrative/blackHorsePairStory.js?v=horseRecruitRouteAndDecline01";
