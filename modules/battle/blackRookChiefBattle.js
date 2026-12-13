@@ -120,15 +120,12 @@ function updateProgress(battle,wasMated,nowMated,winningPieceId) {
   },1);
 }
 function finalize(battle) {
-  const enemy=getPieceById(battle.pieces,ENEMY_ID);
-  const progress=battle.metadata?.checkmateProgress??{count:0,required:2};
-  const result=isPlayerDefeated(battle)?"defeat":
-    enemy?.status==="captured"?"elimination":
-    isStalemated(battle,enemy)?"stalemate":
-    progress.count>=progress.required?"checkmate":"active";
+  const enemyIds=battle.metadata?.enemyPieceIds??[];
+  const enemies=enemyIds.map(id=>getPieceById(battle.pieces,id)).filter(Boolean);
+  const allEnemiesEliminated=enemies.length===enemyIds.length&&enemies.every(piece=>piece.status==="captured");
+  const result=isPlayerDefeated(battle)?"defeat":allEnemiesEliminated?"elimination":"active";
   return {...battle,result,status:result==="active"?BATTLE_STATUS.ACTIVE:
-    result==="defeat"?BATTLE_STATUS.ABANDONED:
-    result==="elimination"?BATTLE_STATUS.ELIMINATION:result==="stalemate"?BATTLE_STATUS.STALEMATE:BATTLE_STATUS.CHECKMATE};
+    result==="defeat"?BATTLE_STATUS.ABANDONED:BATTLE_STATUS.ELIMINATION};
 }
 
 export const BLACK_ROOK_CHIEF_RESULT=Object.freeze({
@@ -136,9 +133,21 @@ export const BLACK_ROOK_CHIEF_RESULT=Object.freeze({
 });
 
 export function createBlackRookChiefBattle({makemakeAura=null,now}={}) {
+  const enemyPieces=[
+    [ENEMY_ID,PIECE_TYPES.ROOK,"y3","Torre Preta Chefe","rook"],
+    ["black-rook-guard",PIECE_TYPES.ROOK,"w5","Torre Preta","rook"],
+    ["black-knight-a",PIECE_TYPES.KNIGHT,"s5","Cavalo Preto A","knight"],
+    ["black-knight-b",PIECE_TYPES.KNIGHT,"v1","Cavalo Preto B","knight"],
+    ["black-pawn-a",PIECE_TYPES.PAWN,"p4","Peão Preto A","pawn"],
+    ["black-pawn-b",PIECE_TYPES.PAWN,"r4","Peão Preto B","pawn"],
+    ["black-pawn-c",PIECE_TYPES.PAWN,"u4","Peão Preto C","pawn"],
+    ["black-pawn-d",PIECE_TYPES.PAWN,"x4","Peão Preto D","pawn"],
+  ].map(([id,type,position,name,characterId])=>createArenaPiece({
+    id,type,color:PIECE_COLORS.BLACK,position,name,
+    attributes:{characterId,mapCoordinate:id===ENEMY_ID?"y3":undefined,arenaId:"black-rook-chief-m13-y5"},
+  }));
   const pieces=[
-    createArenaPiece({id:ENEMY_ID,type:PIECE_TYPES.ROOK,color:PIECE_COLORS.BLACK,position:"y3",name:"Torre Preta Chefe",
-      attributes:{characterId:"rook",mapCoordinate:"y3",arenaId:"black-rook-chief-m13-y5"}}),
+    ...enemyPieces,
     createArenaPiece({id:"joker-pawn-battle",type:PIECE_TYPES.JESTER,color:PIECE_COLORS.WHITE,position:"n1",name:"Joker Pawn",
       attributes:{characterId:"joker-pawn",arenaId:"black-rook-chief-m13-y5"}}),
     createArenaPiece({id:"makemake-battle",type:PIECE_TYPES.MAGICIAN,color:PIECE_COLORS.WHITE,position:"o1",name:"Makemake",
@@ -146,8 +155,8 @@ export function createBlackRookChiefBattle({makemakeAura=null,now}={}) {
   ];
   const battle=createBattle({id:"black-rook-chief-m13-y5",pieces,firstTurn:PIECE_COLORS.WHITE,metadata:{
     participantCharacterIds:["joker-pawn","makemake"],arenaId:"black-rook-chief-m13-y5",
-    boardSize:{columns:13,rows:5},durationSeconds:180,enemyPieceIds:[ENEMY_ID],
-    makemakeAura:makemakeAura??undefined,checkmateProgress:{count:0,required:2},
+    boardSize:{columns:13,rows:5},durationSeconds:180,enemyPieceIds:enemyPieces.map(piece=>piece.id),
+    objective:"eliminate-all-enemies",makemakeAura:makemakeAura??undefined,
   }});
   if(Number.isFinite(now)){battle.metadata.timerStartedAt=now;battle.metadata.timerDeadline=now+180000;}
   return {...battle,result:BLACK_ROOK_CHIEF_RESULT.ACTIVE,
@@ -159,13 +168,8 @@ export function getBlackRookChiefBattleLegalMoves(battle,pieceId) {
   if(!piece||piece.color!==battle.turn||piece.status!=="active") return [];
   return filterMakemakeAbilityRestrictions(battle,pieceId,movesFor(battle.pieces,pieceId));
 }
-function resolveAfterPlayerAction(before,after,winningPieceId) {
-  const oldTarget=getPieceById(before.pieces,ENEMY_ID), target=getPieceById(after.pieces,ENEMY_ID);
-  const wasMated=isMated(before,oldTarget), nowMated=isMated(after,target);
-  let next=updateProgress(after,wasMated,nowMated,winningPieceId);
-  const progress=next.metadata?.checkmateProgress??{count:0,required:2};
-  if(nowMated&&!wasMated&&progress.count<progress.required) next=resetBattleFormation(next,{enemyPieceIds:[ENEMY_ID]});
-  return finalize(next);
+function resolveAfterPlayerAction(_before,after,_winningPieceId) {
+  return finalize(after);
 }
 export function playBlackRookChiefBattleMove(battle,pieceId,destination,options={}) {
   if(!battle||battle.status!==BATTLE_STATUS.ACTIVE) throw new Error("A batalha da Torre Preta Chefe não está ativa.");
@@ -184,13 +188,15 @@ export function playBlackRookChiefMakemakeAbility(battle,abilityId,params={}) {
 }
 export function chooseBlackRookChiefBotMove(battle) {
   if(!battle||battle.turn!==PIECE_COLORS.BLACK||battle.status!==BATTLE_STATUS.ACTIVE) return null;
-  const rook=getPieceById(battle.pieces,ENEMY_ID);
-  if(!rook||rook.status!=="active"||isMated(battle,rook)) return null;
-  const moves=filterMakemakeAbilityRestrictions(battle,ENEMY_ID,movesFor(battle.pieces,ENEMY_ID));
-  const safe=moves.filter(square=>!isThreatened(battle,rook,square));
-  const options=safe.length?safe:moves;
-  const capture=options.find(square=>battle.pieces.some(p=>p.status==="active"&&p.color===PIECE_COLORS.WHITE&&p.position===square));
-  return capture??options[Math.floor(Math.random()*options.length)]??null;
+  const options=[];
+  for(const enemy of battle.pieces.filter(piece=>piece.color===PIECE_COLORS.BLACK&&piece.status==="active")) {
+    const moves=movesFor(battle.pieces,enemy.id);
+    const safe=moves.filter(square=>!isThreatened(battle,enemy,square));
+    for(const destination of (safe.length?safe:moves)) options.push({pieceId:enemy.id,destination});
+  }
+  if(!options.length) return null;
+  const captures=options.filter(option=>battle.pieces.some(piece=>piece.status==="active"&&piece.color===PIECE_COLORS.WHITE&&piece.position===option.destination));
+  return (captures.length?captures:options)[Math.floor(Math.random()*(captures.length?captures:options).length)];
 }
 export function updateBlackRookChiefBattleTimer(battle,now) {
   const updated=updateBattleTimer(battle,now);
@@ -198,6 +204,7 @@ export function updateBlackRookChiefBattleTimer(battle,now) {
 }
 export function getBlackRookChiefBattleTimer(battle,now) { return getBattleTimerSnapshot(battle,now); }
 export function skipBlackRookChiefBattleTurn(battle,reason="no-legal-moves") {
-  return finalize(skipBattleTurn(battle,reason));
+  const skipped=skipBattleTurn(battle,reason);
+  return {...skipped,turn:PIECE_COLORS.WHITE};
 }
 export function getBlackRookChiefBattleActivePieces(battle) { return getActivePieces(battle.pieces); }
