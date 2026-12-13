@@ -93,7 +93,7 @@ export function resolveWorldPieceReaction(entity, context) {
 
   const type = entity.userData?.pieceType;
   if (type === "R" && entity.userData?.color === "black" &&
-      (entity.userData?.pieceId === "map-piece-~7" || entity.userData?.coordinate === "~7")) {
+      (entity.userData?.pieceId === "map-piece-~5" || entity.userData?.coordinate === "~5")) {
     return getBlackRookAReaction(entity);
   }
   if (type === "P" || id.includes("pawn")) {
