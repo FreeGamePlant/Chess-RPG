@@ -344,7 +344,7 @@ export function updateAmbientPieceMovement(session, deltaTime, options = {}) {
   if (!Number.isFinite(deltaTime) || deltaTime < 0) {
     throw new RangeError("deltaTime precisa ser positivo ou zero.");
   }
-  if (options.paused) return 0;
+  if (options.paused && !options.continueExistingMoves) return 0;
 
   const dt = Math.min(deltaTime, 0.1);
   let activeMoves = 0;
@@ -384,6 +384,9 @@ export function updateAmbientPieceMovement(session, deltaTime, options = {}) {
       else activeMoves += 1;
       continue;
     }
+
+    // Em diálogos, conclui somente movimentos já iniciados. Não cria novas patrulhas.
+    if (options.continueExistingMoves) continue;
 
     const remaining = session.timers.get(piece.id) ?? randomInterval(session.random);
     const next = remaining - dt;
