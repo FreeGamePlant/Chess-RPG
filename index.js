@@ -82,7 +82,7 @@ import {
 } from "./modules/narrative/pawnBlackBStory.js?v=interactionFast03";
 import { calculateEliminationXP, calculateBlackPawnCheckmateXP } from "./modules/battle/blackPawnRewards.js?v=sharedEliminationRewards01";
 import { createMenuSystem, openPauseMenu, closePauseMenu } from "./modules/interface/menus.js";
-import { createDialogSystem, startDialogue } from "./modules/interface/dialogs.js?v=dialogueTypingPerf01";
+import { createDialogSystem, startDialogue } from "./modules/interface/dialogs.js?v=shiftDialogueSpeed01";
 import { createLetterbox } from "./modules/interface/letterbox.js?v=battleTransition02";
 
 import {
