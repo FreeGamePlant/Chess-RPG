@@ -85,6 +85,15 @@ function coordinateAt(column, row, board) {
   return formatKingdomCoordinate(column, row, board.rows);
 }
 
+function getLastDoorTraversal(piece) {
+  return piece?.lastDoorTraversal ?? piece?.model?.userData?.lastDoorTraversal ?? null;
+}
+
+function setLastDoorTraversal(piece, traversal) {
+  piece.lastDoorTraversal = traversal;
+  if (piece.model?.userData) piece.model.userData.lastDoorTraversal = traversal;
+}
+
 function isDestinationAvailable(session, piece, coordinate) {
   if (!coordinate || AI_RESERVED_COORDINATES.includes(coordinate) ||
       !session.board.isWalkable(coordinate)) return false;
@@ -119,9 +128,10 @@ function getCandidateDestinations(session, piece) {
         !isDestinationAvailable(session, piece, coordinate)) return;
     // Depois de atravessar um portal, o Bispo não pode escolher imediatamente
     // a porta de retorno: isso fazia a IA entrar e sair em um loop.
-    if (piece.type === "B" && piece.lastDoorTraversal &&
-        piece.coordinate === piece.lastDoorTraversal.exitCoordinate &&
-        coordinate === piece.lastDoorTraversal.entryCoordinate) return;
+    const lastDoorTraversal = getLastDoorTraversal(piece);
+    if (piece.type === "B" && lastDoorTraversal &&
+        piece.coordinate === lastDoorTraversal.exitCoordinate &&
+        coordinate === lastDoorTraversal.entryCoordinate) return;
     candidates.set(coordinate, coordinate);
   };
 
@@ -236,10 +246,10 @@ function finishMove(session, piece, move) {
         teleportTileOccupant(session.tileOccupancy, piece.id, exitKey)) {
       piece.model.position.set(exitPosition.x, exitPosition.y, exitPosition.z);
       if (piece.type === "B") {
-        piece.lastDoorTraversal = {
+        setLastDoorTraversal(piece, {
           entryCoordinate: move.destinationCoordinate,
           exitCoordinate,
-        };
+        });
       }
       finalCoordinate = exitCoordinate;
     } else {
@@ -257,12 +267,13 @@ function finishMove(session, piece, move) {
     }
   }
 
-  if (piece.type === "B" && piece.lastDoorTraversal &&
-      move.fromCoordinate === piece.lastDoorTraversal.exitCoordinate &&
-      finalCoordinate !== piece.lastDoorTraversal.exitCoordinate) {
+  const lastDoorTraversal = getLastDoorTraversal(piece);
+  if (piece.type === "B" && lastDoorTraversal &&
+      move.fromCoordinate === lastDoorTraversal.exitCoordinate &&
+      finalCoordinate !== lastDoorTraversal.exitCoordinate) {
     // Ao sair da casa de chegada, libera a possibilidade de usar essa porta
     // novamente mais tarde, sem permitir o retorno imediato.
-    piece.lastDoorTraversal = null;
+    setLastDoorTraversal(piece, null);
   }
   piece.coordinate = finalCoordinate;
   piece.model.userData.coordinate = finalCoordinate;
