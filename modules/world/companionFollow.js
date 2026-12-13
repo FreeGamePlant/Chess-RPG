@@ -618,9 +618,6 @@ export function updateCompanionFollower(session, deltaTime) {
         session.blockedSeconds = 0;
       }
     }
-    const fromCoordinate = formatKingdomCoordinate(
-      step.from.column, step.from.row, board.rows ?? 8
-    );
     if (session.lastDoorTraversal && finalCoordinate !== session.lastDoorTraversal.exitCoordinate &&
         finalCoordinate !== session.lastDoorTraversal.entryCoordinate) {
       session.lastDoorTraversal.stepsRemaining -= 1;
