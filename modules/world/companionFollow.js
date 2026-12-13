@@ -262,7 +262,6 @@ function isBlocked(session, square) {
     square,
     session.follower.position.y
   );
-  const coordinate = formatKingdomCoordinate(square.column, square.row, session.board.rows ?? 8);
   if (AI_RESERVED_COORDINATES.includes(coordinate)) return true;
   if (typeof session.board.isWalkable === "function" && !session.board.isWalkable(coordinate)) return true;
   const cell = session.board.getCell?.(coordinate);
