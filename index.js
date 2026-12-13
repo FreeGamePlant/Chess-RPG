@@ -52,6 +52,12 @@ import {
 } from "./modules/battle/blackPawnBattle.js?v=playerFormationReset01";
 import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=horseCountersOneEach03";
 import {
+  createBlackRookChiefBattle, getBlackRookChiefBattleLegalMoves,
+  playBlackRookChiefBattleMove, playBlackRookChiefMakemakeAbility,
+  chooseBlackRookChiefBotMove, updateBlackRookChiefBattleTimer,
+  getBlackRookChiefBattleTimer, skipBlackRookChiefBattleTurn,
+} from "./modules/battle/blackRookChiefBattle.js?v=rookChiefArena01";
+import {
   createWhitePawnGangBattle, getWhitePawnGangBattleLegalMoves,
   playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
   chooseWhitePawnGangBotMove, getWhitePawnGangBattleTimer,
@@ -97,6 +103,7 @@ import {
 } from "./modules/narrative/pawnBlackAStory.js?v=defaultPawnName01";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
 import { getWhitePawnChiefDialogue, getWhitePawnGoldExchangeDialogue, getWhitePawnGoldRockDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=goldRockBattleReady01";
+import { createBlackRookChiefStoryState, getBlackRookChiefDialogue } from "./modules/narrative/blackRookChiefStory.js?v=rookChiefDialogue01";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
 import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=partyBanter01";
 import { BLACK_HORSE_CONFIG, createBlackHorseStoryState, getBlackHorseDialogue, getBlackRookDepartureDialogue, areBothBlackHorsesRecruited, areBothBlackHorsesDefeated, markBlackHorseRecruited } from "./modules/narrative/blackHorsePairStory.js?v=horseRecruitRouteAndDecline01";
@@ -200,6 +207,7 @@ let blackPawnStoryState = createBlackPawnStoryState();
 let blackBishopStoryState = createBlackBishopStoryState();
 let blackPawnBStoryState = createBlackPawnBStoryState();
 let blackHorseStoryState = createBlackHorseStoryState();
+let blackRookChiefStoryState = createBlackRookChiefStoryState();
 let activeBattleKind = "pawn";
 let blackPawnBattleState = null;
 let blackPawnArenaView = null;
@@ -1057,6 +1065,23 @@ async function createScene() {
       // (pieceId) é a fonte de verdade para interações dos Cavalos.
       const targetCoordinate = String(target.userData?.coordinate ?? "");
       const targetPieceId = String(target.userData?.pieceId ?? "");
+      const isBlackRookChief = targetPieceId === "map-piece-y3" ||
+        (targetCoordinate === "y3" && target.userData?.pieceType === "R" && target.userData?.color === "black");
+      if (isBlackRookChief) {
+        dialogueNpcSpeakerModel = target;
+        if (blackRookChiefStoryState.battleCompleted || blackRookChiefStoryState.defeated) {
+          showWorldSpeechBubble(speechBubbles, {
+            id: "black-rook-chief-y3", speaker: "Torre Preta Chefe",
+            text: blackRookChiefStoryState.defeated ? "..." : "Vocês conseguiram passar...",
+            object: target,
+          });
+        } else {
+          blackRookChiefStoryState.lastNodeId = null;
+          startDialogue(interfaceUI.dialogs, getBlackRookChiefDialogue(blackRookChiefStoryState));
+        }
+        return;
+      }
+
       const isBlackHorseA = targetPieceId === "map-piece-f20" ||
         (targetCoordinate === "f20" && target.userData?.pieceType === "N" && target.userData?.color === "black");
       const isBlackHorseB = targetPieceId === "map-piece-i23" ||
@@ -1251,6 +1276,9 @@ function createInterface() {
       if (dialogueId === "white-pawn-gang-chest-guards" || dialogueId === "white-pawn-gold-rock-challenge" || dialogueId === "white-pawn-gold-exchange") whitePawnDialogueLastNodeId = node.id;
       if (dialogueId === "black-horse-a-dialogue" || dialogueId === "black-horse-b-dialogue") {
         blackHorseStoryState.lastNodeId = node.id;
+      }
+      if (dialogueId === "black-rook-chief-confrontation") {
+        blackRookChiefStoryState.lastNodeId = node.id;
       }
       if (dialogueId === "black-rook-a-departure") {
         blackHorseStoryState.towerLastNodeId = node.id;
@@ -1490,6 +1518,15 @@ function createInterface() {
         const isOriginalBattle = dialogueId === "white-pawn-gang-chest-guards" && lastNodeId === "battle-ready";
         if ((isGoldRockBattle || isOriginalBattle) && result === "completed") {
           globalThis.setTimeout(() => startWhitePawnGangBattle({ goldRockChallenge: isGoldRockBattle }), 180);
+        } else if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) {
+          setWorldControlsEnabled(explorationController, true);
+        }
+      }
+      if (dialogueId === "black-rook-chief-confrontation") {
+        const lastNodeId = blackRookChiefStoryState.lastNodeId;
+        blackRookChiefStoryState.lastNodeId = null;
+        if (lastNodeId === "battle-ready" && result === "completed") {
+          globalThis.setTimeout(() => startBlackRookChiefBattle(), 180);
         } else if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) {
           setWorldControlsEnabled(explorationController, true);
         }
@@ -2631,6 +2668,201 @@ async function startBlackHorsePairBattle() {
   blackPawnArenaView.openTips();
   letterbox?.openAfter(950);
   return true;
+}
+
+
+async function startBlackRookChiefBattle() {
+  battleVictoryPresentationPending = false;
+  if (blackPawnArenaView || !world || !cameraController || !renderer ||
+      blackRookChiefStoryState.battleCompleted || blackRookChiefStoryState.defeated) return false;
+  const camera = cameraController.camera;
+  const controls = cameraController.controls;
+  blackPawnBattleRestoreState = {
+    worldVisible: world.root.visible,
+    background: world.scene.background?.clone?.() ?? world.scene.background,
+    cameraPosition: camera.position.clone(),
+    cameraQuaternion: camera.quaternion.clone(),
+    cameraFov: camera.fov,
+    cameraUp: camera.up.clone(),
+    controlsEnabled: controls?.enabled ?? false,
+    controlsTarget: controls?.target?.clone?.() ?? new THREE.Vector3(),
+    cameraControls: captureBattleCameraControls(controls),
+    playerPosition: playerModel.position.clone(),
+    companionPosition: companionModel.position.clone(),
+  };
+  clearWorldInput(explorationController);
+  setWorldControlsEnabled(explorationController, false);
+  if (!await closeWorldForBattleTransition()) return false;
+  setGameState(GAME_STATES.BATTLE);
+  setWorldStatusBattleMode(worldStatusDisplay, true);
+  world.root.visible = false;
+  world.scene.background = new THREE.Color(0x000000);
+  if (controls) controls.enabled = false;
+  camera.up.set(0, 1, 0);
+  camera.position.set(0, 25, 34);
+  camera.fov = 43;
+  camera.lookAt(0, 0, 0);
+  if (controls?.target) { controls.target.set(0, 0, 0); controls.update(); }
+  camera.updateProjectionMatrix();
+  configureBattleCameraControls(controls);
+
+  activeBattleKind = "rook-chief";
+  const makemakeProgress = getWorldPieceStatus(worldStatusDisplay, "makemake");
+  blackPawnBattleState = createBlackRookChiefBattle({
+    makemakeAura: {
+      maximum: makemakeProgress.auraMaximum ?? 10,
+      level: makemakeProgress.auraMaximumLevel ?? 0,
+      mastery: makemakeProgress.masteryPoints ?? 0,
+    },
+  });
+  blackPawnBattleState = addPartyAlliesToBattle(blackPawnBattleState);
+  const finishIfNeeded = () => {
+    const result = blackPawnBattleState?.result;
+    if (!result || result === "active") return;
+    blackPawnArenaView?.afterAnimations(() => {
+      if (blackPawnArenaView && activeBattleKind === "rook-chief" &&
+          blackPawnBattleState?.result === result) finishBlackRookChiefBattle(result);
+    });
+  };
+  const runEnemyTurn = () => {
+    if (!blackPawnArenaView || activeBattleKind !== "rook-chief" ||
+        blackPawnBattleState?.result !== "active" || blackPawnBattleState.turn !== "black") return;
+    try {
+      const destination = chooseBlackRookChiefBotMove(blackPawnBattleState);
+      blackPawnBattleState = destination
+        ? playBlackRookChiefBattleMove(blackPawnBattleState, "black-rook-chief-battle", destination)
+        : skipBlackRookChiefBattleTurn(blackPawnBattleState, "no-legal-moves");
+      blackPawnArenaView.update(blackPawnBattleState, getBlackRookChiefBattleTimer(blackPawnBattleState));
+      finishIfNeeded();
+    } catch (error) { showLootNotification(error.message, "warning"); }
+  };
+  const queueEnemyTurn = () => blackPawnArenaView?.afterAnimations(runEnemyTurn);
+  blackPawnArenaView = createBlackPawnArenaView(THREE, {
+    onAudioEvent: (eventName, soundOptions) => audioEvents?.play(eventName, soundOptions),
+    scene: world.scene, camera, renderer, viewport,
+    title: "CONFRONTO FINAL: TORRE PRETA CHEFE",
+    enemyTurnLabel: "Torre Preta Chefe",
+    battleCharacters: [
+      { id: "joker-pawn-battle", characterId: "joker-pawn" },
+      { id: "makemake-battle", characterId: "makemake" },
+      { id: "black-rook-chief-battle", characterId: "rook", primaryColor: 0x181818, accentColor: 0x050505 },
+    ],
+    tipsLines: [
+      "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
+      "1. Arena: m1 até y5 (13 colunas × 5 linhas).",
+      "2. A montanha em x3 é o único obstáculo e bloqueia movimentos, capturas e poderes.",
+      "3. 1ª forma de vencer: dê dois xeques-mates na Torre Preta Chefe, sem eliminá-la.",
+      "4. 2ª forma de vencer: capture a Torre Preta Chefe para concluir por eliminação.",
+      "5. Joker Pawn e Makemake jogam juntos; a Torre Preta Chefe responde pela equipe preta.",
+      "Você tem 3 minutos para concluir o confronto.",
+    ],
+    getBattle: () => blackPawnBattleState,
+    getLegalMoves: (battle, pieceId) => getBlackRookChiefBattleLegalMoves(battle, pieceId),
+    onTipsDismiss: () => {
+      if (!blackPawnBattleState?.metadata) return;
+      const now = globalThis.performance?.now?.() ?? Date.now();
+      blackPawnBattleState.metadata.timerStartedAt = now;
+      blackPawnBattleState.metadata.timerDeadline = now + 180_000;
+      blackPawnArenaView?.update(blackPawnBattleState, getBlackRookChiefBattleTimer(blackPawnBattleState, now));
+    },
+    onMove: (pieceId, destination) => {
+      try {
+        blackPawnBattleState = playBlackRookChiefBattleMove(blackPawnBattleState, pieceId, destination);
+        awardBattleCaptureRewards(blackPawnBattleState);
+        blackPawnArenaView?.update(blackPawnBattleState, getBlackRookChiefBattleTimer(blackPawnBattleState));
+        finishIfNeeded();
+        if (blackPawnBattleState.result === "active" && blackPawnBattleState.turn === "black") queueEnemyTurn();
+      } catch (error) { showLootNotification(error.message, "warning"); }
+    },
+    onAbility: (abilityId, params) => {
+      try {
+        blackPawnBattleState = playBlackRookChiefMakemakeAbility(blackPawnBattleState, abilityId, params);
+        blackPawnArenaView?.update(blackPawnBattleState, getBlackRookChiefBattleTimer(blackPawnBattleState));
+        finishIfNeeded();
+        if (blackPawnBattleState.result === "active" && blackPawnBattleState.turn === "black") queueEnemyTurn();
+      } catch (error) { showLootNotification(error.message, "warning"); }
+    },
+  });
+  world.scene.add(blackPawnArenaView.group);
+  blackPawnArenaView.update(blackPawnBattleState, getBlackRookChiefBattleTimer(blackPawnBattleState));
+  blackPawnArenaView.openTips();
+  letterbox?.openAfter(950);
+  return true;
+}
+
+function finishBlackRookChiefBattle(result) {
+  if (!blackPawnArenaView || !blackPawnBattleRestoreState || activeBattleKind !== "rook-chief") return;
+  if (result === "timeout") {
+    blackPawnArenaView.showTimeoutPresentation("O tempo acabou... A Torre Preta Chefe continua no mapa.", {
+      onRestart: () => finishBlackRookChiefBattle("timeout-restart"),
+      onExit: () => finishBlackRookChiefBattle("timeout-exit"),
+    });
+    return;
+  }
+  if (result === "defeat") {
+    blackPawnArenaView.showDefeatPresentation("Sua jogada deixou Joker Pawn ou Makemake em ameaça.", {
+      onRestart: () => finishBlackRookChiefBattle("defeat-restart"),
+      onExit: () => finishBlackRookChiefBattle("defeat-exit"),
+    });
+    return;
+  }
+  const restart = result === "timeout-restart" || result === "defeat-restart";
+  const exiting = result === "timeout-exit" || result === "defeat-exit";
+  const victory = ["checkmate","elimination","stalemate"].includes(result);
+  if (victory && !battleVictoryPresentationPending) {
+    battleVictoryPresentationPending = true;
+    blackPawnArenaView.showVictoryPresentation(
+      result === "checkmate"
+        ? "VITÓRIA! A TORRE PRETA CHEFE RECEBEU DOIS XEQUES-MATES!"
+        : result === "stalemate"
+          ? "VITÓRIA! A TORRE PRETA CHEFE FICOU SEM JOGADAS POSSÍVEIS!"
+          : "VITÓRIA! A TORRE PRETA CHEFE FOI ELIMINADA!",
+      5
+    );
+    globalThis.setTimeout(() => finishBlackRookChiefBattle(result), 5000);
+    return;
+  }
+  letterbox?.close();
+  if (victory) {
+    blackRookChiefStoryState.battleCompleted = result === "checkmate";
+    blackRookChiefStoryState.defeated = result !== "checkmate";
+    const tower = board?.pieces?.find(piece => piece.coordinate === "y3" ||
+      piece.model?.userData?.coordinate === "y3" || piece.id === "map-piece-y3");
+    if (tower?.model) {
+      tower.model.visible = false;
+      tower.model.userData.interactable = false;
+      tower.model.userData.defeated = true;
+    }
+  }
+  blackPawnArenaView.snapToBattleState(blackPawnBattleState);
+  blackPawnArenaView.destroy();
+  blackPawnArenaView = null;
+  blackPawnBattleState = null;
+  activeBattleKind = "pawn";
+  const saved = blackPawnBattleRestoreState;
+  blackPawnBattleRestoreState = null;
+  playerModel.position.copy(saved.playerPosition);
+  companionModel.position.copy(saved.companionPosition);
+  world.root.visible = saved.worldVisible;
+  world.scene.background = saved.background;
+  const restoredCamera = cameraController.camera;
+  restoredCamera.position.copy(saved.cameraPosition);
+  restoredCamera.quaternion.copy(saved.cameraQuaternion);
+  restoredCamera.up.copy(saved.cameraUp);
+  if (Number.isFinite(saved.cameraFov) && restoredCamera.isPerspectiveCamera) restoredCamera.fov = saved.cameraFov;
+  restoredCamera.updateProjectionMatrix();
+  restoreBattleCameraControls(cameraController.controls, saved.cameraControls, saved.controlsEnabled, saved.controlsTarget);
+  setCameraFollowTarget(cameraController, activeCharacterModel);
+  setGameState(GAME_STATES.EXPLORATION);
+  setWorldStatusBattleMode(worldStatusDisplay, false);
+  setWorldControlsEnabled(explorationController, false);
+  if (victory) showLootNotification("A Torre Preta Chefe foi derrotada. O Ato 1 desta região foi concluído!", "success");
+  else if (restart) showLootNotification("Nova tentativa iniciada.", "info");
+  else if (exiting) showLootNotification("Você saiu da batalha. A Torre continua no mapa.", "info");
+  letterbox?.openAfter(1000).then(() => {
+    if (restart) startBlackRookChiefBattle();
+    else if (explorationSession?.status === "active" && !getGameState().isPaused) setWorldControlsEnabled(explorationController, true);
+  });
 }
 
 function finishBlackHorsePairBattle(result) {
@@ -4218,6 +4450,10 @@ function animate() {
         blackPawnBattleState = updateBlackBishopBattleTimer(blackPawnBattleState, now);
         blackPawnArenaView.update(blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState, now));
         if (blackPawnBattleState.result === "timeout") finishBlackBishopBattle("timeout");
+      } else if (activeBattleKind === "rook-chief") {
+        blackPawnBattleState = updateBlackRookChiefBattleTimer(blackPawnBattleState, now);
+        blackPawnArenaView.update(blackPawnBattleState, getBlackRookChiefBattleTimer(blackPawnBattleState, now));
+        if (blackPawnBattleState.result === "timeout") finishBlackRookChiefBattle("timeout");
       } else if (activeBattleKind === "horses") {
         blackPawnBattleState = updateBlackHorsePairBattleTimer(blackPawnBattleState, now);
         blackPawnArenaView.update(blackPawnBattleState, getBlackHorsePairBattleTimer(blackPawnBattleState, now));
