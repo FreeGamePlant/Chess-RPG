@@ -75,19 +75,28 @@ export function getBlackHorseDialogue(characterId, state, foodQuantity = 0) {
   const nodes = [
     node("greeting", horseName, "Prrrrrrrrrrrrfffff", null, [
       choice("joker-greeting", 'Joker Pawn: "OII! você quer algo? OwO"', "food-offer"),
-      choice("makemake-greeting", 'Makemake: "Olá, tem algo a ofender também?"', "challenge-offer"),
+      choice("makemake-greeting", 'Makemake: "Olá, tem algo a ofender também?"',
+        state?.[characterId === "black-horse-a" ? "black-horse-b" : "black-horse-a"]?.recruited
+          ? "food-offer" : "challenge-offer"),
     ]),
     node("food-offer", horseName, "Com certeza!!! prfffff", "food-question"),
     node("food-question", horseName, `Você tem ${requiredFoodQuantity} ${config.foodName.toLocaleLowerCase("pt-BR")}${requiredFoodQuantity > 1 ? "?" : "?"}`, null, hasFood
-      ? [choice("give-food", `Entregar ${requiredFoodQuantity} ${config.foodName.toLocaleLowerCase("pt-BR")}`, "food-recruited", {
-          action: true, horseRecruit: characterId, speaker: "Joker Pawn",
-          speech: "Aqui estão! (づ｡◕‿‿◕｡)づ",
-        })]
+      ? [
+          choice("give-food", `Entregar ${requiredFoodQuantity} ${config.foodName.toLocaleLowerCase("pt-BR")}`, "food-recruited", {
+            action: true, horseRecruit: characterId, speaker: "Joker Pawn",
+            speech: "Aqui estão! (づ｡◕‿‿◕｡)づ",
+          }),
+          choice("refuse-food", "Não entregar o alimento", "food-declined", {
+            action: true, speaker: "Joker Pawn",
+            speech: "Hmm... pensando melhor, vou guardar esses alimentos.",
+          }),
+        ]
       : [choice("no-food", "Não temos alimentos...", "no-food-end", {
           action: true, speaker: "Joker Pawn", speech: `Não temos ${config.foodName.toLocaleLowerCase("pt-BR")}${requiredFoodQuantity > 1 ? " suficientes" : ""}...`,
         })]),
     node("no-food-end", horseName, "..."),
     node("food-recruited", horseName, "Prrrr! Negócio fechado! Agora somos parceiros!"),
+    node("food-declined", horseName, "Tudo bem! Se mudar de ideia, estarei por aqui."),
     node("challenge-offer", horseName,
       "Sim! Uma batalha de eu e meu amigo ali contra vocês! Vocês terão que dar um xeque-mate em mim e outro no meu amigo para ganhar. Eu darei como recompensa de treino 10 moedas GCCs.",
       null, [
