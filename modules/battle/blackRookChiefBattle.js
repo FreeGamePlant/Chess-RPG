@@ -109,7 +109,7 @@ function finalize(battle) {
     progress.count>=progress.required?"checkmate":"active";
   return {...battle,result,status:result==="active"?BATTLE_STATUS.ACTIVE:
     result==="defeat"?BATTLE_STATUS.ABANDONED:
-    result==="elimination"?BATTLE_STATUS.ELIMINATION:BATTLE_STATUS.CHECKMATE};
+    result==="elimination"?BATTLE_STATUS.ELIMINATION:result==="stalemate"?BATTLE_STATUS.STALEMATE:BATTLE_STATUS.CHECKMATE};
 }
 
 export const BLACK_ROOK_CHIEF_RESULT=Object.freeze({
