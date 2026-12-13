@@ -259,7 +259,7 @@ function isBlocked(session, square) {
   if (cell?.decor === "gateOpen") {
     const exitCoordinate = getPairedDoorExit(coordinate, session.board.rows);
     const exitCell = exitCoordinate && session.board.getCell?.(exitCoordinate);
-    const exitPosition = exitCoordinate && session.board.getWorldPosition?.(exitCoordinate, session.follower.position.y);
+    const exitPosition = exitCoordinate && session.board.getWorldPosition?.(exitCoordinate);
     if (!exitCoordinate || AI_RESERVED_COORDINATES.includes(exitCoordinate) ||
         !exitCell || !exitPosition || !session.board.isWalkable?.(exitCoordinate)) return true;
     if (session.board.isSquareOccupiedByPiece?.(exitCoordinate)) return true;
