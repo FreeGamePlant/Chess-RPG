@@ -58,7 +58,7 @@ function installStyles(document) {
   document.head.appendChild(style);
 }
 
-export function createWorldSpeechBubbles({ THREE, root, camera, renderer, onBubbleVisibilityChange = () => {} }) {
+export function createWorldSpeechBubbles({ THREE, root, camera, renderer, onBubbleVisibilityChange = () => {}, onCharacter = null }) {
   if (!THREE?.Vector3 || !root?.ownerDocument || !camera || !renderer?.domElement) {
     throw new TypeError("root, camera e renderer são necessários para os balões.");
   }
@@ -69,6 +69,7 @@ export function createWorldSpeechBubbles({ THREE, root, camera, renderer, onBubb
     vector: new THREE.Vector3(),
     bounds: new THREE.Box3(),
     onBubbleVisibilityChange,
+    onCharacter: typeof onCharacter === "function" ? onCharacter : null,
   };
   systems.add(system);
   return system;
@@ -143,6 +144,7 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
   system.bubbles.set(String(id), entry);
 
   const characters = [...text];
+  const characterVoice = typeof onCharacter === "function" ? onCharacter : system.onCharacter;
   let characterIndex = 0;
   const revealNext = () => {
     if (system.bubbles.get(String(id)) !== entry) return;
@@ -153,7 +155,7 @@ export function showWorldSpeechBubble(system, { id, speaker, text, object, anima
     }
     const character = characters[characterIndex++];
     typingTextNode.appendData(character);
-    if (Boolean(character) && character.toLocaleLowerCase() !== character.toLocaleUpperCase()) onCharacter?.(character, speaker);
+    if (Boolean(character) && character.toLocaleLowerCase() !== character.toLocaleUpperCase()) characterVoice?.(character, speaker);
     const interval = Number.isFinite(typingIntervalMs) ? Math.max(12, typingIntervalMs) : 34;
     const pause = /[,.!?;:…]/u.test(character) ? interval * 4 : 0;
     entry.typingTimer = globalThis.setTimeout(revealNext, interval + pause);
