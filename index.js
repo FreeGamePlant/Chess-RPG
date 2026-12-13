@@ -1525,7 +1525,7 @@ function createInterface() {
       if (dialogueId === "black-rook-chief-confrontation") {
         const lastNodeId = blackRookChiefStoryState.lastNodeId;
         blackRookChiefStoryState.lastNodeId = null;
-        if (lastNodeId === "battle-ready" && result === "completed") {
+        if (lastNodeId === "chief-threat" && result === "completed") {
           globalThis.setTimeout(() => startBlackRookChiefBattle(), 180);
         } else if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) {
           setWorldControlsEnabled(explorationController, true);
