@@ -222,6 +222,10 @@ export function createDialogSystem(options = {}) {
     revealTimer: null,
     isTyping: false,
     revealComplete: true,
+    fastForwardHeld: false,
+    handleFastForwardKeyDown: null,
+    handleFastForwardKeyUp: null,
+    handleFastForwardBlur: null,
     gamepadMode: false,
     setGamepadMode(active) {
       const nextMode = Boolean(active);
@@ -242,6 +246,18 @@ export function createDialogSystem(options = {}) {
       }
     },
   };
+
+  system.handleFastForwardKeyDown = (event) => {
+    if (event.key !== "Shift" || !system.session || system.session.finished) return;
+    system.fastForwardHeld = true;
+  };
+  system.handleFastForwardKeyUp = (event) => {
+    if (event.key === "Shift") system.fastForwardHeld = false;
+  };
+  system.handleFastForwardBlur = () => { system.fastForwardHeld = false; };
+  document.addEventListener("keydown", system.handleFastForwardKeyDown);
+  document.addEventListener("keyup", system.handleFastForwardKeyUp);
+  globalThis.addEventListener?.("blur", system.handleFastForwardBlur);
 
   function rememberChoiceSpeaker(choice) {
     const label = String(choice?.label ?? "").trim();
@@ -273,6 +289,7 @@ export function createDialogSystem(options = {}) {
     }
     system.isTyping = false;
     system.revealComplete = true;
+    system.fastForwardHeld = false;
     system.session = null;
 
     if (closeElement && element.open) {
@@ -354,8 +371,10 @@ export function createDialogSystem(options = {}) {
       if (character.toLocaleLowerCase() !== character.toLocaleUpperCase()) {
         options.onCharacter?.(character, node.speaker, system.session?.dialogueId ?? null);
       }
-      const punctuationPause = /[,.!?;:…]/u.test(character) ? typingIntervalMs * 4 : 0;
-      system.revealTimer = globalThis.setTimeout(revealNextCharacter, typingIntervalMs + punctuationPause);
+      const speedMultiplier = system.fastForwardHeld ? 4 : 1;
+      const currentIntervalMs = Math.max(4, typingIntervalMs / speedMultiplier);
+      const punctuationPause = /[,.!?;:…]/u.test(character) ? currentIntervalMs * 4 : 0;
+      system.revealTimer = globalThis.setTimeout(revealNextCharacter, currentIntervalMs + punctuationPause);
     };
     revealNextCharacter();
 
@@ -819,6 +838,10 @@ export function destroyDialogSystem(system) {
     system.finishDialogue("system-destroyed");
   }
 
+  document.removeEventListener("keydown", system.handleFastForwardKeyDown);
+  document.removeEventListener("keyup", system.handleFastForwardKeyUp);
+  globalThis.removeEventListener?.("blur", system.handleFastForwardBlur);
+  system.fastForwardHeld = false;
   system.element.remove();
   system.status = "disposed";
   dialogSystems.delete(system);
