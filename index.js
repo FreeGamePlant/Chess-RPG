@@ -1008,7 +1008,19 @@ async function createScene() {
   speechBubbles = createWorldSpeechBubbles({
     THREE, root: app, camera: cameraController.camera, renderer,
     onBubbleVisibilityChange: (id, visible) => setWorldPieceBubbleVisible(worldStatusDisplay, id, visible),
-    onCharacter: (character, speaker) => audioEvents?.playVoice(speaker, character),
+    onCharacter: (character, speaker) => {
+      const partyId = resolvePartyCharacterIdBySpeaker(speaker);
+      const voiceSpeaker = ({
+        "joker-pawn": "Joker Pawn",
+        makemake: "Makemake",
+        "black-pawn-a": "Peão Preto",
+        "black-pawn-b": "Peão Preto",
+        "black-bishop-a": "Bispo",
+        "black-horse-a": "Cavalo",
+        "black-horse-b": "Cavalo",
+      })[partyId] ?? speaker;
+      audioEvents?.playVoice(voiceSpeaker, character);
+    },
   });
   applyWorldPixelShader(world.scene);
   createSpaceSky(THREE, world, cameraController.camera);
