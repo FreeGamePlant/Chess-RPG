@@ -41,13 +41,7 @@ export function getBlackRookChiefDialogue(state) {
         id: "chief-threat",
         speaker: "Torre Preta Chefe",
         text: "COMO? é sim, vocês não deveriam estar aquiiii! vocês não devem escapar do ato 1 desta região! vamos impedir isto!",
-        nextId: "battle-ready",
         tension: 0.9,
-      },
-      {
-        id: "battle-ready",
-        speaker: "Torre Preta Chefe",
-        text: "GUARDAS, PREPAREM-SE!",
       },
     ],
   };
