@@ -437,7 +437,7 @@ export function updateCompanionFollower(session, deltaTime) {
         },
         // O Bispo respeita suas diagonais também ao seguir o grupo.
         // Os demais acompanhantes preservam a navegação livre em oito direções.
-        session.actorId === "black-bishop-a"
+        ["black-bishop-a", "black-horse-a", "black-horse-b"].includes(session.actorId)
           ? getPieceMoveDirections(session.actorId)
           : {
               directions: [
