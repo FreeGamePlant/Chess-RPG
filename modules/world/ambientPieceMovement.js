@@ -129,9 +129,9 @@ function getCandidateDestinations(session, piece) {
     // Depois de atravessar um portal, o Bispo não pode escolher imediatamente
     // a porta de retorno: isso fazia a IA entrar e sair em um loop.
     const lastDoorTraversal = getLastDoorTraversal(piece);
-    if (piece.type === "B" && lastDoorTraversal &&
-        piece.coordinate === lastDoorTraversal.exitCoordinate &&
-        coordinate === lastDoorTraversal.entryCoordinate) return;
+    if (piece.type === "B" && lastDoorTraversal?.stepsRemaining > 0 &&
+        (coordinate === lastDoorTraversal.entryCoordinate ||
+         coordinate === lastDoorTraversal.exitCoordinate)) return;
     candidates.set(coordinate, coordinate);
   };
 
@@ -249,6 +249,7 @@ function finishMove(session, piece, move) {
         setLastDoorTraversal(piece, {
           entryCoordinate: move.destinationCoordinate,
           exitCoordinate,
+          stepsRemaining: 2,
         });
       }
       finalCoordinate = exitCoordinate;
@@ -268,12 +269,14 @@ function finishMove(session, piece, move) {
   }
 
   const lastDoorTraversal = getLastDoorTraversal(piece);
-  if (piece.type === "B" && lastDoorTraversal &&
-      move.fromCoordinate === lastDoorTraversal.exitCoordinate &&
-      finalCoordinate !== lastDoorTraversal.exitCoordinate) {
-    // Ao sair da casa de chegada, libera a possibilidade de usar essa porta
-    // novamente mais tarde, sem permitir o retorno imediato.
-    setLastDoorTraversal(piece, null);
+  if (piece.type === "B" && lastDoorTraversal?.stepsRemaining > 0 &&
+      finalCoordinate !== lastDoorTraversal.exitCoordinate &&
+      finalCoordinate !== lastDoorTraversal.entryCoordinate) {
+    // O Bispo precisa se afastar duas casas antes de reutilizar o mesmo par.
+    const stepsRemaining = lastDoorTraversal.stepsRemaining - 1;
+    setLastDoorTraversal(piece, stepsRemaining > 0
+      ? { ...lastDoorTraversal, stepsRemaining }
+      : null);
   }
   piece.coordinate = finalCoordinate;
   piece.model.userData.coordinate = finalCoordinate;
