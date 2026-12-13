@@ -17,6 +17,22 @@ function addStyles() {
     .chess-rpg-drop button[data-action="confirm"]{background:#426b45}
     .chess-rpg-drop button:disabled{opacity:.45;cursor:not-allowed}
     .chess-rpg-drop__hint{margin:12px 0 0;color:#c9b997;font-size:8px;line-height:1.8}
+    .chess-rpg-drop__panel{box-sizing:border-box;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain}
+    @media(max-width:520px),(pointer:coarse){
+      .chess-rpg-drop{padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+      .chess-rpg-drop__panel{width:100%;max-height:92dvh;padding:14px}
+      .chess-rpg-drop__title{font-size:10px;line-height:1.7}
+      .chess-rpg-drop__label{font-size:8px}
+      .chess-rpg-drop select,.chess-rpg-drop input{min-height:46px;font-size:8px}
+      .chess-rpg-drop__actions{flex-wrap:wrap;gap:8px}
+      .chess-rpg-drop button{flex:1 1 120px;min-height:44px;padding:10px;font-size:8px;touch-action:manipulation}
+      .chess-rpg-drop__hint{font-size:7px;overflow-wrap:anywhere}
+    }
+    @media(max-width:360px),(orientation:landscape) and (max-height:520px) and (pointer:coarse){
+      .chess-rpg-drop__panel{max-height:88dvh;padding:10px}
+      .chess-rpg-drop__actions{flex-direction:column}
+      .chess-rpg-drop button{width:100%;flex-basis:auto}
+    }
   `;
   document.head.appendChild(style);
 }
