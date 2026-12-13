@@ -19,7 +19,7 @@ import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js"
 import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=bishopHeight12x01stauntonMap01";
 import { createWorldController, clearWorldInput, pressWorldKey, releaseWorldKey, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=groundedJumpLifecycle03";
-import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=groundedJumpLifecycle02";
+import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=rookChiefStationary01";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
@@ -4604,6 +4604,10 @@ function getCurrentCampaignData() {
         displayName: blackPawnBStoryState.displayName,
       },
       blackHorses: blackHorseStoryState,
+      blackRookChief: {
+        battleCompleted: blackRookChiefStoryState.battleCompleted,
+        defeated: blackRookChiefStoryState.defeated,
+      },
       whitePawnArmy: {
         ...whitePawnArmyState,
         displayNames: [...whitePawnArmyState.displayNames],
@@ -4699,6 +4703,7 @@ function loadCurrentCampaign(notifications) {
     blackBishopStoryState = createBlackBishopStoryState(data.story?.blackBishop ?? {});
     blackPawnBStoryState = createBlackPawnBStoryState(data.story?.blackPawnB ?? {});
     blackHorseStoryState = createBlackHorseStoryState(data.story?.blackHorses ?? {});
+    blackRookChiefStoryState = createBlackRookChiefStoryState(data.story?.blackRookChief ?? {});
     whitePawnArmyState = {
       recruited: Boolean(data.story?.whitePawnArmy?.recruited),
       accepted: Boolean(data.story?.whitePawnArmy?.accepted),
@@ -4707,6 +4712,14 @@ function loadCurrentCampaign(notifications) {
         ? data.story.whitePawnArmy.displayNames.slice(0, 10) : [],
     };
     if (blackHorseStoryState.towerReleased) removeBlackRookFromWorld();
+    if (blackRookChiefStoryState.battleCompleted || blackRookChiefStoryState.defeated) {
+      const chiefPiece = board?.pieces?.find((piece) => piece.coordinate === "y3" || piece.id === "map-piece-y3");
+      if (chiefPiece?.model) {
+        chiefPiece.model.visible = false;
+        chiefPiece.model.userData.interactable = false;
+        chiefPiece.model.userData.defeated = true;
+      }
+    }
     if (blackPawnStoryState.defeated) removeBlackPawnFromWorld();
     if (blackBishopStoryState.released) {
       const bishopPiece = board?.pieces?.find((piece) => piece.coordinate === BLACK_BISHOP_COORDINATE);
