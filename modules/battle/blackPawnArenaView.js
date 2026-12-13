@@ -112,6 +112,118 @@ function addArenaStyles() {
     .battle-piece-warning{position:absolute;transform:translate(-50%,-100%);font:30px/1 sans-serif;filter:drop-shadow(2px 3px 2px #08090d);animation:battle-warning-float 0.42s ease-out both,battle-warning-sway 0.78s ease-in-out 0.42s infinite alternate;white-space:nowrap}
     @keyframes battle-warning-float{from{opacity:0;translate:0 12px;scale:.7}to{opacity:1;translate:0 0;scale:1}}
     @keyframes battle-warning-sway{from{margin-left:-4px}to{margin-left:4px}}
+
+    @media (max-width:600px), (pointer:coarse) {
+      .black-pawn-arena-hud {
+        inset: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) auto max(6px, env(safe-area-inset-left));
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: clamp(6px, 1.65vw, 8px);
+        line-height: 1.55;
+      }
+      .black-pawn-arena-hud__panel {
+        max-width: calc(50vw - 12px);
+        padding: 6px 8px;
+        overflow-wrap: anywhere;
+      }
+      .black-pawn-arena-hud__tips {
+        min-height: 42px;
+        padding: 7px 9px;
+        font-size: inherit;
+        line-height: 1.5;
+      }
+      .black-pawn-arena-help {
+        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+          max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      .black-pawn-arena-help__box {
+        width: 100%;
+        max-height: 92dvh;
+        overflow-y: auto;
+        padding: 14px;
+        font-size: clamp(7px, 1.9vw, 9px);
+        line-height: 1.75;
+      }
+      .black-pawn-arena-help__box h2 {
+        font-size: clamp(10px, 2.5vw, 13px);
+        line-height: 1.6;
+      }
+      .black-pawn-arena-help__box button {
+        min-height: 44px;
+        max-width: 100%;
+        padding: 10px 12px;
+        font-size: inherit;
+      }
+      .makemake-ability-bar {
+        right: max(5px, env(safe-area-inset-right));
+        bottom: max(6px, env(safe-area-inset-bottom));
+        transform: scale(.68);
+        transform-origin: bottom right;
+      }
+      .makemake-ability-status {
+        right: max(7px, env(safe-area-inset-right));
+        bottom: max(190px, calc(env(safe-area-inset-bottom) + 185px));
+        width: min(175px, 42vw);
+        font-size: 7px;
+        line-height: 1.5;
+      }
+      .black-pawn-victory-banner {
+        top: max(62px, env(safe-area-inset-top));
+        width: calc(100vw - 18px);
+        max-height: 28dvh;
+        overflow-y: auto;
+        padding: 9px 11px;
+        font-size: clamp(7px, 1.9vw, 10px);
+        line-height: 1.7;
+      }
+      .black-pawn-round-banner,
+      .black-pawn-defeat-overlay,
+      .black-pawn-timeout-overlay {
+        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+          max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      .black-pawn-round-banner__panel,
+      .black-pawn-defeat-overlay__panel,
+      .black-pawn-timeout-overlay__panel {
+        width: 100%;
+        max-height: 92dvh;
+        overflow-y: auto;
+        padding: 14px;
+        font-size: clamp(9px, 2.3vw, 13px);
+        line-height: 1.65;
+      }
+      .black-pawn-round-banner__count {
+        margin-top: 8px;
+        font-size: clamp(28px, 8vw, 46px);
+      }
+      .black-pawn-defeat-overlay__actions,
+      .black-pawn-timeout-overlay__actions {
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .black-pawn-defeat-overlay__actions button,
+      .black-pawn-timeout-overlay__actions button {
+        width: 100%;
+        min-width: 0;
+        min-height: 46px;
+        font-size: 12px;
+      }
+    }
+
+    @media (orientation:landscape) and (max-height:520px) and (pointer:coarse) {
+      .black-pawn-arena-hud { gap: 4px; }
+      .black-pawn-arena-hud__panel { max-width: 43vw; padding: 5px 7px; }
+      .makemake-ability-bar { transform: scale(.54); }
+      .makemake-ability-status { bottom: 158px; }
+      .black-pawn-victory-banner { max-height: 24dvh; top: 54px; }
+      .black-pawn-arena-help__box { max-height: 86dvh; }
+    }
   `;
   document.head.appendChild(style);
 }
