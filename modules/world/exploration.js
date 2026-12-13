@@ -136,7 +136,7 @@ function canEnterPairedDoor(session, coordinate) {
   if (cell?.decor !== "gateOpen") return { allowed: true, exitCoordinate: null, exitPosition: null, exitKey: null };
   const exitCoordinate = getPairedDoorExit(coordinate, session.board.rows);
   const exitCell = exitCoordinate && session.board.getCell?.(exitCoordinate);
-  const exitPosition = exitCoordinate && session.board.getWorldPosition?.(exitCoordinate, session.character.position.y);
+  const exitPosition = exitCoordinate && session.board.getWorldPosition?.(exitCoordinate);
   if (!exitCoordinate || !exitCell || !exitPosition || !session.board.isWalkable?.(exitCoordinate)) {
     return { allowed: false, reason: "door-exit-unavailable" };
   }
@@ -345,7 +345,7 @@ export function updateExploration(session, deltaTime, updateOptions = {}) {
           break;
         }
 
-        const candidate = board.getWorldPosition?.(coordinate, character.position.y);
+        const candidate = board.getWorldPosition?.(coordinate);
         if (!candidate) {
           blockedReason = { reason: "destination-unavailable", coordinate };
           break;
@@ -595,7 +595,7 @@ export function getExplorationAvailableMoves(session) {
       if (candidateCell?.decor === "gateOpen" &&
           session.actorId !== "black-bishop-a" &&
           session.options.canUseDoor?.(coordinate) === false) break;
-      const position = session.board.getWorldPosition?.(coordinate, session.character.position.y);
+      const position = session.board.getWorldPosition?.(coordinate);
       if (!position || !canTravelToSquare(session, previous, position).allowed) break;
       const key = session.tileOccupancy ? getTileKey(session.tileOccupancy, position) : null;
       if (session.tileOccupancy && (!key ||
