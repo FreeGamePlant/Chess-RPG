@@ -19,12 +19,12 @@ import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js"
 import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=bishopHeight12x01stauntonMap01";
 import { createWorldController, clearWorldInput, pressWorldKey, releaseWorldKey, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=horseKnightLFollow02";
-import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=bishopDoorAntiLoop01";
+import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=dialogueJumpCompletion01";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
 import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } from "./modules/world/tileOccupancy.js";
-import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js?v=bishopDoorException01";
+import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js?v=dialogueJumpCompletion01";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, clearWorldSpeechBubbles, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js?v=bubbleTypingPerf01";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=rookClickDialogue02";
