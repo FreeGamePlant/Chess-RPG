@@ -56,7 +56,7 @@ import {
   playBlackRookChiefBattleMove, playBlackRookChiefMakemakeAbility,
   chooseBlackRookChiefBotMove, updateBlackRookChiefBattleTimer,
   getBlackRookChiefBattleTimer, skipBlackRookChiefBattleTurn,
-} from "./modules/battle/blackRookChiefBattle.js?v=rookChiefArena01";
+} from "./modules/battle/blackRookChiefBattle.js?v=rookChiefArena02";
 import {
   createWhitePawnGangBattle, getWhitePawnGangBattleLegalMoves,
   playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
@@ -103,7 +103,7 @@ import {
 } from "./modules/narrative/pawnBlackAStory.js?v=defaultPawnName01";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
 import { getWhitePawnChiefDialogue, getWhitePawnGoldExchangeDialogue, getWhitePawnGoldRockDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=goldRockBattleReady01";
-import { createBlackRookChiefStoryState, getBlackRookChiefDialogue } from "./modules/narrative/blackRookChiefStory.js?v=rookChiefDialogue01";
+import { createBlackRookChiefStoryState, getBlackRookChiefDialogue } from "./modules/narrative/blackRookChiefStory.js?v=rookChiefDialogue02";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
 import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=partyBanter01";
 import { BLACK_HORSE_CONFIG, createBlackHorseStoryState, getBlackHorseDialogue, getBlackRookDepartureDialogue, areBothBlackHorsesRecruited, areBothBlackHorsesDefeated, markBlackHorseRecruited } from "./modules/narrative/blackHorsePairStory.js?v=horseRecruitRouteAndDecline01";
