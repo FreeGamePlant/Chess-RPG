@@ -21,6 +21,8 @@ export const STATIONARY_MAP_PIECES = Object.freeze([
   "x9",
   // Torre Preta A (identidade e casa de origem); não deve patrulhar.
   "~7",
+  // Torre Preta Chefe do encerramento do Ato 1; permanece imóvel em y3.
+  "y3",
   // Grupo de peões brancos que protege o baú do tesouro em b6.
   "a6", "c6", "d6", "b10",
   "a7", "b7", "c7",
