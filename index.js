@@ -18,16 +18,16 @@ import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
 import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=bishopHeight12x01stauntonMap01";
 import { createWorldController, clearWorldInput, pressWorldKey, releaseWorldKey, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
-import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=pairedDoorCooldown03";
-import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=pairedDoorCooldown03";
+import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=partySpacingStableFollow01";
+import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=rookGateStationary01";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
 import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } from "./modules/world/tileOccupancy.js";
 import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js?v=groundedJumpLifecycle02";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
-import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, clearWorldSpeechBubbles, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js?v=bubbleTypingPerf01";
-import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=rookClickDialogue02";
+import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, clearWorldSpeechBubbles, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js?v=worldBanterVoice01";
+import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=rookAccessibleGate01";
 import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, isChestLootAdjacent, getChestLootInteractionHint, updateChestLootSystem, dropInventoryItem, spawnGroundItemAt, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js?v=diagonalItemPickup01";
 import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBandoControllerHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=bandoMedievalCards02";
 
@@ -829,7 +829,7 @@ async function createScene() {
   });
   enterWorld(world);
 
-  const mapResponse = await fetch(new URL("./assets/maps/kingdom-of-chess.json", import.meta.url));
+  const mapResponse = await fetch(new URL("./assets/maps/kingdom-of-chess.json?v=rookAccessibleGate01", import.meta.url));
   if (!mapResponse.ok) throw new Error("Não foi possível carregar o mapa do Reino do Xadrez.");
   const mapData = await mapResponse.json();
   board = createKingdomMap(THREE, world, mapData, { tileSize: 2, tileHeight: 0.16 });
@@ -875,12 +875,12 @@ async function createScene() {
     ),
   });
   companionFollower = createCompanionFollower(THREE, playerModel, companionModel, {
-    board, tileOccupancy, actorId: "makemake", limitations, canOccupyPosition,
+    board, tileOccupancy, actorId: "makemake", limitations, canOccupyPosition, getPartyMembers: () => getPartyMembers(),
     stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42, smoothness: 5,
     getMovementSpeedMultiplier: () => getCharacterMovementMultiplier("makemake"),
   });
   jokerFollower = createCompanionFollower(THREE, companionModel, playerModel, {
-    board, tileOccupancy, actorId: "joker-pawn", limitations, canOccupyPosition,
+    board, tileOccupancy, actorId: "joker-pawn", limitations, canOccupyPosition, getPartyMembers: () => getPartyMembers(),
     stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42, smoothness: 5,
     getMovementSpeedMultiplier: () => getCharacterMovementMultiplier("joker-pawn-player"),
   });
@@ -1008,6 +1008,7 @@ async function createScene() {
   speechBubbles = createWorldSpeechBubbles({
     THREE, root: app, camera: cameraController.camera, renderer,
     onBubbleVisibilityChange: (id, visible) => setWorldPieceBubbleVisible(worldStatusDisplay, id, visible),
+    onCharacter: (character, speaker) => audioEvents?.playVoice(speaker, character),
   });
   applyWorldPixelShader(world.scene);
   createSpaceSky(THREE, world, cameraController.camera);
@@ -1124,8 +1125,8 @@ async function createScene() {
         return;
       }
 
-      const isBlackRookANpc = targetPieceId === "map-piece-~7" ||
-        (target.userData?.coordinate === "~7" &&
+      const isBlackRookANpc = targetPieceId === "map-piece-~5" ||
+        (target.userData?.coordinate === "~5" &&
           target.userData?.pieceType === "R" && target.userData?.color === "black");
       if (isBlackRookANpc) {
         dialogueNpcSpeakerModel = target;
@@ -1553,7 +1554,7 @@ function createInterface() {
           blackHorseStoryState.towerReleased = true;
           blackHorseStoryState.towerOutcome = areBothBlackHorsesDefeated(blackHorseStoryState) ? "defeated" : "recruited";
           removeBlackRookFromWorld();
-          const rock = spawnGroundItemAt(chestLootSystem, "~7", "massive-gold-rock", 1, null);
+          const rock = spawnGroundItemAt(chestLootSystem, "~5", "massive-gold-rock", 1, null);
           if (rock) {
             showLootNotification("A Torre Preta saiu da passagem e deixou uma ROCHA MACIÇA DE OURO! Peso: 10.", "success");
           } else {
@@ -1718,7 +1719,7 @@ function recruitWhitePawnArmy({ silent = false, restoring = false } = {}) {
     ensureCharacterInventory(characterInventories, id, 2);
     const follower = createCompanionFollower(THREE,
       index === 0 ? (activeCharacterModel ?? playerModel) : models[index - 1], model, {
-        board, tileOccupancy, actorId: id, limitations, canOccupyPosition,
+        board, tileOccupancy, actorId: id, limitations, canOccupyPosition, getPartyMembers: () => getPartyMembers(),
         stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42, smoothness: 5,
         getMovementSpeedMultiplier: () => getCharacterMovementMultiplier(id),
       });
@@ -2507,7 +2508,7 @@ function startBlackBishopPostBattleDialogue(result, battle) {
 }
 
 function removeBlackRookFromWorld() {
-  const coordinate = "~7";
+  const coordinate = "~5";
   const piece = board?.pieces?.find((entry) => entry.coordinate === coordinate);
   const model = piece?.model ?? board?.group?.getObjectByProperty?.("userData.coordinate", coordinate);
   if (model) {
@@ -2523,7 +2524,7 @@ function removeBlackRookFromWorld() {
     }
     if (piece.id) unregisterTileOccupant(tileOccupancy, piece.id);
   }
-  unregisterTileOccupant(tileOccupancy, "map-piece-~7");
+  unregisterTileOccupant(tileOccupancy, "map-piece-~5");
   return Boolean(piece || model);
 }
 
@@ -3163,7 +3164,7 @@ function recruitBlackPawn({ silent = false, name = blackPawnStoryState.displayNa
 
   blackPawnModel = model;
   blackPawnFollower = createCompanionFollower(THREE, activeCharacterModel ?? playerModel, blackPawnModel, {
-    board, tileOccupancy, actorId: "black-pawn-a", limitations, canOccupyPosition,
+    board, tileOccupancy, actorId: "black-pawn-a", limitations, canOccupyPosition, getPartyMembers: () => getPartyMembers(),
     stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42, smoothness: 5,
     getMovementSpeedMultiplier: () => getCharacterMovementMultiplier("black-pawn-a"),
   });
@@ -3282,7 +3283,7 @@ function recruitBlackHorse(characterId, { silent = false, restoring = false } = 
   const previousFollower = characterId === "black-horse-a" ? blackHorseAFollower : blackHorseBFollower;
   if (previousFollower?.status === "active") stopCompanionFollower(previousFollower);
   const follower = createCompanionFollower(THREE, activeCharacterModel ?? playerModel, model, {
-    board, tileOccupancy, actorId: characterId, limitations, canOccupyPosition,
+    board, tileOccupancy, actorId: characterId, limitations, canOccupyPosition, getPartyMembers: () => getPartyMembers(),
     stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42, smoothness: 5,
     getMovementSpeedMultiplier: () => getCharacterMovementMultiplier(characterId),
   });
@@ -3352,7 +3353,7 @@ function recruitBlackBishopAndPawnB({
       strengthLevel: characterId === "black-bishop-a" ? 3 : 0,
     });
     const follower = createCompanionFollower(THREE, activeCharacterModel ?? playerModel, model, {
-      board, tileOccupancy, actorId: characterId, limitations, canOccupyPosition,
+      board, tileOccupancy, actorId: characterId, limitations, canOccupyPosition, getPartyMembers: () => getPartyMembers(),
       stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42,
       smoothness: 5,
       getMovementSpeedMultiplier: () => getCharacterMovementMultiplier(characterId),
@@ -4067,14 +4068,22 @@ function updateDialogueParty(deltaTime) {
   }
 }
 
-function getNearestProtagonist(model) {
+function getNearestProtagonist(model, currentLeader = null) {
   if (!model?.position || !playerModel?.position || !companionModel?.position) {
     return activeCharacterModel ?? playerModel;
   }
-  return model.position.distanceTo(playerModel.position) <=
-    model.position.distanceTo(companionModel.position)
-    ? playerModel
-    : companionModel;
+  const playerDistance = model.position.distanceTo(playerModel.position);
+  const companionDistance = model.position.distanceTo(companionModel.position);
+  const nearest = playerDistance <= companionDistance ? playerModel : companionModel;
+  // Mantém o líder atual quando a diferença é pequena; seguidores deixam de
+  // alternar Joker/Makemake e reiniciar o salto a cada atualização.
+  if (currentLeader === playerModel || currentLeader === companionModel) {
+    const currentDistance = currentLeader === playerModel ? playerDistance : companionDistance;
+    if (currentDistance <= Math.min(playerDistance, companionDistance) + (board?.tileSize ?? 2) * 0.75) {
+      return currentLeader;
+    }
+  }
+  return nearest;
 }
 
 function configurePartyFollowers() {
@@ -4094,7 +4103,7 @@ function configurePartyFollowers() {
     const row = Math.floor(index / 2);
     const side = index % 2 === 0 ? -1 : 1;
     const tileSize = board?.tileSize ?? 2;
-    session.leader = getNearestProtagonist(session.follower);
+    session.leader = getNearestProtagonist(session.follower, session.leader);
     session.options.distance = tileSize * (1 + row * 0.8);
     session.options.lateralOffset = following.length > 1
       ? side * tileSize * (row === 0 ? 1 : 1.25)
@@ -4413,7 +4422,7 @@ function animate() {
       const armyIndex = whitePawnArmyFollowers.indexOf(follower);
       const nearestLeader = armyIndex >= 0
         ? (armyIndex === 0 ? partyLeader : whitePawnArmyModels[armyIndex - 1])
-        : getNearestProtagonist(follower.follower);
+        : getNearestProtagonist(follower.follower, follower.leader);
       if (follower.leader !== nearestLeader) {
         follower.leader = nearestLeader;
         resetCompanionFollower(follower);
