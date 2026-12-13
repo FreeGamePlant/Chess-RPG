@@ -110,15 +110,24 @@ function getPieceMoveDirections(pieceType, pieceColor) {
   }
 }
 
-function shuffleMoves(moves) {
-  for (let index = moves.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
-    [moves[index], moves[swapIndex]] = [moves[swapIndex], moves[index]];
+function isCrowdedWithOtherAlly(session, square) {
+  const members = session.getPartyMembers?.() ?? [];
+  for (const member of members) {
+    const model = member?.model ?? member;
+    if (!model?.position || model === session.follower || model === session.leader) continue;
+    const otherSquare = getSquareAtPosition(session.THREE, session.board, model.position);
+    if (!otherSquare) continue;
+    const separation = Math.max(
+      Math.abs(square.column - otherSquare.column),
+      Math.abs(square.row - otherSquare.row)
+    );
+    // Mantém uma casa de espaço entre aliados que não são o líder direto.
+    if (separation < 2) return true;
   }
-  return moves;
+  return false;
 }
 
-function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighbor = null, movement = null, canEnterPortal = null) {
+function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighbor = null, movement = null, canEnterPortal = null, avoidFirstStep = null) {
   const key = (square) => `${square.column},${square.row}`;
   const queue = [start];
   const previous = new Map([[key(start), null]]);
@@ -213,10 +222,16 @@ function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighb
       }
     }
 
-    // A IA varia tanto a direção quanto a distância do salto quando existem
-    // vários destinos legais no mesmo trajeto.
-    shuffleMoves(neighbors);
+    // Desempate determinístico: não troca aleatoriamente de rota durante
+    // a perseguição, evitando oscilações e ciclos visuais de pulos.
+    neighbors.sort((a, b) => {
+      const aDistance = Math.abs(a.column - target.column) + Math.abs(a.row - target.row);
+      const bDistance = Math.abs(b.column - target.column) + Math.abs(b.row - target.row);
+      return aDistance - bDistance || a.row - b.row || a.column - b.column;
+    });
     for (const next of neighbors) {
+      if (current === start && avoidFirstStep &&
+          next.column === avoidFirstStep.column && next.row === avoidFirstStep.row) continue;
       const nextKey = key(next);
       if (previous.has(nextKey)) continue;
       previous.set(nextKey, key(current));
@@ -225,6 +240,8 @@ function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighb
 
     const portalExit = getPortalNeighbor?.(current);
     if (portalExit &&
+        !(current === start && avoidFirstStep &&
+          portalExit.column === avoidFirstStep.column && portalExit.row === avoidFirstStep.row) &&
         portalExit.column >= 0 && portalExit.column < columns &&
         portalExit.row >= 0 && portalExit.row < rows) {
       const portalKey = key(portalExit);
@@ -331,6 +348,8 @@ export function createCompanionFollower(THREE, leader, follower, options = {}) {
     stepTarget: null,
     followTarget: null,
     lastDoorTraversal: null,
+    previousSquare: null,
+    getPartyMembers: typeof options.getPartyMembers === "function" ? options.getPartyMembers : null,
     blockedSeconds: 0,
     status: "active",
     lastLeaderSquare: options.board
@@ -385,7 +404,8 @@ export function updateCompanionFollower(session, deltaTime) {
       followerSquare.column, followerSquare.row, board.rows ?? 8
     );
     const followerNeedsToLeaveReservedTile = AI_RESERVED_COORDINATES.includes(followerCoordinate);
-    if (withinFollowArea && !followerNeedsToLeaveReservedTile) {
+    const crowdedWithParty = isCrowdedWithOtherAlly(session, followerSquare);
+    if (withinFollowArea && !followerNeedsToLeaveReservedTile && !crowdedWithParty) {
       session.followTarget = null;
       return false;
     }
@@ -430,8 +450,8 @@ export function updateCompanionFollower(session, deltaTime) {
     let bestPathScore = Infinity;
     let bestTarget = null;
     for (const candidate of targets) {
-      if (isBlocked(session, candidate)) continue;
-      const candidatePath = findPath(
+      if (isBlocked(session, candidate) || isCrowdedWithOtherAlly(session, candidate)) continue;
+      let candidatePath = findPath(
         followerSquare,
         candidate,
         (square) => isBlocked(session, square),
@@ -467,8 +487,49 @@ export function updateCompanionFollower(session, deltaTime) {
             : orientation === "vertical"
               ? deltaColumn === 0 && Math.abs(deltaRow) === 1
               : false;
-        }
+        },
+        session.previousSquare
       );
+      // Se não houver rota sem retorno imediato, libera essa restrição como
+      // último recurso para que o aliado não fique permanentemente bloqueado.
+      if (!candidatePath.length && session.previousSquare) {
+        candidatePath = findPath(
+          followerSquare,
+          candidate,
+          (square) => isBlocked(session, square),
+          columns,
+          rows,
+          (square) => {
+            const coordinate = formatKingdomCoordinate(square.column, square.row, rows);
+            if (board.getCell?.(coordinate)?.decor !== "gateOpen") return null;
+            const exitCoordinate = getPairedDoorExit(coordinate, rows);
+            return exitCoordinate ? parseKingdomCoordinate(exitCoordinate, rows) : null;
+          },
+          ["black-bishop-a", "black-horse-a", "black-horse-b"].includes(session.actorId)
+            ? getPieceMoveDirections(session.actorId)
+            : {
+                directions: [
+                  { column: 1, row: 0 }, { column: -1, row: 0 },
+                  { column: 0, row: 1 }, { column: 0, row: -1 },
+                  { column: 1, row: 1 }, { column: 1, row: -1 },
+                  { column: -1, row: 1 }, { column: -1, row: -1 },
+                ],
+                maxDistance: 1,
+                mode: "step",
+              },
+          (from, door) => {
+            const coordinate = formatKingdomCoordinate(door.column, door.row, rows);
+            const orientation = getDoorEntryOrientation(coordinate, rows);
+            const deltaColumn = door.column - from.column;
+            const deltaRow = door.row - from.row;
+            return orientation === "horizontal"
+              ? deltaRow === 0 && Math.abs(deltaColumn) === 1
+              : orientation === "vertical"
+                ? deltaColumn === 0 && Math.abs(deltaRow) === 1
+                : false;
+          }
+        );
+      }
       if (!candidatePath.length) continue;
       const offsetFromIdeal = Math.abs(candidate.column - preferred.column) +
         Math.abs(candidate.row - preferred.row);
@@ -570,6 +631,7 @@ export function updateCompanionFollower(session, deltaTime) {
   }
 
   if (progress >= 1) {
+    let movementCommitted = !session.tileOccupancy;
     follower.position.set(
       step.destination.x,
       step.destination.y,
@@ -603,10 +665,12 @@ export function updateCompanionFollower(session, deltaTime) {
         }
         follower.position.set(exitPosition.x, exitPosition.y, exitPosition.z);
         finalCoordinate = exitCoordinate;
+        movementCommitted = true;
         session.lastDoorTraversal = { entryCoordinate: enteredCoordinate, exitCoordinate, stepsRemaining: 2 };
       } else {
         follower.position.set(step.start.x, step.start.y, step.start.z);
         if (session.tileOccupancy) cancelTileMove(session.tileOccupancy, session.actorId);
+        session.blockedSeconds += Math.min(deltaTime, 0.1);
       }
     } else if (session.tileOccupancy) {
       const completed = completeTileMove(session.tileOccupancy, session.actorId);
@@ -616,8 +680,10 @@ export function updateCompanionFollower(session, deltaTime) {
         session.blockedSeconds += Math.min(deltaTime, 0.1);
       } else {
         session.blockedSeconds = 0;
+        movementCommitted = true;
       }
     }
+    if (movementCommitted) session.previousSquare = { ...step.from };
     if (session.lastDoorTraversal && finalCoordinate !== session.lastDoorTraversal.exitCoordinate &&
         finalCoordinate !== session.lastDoorTraversal.entryCoordinate) {
       session.lastDoorTraversal.stepsRemaining -= 1;
@@ -643,6 +709,7 @@ export function resetCompanionFollower(session) {
   }
   session.followTarget = null;
   session.lastDoorTraversal = null;
+  session.previousSquare = null;
   session.lastLeaderSquare = session.board
     ? getSquareAtPosition(session.THREE, session.board, session.leader.position)
     : null;
