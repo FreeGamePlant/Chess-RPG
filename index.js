@@ -18,7 +18,7 @@ import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
 import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=bishopHeight12x01stauntonMap01";
 import { createWorldController, clearWorldInput, pressWorldKey, releaseWorldKey, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
-import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=doorAccessAnyPiece02";
+import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=horseKnightLFollow01";
 import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=bishopDoorAntiLoop01";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
@@ -99,7 +99,7 @@ import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/
 import { getWhitePawnChiefDialogue, getWhitePawnGoldExchangeDialogue, getWhitePawnGoldRockDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=goldRockExchange01";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js";
 import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=partyBanter01";
-import { BLACK_HORSE_CONFIG, createBlackHorseStoryState, getBlackHorseDialogue, getBlackRookDepartureDialogue, areBothBlackHorsesRecruited, areBothBlackHorsesDefeated, markBlackHorseRecruited } from "./modules/narrative/blackHorsePairStory.js?v=horseFoodQuantities02";
+import { BLACK_HORSE_CONFIG, createBlackHorseStoryState, getBlackHorseDialogue, getBlackRookDepartureDialogue, areBothBlackHorsesRecruited, areBothBlackHorsesDefeated, markBlackHorseRecruited } from "./modules/narrative/blackHorsePairStory.js?v=horseRecruitRouteAndDecline01";
 import {
   BLACK_BISHOP_COORDINATE,
   createBlackBishopStoryState,
@@ -1059,8 +1059,9 @@ async function createScene() {
         const horseId = isBlackHorseA ? "black-horse-a" : "black-horse-b";
         dialogueNpcSpeakerModel = target;
         const foodId = BLACK_HORSE_CONFIG[horseId].foodId;
-        const foodQuantity = getPartyCharacterIds().reduce((total, characterId) =>
-          total + countInventoryItem(characterInventories, characterId, foodId), 0);
+        const foodQuantity = countInventoryItem(
+          characterInventories, getActiveCharacterId(), foodId
+        );
         startDialogue(interfaceUI.dialogs, getBlackHorseDialogue(horseId, blackHorseStoryState, foodQuantity));
         return;
       }
@@ -2489,6 +2490,10 @@ function removeBlackHorseFromWorld(characterId) {
 
 async function startBlackHorsePairBattle() {
   battleVictoryPresentationPending = false;
+  // O duelo é exclusivo enquanto nenhum dos dois cavalos tiver sido recrutado.
+  // Impede que um cavalo aliado apareça também como adversário na mesma arena.
+  if (blackHorseStoryState["black-horse-a"].recruited ||
+      blackHorseStoryState["black-horse-b"].recruited) return false;
   if (blackPawnArenaView || !world || !cameraController || !renderer) return false;
   blackHorseStoryState.pairBattleStarted = true;
   const camera = cameraController.camera;
