@@ -43,6 +43,25 @@ function movesFor(pieces,id) {
     }
     return moves;
   }
+  if(piece.type===PIECE_TYPES.PAWN) {
+    const direction=piece.attributes?.movementDirection??(piece.color===PIECE_COLORS.WHITE?1:-1);
+    const forward=squareAt(file,rank+direction);
+    if(forward&&isArenaSquare(forward)&&!occupant(forward)) moves.push(forward);
+    for(const df of [-1,1]) {
+      const diagonal=squareAt(file+df,rank+direction);
+      const target=diagonal&&isArenaSquare(diagonal)?occupant(diagonal):null;
+      if(target&&target.color!==piece.color) moves.push(diagonal);
+    }
+    return moves;
+  }
+  if(piece.type===PIECE_TYPES.KING) {
+    for(let df=-1;df<=1;df++) for(let dr=-1;dr<=1;dr++) {
+      if(!df&&!dr) continue;
+      const square=squareAt(file+df,rank+dr), target=square&&isArenaSquare(square)?occupant(square):null;
+      if(square&&isArenaSquare(square)&&(!target||target.color!==piece.color)) moves.push(square);
+    }
+    return moves;
+  }
   if(piece.type===PIECE_TYPES.KNIGHT) {
     for(const [df,dr] of [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]]) {
       const square=squareAt(file+df,rank+dr), target=square&&isArenaSquare(square)?occupant(square):null;
