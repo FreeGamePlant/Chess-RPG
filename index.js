@@ -65,7 +65,7 @@ import {
   chooseBlackBishopBotMove,
   updateBlackBishopBattleTimer,
   getBlackBishopBattleTimer,
-} from "./modules/battle/blackBishopBattle.js?v=playerFormationReset01";
+} from "./modules/battle/blackBishopBattle.js?v=bishopStalemate01";
 import {
   createBlackHorsePairBattle,
   getBlackHorsePairBattleLegalMoves,
