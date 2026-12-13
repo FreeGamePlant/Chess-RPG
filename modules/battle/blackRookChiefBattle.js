@@ -119,7 +119,7 @@ export const BLACK_ROOK_CHIEF_RESULT=Object.freeze({
 export function createBlackRookChiefBattle({makemakeAura=null,now}={}) {
   const pieces=[
     createArenaPiece({id:ENEMY_ID,type:PIECE_TYPES.ROOK,color:PIECE_COLORS.BLACK,position:"y3",name:"Torre Preta Chefe",
-      attributes:{characterId:"rook",mapCoordinate:"y3",storedXP:500,storedGCC:30,arenaId:"black-rook-chief-m13-y5"}}),
+      attributes:{characterId:"rook",mapCoordinate:"y3",arenaId:"black-rook-chief-m13-y5"}}),
     createArenaPiece({id:"joker-pawn-battle",type:PIECE_TYPES.JESTER,color:PIECE_COLORS.WHITE,position:"n1",name:"Joker Pawn",
       attributes:{characterId:"joker-pawn",arenaId:"black-rook-chief-m13-y5"}}),
     createArenaPiece({id:"makemake-battle",type:PIECE_TYPES.MAGICIAN,color:PIECE_COLORS.WHITE,position:"o1",name:"Makemake",
