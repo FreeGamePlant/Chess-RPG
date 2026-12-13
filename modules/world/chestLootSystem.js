@@ -20,7 +20,7 @@ function getActorCoordinate(system, actorOverride = null) {
   return { column, row };
 }
 
-function isAdjacent(system, target, actorOverride = null) {
+function isAdjacent(system, target, actorOverride = null, allowDiagonal = false) {
   const actor = getActorCoordinate(system, actorOverride);
   const coordinate = target?.userData?.coordinate ?? target?.userData?.chestCoordinate;
   if (!actor || !coordinate) return false;
@@ -29,7 +29,11 @@ function isAdjacent(system, target, actorOverride = null) {
   const file = "abcdefghijklmnopqrstuvwxyz{|}~[]";
   const column = file.indexOf(coordinate[0]);
   const row = system.board.rows - Number(coordinate.slice(1));
-  return Math.abs(actor.column - column) + Math.abs(actor.row - row) <= 1;
+  const columnDistance = Math.abs(actor.column - column);
+  const rowDistance = Math.abs(actor.row - row);
+  return allowDiagonal
+    ? Math.max(columnDistance, rowDistance) <= 1
+    : columnDistance + rowDistance <= 1;
 }
 
 function removeChestReveal(chest) {
@@ -459,7 +463,7 @@ function handleGateClick(system, target, actorOverride = null) {
 }
 
 function handleDroppedItemClick(system, target, actorOverride = null) {
-  if (!isAdjacent(system, target, actorOverride)) {
+  if (!isAdjacent(system, target, actorOverride, true)) {
     system.notify?.("Chegue a uma casa ao lado do item para coletá-lo.", "warning");
     return { handled: true, success: false, reason: "too-far" };
   }
@@ -491,7 +495,7 @@ export function isChestLootAdjacent(system, target, actorOverride = null) {
   assertSystem(system);
   const data = target?.userData ?? {};
   if (!data.chestRoot && !data.lootItem) return false;
-  return isAdjacent(system, target, actorOverride);
+  return isAdjacent(system, target, actorOverride, Boolean(data.lootItem));
 }
 
 export function getChestLootInteractionHint(system, target) {
