@@ -2745,7 +2745,7 @@ async function startBlackRookChiefBattle() {
     battleCharacters: [
       { id: "joker-pawn-battle", characterId: "joker-pawn" },
       { id: "makemake-battle", characterId: "makemake" },
-      { id: "black-rook-chief-battle", characterId: "rook", primaryColor: 0x181818, accentColor: 0x050505 },
+      { id: "black-rook-chief-battle", characterId: "rook", primaryColor: 0x343943, accentColor: 0x17191d },
     ],
     tipsLines: [
       "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
