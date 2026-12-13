@@ -82,6 +82,8 @@ function getPieceMoveDirections(pieceType, pieceColor) {
     case "D":
       return { directions: all, maxDistance: 7, mode: "slide" };
     case "N":
+    case "black-horse-a":
+    case "black-horse-b":
       return {
         directions: [
           { column: 1, row: 2 }, { column: 2, row: 1 },
