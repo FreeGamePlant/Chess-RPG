@@ -56,7 +56,7 @@ import {
   playBlackRookChiefBattleMove, playBlackRookChiefMakemakeAbility,
   chooseBlackRookChiefBotMove, updateBlackRookChiefBattleTimer,
   getBlackRookChiefBattleTimer, skipBlackRookChiefBattleTurn,
-} from "./modules/battle/blackRookChiefBattle.js?v=rookChiefArena03";
+} from "./modules/battle/blackRookChiefBattle.js?v=rookChiefArena04";
 import {
   createWhitePawnGangBattle, getWhitePawnGangBattleLegalMoves,
   playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
