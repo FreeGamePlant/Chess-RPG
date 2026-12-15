@@ -20,7 +20,7 @@ import {
   addBattleTimeBonus,
   createCheckmateProgressNotice,
   BATTLE_STATUS,
-} from "./battleSystem.js?v=pawnArenaEdge01";
+} from "./battleSystem.js?v=playerFirstRound01";
 
 const FILES = "abcde";
 const RANKS = "12345";
