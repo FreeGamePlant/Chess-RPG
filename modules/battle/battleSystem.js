@@ -276,6 +276,8 @@ export function resetBattleFormation(battle, {
   return {
     ...battle,
     pieces: nextPieces,
+    // Cada nova formação inicia uma rodada com a equipe do jogador.
+    turn: PIECE_COLORS.WHITE,
     metadata: {
       ...battle.metadata,
       battleRound: (battle.metadata?.battleRound ?? 1) + 1,
