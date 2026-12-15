@@ -4533,9 +4533,6 @@ function animate() {
   } else if (explorationSession?.status === "active") {
     // Mantém a dupla protagonista junta: somente o protagonista não controlado
     // executa a rotina de acompanhamento do personagem atualmente selecionado.
-    const primaryGamepadCharacterId = connectedGamepadIndexes
-      .map((index) => gamepadAssignments.get(index)).find(Boolean) ?? null;
-    const primaryGamepadMember = getPartyMembers().find((member) => member.id === primaryGamepadCharacterId);
     const partyLeader = activeCharacterModel ?? playerModel;
     for (const protagonistFollower of [companionFollower, jokerFollower]) {
       if (!protagonistFollower || protagonistFollower.status !== "active" ||
