@@ -2,7 +2,7 @@
 // O tabuleiro preserva a região original a13-o24 e seus obstáculos do mapa.
 import { PIECE_TYPES, PIECE_COLORS, createPiece, getPieceById, getActivePieces } from "../chess/pieces.js";
 import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=abilities11";
-import { createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, addBattleTimeBonus, BATTLE_STATUS, skipBattleTurn } from "./battleSystem.js?v=pawnArenaEdge01";
+import { createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, addBattleTimeBonus, BATTLE_STATUS, skipBattleTurn } from "./battleSystem.js?v=playerFirstRound01";
 
 const FILES = "abcdefghijklmno";
 const RANKS = Object.freeze(Array.from({ length: 12 }, (_, index) => String(index + 13)));
@@ -314,6 +314,8 @@ function resetFormationAfterMate(battle, newlyMatedIds, winningPieceId) {
   return {
     ...rewardedBattle,
     pieces: nextPieces,
+    // O xeque-mate encerra a rodada; a próxima começa pelo jogador.
+    turn: PIECE_COLORS.WHITE,
     metadata: {
       ...rewardedBattle.metadata,
       battleRound: (battle.metadata.battleRound ?? 1) + 1,
