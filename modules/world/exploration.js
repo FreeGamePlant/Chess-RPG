@@ -560,6 +560,35 @@ export function getExplorationAvailableMoves(session) {
   const current = findCurrentSquare(session.THREE, session.board, session.character.position);
   if (!current || session.status !== "active" || session.stepTarget) return [];
   const moves = [];
+  if (session.actorId === "black-horse-a" || session.actorId === "black-horse-b") {
+    // Cavalos percorrem exatamente os oito destinos em L do xadrez.
+    // Peças intermediárias podem ser saltadas; o pouso continua validado.
+    const knightOffsets = [
+      [1, 2], [2, 1], [2, -1], [1, -2],
+      [-1, -2], [-2, -1], [-2, 1], [-1, 2],
+    ];
+    for (const [dx, dz] of knightOffsets) {
+      const column = current.column + dx;
+      const row = current.row + dz;
+      if (column < 0 || column >= (session.board.columns ?? 8) ||
+          row < 0 || row >= (session.board.rows ?? 8)) continue;
+      const coordinate = formatKingdomCoordinate(column, row, session.board.rows);
+      if (!coordinate || !session.board.isWalkable?.(coordinate) ||
+          session.board.isSquareOccupiedByPiece?.(coordinate)) continue;
+      const position = session.board.getWorldPosition?.(coordinate);
+      if (!position) continue;
+      const collision = canOccupyPosition(session.THREE, session.limitations, position, {
+        radius: session.options.characterRadius,
+        height: session.options.characterHeight,
+      });
+      if (!collision.allowed) continue;
+      const key = session.tileOccupancy ? getTileKey(session.tileOccupancy, position) : null;
+      if (session.tileOccupancy &&
+          (!key || !isTileAvailable(session.tileOccupancy, session.actorId, key))) continue;
+      moves.push({ coordinate, distance: 1, column, row, knightJump: true });
+    }
+    return moves;
+  }
   const directions = [
     [-1, -1], [0, -1], [1, -1], [-1, 0],
     [1, 0], [-1, 1], [0, 1], [1, 1],
@@ -655,22 +684,27 @@ export function requestExplorationMove(session, coordinate) {
     z: Math.sign(parsed.row - current.row),
   };
   const route = [];
-  for (let step = 1; step <= move.distance; step += 1) {
-    const stepCoordinate = formatKingdomCoordinate(
-      current.column + direction.x * step,
-      current.row + direction.z * step,
-      session.board.rows
-    );
-    const stepPosition = stepCoordinate && session.board.getWorldPosition?.(
-      stepCoordinate,
-      session.character.position.y
-    );
-    if (!stepCoordinate || !stepPosition) return false;
-    route.push({
-      coordinate: stepCoordinate,
-      destination: stepPosition,
-      direction,
-    });
+  if (move.knightJump) {
+    // O cavalo executa um único salto até o destino em L, sem casas intermediárias.
+    route.push({ coordinate, destination, direction });
+  } else {
+    for (let step = 1; step <= move.distance; step += 1) {
+      const stepCoordinate = formatKingdomCoordinate(
+        current.column + direction.x * step,
+        current.row + direction.z * step,
+        session.board.rows
+      );
+      const stepPosition = stepCoordinate && session.board.getWorldPosition?.(
+        stepCoordinate,
+        session.character.position.y
+      );
+      if (!stepCoordinate || !stepPosition) return false;
+      route.push({
+        coordinate: stepCoordinate,
+        destination: stepPosition,
+        direction,
+      });
+    }
   }
   if (!route.length) return false;
 
