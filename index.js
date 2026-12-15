@@ -376,6 +376,23 @@ function startWhitePawnLaughterSequence() {
   coordinates.forEach((coordinate) => scheduleLaugh(coordinate, 0, Math.random() * 1500));
 }
 
+function areDialogueParticipantsWithinRange(target, maxSquares = 3) {
+  if (!target?.position || !playerModel?.position || !companionModel?.position) return false;
+  const tileSize = Math.max(0.001, Number(board?.tileSize) || 2);
+  return [playerModel, companionModel].every((protagonist) => {
+    const dx = Math.abs(protagonist.position.x - target.position.x) / tileSize;
+    const dz = Math.abs(protagonist.position.z - target.position.z) / tileSize;
+    // Distância de Chebyshev: diagonais contam como uma casa.
+    return Math.max(dx, dz) <= maxSquares + 0.05;
+  });
+}
+
+function startNearbyWorldDialogue(target, dialogue) {
+  if (!interfaceUI?.dialogs || !areDialogueParticipantsWithinRange(target)) return false;
+  startDialogue(interfaceUI.dialogs, dialogue);
+  return true;
+}
+
 function getPartyCharacterIds() {
   return [
     "joker-pawn",
@@ -1110,7 +1127,7 @@ async function createScene() {
           });
         } else {
           blackRookChiefStoryState.lastNodeId = null;
-          startDialogue(interfaceUI.dialogs, getBlackRookChiefDialogue(blackRookChiefStoryState));
+          startNearbyWorldDialogue(target, getBlackRookChiefDialogue(blackRookChiefStoryState));
         }
         return;
       }
@@ -1126,7 +1143,7 @@ async function createScene() {
         const foodQuantity = countInventoryItem(
           characterInventories, getActiveCharacterId(), foodId
         );
-        startDialogue(interfaceUI.dialogs, getBlackHorseDialogue(horseId, blackHorseStoryState, foodQuantity));
+        startNearbyWorldDialogue(target, getBlackHorseDialogue(horseId, blackHorseStoryState, foodQuantity));
         return;
       }
 
@@ -1137,7 +1154,7 @@ async function createScene() {
           const hasGoldRock = getPartyCharacterIds().some((characterId) =>
             countInventoryItem(characterInventories, characterId, "massive-gold-rock") >= 1
           );
-          startDialogue(interfaceUI.dialogs, hasGoldRock
+          startNearbyWorldDialogue(target, hasGoldRock
             ? getWhitePawnGoldRockDialogue()
             : getWhitePawnChiefDialogue());
         } else {
@@ -1161,7 +1178,7 @@ async function createScene() {
         if (!blackHorseStoryState.towerReleased && (bothRecruited || bothDefeated)) {
           dialogueNpcSpeakerModel = target;
           const outcome = bothDefeated ? "defeated" : "recruited";
-          startDialogue(interfaceUI.dialogs, getBlackRookDepartureDialogue(outcome));
+          startNearbyWorldDialogue(target, getBlackRookDepartureDialogue(outcome));
           return;
         }
         showWorldSpeechBubble(speechBubbles, {
@@ -1194,7 +1211,7 @@ async function createScene() {
           return;
         }
         if ((interaction.type === "dialogue" || interaction.type === "recruitment") && interfaceUI?.dialogs) {
-          startDialogue(interfaceUI.dialogs, interaction.dialogue);
+          startNearbyWorldDialogue(target, interaction.dialogue);
           return;
         }
         if (interaction.type === "battle") {
@@ -1224,7 +1241,7 @@ async function createScene() {
           return;
         }
         if (interaction.type === "dialogue" && interfaceUI?.dialogs) {
-          startDialogue(interfaceUI.dialogs, interaction.dialogue);
+          startNearbyWorldDialogue(target, interaction.dialogue);
           return;
         }
         if (interaction.type === "battle") {
@@ -1241,7 +1258,7 @@ async function createScene() {
       if (isBlackPawnBNpc) {
         const interaction = getBlackPawnBInteraction(blackPawnBStoryState, context.distanceBand);
         if (interaction.type === "dialogue" && interfaceUI?.dialogs) {
-          startDialogue(interfaceUI.dialogs, interaction.dialogue);
+          startNearbyWorldDialogue(target, interaction.dialogue);
         } else if (interaction.type === "silent") {
           showWorldSpeechBubble(speechBubbles, {
             id: "black-pawn-y10", speaker: "Peão Preto B", text: "...", object: target,
