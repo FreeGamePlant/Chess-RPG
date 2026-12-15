@@ -391,21 +391,18 @@ export function updateCompanionFollower(session, deltaTime) {
       leaderSquare.row !== session.lastLeaderSquare.row;
     if (leaderMoved) session.lastLeaderSquare = { ...leaderSquare };
 
-    // A distância é verificada continuamente, não apenas quando o líder
-    // muda de casa. Isso também inicia a perseguição após troca de controle
-    // ou reposicionamento do grupo com o protagonista parado.
-    // O seguidor procura ficar adjacente ao protagonista, em vez de parar
-    // a duas casas e parecer que abandonou o grupo.
-    const withinFollowArea = Math.max(
+    // Mantém o anel de oito casas adjacentes ao líder sempre livre.
+    // O aliado conclui o acompanhamento a pelo menos duas casas de distância.
+    const outsideLeaderBuffer = Math.max(
       Math.abs(followerSquare.column - leaderSquare.column),
       Math.abs(followerSquare.row - leaderSquare.row)
-    ) <= 1;
+    ) >= 2;
     const followerCoordinate = formatKingdomCoordinate(
       followerSquare.column, followerSquare.row, board.rows ?? 8
     );
     const followerNeedsToLeaveReservedTile = AI_RESERVED_COORDINATES.includes(followerCoordinate);
     const crowdedWithParty = isCrowdedWithOtherAlly(session, followerSquare);
-    if (withinFollowArea && !followerNeedsToLeaveReservedTile && !crowdedWithParty) {
+    if (outsideLeaderBuffer && !followerNeedsToLeaveReservedTile && !crowdedWithParty) {
       session.followTarget = null;
       return false;
     }
@@ -418,7 +415,7 @@ export function updateCompanionFollower(session, deltaTime) {
     }
 
     const forward = getLeaderForward(leader);
-    const distanceInTiles = Math.max(1, Math.round(options.distance / board.tileSize));
+    const distanceInTiles = Math.max(2, Math.round(options.distance / board.tileSize));
     const lateralInTiles = Math.round(options.lateralOffset / board.tileSize);
     const side = { column: forward.row, row: -forward.column };
     const preferred = {
@@ -434,13 +431,13 @@ export function updateCompanionFollower(session, deltaTime) {
       // Em formação normal, procura até duas casas do líder. Se estiver
       // encostado a outro aliado, amplia só essa busca para encontrar uma
       // casa de recuo sem abandonar o grupo.
-      const targetRadius = crowdedWithParty ? 3 : 2;
+      const targetRadius = crowdedWithParty ? 6 : 5;
       for (let dc = -targetRadius; dc <= targetRadius; dc += 1) {
         for (let dr = -targetRadius; dr <= targetRadius; dr += 1) {
           const candidate = { column: leaderSquare.column + dc, row: leaderSquare.row + dr };
           if (candidate.column < 0 || candidate.column >= columns ||
               candidate.row < 0 || candidate.row >= rows ||
-              (dc === 0 && dr === 0)) continue;
+              Math.max(Math.abs(dc), Math.abs(dr)) < 2) continue;
           targets.push(candidate);
         }
       }
@@ -454,7 +451,13 @@ export function updateCompanionFollower(session, deltaTime) {
     let bestPathScore = Infinity;
     let bestTarget = null;
     for (const candidate of targets) {
-      if (isBlocked(session, candidate) || isCrowdedWithOtherAlly(session, candidate)) continue;
+      const leaderSeparation = Math.max(
+        Math.abs(candidate.column - leaderSquare.column),
+        Math.abs(candidate.row - leaderSquare.row)
+      );
+      if (leaderSeparation < 2 ||
+          isBlocked(session, candidate) ||
+          isCrowdedWithOtherAlly(session, candidate)) continue;
       let candidatePath = findPath(
         followerSquare,
         candidate,
