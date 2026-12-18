@@ -402,7 +402,11 @@ export function updateCompanionFollower(session, deltaTime) {
     );
     const followerNeedsToLeaveReservedTile = AI_RESERVED_COORDINATES.includes(followerCoordinate);
     const crowdedWithParty = isCrowdedWithOtherAlly(session, followerSquare);
-    if (outsideLeaderBuffer && !followerNeedsToLeaveReservedTile && !crowdedWithParty) {
+    // A distância mínima é uma condição de formação, não um motivo para
+    // ignorar o deslocamento do líder. Se ele avançou, o seguidor recalcula
+    // a rota mesmo quando já está a duas ou mais casas de distância.
+    if (!leaderMoved && outsideLeaderBuffer &&
+        !followerNeedsToLeaveReservedTile && !crowdedWithParty) {
       session.followTarget = null;
       return false;
     }
