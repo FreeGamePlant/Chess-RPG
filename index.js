@@ -4237,43 +4237,39 @@ function getNearestProtagonist(model, currentLeader = null) {
 }
 
 function configurePartyFollowers() {
-  const following = getPartyFollowerSessions();
-  following.forEach((session, index) => {
-    const armyIndex = whitePawnArmyFollowers.indexOf(session);
-    if (armyIndex >= 0) {
-      session.leader = activeCharacterModel ?? playerModel;
-      const tileSize = board?.tileSize ?? 2;
-      const row = Math.floor(armyIndex / 2);
-      const side = armyIndex % 2 === 0 ? -1 : 1;
-      session.options.distance = tileSize * (2 + row);
-      session.options.lateralOffset = side * tileSize * (1 + Math.floor(row / 2));
-      resetCompanionFollower(session);
-      return;
+  const tileSize = board?.tileSize ?? 2;
+  const party = getPartyMembers();
+  const activeIndex = party.findIndex((member) => member.model === (activeCharacterModel ?? playerModel));
+  if (activeIndex > 0) {
+    party.unshift(...party.splice(activeIndex, 1));
+  }
+
+  // Forma uma corrente: cada peça acompanha somente a integrante anterior.
+  // A distância de 2 casas garante exatamente 1 casa vazia entre vizinhas.
+  const sessionsByFollower = new Map();
+  for (const session of [
+    companionFollower,
+    jokerFollower,
+    ...getPartyFollowerSessions(),
+  ]) {
+    if (session?.status === "active" && session.follower) {
+      sessionsByFollower.set(session.follower, session);
     }
-    const row = Math.floor(index / 2);
-    const side = index % 2 === 0 ? -1 : 1;
-    const tileSize = board?.tileSize ?? 2;
-    session.leader = activeCharacterModel ?? playerModel;
-    session.options.distance = tileSize * (2 + row * 0.8);
-    session.options.lateralOffset = following.length > 1
-      ? side * tileSize * (row === 0 ? 1 : 1.25)
-      : 0;
-    resetCompanionFollower(session);
-  });
-  // O protagonista que não está sendo controlado acompanha o controlado.
-  // Assim, Makemake segue Joker Pawn e Joker Pawn segue Makemake conforme
-  // a seleção atual, sem transformar o personagem controlado em seguidor.
-  for (const session of [companionFollower, jokerFollower]) {
-    if (!session || session.status !== "active") continue;
-    // Ao assumir o controle de um protagonista que ainda estava saltando
-    // como seguidor, conclui a troca em uma casa estável e libera a reserva.
-    if (session.follower === activeCharacterModel) {
-      resetCompanionFollower(session);
-      continue;
-    }
-    session.leader = activeCharacterModel ?? playerModel;
+  }
+
+  for (let index = 1; index < party.length; index += 1) {
+    const member = party[index];
+    const session = sessionsByFollower.get(member.model);
+    if (!session) continue;
+    session.leader = party[index - 1].model;
+    session.options.distance = tileSize * 2;
+    session.options.lateralOffset = 0;
     resetCompanionFollower(session);
   }
+
+  // A peça controlada é a líder e nunca recebe uma sessão de seguidor.
+  const controlledSession = sessionsByFollower.get(party[0]?.model);
+  if (controlledSession) resetCompanionFollower(controlledSession);
 }
 
 function getActiveCharacterName() {
@@ -4548,28 +4544,19 @@ function animate() {
     }
     updateDialogueParty(deltaTime);
   } else if (explorationSession?.status === "active") {
-    // Mantém a dupla protagonista junta: somente o protagonista não controlado
-    // executa a rotina de acompanhamento do personagem atualmente selecionado.
-    const partyLeader = activeCharacterModel ?? playerModel;
-    for (const protagonistFollower of [companionFollower, jokerFollower]) {
-      if (!protagonistFollower || protagonistFollower.status !== "active" ||
-          protagonistFollower.follower === partyLeader ||
-          isCharacterHumanControlled(protagonistFollower.actorId)) continue;
-      if (protagonistFollower.leader !== partyLeader) {
-        protagonistFollower.leader = partyLeader;
-        resetCompanionFollower(protagonistFollower);
-      }
-      protagonistFollower.forceFollow = false;
-      updateCompanionFollower(protagonistFollower, deltaTime);
-    }
-    const followers = getPartyFollowerSessions();
+    // Atualiza a corrente inteira sem redirecionar todos os aliados ao líder.
+    // Cada seguidor mantém como alvo a peça imediatamente anterior na formação.
+    const followers = [
+      companionFollower,
+      jokerFollower,
+      ...getPartyFollowerSessions(),
+    ];
+    const controlledModel = activeCharacterModel ?? playerModel;
     for (const follower of followers) {
-      if (follower.follower === partyLeader || isCharacterHumanControlled(follower.actorId)) continue;
+      if (!follower || follower.status !== "active" ||
+          follower.follower === controlledModel ||
+          isCharacterHumanControlled(follower.actorId)) continue;
       follower.forceFollow = false;
-      if (follower.leader !== partyLeader) {
-        follower.leader = partyLeader;
-        resetCompanionFollower(follower);
-      }
       updateCompanionFollower(follower, deltaTime);
     }
   }
