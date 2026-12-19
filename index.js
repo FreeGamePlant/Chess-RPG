@@ -87,7 +87,7 @@ import {
   getBlackPawnBInteraction,
 } from "./modules/narrative/pawnBlackBStory.js?v=interactionFast03";
 import { calculateEliminationXP, calculateBlackPawnCheckmateXP } from "./modules/battle/blackPawnRewards.js?v=sharedEliminationRewards01";
-import { createMenuSystem, openPauseMenu, closePauseMenu } from "./modules/interface/menus.js?v=medievalPauseMenu01";
+import { createMenuSystem, openPauseMenu, closePauseMenu } from "./modules/interface/menus.js?v=settingsPanel01";
 import { createDialogSystem, startDialogue } from "./modules/interface/dialogs.js?v=shiftDialogueSpeed01";
 import { createLetterbox } from "./modules/interface/letterbox.js?v=battleTransition02";
 
@@ -1799,6 +1799,7 @@ function createInterface() {
     onMenuSound: () => audioEvents?.play("menuClick"),
     getProgression: () => ({ ...phaseProgression }),
     getSettings: () => getGameSettings(),
+    onOpenSettings: () => {},
     onSettingsChange: (settings) => applyGameSettings(settings),
     onSaveCampaign: () => saveCurrentCampaign(notifications),
     onLoadCampaign: () => loadCurrentCampaign(notifications),
@@ -3082,6 +3083,8 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
   for (const session of followerSessions) {
     session.board = targetMap;
     session.tileOccupancy = tileOccupancy;
+    session.stepTarget = null;
+    session.followTarget = null;
     resetCompanionFollower(session);
   }
   configurePartyFollowers();
