@@ -138,14 +138,14 @@ function createSettingsPanel(document) {
 
   const volumeRow = createElement(document, "label", "chess-rpg-settings__volume");
   const volumeLabel = createElement(document, "span", "", "Volume dos efeitos");
-  const volumeOutput = createElement(document, "output", "chess-rpg-settings__value", "28%");
+  const volumeOutput = createElement(document, "output", "chess-rpg-settings__value", "24%");
   volumeOutput.dataset.settingOutput = "soundVolume";
   const volume = document.createElement("input");
   volume.type = "range";
   volume.min = "0";
   volume.max = "100";
   volume.step = "1";
-  volume.value = "28";
+  volume.value = "24";
   volume.dataset.setting = "soundVolume";
   volume.setAttribute("aria-label", "Volume dos efeitos sonoros");
   volumeRow.append(volumeLabel, volumeOutput, volume);
@@ -270,9 +270,9 @@ export function createMenuSystem(options = {}) {
   };
 
   function syncSettingsPanel() {
-    const settings = system.options.getSettings?.() ?? { soundEnabled: true, soundVolume: 0.28 };
+    const settings = system.options.getSettings?.() ?? { soundEnabled: true, soundVolume: 0.24 };
     settingsMenu.settingsInputs.soundEnabled.checked = settings.soundEnabled !== false;
-    const volume = Math.round(Math.max(0, Math.min(1, Number(settings.soundVolume ?? 0.28))) * 100);
+    const volume = Math.round(Math.max(0, Math.min(1, Number(settings.soundVolume ?? 0.24))) * 100);
     settingsMenu.settingsInputs.volume.value = String(volume);
     settingsMenu.settingsInputs.volumeOutput.textContent = volume + "%";
   }
@@ -383,7 +383,7 @@ export function createMenuSystem(options = {}) {
 
       case "reset-settings":
         settingsMenu.settingsInputs.soundEnabled.checked = true;
-        settingsMenu.settingsInputs.volume.value = "28";
+        settingsMenu.settingsInputs.volume.value = "24";
         publishSettings();
         break;
 
