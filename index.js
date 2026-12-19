@@ -2944,7 +2944,8 @@ function finishBlackRookChiefBattle(result) {
   }
   const restart = result === "timeout-restart" || result === "defeat-restart";
   const exiting = result === "timeout-exit" || result === "defeat-exit";
-  const victory = ["checkmate","elimination","stalemate"].includes(result);
+  // A progressão do Ato 1 exige eliminar todas as peças inimigas; xeque-mate ou empate não bastam.
+  const victory = result === "elimination";
   if (victory && !battleVictoryPresentationPending) {
     battleVictoryPresentationPending = true;
     blackPawnArenaView.showVictoryPresentation(
