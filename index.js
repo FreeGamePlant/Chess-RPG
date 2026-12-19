@@ -16,13 +16,13 @@ import {
 import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
-import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=rookGateFrontAndGuardDialogue01";
+import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=phaseMapLayouts01";
 import { createWorldController, clearWorldInput, pressWorldKey, releaseWorldKey, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=partyFollowContinuousFormation01";
 import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=rookGateStationary01";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
-import { parseKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
+import { parseKingdomCoordinate, formatKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
 import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } from "./modules/world/tileOccupancy.js";
 import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js?v=knightLControlFix01";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
@@ -137,6 +137,9 @@ let renderer;
 let world;
 let board;
 let worldPieces;
+const PHASE_NAME = "THE GLOOMY FOG!";
+let phaseProgression = { phase: PHASE_NAME, act: 1 };
+let actMaps = new Map();
 let playerModel;
 let companionModel;
 let companionFollower;
@@ -905,6 +908,7 @@ async function createScene() {
   if (!mapResponse.ok) throw new Error("Não foi possível carregar o mapa do Reino do Xadrez.");
   const mapData = await mapResponse.json();
   board = createKingdomMap(THREE, world, mapData, { tileSize: 2, tileHeight: 0.16 });
+  actMaps = new Map([[1, board]]);
   const playerStart = "k2";
   const companionStart = "j2";
   if (!board.isWalkable(playerStart) || !board.isWalkable(companionStart)) {
@@ -1129,7 +1133,7 @@ async function createScene() {
           piece.model?.userData?.recruited !== true)
         .map((piece) => piece.model)
         .filter(Boolean),
-      ...getChestLootInteractables(chestLootSystem),
+      ...getChestLootInteractables(chestLootSystem).filter(isObjectVisibleInHierarchy),
     ],
     onInteract: ({ target, context, text, actor }) => {
       if (interfaceUI?.dialogs?.session) return;
@@ -1793,8 +1797,9 @@ function createInterface() {
   const menus = createMenuSystem({
     root: app,
     onMenuSound: () => audioEvents?.play("menuClick"),
-    getProgression: () => ({ phase: "THE GLOOMY FOG!", act: 1 }),
-    onOpenSettings: () => showLootNotification("As opções de áudio e controles serão integradas ao menu em uma próxima etapa.", "info"),
+    getProgression: () => ({ ...phaseProgression }),
+    getSettings: () => getGameSettings(),
+    onSettingsChange: (settings) => applyGameSettings(settings),
     onSaveCampaign: () => saveCurrentCampaign(notifications),
     onLoadCampaign: () => loadCurrentCampaign(notifications),
   });
@@ -2926,6 +2931,175 @@ async function startBlackRookChiefBattle() {
   return true;
 }
 
+function isObjectVisibleInHierarchy(object) {
+  let current = object;
+  while (current) {
+    if (current.visible === false) return false;
+    current = current.parent;
+  }
+  return true;
+}
+
+function getGameSettings() {
+  if (!getGameSettings.cache) {
+    let saved = null;
+    try {
+      saved = JSON.parse(globalThis.localStorage?.getItem("chessRPG:settings:v1") ?? "null");
+    } catch {}
+    getGameSettings.cache = {
+      soundEnabled: saved?.soundEnabled !== false,
+      soundVolume: Number.isFinite(saved?.soundVolume)
+        ? Math.max(0, Math.min(1, saved.soundVolume)) : 0.28,
+    };
+    audioEvents?.setEnabled(getGameSettings.cache.soundEnabled);
+    audioEvents?.setVolume(getGameSettings.cache.soundVolume);
+  }
+  return { ...getGameSettings.cache };
+}
+
+function applyGameSettings(settings = {}) {
+  const current = getGameSettings();
+  const next = {
+    soundEnabled: settings.soundEnabled === undefined
+      ? current.soundEnabled : Boolean(settings.soundEnabled),
+    soundVolume: Number.isFinite(Number(settings.soundVolume))
+      ? Math.max(0, Math.min(1, Number(settings.soundVolume)))
+      : current.soundVolume,
+  };
+  getGameSettings.cache = next;
+  audioEvents?.setEnabled(next.soundEnabled);
+  audioEvents?.setVolume(next.soundVolume);
+  try {
+    globalThis.localStorage?.setItem("chessRPG:settings:v1", JSON.stringify(next));
+  } catch {}
+  return { ...next };
+}
+
+async function activateActMap(act, { showIntro = false } = {}) {
+  const targetAct = Number(act) === 2 ? 2 : 1;
+  let targetMap = actMaps.get(targetAct);
+  if (!targetMap && targetAct === 2) {
+    const response = await fetch(new URL(
+      "./assets/maps/the-gloomy-fog-act-2.json?v=actTwoMap01",
+      import.meta.url
+    ));
+    if (!response.ok) throw new Error("Não foi possível carregar o mapa temporário do Ato 2.");
+    const mapData = await response.json();
+    targetMap = createKingdomMap(THREE, world, mapData, {
+      tileSize: board.tileSize,
+      tileHeight: board.tileHeight,
+      applyInitialLayout: false,
+      doorPairs: [],
+      lockedDoors: {},
+    });
+    actMaps.set(2, targetMap);
+  }
+  if (!targetMap || targetMap.status !== "active") {
+    throw new Error("O mapa solicitado não está disponível.");
+  }
+  if (board !== targetMap && ambientPieceMovement?.status === "active") {
+    stopAmbientPieceMovement(ambientPieceMovement);
+    ambientPieceMovement = null;
+  }
+
+  for (const [mapAct, map] of actMaps) {
+    map.group.visible = mapAct === targetAct;
+    map.pieceGroup.visible = mapAct === targetAct;
+  }
+  board = targetMap;
+  phaseProgression = { phase: PHASE_NAME, act: targetAct };
+
+  if (targetAct === 2) {
+    const party = getPartyMembers();
+    const activeIndex = party.findIndex((member) => member.model === activeCharacterModel);
+    if (activeIndex > 0) party.unshift(...party.splice(activeIndex, 1));
+    const columns = [15, 13, 11, 9, 7, 5, 3, 1, 17, 19, 21, 23, 25, 27, 29, 31];
+    const rows = [12, 10, 14, 8, 16, 6, 18];
+    const spawnCoordinates = [];
+    for (const row of rows) {
+      for (const column of columns) {
+        const coordinate = formatKingdomCoordinate(column, row, targetMap.rows);
+        if (coordinate && targetMap.isWalkable(coordinate)) spawnCoordinates.push(coordinate);
+      }
+    }
+    if (spawnCoordinates.length < party.length) {
+      throw new Error("O mapa do Ato 2 não possui casas iniciais suficientes para todo o Bando.");
+    }
+    party.forEach((member, index) => {
+      const coordinate = spawnCoordinates[index];
+      member.model.position.copy(targetMap.getWorldPosition(coordinate));
+      member.model.userData.coordinate = coordinate;
+    });
+  }
+
+  if (tileOccupancy) {
+    tileOccupancy.board = targetMap;
+    tileOccupancy.occupants.clear();
+    tileOccupancy.actors.clear();
+    tileOccupancy.reservations.clear();
+    tileOccupancy.edges.clear();
+    for (const member of getPartyMembers()) {
+      registerTileOccupant(tileOccupancy, member.id, member.model.position);
+    }
+    for (const piece of targetMap.pieces) {
+      if (piece.model?.parent && piece.model.visible !== false) {
+        registerTileOccupant(tileOccupancy, piece.id, piece.model.position);
+      }
+    }
+  }
+
+  if (explorationSession) {
+    explorationSession.board = targetMap;
+    explorationSession.stepTarget = null;
+    explorationSession.moveQueue = [];
+    explorationSession.pendingMove = null;
+  }
+  for (const session of explorationSessionsByCharacter.values()) {
+    session.board = targetMap;
+    session.stepTarget = null;
+    session.moveQueue = [];
+    session.pendingMove = null;
+  }
+  const followerSessions = [
+    companionFollower, jokerFollower, ...getPartyFollowerSessions(),
+  ].filter((session, index, all) => session?.status === "active" && all.indexOf(session) === index);
+  for (const session of followerSessions) {
+    session.board = targetMap;
+    session.tileOccupancy = tileOccupancy;
+    resetCompanionFollower(session);
+  }
+  configurePartyFollowers();
+
+  if (ambientPieceMovement?.status !== "active") {
+    ambientPieceMovement = createAmbientPieceMovement(targetMap, tileOccupancy, {
+      moveSpeed: 3.2,
+      knightSpeed: 3.8,
+      pawnJumpHeight: 0.32,
+      knightJumpHeight: 1.35,
+      playSound: (eventName, soundOptions) => audioEvents?.play(eventName, soundOptions),
+      isAllied: (piece) => getPartyMembers().some((member) =>
+        member.model === piece?.model ||
+        member.id === piece?.model?.userData?.characterId ||
+        member.id === piece?.model?.userData?.pieceId
+      ),
+    });
+  } else {
+    ambientPieceMovement.board = targetMap;
+    ambientPieceMovement.tileOccupancy = tileOccupancy;
+    ambientPieceMovement.timers.clear();
+  }
+  if (chestLootSystem) chestLootSystem.board = targetMap;
+  if (worldPieces) {
+    worldPieces.models = new Map(targetMap.pieces
+      .filter((piece) => piece.model).map((piece) => [piece.id, { model: piece.model }]));
+  }
+  if (worldInteractions) worldInteractions.player = activeCharacterModel ?? playerModel;
+  setCameraFollowTarget(cameraController, activeCharacterModel ?? playerModel);
+  refreshExplorationMoveMarkers();
+  if (showIntro) showPhaseIntro(phaseProgression.phase, phaseProgression.act);
+  return targetMap;
+}
+
 function finishBlackRookChiefBattle(result) {
   if (!blackPawnArenaView || !blackPawnBattleRestoreState || activeBattleKind !== "rook-chief") return;
   if (result === "timeout") {
@@ -2989,12 +3163,27 @@ function finishBlackRookChiefBattle(result) {
   setGameState(GAME_STATES.EXPLORATION);
   setWorldStatusBattleMode(worldStatusDisplay, false);
   setWorldControlsEnabled(explorationController, false);
-  if (victory) showLootNotification("Todo o exército preto foi eliminado! O Ato 1 desta região foi concluído. O Ato 2 será acessível quando seu próximo mapa estiver pronto.", "success");
+  if (victory) showLootNotification("Todo o exército preto foi eliminado! O Ato 1 foi concluído. Preparando o próximo território...", "success");
   else if (restart) showLootNotification("Nova tentativa iniciada.", "info");
   else if (exiting) showLootNotification("Você saiu da batalha. A Torre continua no mapa.", "info");
-  letterbox?.openAfter(1000).then(() => {
+  letterbox?.openAfter(1000).then(async () => {
     if (restart) startBlackRookChiefBattle();
-    else if (explorationSession?.status === "active" && !getGameState().isPaused) setWorldControlsEnabled(explorationController, true);
+    else if (exiting) showLootNotification("Você saiu da batalha. A Torre continua no mapa.", "info");
+    else if (victory) {
+      try {
+        await activateActMap(2, { showIntro: true });
+        setWorldControlsEnabled(explorationController, true);
+        saveCurrentCampaign(interfaceUI?.notifications);
+        showLootNotification("ATO 2 INICIADO! O bando atravessou para uma nova região da mesma fase.", "success");
+      } catch (error) {
+        showLootNotification("O Ato 1 foi concluído, mas o novo mapa não pôde ser carregado: " + error.message, "error");
+        if (explorationSession?.status === "active" && !getGameState().isPaused) {
+          setWorldControlsEnabled(explorationController, true);
+        }
+      }
+    } else if (explorationSession?.status === "active" && !getGameState().isPaused) {
+      setWorldControlsEnabled(explorationController, true);
+    }
   });
 }
 
@@ -3774,7 +3963,7 @@ function handleGameStateChange(state, ui) {
   if (state.current === GAME_STATES.EXPLORATION) {
     if (previousState !== GAME_STATES.EXPLORATION) {
       audioEvents?.play("adventureStart");
-      if (previousState === GAME_STATES.MAIN_MENU) showPhaseIntro("THE GLOOMY FOG!", 1);
+      if (previousState === GAME_STATES.MAIN_MENU) showPhaseIntro(phaseProgression.phase, phaseProgression.act);
     } else if (!wasPaused && state.isPaused) {
       audioEvents?.play("pause");
     } else if (wasPaused && !state.isPaused) {
@@ -4745,8 +4934,9 @@ function restorePartyPositions(savedPositions) {
 
 function getCurrentCampaignData() {
   return {
-    version: 8,
+    version: 9,
     world: world?.name ?? "Chess RPG",
+    phaseProgression: { ...phaseProgression },
     savedAt: new Date().toISOString(),
     player: captureCharacterTransform(playerModel),
     partyPositions: {
@@ -4772,7 +4962,14 @@ function getCurrentCampaignData() {
     progression: getWorldStatusSnapshot(worldStatusDisplay),
     itemCatalog: getItemCatalogSnapshot(itemCatalog),
     inventories: getInventorySnapshots(characterInventories),
-    loot: getChestLootSnapshot(chestLootSystem),
+    loot: (() => {
+      if (!chestLootSystem) return null;
+      const activeLootBoard = chestLootSystem.board;
+      chestLootSystem.board = actMaps.get(1) ?? activeLootBoard;
+      const snapshot = getChestLootSnapshot(chestLootSystem);
+      chestLootSystem.board = activeLootBoard;
+      return snapshot;
+    })(),
     activeCharacter: getActiveCharacterId(),
     story: {
       blackPawn: {
@@ -4846,7 +5043,7 @@ function saveCurrentCampaign(notifications) {
   }
 }
 
-function loadCurrentCampaign(notifications) {
+async function loadCurrentCampaign(notifications) {
   try {
     const data = loadCampaign("main-campaign");
     if (!data) {
@@ -4914,6 +5111,11 @@ function loadCurrentCampaign(notifications) {
     blackPawnBStoryState = createBlackPawnBStoryState(data.story?.blackPawnB ?? {});
     blackHorseStoryState = createBlackHorseStoryState(data.story?.blackHorses ?? {});
     blackRookChiefStoryState = createBlackRookChiefStoryState(data.story?.blackRookChief ?? {});
+    phaseProgression = {
+      phase: typeof data.phaseProgression?.phase === "string" && data.phaseProgression.phase.trim()
+        ? data.phaseProgression.phase.trim() : PHASE_NAME,
+      act: Number(data.phaseProgression?.act) === 2 ? 2 : 1,
+    };
     whitePawnArmyState = {
       recruited: Boolean(data.story?.whitePawnArmy?.recruited),
       accepted: Boolean(data.story?.whitePawnArmy?.accepted),
@@ -4952,6 +5154,7 @@ function loadCurrentCampaign(notifications) {
         includePawnB: blackBishopStoryState.pawnBRecruited,
       });
     }
+    await activateActMap(phaseProgression.act, { showIntro: false });
     if (data.progression) {
       const migratedProgression = {
         ...data.progression,
@@ -4970,7 +5173,10 @@ function loadCurrentCampaign(notifications) {
     }
     refreshGlobalGCC();
     if (data.loot && chestLootSystem) {
+      const currentLootBoard = chestLootSystem.board;
+      chestLootSystem.board = actMaps.get(1) ?? currentLootBoard;
       restoreChestLootSnapshot(chestLootSystem, data.loot);
+      chestLootSystem.board = currentLootBoard;
       whitePawnGangCleared = Boolean(chestLootSystem.guardiansCleared);
       if (whitePawnGangCleared) removeWhitePawnGangFromWorld();
     }
