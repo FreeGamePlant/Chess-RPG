@@ -5841,6 +5841,10 @@ function cleanup() {
   if (disposed) return;
   disposed = true;
 
+  if (phaseIntroTimer !== null) globalThis.clearTimeout(phaseIntroTimer);
+  phaseIntroElement?.remove();
+  phaseIntroElement = null;
+  phaseIntroTimer = null;
   window.cancelAnimationFrame(animationFrameId);
   clearWorldInput(explorationController);
 
