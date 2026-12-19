@@ -849,7 +849,14 @@ function updateSpaceSky(deltaTime) {
     state.nextCheck = state.timer + 20;
     if (Math.random() < 0.2) {
       const camera = state.camera;
-      const direction = new state.THREE.Vector3((Math.random() - 0.5) * 1.5, 0.25 + Math.random() * 0.8, -1).normalize();
+      const azimuth = Math.random() * Math.PI * 2;
+      const elevation = 0.25 + Math.random() * 0.9;
+      const horizontal = Math.cos(elevation);
+      const direction = new state.THREE.Vector3(
+        Math.cos(azimuth) * horizontal,
+        Math.sin(elevation),
+        Math.sin(azimuth) * horizontal
+      ).normalize();
       const position = camera.position.clone().add(direction.multiplyScalar(24 + Math.random() * 12));
       state.nova.position.copy(position);
       state.light.position.copy(position);
