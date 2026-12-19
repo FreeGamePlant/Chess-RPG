@@ -1093,3 +1093,10 @@ button { font: inherit; }
 @media(prefers-reduced-motion:reduce) {
   .chess-rpg-phase-intro__phase,.chess-rpg-phase-intro__act,.chess-rpg-phase-intro__ornament { animation-duration:1ms; animation-delay:0ms; }
 }
+
+.chess-rpg-menu-button {
+  min-width: 104px;
+  border-color: #c49a55 !important;
+  color: #ffe6ad !important;
+  background: linear-gradient(135deg, #552333, #321722) !important;
+}
