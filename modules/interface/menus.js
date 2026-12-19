@@ -181,13 +181,12 @@ export function createMenuSystem(options = {}) {
   pauseMenu.append(
     createButton(
       document,
-      "Continuar",
+      "Continuar Jogo",
       "resume-game",
       "chess-rpg-button chess-rpg-button--primary"
     ),
-    createButton(document, "Salvar campanha", "save-campaign"),
-    createButton(document, "Carregar campanha", "load-campaign"),
-    createButton(document, "Voltar ao menu principal", "main-menu")
+    createButton(document, "Opções", "open-settings"),
+    createButton(document, "Sair e Salvar", "exit-save")
   );
 
   const gameOverMenu = createPanel(
@@ -233,6 +232,12 @@ export function createMenuSystem(options = {}) {
           : null;
 
     const previousVisibleMenu = system.visibleMenu;
+    if (visibleMenu === MENU_TYPES.PAUSE) {
+      const progression = system.options.getProgression?.() ?? { phase: "THE GLOOMY FOG!", act: 1 };
+      const description = pauseMenu.querySelector(".chess-rpg-menu__description");
+      if (description) description.textContent =
+        `FASE ATUAL: ${progression.phase} • ATO ATUAL: ${progression.act}`;
+    }
     for (const [type, panel] of Object.entries(system.panels)) {
       const visible = type === visibleMenu;
       if (!visible && panel.contains(panel.ownerDocument.activeElement)) {
@@ -278,6 +283,11 @@ export function createMenuSystem(options = {}) {
 
       case "save-campaign":
         system.options.onSaveCampaign?.();
+        break;
+
+      case "exit-save":
+        system.options.onSaveCampaign?.();
+        returnToMainMenu();
         break;
 
       case "load-campaign":
