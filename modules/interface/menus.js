@@ -287,6 +287,8 @@ export function createMenuSystem(options = {}) {
     system.options.onSettingsChange?.(settings);
   }
 
+  system.syncSettingsPanel = syncSettingsPanel;
+
   function renderMenus(state = getGameState()) {
     const visibleMenu = state.current === GAME_STATES.MAIN_MENU
       ? MENU_TYPES.MAIN
