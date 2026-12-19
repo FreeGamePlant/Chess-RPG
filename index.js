@@ -2998,11 +2998,10 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
   if (!targetMap || targetMap.status !== "active") {
     throw new Error("O mapa solicitado não está disponível.");
   }
-  const mapChanged = board !== targetMap;
-  if (mapChanged && ambientPieceMovement?.status === "active") {
+  if (ambientPieceMovement?.status === "active") {
     stopAmbientPieceMovement(ambientPieceMovement);
-    ambientPieceMovement = null;
   }
+  ambientPieceMovement = null;
 
   for (const [mapAct, map] of actMaps) {
     map.group.visible = mapAct === targetAct;
@@ -3090,24 +3089,18 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
   }
   configurePartyFollowers();
 
-  if (ambientPieceMovement?.status !== "active") {
-    ambientPieceMovement = createAmbientPieceMovement(targetMap, tileOccupancy, {
-      moveSpeed: 3.2,
-      knightSpeed: 3.8,
-      pawnJumpHeight: 0.32,
-      knightJumpHeight: 1.35,
-      playSound: (eventName, soundOptions) => audioEvents?.play(eventName, soundOptions),
-      isAllied: (piece) => getPartyMembers().some((member) =>
-        member.model === piece?.model ||
-        member.id === piece?.model?.userData?.characterId ||
-        member.id === piece?.model?.userData?.pieceId
-      ),
-    });
-  } else if (mapChanged) {
-    ambientPieceMovement.board = targetMap;
-    ambientPieceMovement.tileOccupancy = tileOccupancy;
-    ambientPieceMovement.timers.clear();
-  }
+  ambientPieceMovement = createAmbientPieceMovement(targetMap, tileOccupancy, {
+    moveSpeed: 3.2,
+    knightSpeed: 3.8,
+    pawnJumpHeight: 0.32,
+    knightJumpHeight: 1.35,
+    playSound: (eventName, soundOptions) => audioEvents?.play(eventName, soundOptions),
+    isAllied: (piece) => getPartyMembers().some((member) =>
+      member.model === piece?.model ||
+      member.id === piece?.model?.userData?.characterId ||
+      member.id === piece?.model?.userData?.pieceId
+    ),
+  });
   if (chestLootSystem) chestLootSystem.board = targetMap;
   if (worldPieces) {
     worldPieces.models = new Map(targetMap.pieces
