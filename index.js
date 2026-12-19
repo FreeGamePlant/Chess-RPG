@@ -16,10 +16,10 @@ import {
 import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
-import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=rookGateAndChiefIdentity02";
+import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=rookGateAndChiefIdentity03";
 import { createWorldController, clearWorldInput, pressWorldKey, releaseWorldKey, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=partyFollowStationaryChase02";
-import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=rookChiefStationaryW3";
+import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=rookChiefStationaryW3b";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate, formatKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
@@ -56,7 +56,7 @@ import {
   playBlackRookChiefBattleMove, playBlackRookChiefMakemakeAbility,
   chooseBlackRookChiefBotMove, updateBlackRookChiefBattleTimer,
   getBlackRookChiefBattleTimer, skipBlackRookChiefBattleTurn,
-} from "./modules/battle/blackRookChiefBattle.js?v=rookChiefFormationW3";
+} from "./modules/battle/blackRookChiefBattle.js?v=rookChiefFormationW3b";
 import {
   createWhitePawnGangBattle, getWhitePawnGangBattleLegalMoves,
   playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
@@ -1224,8 +1224,8 @@ async function createScene() {
         return;
       }
 
-      const isBlackRookANpc = targetPieceId === "map-piece-~5" ||
-        (target.userData?.coordinate === "~5" &&
+      const isBlackRookANpc = targetPieceId === "map-piece-~7" ||
+        (target.userData?.coordinate === "~7" &&
           target.userData?.pieceType === "R" && target.userData?.color === "black");
       if (isBlackRookANpc) {
         dialogueNpcSpeakerModel = target;
@@ -1325,7 +1325,7 @@ async function createScene() {
       const id = target.userData.pieceId ?? target.userData.characterId ?? target.uuid;
       showWorldSpeechBubble(speechBubbles, {
         id,
-        speaker: id === "makemake" ? "Makemake" : target.userData.coordinate === "~5" ? "Torre Preta A" : target.userData.characterId ?? "Peça",
+        speaker: id === "makemake" ? "Makemake" : target.userData.coordinate === "~7" ? "Torre Preta A" : target.userData.characterId ?? "Peça",
         text,
         object: target,
       });
@@ -5177,7 +5177,7 @@ async function loadCurrentCampaign(notifications) {
     if (blackBishopStoryState.defeated) removeBishopFromWorld();
     if (blackPawnBStoryState.defeated) removePawnBFromWorld();
     if (blackRookChiefStoryState.battleCompleted || blackRookChiefStoryState.defeated) {
-      const chiefPiece = board?.pieces?.find((piece) => piece.coordinate === "y3" || piece.id === "map-piece-y3");
+      const chiefPiece = board?.pieces?.find((piece) => piece.coordinate === "w3" || piece.id === "map-piece-w3");
       if (chiefPiece?.model) {
         chiefPiece.model.visible = false;
         chiefPiece.model.userData.interactable = false;
