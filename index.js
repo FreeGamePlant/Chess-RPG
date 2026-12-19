@@ -3022,15 +3022,18 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
     const party = getPartyMembers();
     const activeIndex = party.findIndex((member) => member.model === activeCharacterModel);
     if (activeIndex > 0) party.unshift(...party.splice(activeIndex, 1));
-    const columns = [15, 13, 11, 9, 7, 5, 3, 1, 17, 19, 21, 23, 25, 27, 29, 31];
+    const columns = [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31];
     const rows = [12, 10, 14, 8, 16, 6, 18];
     const spawnCoordinates = [];
-    for (const row of rows) {
-      for (const column of columns) {
+    rows.forEach((row, rowIndex) => {
+      const rowColumns = rowIndex === 0
+        ? [15, 13, 11, 9, 7, 5, 3, 1]
+        : rowIndex % 2 === 1 ? columns : [...columns].reverse();
+      for (const column of rowColumns) {
         const coordinate = formatKingdomCoordinate(column, row, targetMap.rows);
         if (coordinate && targetMap.isWalkable(coordinate)) spawnCoordinates.push(coordinate);
       }
-    }
+    });
     if (spawnCoordinates.length < party.length) {
       throw new Error("O mapa do Ato 2 não possui casas iniciais suficientes para todo o Bando.");
     }
