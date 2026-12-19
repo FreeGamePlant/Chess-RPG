@@ -28,7 +28,7 @@ import { createExploration, updateExploration, switchExplorationCharacter, getEx
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, clearWorldSpeechBubbles, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js?v=worldBanterVoiceMobile01";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=rookAccessibleGate01";
-import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, isChestLootAdjacent, getChestLootInteractionHint, updateChestLootSystem, dropInventoryItem, spawnGroundItemAt, getChestLootSnapshot, restoreChestLootSnapshot, destroyChestLootSystem } from "./modules/world/chestLootSystem.js?v=diagonalItemPickup01";
+import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, isChestLootAdjacent, getChestLootInteractionHint, updateChestLootSystem, dropInventoryItem, spawnGroundItemAt, getChestLootSnapshot, restoreChestLootSnapshot, restoreDroppedItemsForCurrentMap, destroyChestLootSystem } from "./modules/world/chestLootSystem.js?v=diagonalItemPickup01";
 import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBandoControllerHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=menuButton01";
 
 import { createCharacterModel } from "./modules/characters/characters.js?v=battleScale02";
@@ -907,6 +907,7 @@ async function createScene() {
   const mapResponse = await fetch(new URL("./assets/maps/kingdom-of-chess.json?v=rookAccessibleGate01", import.meta.url));
   if (!mapResponse.ok) throw new Error("Não foi possível carregar o mapa do Reino do Xadrez.");
   const mapData = await mapResponse.json();
+  mapData.mapId = mapData.mapId ?? "kingdom-of-chess";
   board = createKingdomMap(THREE, world, mapData, { tileSize: 2, tileHeight: 0.16 });
   actMaps = new Map([[1, board]]);
   const playerStart = "k2";
@@ -5190,13 +5191,36 @@ async function loadCurrentCampaign(notifications) {
     }
     refreshGlobalGCC();
     if (data.loot && chestLootSystem) {
+      const actTwoItems = (data.loot.droppedItems ?? []).filter(
+        (item) => item?.mapId === "the-gloomy-fog-act-2"
+      );
+      if (actTwoItems.length && !actMaps.has(2)) {
+        const savedAct = phaseProgression.act;
+        await activateActMap(2, { showIntro: false });
+        await activateActMap(savedAct, {
+          showIntro: false,
+          partyPositions: data.partyPositions,
+        });
+      }
+
       const currentLootBoard = chestLootSystem.board;
+      const activeMap = board;
       chestLootSystem.board = actMaps.get(1) ?? currentLootBoard;
-      restoreChestLootSnapshot(chestLootSystem, data.loot);
+      const actOneLoot = {
+        ...data.loot,
+        droppedItems: (data.loot.droppedItems ?? []).filter(
+          (item) => !item?.mapId || item.mapId === "kingdom-of-chess"
+        ),
+      };
+      restoreChestLootSnapshot(chestLootSystem, actOneLoot);
+      if (actMaps.has(2)) {
+        chestLootSystem.board = actMaps.get(2);
+        restoreDroppedItemsForCurrentMap(chestLootSystem, data.loot.droppedItems ?? []);
+      }
       chestLootSystem.board = currentLootBoard;
+      board = activeMap;
       whitePawnGangCleared = Boolean(chestLootSystem.guardiansCleared);
       if (whitePawnGangCleared) {
-        const activeMap = board;
         board = actMaps.get(1) ?? board;
         removeWhitePawnGangFromWorld();
         board = activeMap;
