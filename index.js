@@ -2958,7 +2958,7 @@ function getGameSettings() {
     getGameSettings.cache = {
       soundEnabled: saved?.soundEnabled !== false,
       soundVolume: Number.isFinite(saved?.soundVolume)
-        ? Math.max(0, Math.min(1, saved.soundVolume)) : 0.28,
+        ? Math.max(0, Math.min(1, saved.soundVolume)) : 0.24,
     };
     audioEvents?.setEnabled(getGameSettings.cache.soundEnabled);
     audioEvents?.setVolume(getGameSettings.cache.soundVolume);
