@@ -1043,3 +1043,53 @@ button { font: inherit; }
     max-height: 28dvh !important;
   }
 }
+
+
+/* HUD de exploração: oculto no menu principal, diálogos e pausa. */
+#app:not(.chess-rpg-exploration-ui) .chess-rpg-hud,
+#app:not(.chess-rpg-exploration-ui) .chess-rpg-character-panel,
+#app:not(.chess-rpg-exploration-ui) .chess-rpg-bando-panel,
+#app:not(.chess-rpg-exploration-ui) .chess-rpg-piece-status { display:none !important; }
+
+/* Abertura cinematográfica da Fase/Ato. */
+.chess-rpg-phase-intro {
+  position:absolute; z-index:90; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:clamp(8px,1.8vh,18px);
+  padding:8px; pointer-events:none; overflow:hidden;
+}
+.chess-rpg-phase-intro__phase,.chess-rpg-phase-intro__act {
+  display:flex; align-items:center; justify-content:center; width:min(820px,88vw);
+  min-height:clamp(58px,9vh,92px); padding:14px clamp(12px,3vw,32px);
+  text-align:center; font:clamp(9px,1.45vw,16px)/1.7 "Press Start 2P","Courier New",monospace;
+  text-shadow:2px 3px 0 rgba(0,0,0,.72);
+  box-shadow:0 8px 24px rgba(0,0,0,.38),inset 0 0 18px rgba(255,255,255,.12);
+}
+.chess-rpg-phase-intro__phase {
+  color:#fff5d6; background:linear-gradient(110deg,#a40e20,#f52b38 52%,#a80c1c);
+  border:4px solid #f1c85d;
+  clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%);
+  animation:phase-intro-from-right 850ms cubic-bezier(.16,.82,.25,1) both;
+}
+.chess-rpg-phase-intro__act {
+  width:min(640px,78vw); color:#fff;
+  background:linear-gradient(110deg,#4e1027,#8e1d3c 52%,#4e1027);
+  border:3px solid #f0e9e8;
+  animation:phase-intro-from-left 850ms cubic-bezier(.16,.82,.25,1) 180ms both;
+}
+.chess-rpg-phase-intro__ornament {
+  color:#f3d57c; font:clamp(16px,2.6vw,28px)/1.2 Georgia,serif;
+  letter-spacing:.42em; text-shadow:0 0 12px rgba(246,207,111,.75);
+  animation:phase-intro-ornament 650ms ease-out 300ms both;
+}
+.chess-rpg-phase-intro.is-leaving { opacity:0; transform:translateY(-12px); transition:opacity 450ms ease,transform 450ms ease; }
+@keyframes phase-intro-from-right { from{opacity:0;transform:translateX(110vw)} to{opacity:1;transform:translateX(0)} }
+@keyframes phase-intro-from-left { from{opacity:0;transform:translateX(-110vw)} to{opacity:1;transform:translateX(0)} }
+@keyframes phase-intro-ornament { from{opacity:0;transform:scale(.4) rotate(-18deg)} to{opacity:1;transform:scale(1) rotate(0)} }
+@media(max-width:600px) {
+  .chess-rpg-phase-intro { gap:10px; }
+  .chess-rpg-phase-intro__phase { width:96vw; min-height:66px; font-size:8px; }
+  .chess-rpg-phase-intro__act { width:82vw; min-height:58px; font-size:8px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .chess-rpg-phase-intro__phase,.chess-rpg-phase-intro__act,.chess-rpg-phase-intro__ornament { animation-duration:1ms; animation-delay:0ms; }
+}
