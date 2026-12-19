@@ -134,7 +134,10 @@ function findAvailableDropCoordinate(system, character) {
     for (let column = 0; column < system.board.columns; column += 1) {
       const coordinate = alphabet[column] + (system.board.rows - row);
       if (!system.board.getCell(coordinate)) continue;
-      if ([...system.droppedItems].some((item) => item.userData.coordinate === coordinate)) continue;
+      const mapId = system.board.mapData.mapId ?? "kingdom-of-chess";
+      if ([...system.droppedItems].some((item) =>
+        item.userData.coordinate === coordinate && item.userData.mapId === mapId
+      )) continue;
       candidates.push({
         coordinate,
         distance: Math.abs(column - originColumn) + Math.abs(row - originRow),
@@ -241,8 +244,9 @@ function updateGroundBagLabel(item) {
 }
 
 function makeDroppedItem(system, coordinate, itemId, quantity, ownerId = null) {
+  const mapId = system.board.mapData.mapId ?? "kingdom-of-chess";
   const existingItem = [...system.droppedItems].find(
-    (item) => item.userData.coordinate === coordinate
+    (item) => item.userData.coordinate === coordinate && item.userData.mapId === mapId
   );
   if (existingItem) {
     throw new Error(`A casa ${coordinate} já está ocupada por outro item.`);
@@ -258,7 +262,7 @@ function makeDroppedItem(system, coordinate, itemId, quantity, ownerId = null) {
   group.position.x += system.board.tileSize * 0.18;
   group.position.z += system.board.tileSize * 0.18;
   group.position.y = system.board.tileHeight + 0.01;
-  group.userData = { interactable: true, lootItem: true, blocking: false, itemId, quantity, coordinate, ownerId };
+  group.userData = { interactable: true, lootItem: true, blocking: false, itemId, quantity, coordinate, ownerId, mapId };
 
   const definition = system.getItemDefinition(itemId);
   const isGold = itemId === "kingdom-key" || itemId === "gcc-coin";
@@ -573,11 +577,35 @@ export function spawnGroundItemAt(system, coordinate, itemId, quantity = 1, owne
   if (!Number.isInteger(quantity) || quantity < 1) {
     throw new RangeError("A quantidade do item precisa ser positiva.");
   }
-  if ([...system.droppedItems].some((item) => item.userData.coordinate === coordinate)) {
+  const mapId = system.board.mapData.mapId ?? "kingdom-of-chess";
+  if ([...system.droppedItems].some((item) =>
+    item.userData.coordinate === coordinate && item.userData.mapId === mapId
+  )) {
     return null;
   }
   system.getItemDefinition(itemId);
   return makeDroppedItem(system, coordinate, itemId, quantity, ownerId);
+}
+
+export function restoreDroppedItemsForCurrentMap(system, items = []) {
+  assertSystem(system);
+  if (!Array.isArray(items)) return 0;
+  const currentMapId = system.board.mapData.mapId ?? "kingdom-of-chess";
+  let restored = 0;
+  for (const saved of items) {
+    if (!saved || typeof saved.itemId !== "string" ||
+        !Number.isInteger(saved.quantity) || saved.quantity < 1 ||
+        typeof saved.coordinate !== "string" ||
+        (saved.mapId ?? "kingdom-of-chess") !== currentMapId ||
+        !system.board.getCell(saved.coordinate)) continue;
+    if ([...system.droppedItems].some((item) =>
+      item.userData.coordinate === saved.coordinate && item.userData.mapId === currentMapId
+    )) continue;
+    system.getItemDefinition(saved.itemId);
+    makeDroppedItem(system, saved.coordinate, saved.itemId, saved.quantity, saved.ownerId ?? null);
+    restored += 1;
+  }
+  return restored;
 }
 
 export function getChestLootInteractables(system) {
@@ -611,6 +639,7 @@ export function getChestLootSnapshot(system) {
       itemId: item.userData.itemId,
       quantity: item.userData.quantity,
       ownerId: item.userData.ownerId,
+      mapId: item.userData.mapId ?? "kingdom-of-chess",
     })),
     openGates,
     groundCoinSpawnsInitialized: true,
@@ -624,7 +653,7 @@ export function restoreChestLootSnapshot(system, snapshot) {
   }
 
   for (const item of system.droppedItems) {
-    system.board.group.remove(item);
+    item.parent?.remove(item);
     item.traverse((object) => {
       object.geometry?.dispose?.();
       if (Array.isArray(object.material)) object.material.forEach((mat) => mat.dispose?.());
@@ -685,7 +714,12 @@ export function restoreChestLootSnapshot(system, snapshot) {
         !Number.isInteger(saved.quantity) || saved.quantity < 1 ||
         typeof saved.coordinate !== "string") continue;
     system.getItemDefinition(saved.itemId);
-    if ([...system.droppedItems].some((item) => item.userData.coordinate === saved.coordinate)) {
+    const currentMapId = system.board.mapData.mapId ?? "kingdom-of-chess";
+    const savedMapId = saved.mapId ?? "kingdom-of-chess";
+    if (savedMapId !== currentMapId) continue;
+    if ([...system.droppedItems].some((item) =>
+      item.userData.coordinate === saved.coordinate && item.userData.mapId === currentMapId
+    )) {
       system.notify?.(`A casa ${saved.coordinate} tinha itens sobrepostos no save; o item duplicado foi ignorado.`, "warning");
       continue;
     }
@@ -698,7 +732,7 @@ export function restoreChestLootSnapshot(system, snapshot) {
 
 export function destroyChestLootSystem(system) {
   assertSystem(system);
-  for (const item of system.droppedItems) system.board.group.remove(item);
+  for (const item of system.droppedItems) item.parent?.remove(item);
   system.droppedItems.clear();
   system.status = "disposed";
   systems.delete(system);
