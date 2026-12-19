@@ -750,6 +750,12 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
   inventoryButton.setAttribute("aria-controls", "chess-rpg-inventory-panel");
   inventoryButton.setAttribute("aria-expanded", "false");
 
+  const menuButton = document.createElement("button");
+  menuButton.type = "button";
+  menuButton.className = "chess-rpg-character-button chess-rpg-menu-button";
+  menuButton.textContent = "MENU";
+  menuButton.setAttribute("aria-label", "Abrir menu da aventura");
+
   const inventoryPanel = document.createElement("section");
   inventoryPanel.id = "chess-rpg-inventory-panel";
   inventoryPanel.className = "chess-rpg-character-panel";
@@ -893,6 +899,10 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     renderCharacterPanel(display);
   });
 
+  menuButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    display.onOpenMenu?.();
+  });
   inventoryButton.addEventListener("click", (event) => {
     event.stopPropagation();
     renderCharacterPanel(display);
@@ -926,12 +936,12 @@ export function createWorldStatusDisplay({ THREE, root, camera, renderer, initia
     bandoButton.focus();
   });
 
-  hud.append(economy, characterButton, inventoryButton);
+  hud.append(economy, characterButton, inventoryButton, menuButton);
   root.append(hud, characterPanel, inventoryPanel, bandoPanel);
 
   const display = {
     THREE, root, camera, renderer, hud, currency, amount, followers, followersAmount,
-    characterButton, characterPanel, setPanelOpen, inventoryButton, inventoryPanel, setInventoryPanelOpen, statNodes,
+    characterButton, characterPanel, setPanelOpen, inventoryButton, inventoryPanel, setInventoryPanelOpen, menuButton, onOpenMenu: null, statNodes,
     bandoButton, bandoPanel, bandoTitle, bandoControllerNotice, bandoGrid, bandoPreviewLayer, setBandoPanelOpen,
     bandoMembers: [], bandoSlots: new Map(), bandoPreviewRenderer: null,
     bandoPreviewScene: null, bandoPreviewCamera: null, bandoPreviewLight: null,
