@@ -4792,10 +4792,16 @@ function animate() {
     uiState.current === GAME_STATES.EXPLORATION && !uiState.isPaused && !interfaceUI?.dialogs?.session);
   updateGamepadControls(deltaTime);
   const animationTime = clock.elapsedTime;
-  playerModel?.userData?.updateAnimation?.(animationTime);
   const liveMakemakeAura = blackPawnBattleState?.metadata?.makemakeAura?.aura;
   if (Number.isFinite(liveMakemakeAura)) companionModel.userData.aura = Math.max(0, liveMakemakeAura);
-  companionModel?.userData?.updateAnimation?.(animationTime, companionModel.userData.aura ?? 10);
+  const animatedPartyModels = new Set(getPartyMembers().map((member) => member.model).filter(Boolean));
+  for (const model of animatedPartyModels) {
+    if (model === companionModel) {
+      model.userData?.updateAnimation?.(animationTime, model.userData.aura ?? 10);
+    } else {
+      model.userData?.updateAnimation?.(animationTime);
+    }
+  }
   let playerMoving = false;
 
   if (explorationSession?.status === "active" && !interfaceUI?.dialogs?.session) {
