@@ -3017,7 +3017,11 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
     map.pieceGroup.visible = mapAct === targetAct;
   }
   board = targetMap;
-  phaseProgression = { phase: PHASE_NAME, act: targetAct };
+  phaseProgression = {
+    phase: typeof phaseProgression.phase === "string" && phaseProgression.phase.trim()
+      ? phaseProgression.phase.trim() : PHASE_NAME,
+    act: targetAct,
+  };
 
   if (targetAct === 2) {
     const party = getPartyMembers();
