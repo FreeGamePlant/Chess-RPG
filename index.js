@@ -2998,7 +2998,8 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
   if (!targetMap || targetMap.status !== "active") {
     throw new Error("O mapa solicitado não está disponível.");
   }
-  if (board !== targetMap && ambientPieceMovement?.status === "active") {
+  const mapChanged = board !== targetMap;
+  if (mapChanged && ambientPieceMovement?.status === "active") {
     stopAmbientPieceMovement(ambientPieceMovement);
     ambientPieceMovement = null;
   }
@@ -3102,7 +3103,7 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
         member.id === piece?.model?.userData?.pieceId
       ),
     });
-  } else {
+  } else if (mapChanged) {
     ambientPieceMovement.board = targetMap;
     ambientPieceMovement.tileOccupancy = tileOccupancy;
     ambientPieceMovement.timers.clear();
