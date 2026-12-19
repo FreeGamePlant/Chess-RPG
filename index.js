@@ -16,10 +16,10 @@ import {
 import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
-import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=phaseMapLayouts01";
+import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=rookGateAndChiefIdentity02";
 import { createWorldController, clearWorldInput, pressWorldKey, releaseWorldKey, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=partyFollowStationaryChase02";
-import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=rookGateStationary01";
+import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=rookChiefStationaryW3";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate, formatKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
@@ -56,7 +56,7 @@ import {
   playBlackRookChiefBattleMove, playBlackRookChiefMakemakeAbility,
   chooseBlackRookChiefBotMove, updateBlackRookChiefBattleTimer,
   getBlackRookChiefBattleTimer, skipBlackRookChiefBattleTurn,
-} from "./modules/battle/blackRookChiefBattle.js?v=rookChiefPlayerFirstRound01";
+} from "./modules/battle/blackRookChiefBattle.js?v=rookChiefFormationW3";
 import {
   createWhitePawnGangBattle, getWhitePawnGangBattleLegalMoves,
   playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
@@ -103,8 +103,7 @@ import {
 } from "./modules/narrative/pawnBlackAStory.js?v=defaultPawnName01";
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
 import { getWhitePawnChiefDialogue, getWhitePawnGoldExchangeDialogue, getWhitePawnGoldRockDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=goldRockBattleReady01";
-import { createBlackRookChiefStoryState, getBlackRookChiefDialogue } from "./modules/narrative/blackRookChiefStory.js?v=rookChiefDialogue02";
-import { getBlackRookGuardDialogue } from "./modules/narrative/blackRookGuardStory.js?v=guardDialogue01";
+import { createBlackRookChiefStoryState, getBlackRookChiefDialogue } from "./modules/narrative/blackRookChiefStory.js?v=rookChiefDialogueW3";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js?v=mobileDropDialog01";
 import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=partyBanter01";
 import { BLACK_HORSE_CONFIG, createBlackHorseStoryState, getBlackHorseDialogue, getBlackRookDepartureDialogue, areBothBlackHorsesRecruited, areBothBlackHorsesDefeated, markBlackHorseRecruited } from "./modules/narrative/blackHorsePairStory.js?v=horseRecruitRouteAndDecline01";
@@ -1162,19 +1161,12 @@ async function createScene() {
       // (pieceId) é a fonte de verdade para interações dos Cavalos.
       const targetCoordinate = String(target.userData?.coordinate ?? "");
       const targetPieceId = String(target.userData?.pieceId ?? "");
-      const isBlackRookGuard = targetPieceId === "map-piece-w3" ||
+      // A Torre Preta Chefe é a peça imóvel ao lado da montanha, em w3.
+      const isBlackRookChief = targetPieceId === "map-piece-w3" ||
         (targetCoordinate === "w3" && target.userData?.pieceType === "R" && target.userData?.color === "black");
-      if (isBlackRookGuard) {
-        dialogueNpcSpeakerModel = target;
-        startNearbyWorldDialogue(target, getBlackRookGuardDialogue());
-        return;
-      }
-
-      const isBlackRookChief = targetPieceId === "map-piece-y3" ||
-        (targetCoordinate === "y3" && target.userData?.pieceType === "R" && target.userData?.color === "black");
       if (isBlackRookChief) {
         const controlledCoordinate = String(actor?.userData?.coordinate ?? activeCharacterModel?.userData?.coordinate ?? "");
-        const targetParts = parseKingdomCoordinate("y3", board.mapData.rows);
+        const targetParts = parseKingdomCoordinate("w3", board.mapData.rows);
         const actorParts = controlledCoordinate ? parseKingdomCoordinate(controlledCoordinate, board.mapData.rows) : null;
         const isAdjacent = Boolean(actorParts && targetParts &&
           Math.max(
@@ -1185,7 +1177,7 @@ async function createScene() {
         dialogueNpcSpeakerModel = target;
         if (blackRookChiefStoryState.battleCompleted || blackRookChiefStoryState.defeated) {
           showWorldSpeechBubble(speechBubbles, {
-            id: "black-rook-chief-y3", speaker: "Torre Preta Chefe",
+            id: "black-rook-chief-w3", speaker: "Torre Preta Chefe",
             text: blackRookChiefStoryState.defeated ? "..." : "Vocês conseguiram passar...",
             object: target,
           });
@@ -1684,11 +1676,11 @@ function createInterface() {
           blackHorseStoryState.towerReleased = true;
           blackHorseStoryState.towerOutcome = areBothBlackHorsesDefeated(blackHorseStoryState) ? "defeated" : "recruited";
           removeBlackRookFromWorld();
-          const rock = spawnGroundItemAt(chestLootSystem, "~5", "massive-gold-rock", 1, null);
+          const rock = spawnGroundItemAt(chestLootSystem, "~7", "massive-gold-rock", 1, null);
           if (rock) {
             showLootNotification("A Torre Preta saiu da passagem e deixou uma ROCHA MACIÇA DE OURO! Peso: 10.", "success");
           } else {
-            showLootNotification("A Torre saiu, mas não foi possível posicionar a Rocha Maciça de Ouro. Verifique a casa ~7.", "warning");
+            showLootNotification("A Torre saiu, mas não foi possível posicionar a Rocha Maciça de Ouro na casa ~7.", "warning");
           }
         }
         if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) {
@@ -2645,9 +2637,9 @@ function startBlackBishopPostBattleDialogue(result, battle) {
 }
 
 function removeBlackRookFromWorld() {
-  const coordinate = "~5";
+  const coordinate = "~7";
   const piece = board?.pieces?.find((entry) => entry.coordinate === coordinate);
-  const model = piece?.model ?? board?.group?.getObjectByProperty?.("userData.coordinate", coordinate);
+  const model = piece?.model ?? board?.pieceGroup?.getObjectByProperty?.("userData.coordinate", coordinate);
   if (model) {
     model.visible = false;
     model.parent?.remove(model);
@@ -2661,29 +2653,40 @@ function removeBlackRookFromWorld() {
     }
     if (piece.id) unregisterTileOccupant(tileOccupancy, piece.id);
   }
-  unregisterTileOccupant(tileOccupancy, "map-piece-~5");
+  unregisterTileOccupant(tileOccupancy, "map-piece-~7");
   return Boolean(piece || model);
 }
 
 function removeBlackHorseFromWorld(characterId) {
   const coordinate = BLACK_HORSE_CONFIG[characterId]?.coordinate;
   if (!coordinate) return false;
-  const piece = board?.pieces?.find((entry) => entry.coordinate === coordinate);
-  if (piece?.model) {
-    piece.model.visible = false;
-    piece.model.parent?.remove(piece.model);
-    piece.model = null;
-  }
-  if (piece) {
-    const parsed = parseKingdomCoordinate(coordinate, board.mapData.rows);
-    if (parsed) {
-      const index = parsed.row * board.mapData.cols + parsed.column;
-      if (board.mapData.cells[index]?.piece) board.mapData.cells[index].piece = null;
+  // A eliminação é persistente em todos os mapas já carregados, não apenas no ativo.
+  const maps = new Set([board, ...actMaps.values()].filter(Boolean));
+  let removed = false;
+  for (const map of maps) {
+    const piece = map.pieces?.find((entry) => entry.coordinate === coordinate);
+    const model = piece?.model ?? map.pieceGroup?.getObjectByProperty?.("userData.coordinate", coordinate);
+    if (model) {
+      model.visible = false;
+      model.userData.interactable = false;
+      model.userData.defeated = true;
+      model.parent?.remove(model);
+      removed = true;
     }
-    if (piece.id) unregisterTileOccupant(tileOccupancy, piece.id);
+    if (piece) {
+      piece.model = null;
+      const parsed = parseKingdomCoordinate(coordinate, map.mapData.rows);
+      if (parsed) {
+        const index = parsed.row * map.mapData.cols + parsed.column;
+        if (map.mapData.cells[index]?.piece) map.mapData.cells[index].piece = null;
+      }
+      removed = true;
+    }
+    if (map === board) {
+      unregisterTileOccupant(tileOccupancy, piece?.id ?? `map-piece-${coordinate}`);
+    }
   }
-  unregisterTileOccupant(tileOccupancy, `map-piece-${coordinate}`);
-  return true;
+  return removed;
 }
 
 async function startBlackHorsePairBattle() {
@@ -3172,8 +3175,8 @@ function finishBlackRookChiefBattle(result) {
   if (victory) {
     blackRookChiefStoryState.battleCompleted = true;
     blackRookChiefStoryState.defeated = true;
-    const tower = board?.pieces?.find(piece => piece.coordinate === "y3" ||
-      piece.model?.userData?.coordinate === "y3" || piece.id === "map-piece-y3");
+    const tower = board?.pieces?.find(piece => piece.coordinate === "w3" ||
+      piece.model?.userData?.coordinate === "w3" || piece.id === "map-piece-w3");
     if (tower?.model) {
       tower.model.visible = false;
       tower.model.userData.interactable = false;
