@@ -1,4 +1,4 @@
-// Confronto final do Ato 1 contra a Torre Preta Chefe em y3.
+// Confronto final do Ato 1 contra a Torre Preta Chefe imóvel em w3.
 export function createBlackRookChiefStoryState(saved = {}) {
   return {
     battleCompleted: Boolean(saved.battleCompleted),
