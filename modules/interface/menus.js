@@ -359,10 +359,11 @@ export function createMenuSystem(options = {}) {
         system.options.onSaveCampaign?.();
         break;
 
-      case "exit-save":
-        system.options.onSaveCampaign?.();
-        returnToMainMenu();
+      case "exit-save": {
+        const saved = system.options.onSaveCampaign?.();
+        if (saved) returnToMainMenu();
         break;
+      }
 
       case "load-campaign":
         system.options.onLoadCampaign?.();
