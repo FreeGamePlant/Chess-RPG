@@ -3107,6 +3107,16 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
     worldPieces.models = new Map(targetMap.pieces
       .filter((piece) => piece.model).map((piece) => [piece.id, { model: piece.model }]));
   }
+  explorationMoveMarkersVisible = false;
+  clearExplorationMoveMarkers();
+  gamepadInputState.lastCoordinate = null;
+  gamepadInputState.moveMarkersVisible = false;
+  hideGamepadVisuals(gamepadInputState);
+  for (const state of gamepadStates.values()) {
+    state.lastCoordinate = null;
+    state.moveMarkersVisible = false;
+    hideGamepadVisuals(state);
+  }
   if (worldInteractions) worldInteractions.player = activeCharacterModel ?? playerModel;
   setCameraFollowTarget(cameraController, activeCharacterModel ?? playerModel);
   refreshExplorationMoveMarkers();
