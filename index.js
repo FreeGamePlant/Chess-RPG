@@ -1344,6 +1344,7 @@ async function createScene() {
   // em JavaScript e passam pela saída de áudio do Three.js.
   audioSystem = createAudioSystem(THREE, cameraController.camera);
   audioEvents = createGameAudioEvents(audioSystem, { volume: 0.24 });
+  getGameSettings();
 }
 
 
