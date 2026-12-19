@@ -130,14 +130,15 @@ function isCrowdedWithOtherAlly(session, square) {
 function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighbor = null, movement = null, canEnterPortal = null, avoidFirstStep = null) {
   const key = (square) => `${square.column},${square.row}`;
   const queue = [start];
+  let queueIndex = 0;
   const previous = new Map([[key(start), null]]);
   const profile = movement ?? { directions: [
     { column: 1, row: 0 }, { column: -1, row: 0 },
     { column: 0, row: 1 }, { column: 0, row: -1 },
   ], maxDistance: 1, mode: "step" };
 
-  while (queue.length) {
-    const current = queue.shift();
+  while (queueIndex < queue.length) {
+    const current = queue[queueIndex++];
     if (current.column === target.column && current.row === target.row) {
       const path = [];
       let cursor = key(current);
@@ -216,6 +217,28 @@ function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighb
         if (blocked(next)) {
           if (profile.mode === "jump") continue;
           break;
+        }
+
+        // Impede cortar cantos: uma diagonal só é válida se as duas casas
+        // ortogonais que ladeiam o movimento também estiverem livres.
+        // Sem isso, a IA escolhe diagonais que atravessam paredes/casas.
+        if (direction.column && direction.row && profile.mode !== "jump") {
+          const previousStep = {
+            column: current.column + direction.column * (distance - 1),
+            row: current.row + direction.row * (distance - 1),
+          };
+          const horizontalSide = {
+            column: previousStep.column + direction.column,
+            row: previousStep.row,
+          };
+          const verticalSide = {
+            column: previousStep.column,
+            row: previousStep.row + direction.row,
+          };
+          if (blocked(horizontalSide) || blocked(verticalSide)) {
+            if (profile.mode === "slide") break;
+            continue;
+          }
         }
         neighbors.push(next);
         if (portalExit) break;
