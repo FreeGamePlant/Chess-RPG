@@ -272,10 +272,53 @@ export function updateExploration(session, deltaTime, updateOptions = {}) {
     (running ? session.controller.runMultiplier : 1) *
     movementMultiplier;
 
+  const isControlledKnight = session.actorId === "black-horse-a" ||
+    session.actorId === "black-horse-b";
+  if (!updateOptions.completeCurrentStepOnly && isControlledKnight &&
+      !session.stepTarget && input.lengthSq() > 0) {
+    const requested = getGridDirection(input);
+    const current = findCurrentSquare(session.THREE, board, character.position);
+    const available = current ? getExplorationAvailableMoves(session) : [];
+    if (!requested || !available.length) {
+      movement.blocked = true;
+      movement.collision = { reason: "knight-no-legal-L-move" };
+    } else {
+      const inputLength = Math.hypot(requested.column, requested.row) || 1;
+      const facingX = Math.sin(character.rotation?.y ?? 0);
+      const facingZ = Math.cos(character.rotation?.y ?? 0);
+      const ranked = available.map((move) => {
+        const dx = move.column - current.column;
+        const dz = move.row - current.row;
+        const length = Math.hypot(dx, dz) || 1;
+        const forwardScore = (dx / length) * (requested.column / inputLength) +
+          (dz / length) * (requested.row / inputLength);
+        const facingScore = (dx / length) * facingX + (dz / length) * facingZ;
+        return { move, forwardScore, facingScore };
+      }).sort((a, b) =>
+        b.forwardScore - a.forwardScore || b.facingScore - a.facingScore
+      );
+      const selected = ranked[0]?.move;
+      if (selected && requestExplorationMove(session, selected.coordinate)) {
+        movement.moved = true;
+        movement.direction = {
+          x: Math.sign(selected.column - current.column),
+          z: Math.sign(selected.row - current.row),
+        };
+        movement.distance = Math.hypot(
+          selected.column - current.column,
+          selected.row - current.row
+        ) * board.tileSize;
+      } else {
+        movement.blocked = true;
+        movement.collision = { reason: "knight-destination-unavailable" };
+      }
+    }
+  }
+
   // Cada personagem usa seu próprio padrão de movimento de xadrez.
   // O trajeto é validado casa por casa para impedir atravessar peças, terreno
   // bloqueado, portas ou obstáculos; somente a casa final recebe reserva.
-  if (!updateOptions.completeCurrentStepOnly && !session.stepTarget && input.lengthSq() > 0) {
+  if (!updateOptions.completeCurrentStepOnly && !isControlledKnight && !session.stepTarget && input.lengthSq() > 0) {
     const direction = getGridDirection(input);
     const currentSquare = findCurrentSquare(session.THREE, board, character.position);
 
