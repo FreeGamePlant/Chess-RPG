@@ -16,7 +16,7 @@ import {
 import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
-import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=rookCrownPlacement01";
+import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=rookGateFrontAndGuardDialogue01";
 import { createWorldController, clearWorldInput, pressWorldKey, releaseWorldKey, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=partyFollowContinuousFormation01";
 import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=rookGateStationary01";
@@ -104,6 +104,7 @@ import {
 import { createNotificationSystem, notify, NOTIFICATION_TYPES } from "./modules/interface/notifications.js";
 import { getWhitePawnChiefDialogue, getWhitePawnGoldExchangeDialogue, getWhitePawnGoldRockDialogue, getWhitePawnSilentReaction } from "./modules/narrative/whitePawnGangStory.js?v=goldRockBattleReady01";
 import { createBlackRookChiefStoryState, getBlackRookChiefDialogue } from "./modules/narrative/blackRookChiefStory.js?v=rookChiefDialogue02";
+import { getBlackRookGuardDialogue } from "./modules/narrative/blackRookGuardStory.js?v=guardDialogue01";
 import { createDropItemDialog } from "./modules/interface/dropItemDialog.js?v=mobileDropDialog01";
 import { createCompanionBanterState, updateCompanionBanter } from "./modules/narrative/companionBanter.js?v=partyBanter01";
 import { BLACK_HORSE_CONFIG, createBlackHorseStoryState, getBlackHorseDialogue, getBlackRookDepartureDialogue, areBothBlackHorsesRecruited, areBothBlackHorsesDefeated, markBlackHorseRecruited } from "./modules/narrative/blackHorsePairStory.js?v=horseRecruitRouteAndDecline01";
@@ -388,7 +389,14 @@ function areDialogueParticipantsWithinRange(target, maxSquares = 3) {
 }
 
 function startNearbyWorldDialogue(target, dialogue) {
-  if (!interfaceUI?.dialogs || !areDialogueParticipantsWithinRange(target)) return false;
+  if (!interfaceUI?.dialogs) return false;
+  if (!areDialogueParticipantsWithinRange(target)) {
+    showLootNotification(
+      "Joker Pawn e Makemake precisam estar a até 3 casas da peça para iniciar esta conversa.",
+      "warning"
+    );
+    return false;
+  }
   startDialogue(interfaceUI.dialogs, dialogue);
   return true;
 }
@@ -1142,6 +1150,14 @@ async function createScene() {
       // (pieceId) é a fonte de verdade para interações dos Cavalos.
       const targetCoordinate = String(target.userData?.coordinate ?? "");
       const targetPieceId = String(target.userData?.pieceId ?? "");
+      const isBlackRookGuard = targetPieceId === "map-piece-w3" ||
+        (targetCoordinate === "w3" && target.userData?.pieceType === "R" && target.userData?.color === "black");
+      if (isBlackRookGuard) {
+        dialogueNpcSpeakerModel = target;
+        startNearbyWorldDialogue(target, getBlackRookGuardDialogue());
+        return;
+      }
+
       const isBlackRookChief = targetPieceId === "map-piece-y3" ||
         (targetCoordinate === "y3" && target.userData?.pieceType === "R" && target.userData?.color === "black");
       if (isBlackRookChief) {
