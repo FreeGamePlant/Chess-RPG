@@ -75,7 +75,7 @@ export function createStandardChessPieceModel(THREE, type, options = {}) {
     add(new THREE.CylinderGeometry(0.39,0.39,0.12,24), bodyMaterial, 0, 1.69, 0);
     for(let n=0;n<8;n++){
       const a=n*Math.PI/4;
-      const block=add(new THREE.BoxGeometry(0.15,0.25,0.15),bodyMaterial,Math.cos(a)*0.3,1.95,Math.sin(a)*0.3);
+      const block=add(new THREE.BoxGeometry(0.15,0.25,0.15),bodyMaterial,Math.cos(a)*0.3,1.78,Math.sin(a)*0.3);
       block.rotation.y=a;
     }
   } else if (type === "horse") {
