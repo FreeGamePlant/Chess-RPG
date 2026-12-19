@@ -405,7 +405,7 @@ export function updateCompanionFollower(session, deltaTime) {
     // A distância mínima é uma condição de formação, não um motivo para
     // ignorar o deslocamento do líder. Se ele avançou, o seguidor recalcula
     // a rota mesmo quando já está a duas ou mais casas de distância.
-    if (!leaderMoved && outsideLeaderBuffer &&
+    if (!leaderMoved && outsideLeaderBuffer && !session.followTarget &&
         !followerNeedsToLeaveReservedTile && !crowdedWithParty) {
       session.followTarget = null;
       return false;
