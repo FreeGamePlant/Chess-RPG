@@ -50,7 +50,7 @@ import {
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js?v=playerFirstRound01";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=mobileBattleArenaUI01";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=mobileBattleArenaUI02";
 import {
   createBlackRookChiefBattle, getBlackRookChiefBattleLegalMoves,
   playBlackRookChiefBattleMove, playBlackRookChiefMakemakeAbility,
