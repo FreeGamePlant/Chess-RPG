@@ -133,7 +133,7 @@ function findAvailableDropCoordinate(system, character) {
   for (let row = 0; row < system.board.rows; row += 1) {
     for (let column = 0; column < system.board.columns; column += 1) {
       const coordinate = alphabet[column] + (system.board.rows - row);
-      if (!system.board.getCell(coordinate)) continue;
+      if (!system.board.getCell(coordinate) || !system.board.isWalkable(coordinate)) continue;
       const mapId = system.board.mapData.mapId ?? "kingdom-of-chess";
       if ([...system.droppedItems].some((item) =>
         item.userData.coordinate === coordinate && item.userData.mapId === mapId
@@ -571,7 +571,7 @@ export function dropInventoryItem(system, characterId, itemId, quantity = 1, slo
 
 export function spawnGroundItemAt(system, coordinate, itemId, quantity = 1, ownerId = null) {
   assertSystem(system);
-  if (typeof coordinate !== "string" || !system.board.getCell(coordinate)) {
+  if (typeof coordinate !== "string" || !system.board.getCell(coordinate) || !system.board.isWalkable(coordinate)) {
     throw new TypeError("Coordenada inválida para criar item no chão.");
   }
   if (!Number.isInteger(quantity) || quantity < 1) {
@@ -597,7 +597,7 @@ export function restoreDroppedItemsForCurrentMap(system, items = []) {
         !Number.isInteger(saved.quantity) || saved.quantity < 1 ||
         typeof saved.coordinate !== "string" ||
         (saved.mapId ?? "kingdom-of-chess") !== currentMapId ||
-        !system.board.getCell(saved.coordinate)) continue;
+        !system.board.getCell(saved.coordinate) || !system.board.isWalkable(saved.coordinate)) continue;
     if ([...system.droppedItems].some((item) =>
       item.userData.coordinate === saved.coordinate && item.userData.mapId === currentMapId
     )) continue;
