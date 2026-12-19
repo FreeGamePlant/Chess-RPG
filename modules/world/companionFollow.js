@@ -391,12 +391,14 @@ export function updateCompanionFollower(session, deltaTime) {
       leaderSquare.row !== session.lastLeaderSquare.row;
     if (leaderMoved) session.lastLeaderSquare = { ...leaderSquare };
 
-    // Mantém o anel de oito casas adjacentes ao líder sempre livre.
-    // O aliado conclui o acompanhamento a pelo menos duas casas de distância.
-    const outsideLeaderBuffer = Math.max(
+    // Mantém uma casa vazia entre líder e aliado: a distância ideal é
+    // exatamente duas casas no eixo Chebyshev. Distâncias maiores também
+    // exigem perseguição, mesmo que o líder permaneça parado.
+    const leaderSeparation = Math.max(
       Math.abs(followerSquare.column - leaderSquare.column),
       Math.abs(followerSquare.row - leaderSquare.row)
-    ) >= 2;
+    );
+    const outsideLeaderBuffer = leaderSeparation === 2;
     const followerCoordinate = formatKingdomCoordinate(
       followerSquare.column, followerSquare.row, board.rows ?? 8
     );
