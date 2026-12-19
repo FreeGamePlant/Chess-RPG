@@ -2975,7 +2975,7 @@ function applyGameSettings(settings = {}) {
   return { ...next };
 }
 
-async function activateActMap(act, { showIntro = false } = {}) {
+async function activateActMap(act, { showIntro = false, partyPositions = null } = {}) {
   const targetAct = Number(act) === 2 ? 2 : 1;
   let targetMap = actMaps.get(targetAct);
   if (!targetMap && targetAct === 2) {
@@ -3030,6 +3030,22 @@ async function activateActMap(act, { showIntro = false } = {}) {
       member.model.position.copy(targetMap.getWorldPosition(coordinate));
       member.model.userData.coordinate = coordinate;
     });
+  }
+
+  if (partyPositions && typeof partyPositions === "object") {
+    for (const member of getPartyMembers()) {
+      const saved = partyPositions[member.id];
+      const position = saved?.position;
+      if (!position || ![position.x, position.y, position.z].every(Number.isFinite)) continue;
+      member.model.position.set(position.x, position.y, position.z);
+      if (Number.isFinite(saved.rotationY)) member.model.rotation.y = saved.rotationY;
+      const coordinate = formatKingdomCoordinate(
+        Math.round(member.model.position.x / targetMap.tileSize + (targetMap.columns - 1) / 2),
+        Math.round(member.model.position.z / targetMap.tileSize + (targetMap.rows - 1) / 2),
+        targetMap.rows
+      );
+      if (coordinate) member.model.userData.coordinate = coordinate;
+    }
   }
 
   if (tileOccupancy) {
@@ -5154,7 +5170,7 @@ async function loadCurrentCampaign(notifications) {
         includePawnB: blackBishopStoryState.pawnBRecruited,
       });
     }
-    await activateActMap(phaseProgression.act, { showIntro: false });
+    await activateActMap(phaseProgression.act, { showIntro: false, partyPositions: data.partyPositions });
     if (data.progression) {
       const migratedProgression = {
         ...data.progression,
