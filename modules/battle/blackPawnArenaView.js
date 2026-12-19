@@ -1,7 +1,7 @@
 // Renderização e interação por clique das arenas de batalha configuráveis.
 
-import { createCharacterModel } from "../characters/characters.js";
-import { createStandardChessPieceModel } from "../characters/standardChessPiece.js";
+import { createCharacterModel } from "../characters/characters.js?v=battleScale02";
+import { createStandardChessPieceModel } from "../characters/standardChessPiece.js?v=rookCrownPlacement01";
 
 
 const FILES = "abcde";
