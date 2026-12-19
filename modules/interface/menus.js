@@ -26,6 +26,7 @@ export const MENU_TYPES = Object.freeze({
   MAIN: "main",
   PAUSE: "pause",
   GAME_OVER: "gameOver",
+  SETTINGS: "settings",
 });
 
 const menuSystems = new WeakSet();
@@ -119,6 +120,44 @@ function assertMenuSystem(system) {
  * options.root: elemento HTML que receberá os menus.
  * options.onOpenSettings: callback opcional para abrir configurações.
  */
+function createSettingsPanel(document) {
+  const panel = createPanel(
+    document,
+    MENU_TYPES.SETTINGS,
+    "Opções da Aventura",
+    "Ajuste o áudio da sua jornada."
+  );
+  const content = createElement(document, "div", "chess-rpg-settings");
+  const soundRow = createElement(document, "label", "chess-rpg-settings__toggle");
+  soundRow.textContent = "Efeitos sonoros";
+  const soundEnabled = document.createElement("input");
+  soundEnabled.type = "checkbox";
+  soundEnabled.dataset.setting = "soundEnabled";
+  soundEnabled.setAttribute("aria-label", "Ativar efeitos sonoros");
+  soundRow.append(soundEnabled);
+
+  const volumeRow = createElement(document, "label", "chess-rpg-settings__volume");
+  const volumeLabel = createElement(document, "span", "", "Volume dos efeitos");
+  const volumeOutput = createElement(document, "output", "chess-rpg-settings__value", "28%");
+  volumeOutput.dataset.settingOutput = "soundVolume";
+  const volume = document.createElement("input");
+  volume.type = "range";
+  volume.min = "0";
+  volume.max = "100";
+  volume.step = "1";
+  volume.value = "28";
+  volume.dataset.setting = "soundVolume";
+  volume.setAttribute("aria-label", "Volume dos efeitos sonoros");
+  volumeRow.append(volumeLabel, volumeOutput, volume);
+  content.append(soundRow, volumeRow);
+  panel.append(content,
+    createButton(document, "Restaurar padrão", "reset-settings"),
+    createButton(document, "Voltar", "close-settings", "chess-rpg-button chess-rpg-button--primary")
+  );
+  panel.settingsInputs = { soundEnabled, volume, volumeOutput };
+  return panel;
+}
+
 export function createMenuSystem(options = {}) {
   const root = options.root ?? globalThis.document?.querySelector("#app");
   validateRoot(root);
@@ -128,6 +167,9 @@ export function createMenuSystem(options = {}) {
     typeof options.onOpenSettings !== "function"
   ) {
     throw new TypeError("onOpenSettings precisa ser uma função.");
+  }
+  if (options.onSettingsChange !== undefined && typeof options.onSettingsChange !== "function") {
+    throw new TypeError("onSettingsChange precisa ser uma função.");
   }
 
   const document = root.ownerDocument;
@@ -189,6 +231,8 @@ export function createMenuSystem(options = {}) {
     createButton(document, "Sair e Salvar", "exit-save")
   );
 
+  const settingsMenu = createSettingsPanel(document);
+
   const gameOverMenu = createPanel(
     document,
     MENU_TYPES.GAME_OVER,
@@ -205,7 +249,7 @@ export function createMenuSystem(options = {}) {
     )
   );
 
-  container.append(mainMenu, pauseMenu, gameOverMenu);
+  container.append(mainMenu, pauseMenu, settingsMenu, gameOverMenu);
   root.appendChild(container);
 
   const system = {
@@ -214,13 +258,34 @@ export function createMenuSystem(options = {}) {
     panels: {
       [MENU_TYPES.MAIN]: mainMenu,
       [MENU_TYPES.PAUSE]: pauseMenu,
+      [MENU_TYPES.SETTINGS]: settingsMenu,
       [MENU_TYPES.GAME_OVER]: gameOverMenu,
     },
     options,
     status: "active",
     visibleMenu: null,
+    settingsOpen: false,
+    settingsReturnMenu: MENU_TYPES.MAIN,
     unsubscribe: null,
   };
+
+  function syncSettingsPanel() {
+    const settings = system.options.getSettings?.() ?? { soundEnabled: true, soundVolume: 0.28 };
+    settingsMenu.settingsInputs.soundEnabled.checked = settings.soundEnabled !== false;
+    const volume = Math.round(Math.max(0, Math.min(1, Number(settings.soundVolume ?? 0.28))) * 100);
+    settingsMenu.settingsInputs.volume.value = String(volume);
+    settingsMenu.settingsInputs.volumeOutput.textContent = volume + "%";
+  }
+
+  function publishSettings() {
+    const settings = {
+      soundEnabled: settingsMenu.settingsInputs.soundEnabled.checked,
+      soundVolume: Number(settingsMenu.settingsInputs.volume.value) / 100,
+    };
+    settingsMenu.settingsInputs.volumeOutput.textContent =
+      Math.round(settings.soundVolume * 100) + "%";
+    system.options.onSettingsChange?.(settings);
+  }
 
   function renderMenus(state = getGameState()) {
     const visibleMenu = state.current === GAME_STATES.MAIN_MENU
@@ -231,15 +296,21 @@ export function createMenuSystem(options = {}) {
           ? MENU_TYPES.PAUSE
           : null;
 
+    if (system.settingsOpen && state.current !== GAME_STATES.MAIN_MENU && !state.isPaused) {
+      system.settingsOpen = false;
+    }
+    const resolvedVisibleMenu = system.settingsOpen
+      ? MENU_TYPES.SETTINGS
+      : visibleMenu;
     const previousVisibleMenu = system.visibleMenu;
-    if (visibleMenu === MENU_TYPES.PAUSE) {
+    if (resolvedVisibleMenu === MENU_TYPES.PAUSE) {
       const progression = system.options.getProgression?.() ?? { phase: "THE GLOOMY FOG!", act: 1 };
       const description = pauseMenu.querySelector(".chess-rpg-menu__description");
       if (description) description.textContent =
         `FASE ATUAL: ${progression.phase} • ATO ATUAL: ${progression.act}`;
     }
     for (const [type, panel] of Object.entries(system.panels)) {
-      const visible = type === visibleMenu;
+      const visible = type === resolvedVisibleMenu;
       if (!visible && panel.contains(panel.ownerDocument.activeElement)) {
         panel.ownerDocument.activeElement.blur();
       }
@@ -249,14 +320,15 @@ export function createMenuSystem(options = {}) {
       panel.removeAttribute("aria-hidden");
     }
 
-    if (visibleMenu && previousVisibleMenu !== visibleMenu) {
-      const visiblePanel = system.panels[visibleMenu];
+    if (resolvedVisibleMenu && previousVisibleMenu !== resolvedVisibleMenu) {
+      const visiblePanel = system.panels[resolvedVisibleMenu];
       visiblePanel?.querySelector('button:not([disabled]), [href], input:not([disabled])')?.focus();
     }
 
-    system.visibleMenu = visibleMenu;
-    container.dataset.visibleMenu = visibleMenu ?? "none";
-    applyMenuBackground(container, visibleMenu, menuBackgroundUrl);
+    system.visibleMenu = resolvedVisibleMenu;
+    container.dataset.visibleMenu = resolvedVisibleMenu ?? "none";
+    applyMenuBackground(container, resolvedVisibleMenu, menuBackgroundUrl);
+    if (resolvedVisibleMenu === MENU_TYPES.SETTINGS) syncSettingsPanel();
   }
 
   function handleClick(event) {
@@ -295,7 +367,22 @@ export function createMenuSystem(options = {}) {
         break;
 
       case "open-settings":
+        system.settingsReturnMenu = system.visibleMenu === MENU_TYPES.PAUSE
+          ? MENU_TYPES.PAUSE : MENU_TYPES.MAIN;
+        system.settingsOpen = true;
         system.options.onOpenSettings?.();
+        renderMenus();
+        break;
+
+      case "close-settings":
+        system.settingsOpen = false;
+        renderMenus();
+        break;
+
+      case "reset-settings":
+        settingsMenu.settingsInputs.soundEnabled.checked = true;
+        settingsMenu.settingsInputs.volume.value = "28";
+        publishSettings();
         break;
 
       default:
@@ -304,6 +391,12 @@ export function createMenuSystem(options = {}) {
   }
 
   container.addEventListener("click", handleClick);
+  container.addEventListener("input", (event) => {
+    if (event.target?.dataset?.setting === "soundVolume") publishSettings();
+  });
+  container.addEventListener("change", (event) => {
+    if (event.target?.dataset?.setting === "soundEnabled") publishSettings();
+  });
 
   system.unsubscribe = subscribeToGameState(renderMenus);
   menuSystems.add(system);
@@ -351,13 +444,17 @@ export function refreshMenus(system) {
 function renderSystemMenus(system) {
   const state = getGameState();
 
-  const visibleMenu = state.current === GAME_STATES.MAIN_MENU
+  const baseMenu = state.current === GAME_STATES.MAIN_MENU
     ? MENU_TYPES.MAIN
     : state.current === GAME_STATES.GAME_OVER
       ? MENU_TYPES.GAME_OVER
       : state.isPaused
         ? MENU_TYPES.PAUSE
         : null;
+  if (system.settingsOpen && state.current !== GAME_STATES.MAIN_MENU && !state.isPaused) {
+    system.settingsOpen = false;
+  }
+  const visibleMenu = system.settingsOpen ? MENU_TYPES.SETTINGS : baseMenu;
 
   for (const [type, panel] of Object.entries(system.panels)) {
     const visible = type === visibleMenu;
