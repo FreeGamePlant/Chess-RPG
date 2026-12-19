@@ -5195,7 +5195,12 @@ async function loadCurrentCampaign(notifications) {
       restoreChestLootSnapshot(chestLootSystem, data.loot);
       chestLootSystem.board = currentLootBoard;
       whitePawnGangCleared = Boolean(chestLootSystem.guardiansCleared);
-      if (whitePawnGangCleared) removeWhitePawnGangFromWorld();
+      if (whitePawnGangCleared) {
+        const activeMap = board;
+        board = actMaps.get(1) ?? board;
+        removeWhitePawnGangFromWorld();
+        board = activeMap;
+      }
     }
     refreshWorldStatusCharacterPanel(worldStatusDisplay);
 
