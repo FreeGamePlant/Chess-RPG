@@ -5196,10 +5196,13 @@ async function loadCurrentCampaign(notifications) {
       );
       if (actTwoItems.length && !actMaps.has(2)) {
         const savedAct = phaseProgression.act;
+        const currentPartyPositions = Object.fromEntries(
+          getPartyMembers().map((member) => [member.id, captureCharacterTransform(member.model)])
+        );
         await activateActMap(2, { showIntro: false });
         await activateActMap(savedAct, {
           showIntro: false,
-          partyPositions: data.partyPositions,
+          partyPositions: data.partyPositions ?? currentPartyPositions,
         });
       }
 
