@@ -518,6 +518,9 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
           const model = createClassicChessPiece(THREE, cell.piece.type, tint);
           model.name = `KingdomPiece-${coordinate}`;
           model.position.set(x, tileHeight, z);
+          // A Torre que guarda o portão em ~5 fica ligeiramente projetada
+          // para o lado externo da passagem, sem sair do centro da própria casa.
+          if (coordinate === "~5") model.position.z += tileSize * 0.35;
           model.userData = {
             ...model.userData,
             pieceId: piece.id,
