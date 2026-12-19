@@ -460,14 +460,17 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   const centerColumn = (mapData.cols - 1) / 2;
   const centerRow = (mapData.rows - 1) / 2;
   resources.mapData = mapData;
-  resources.doorPairs = KINGDOM_MAP_CONFIG.doorPairs;
+  resources.doorPairs = options.doorPairs ?? KINGDOM_MAP_CONFIG.doorPairs;
+  resources.lockedDoors = options.lockedDoors ?? KINGDOM_MAP_CONFIG.lockedDoors;
   resources.mapCols = mapData.cols;
   resources.mapRows = mapData.rows;
+  if (options.applyInitialLayout !== false) {
   for (const coordinate of KINGDOM_MAP_CONFIG.wineWallCoordinates) {
     const parsed = parseKingdomCoordinate(coordinate, mapData.rows);
     if (!parsed || parsed.column >= mapData.cols) continue;
     const cell = mapData.cells[parsed.row * mapData.cols + parsed.column];
     if (cell) { cell.decor = "wineWall"; cell.base = false; }
+  }
   }
 
   for (let row = 0; row < mapData.rows; row += 1) {
@@ -547,7 +550,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   pieceGroup.position.copy(group.position);
 
   // Túneis mágicos conectam visualmente os pares de portais abertos.
-  for (const pair of KINGDOM_MAP_CONFIG.doorPairs) {
+  for (const pair of resources.doorPairs) {
     const first = parseKingdomCoordinate(pair.a, mapData.rows);
     const second = parseKingdomCoordinate(pair.b, mapData.rows);
     if (!first || !second) continue;
@@ -635,7 +638,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
     },
     closeLockedGate(coordinate) {
       const cell = this.getCell(coordinate);
-      if (!cell || cell.decor !== "gateOpen" || !KINGDOM_MAP_CONFIG.lockedDoors[coordinate]) return false;
+      if (!cell || cell.decor !== "gateOpen" || !resources.lockedDoors[coordinate]) return false;
       let gate = null;
       group.traverse((object) => {
         if (!gate && object.isGroup && object.userData?.coordinate === coordinate &&
