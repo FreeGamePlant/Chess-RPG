@@ -134,8 +134,8 @@ export const BLACK_ROOK_CHIEF_RESULT=Object.freeze({
 
 export function createBlackRookChiefBattle({makemakeAura=null,now}={}) {
   const enemyPieces=[
-    [ENEMY_ID,PIECE_TYPES.ROOK,"y3","Torre Preta Chefe","rook"],
-    ["black-rook-guard",PIECE_TYPES.ROOK,"w5","Torre Preta","rook"],
+    [ENEMY_ID,PIECE_TYPES.ROOK,"w3","Torre Preta Chefe","rook"],
+    ["black-rook-guard",PIECE_TYPES.ROOK,"y3","Torre Preta","rook"],
     ["black-knight-a",PIECE_TYPES.KNIGHT,"s5","Cavalo Preto A","knight"],
     ["black-knight-b",PIECE_TYPES.KNIGHT,"v1","Cavalo Preto B","knight"],
     ["black-pawn-a",PIECE_TYPES.PAWN,"p4","Peão Preto A","pawn"],
@@ -144,7 +144,7 @@ export function createBlackRookChiefBattle({makemakeAura=null,now}={}) {
     ["black-pawn-d",PIECE_TYPES.PAWN,"x4","Peão Preto D","pawn"],
   ].map(([id,type,position,name,characterId])=>createArenaPiece({
     id,type,color:PIECE_COLORS.BLACK,position,name,
-    attributes:{characterId,mapCoordinate:id===ENEMY_ID?"y3":undefined,arenaId:"black-rook-chief-m13-y5"},
+    attributes:{characterId,mapCoordinate:id===ENEMY_ID?"w3":undefined,arenaId:"black-rook-chief-m13-y5"},
   }));
   const pieces=[
     ...enemyPieces,
