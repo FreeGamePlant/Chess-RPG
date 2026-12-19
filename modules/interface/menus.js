@@ -457,6 +457,13 @@ function renderSystemMenus(system) {
     system.settingsOpen = false;
   }
   const visibleMenu = system.settingsOpen ? MENU_TYPES.SETTINGS : baseMenu;
+  if (visibleMenu === MENU_TYPES.PAUSE) {
+    const progression = system.options.getProgression?.() ?? { phase: "THE GLOOMY FOG!", act: 1 };
+    const description = system.panels[MENU_TYPES.PAUSE].querySelector(".chess-rpg-menu__description");
+    if (description) description.textContent =
+      `FASE ATUAL: ${progression.phase} • ATO ATUAL: ${progression.act}`;
+  }
+  if (visibleMenu === MENU_TYPES.SETTINGS) system.syncSettingsPanel?.();
 
   for (const [type, panel] of Object.entries(system.panels)) {
     const visible = type === visibleMenu;
