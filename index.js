@@ -5137,6 +5137,10 @@ async function loadCurrentCampaign(notifications) {
         ? data.story.whitePawnArmy.displayNames.slice(0, 10) : [],
     };
     if (blackHorseStoryState.towerReleased) removeBlackRookFromWorld();
+    if (blackHorseStoryState["black-horse-a"].defeated) removeBlackHorseFromWorld("black-horse-a");
+    if (blackHorseStoryState["black-horse-b"].defeated) removeBlackHorseFromWorld("black-horse-b");
+    if (blackBishopStoryState.defeated) removeBishopFromWorld();
+    if (blackPawnBStoryState.defeated) removePawnBFromWorld();
     if (blackRookChiefStoryState.battleCompleted || blackRookChiefStoryState.defeated) {
       const chiefPiece = board?.pieces?.find((piece) => piece.coordinate === "y3" || piece.id === "map-piece-y3");
       if (chiefPiece?.model) {
