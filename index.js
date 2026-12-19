@@ -743,6 +743,37 @@ function showStartupError(error) {
 
 
 let spaceSkyState = null;
+let phaseIntroElement = null;
+let phaseIntroTimer = null;
+function showPhaseIntro(phaseName = "THE GLOOMY FOG!", actNumber = 1) {
+  if (!app) return false;
+  phaseIntroElement?.remove();
+  if (phaseIntroTimer !== null) globalThis.clearTimeout(phaseIntroTimer);
+  const overlay = document.createElement("div");
+  overlay.className = "chess-rpg-phase-intro";
+  overlay.setAttribute("aria-live", "polite");
+  const phase = document.createElement("div");
+  phase.className = "chess-rpg-phase-intro__phase";
+  phase.textContent = `PHASE: ${phaseName} 🌫️♟️`;
+  const ornament = document.createElement("div");
+  ornament.className = "chess-rpg-phase-intro__ornament";
+  ornament.textContent = "✦  ⚜  ✦";
+  const act = document.createElement("div");
+  act.className = "chess-rpg-phase-intro__act";
+  act.textContent = `ACT: ${actNumber}! 🌫️♟️`;
+  overlay.append(phase, ornament, act);
+  app.appendChild(overlay);
+  phaseIntroElement = overlay;
+  phaseIntroTimer = globalThis.setTimeout(() => {
+    overlay.classList.add("is-leaving");
+    phaseIntroTimer = globalThis.setTimeout(() => {
+      overlay.remove();
+      if (phaseIntroElement === overlay) phaseIntroElement = null;
+      phaseIntroTimer = null;
+    }, 500);
+  }, 3600);
+  return true;
+}
 function createSpaceSky(THREE, world, camera) {
   const group = new THREE.Group();
   group.name = "PureBlackSpaceSky";
@@ -779,7 +810,12 @@ function createSpaceSky(THREE, world, camera) {
   nova.name = "RandomPurpleSupernova";
   nova.visible = false;
   world.layers.effects.add(nova);
-  const light = new THREE.PointLight(0xa94dff, 0, 1000, 12);
+  const light = new THREE.PointLight(0xa94dff, 0, 150, 2.1);
+  light.castShadow = true;
+  light.shadow.mapSize.set(512, 512);
+  light.shadow.camera.near = 0.5;
+  light.shadow.camera.far = 150;
+  light.shadow.bias = -0.0002;
   light.name = "SupernovaPurpleLight";
   world.layers.effects.add(light);
   spaceSkyState = { THREE, world, camera, group, nova, light, timer: 0, activeTime: 0, nextCheck: 20, active: false };
@@ -800,7 +836,7 @@ function updateSpaceSky(deltaTime) {
     }
   } else if (state.timer >= state.nextCheck) {
     state.nextCheck = state.timer + 20;
-    if (Math.random() < 0.5) {
+    if (Math.random() < 0.2) {
       const camera = state.camera;
       const direction = new state.THREE.Vector3((Math.random() - 0.5) * 1.5, 0.25 + Math.random() * 0.8, -1).normalize();
       const position = camera.position.clone().add(direction.multiplyScalar(24 + Math.random() * 12));
@@ -3716,6 +3752,7 @@ function handleGameStateChange(state, ui) {
   if (state.current === GAME_STATES.EXPLORATION) {
     if (previousState !== GAME_STATES.EXPLORATION) {
       audioEvents?.play("adventureStart");
+      if (previousState === GAME_STATES.MAIN_MENU) showPhaseIntro("THE GLOOMY FOG!", 1);
     } else if (!wasPaused && state.isPaused) {
       audioEvents?.play("pause");
     } else if (wasPaused && !state.isPaused) {
@@ -4504,6 +4541,9 @@ function animate() {
 
   animationFrameId = window.requestAnimationFrame(animate);
   const deltaTime = clock.getDelta();
+  const uiState = getGameState();
+  app.classList.toggle("chess-rpg-exploration-ui",
+    uiState.current === GAME_STATES.EXPLORATION && !uiState.isPaused && !interfaceUI?.dialogs?.session);
   updateGamepadControls(deltaTime);
   const animationTime = clock.elapsedTime;
   playerModel?.userData?.updateAnimation?.(animationTime);
