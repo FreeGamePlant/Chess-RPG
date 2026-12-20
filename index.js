@@ -1159,8 +1159,8 @@ async function createScene() {
         refreshWorldStatusCharacterPanel(worldStatusDisplay);
         const finalDoor = ACT_FINAL_DOOR_COORDINATES[phaseProgression.act];
         if (
-          lootInteraction.success && lootInteraction.opened &&
           target.userData?.coordinate === finalDoor &&
+          (lootInteraction.opened || board.getCell(finalDoor)?.decor === "gateOpen") &&
           !actTransitionPending
         ) {
           const nextAct = phaseProgression.act + 1;
