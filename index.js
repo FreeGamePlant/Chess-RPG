@@ -137,6 +137,9 @@ let world;
 let board;
 let worldPieces;
 const PHASE_NAME = "THE GLOOMY FOG!";
+// Portão final de cada ato intermediário: destrancá-lo inicia o próximo ato.
+const ACT_FINAL_DOOR_COORDINATES = Object.freeze({ 1: "~6" });
+let actTransitionPending = false;
 let phaseProgression = { phase: PHASE_NAME, act: 1 };
 let actMaps = new Map();
 let playerModel;
@@ -1154,6 +1157,34 @@ async function createScene() {
       const lootInteraction = interactWithChestLoot(chestLootSystem, target, actor);
       if (lootInteraction.handled) {
         refreshWorldStatusCharacterPanel(worldStatusDisplay);
+        const finalDoor = ACT_FINAL_DOOR_COORDINATES[phaseProgression.act];
+        if (
+          lootInteraction.success && lootInteraction.opened &&
+          target.userData?.coordinate === finalDoor &&
+          !actTransitionPending
+        ) {
+          const nextAct = phaseProgression.act + 1;
+          actTransitionPending = true;
+          setWorldControlsEnabled(explorationController, false);
+          showLootNotification(`Portão final aberto! Preparando o Ato ${nextAct}...`, "success");
+          globalThis.setTimeout(async () => {
+            try {
+              await activateActMap(nextAct, { showIntro: true });
+              saveCurrentCampaign(interfaceUI?.notifications);
+              showLootNotification(`ATO ${nextAct} INICIADO! A aventura continua...`, "success");
+            } catch (error) {
+              showLootNotification(
+                `O portão foi aberto, mas o próximo ato não pôde ser carregado: ${error.message}`,
+                "error"
+              );
+              if (explorationSession?.status === "active" && !getGameState().isPaused) {
+                setWorldControlsEnabled(explorationController, true);
+              }
+            } finally {
+              actTransitionPending = false;
+            }
+          }, 1250);
+        }
         return lootInteraction;
       }
 
@@ -3165,7 +3196,7 @@ function finishBlackRookChiefBattle(result) {
   if (victory && !battleVictoryPresentationPending) {
     battleVictoryPresentationPending = true;
     blackPawnArenaView.showVictoryPresentation(
-      "VITÓRIA! TODO O EXÉRCITO PRETO FOI ELIMINADO! O ATO 1 ESTÁ CONCLUÍDO!",
+      "VITÓRIA! A TORRE PRETA FOI DERROTADA!",
       5
     );
     globalThis.setTimeout(() => finishBlackRookChiefBattle(result), 5000);
@@ -3205,25 +3236,13 @@ function finishBlackRookChiefBattle(result) {
   setGameState(GAME_STATES.EXPLORATION);
   setWorldStatusBattleMode(worldStatusDisplay, false);
   setWorldControlsEnabled(explorationController, false);
-  if (victory) showLootNotification("Todo o exército preto foi eliminado! O Ato 1 foi concluído. Preparando o próximo território...", "success");
+  if (victory) showLootNotification("A Torre Preta foi derrotada! Continue explorando e encontre a passagem final do ato.", "success");
   else if (restart) showLootNotification("Nova tentativa iniciada.", "info");
   else if (exiting) showLootNotification("Você saiu da batalha. A Torre continua no mapa.", "info");
-  letterbox?.openAfter(1000).then(async () => {
+  letterbox?.openAfter(1000).then(() => {
     if (restart) startBlackRookChiefBattle();
     else if (exiting) showLootNotification("Você saiu da batalha. A Torre continua no mapa.", "info");
-    else if (victory) {
-      try {
-        await activateActMap(2, { showIntro: true });
-        setWorldControlsEnabled(explorationController, true);
-        saveCurrentCampaign(interfaceUI?.notifications);
-        showLootNotification("ATO 2 INICIADO! O bando atravessou para uma nova região da mesma fase.", "success");
-      } catch (error) {
-        showLootNotification("O Ato 1 foi concluído, mas o novo mapa não pôde ser carregado: " + error.message, "error");
-        if (explorationSession?.status === "active" && !getGameState().isPaused) {
-          setWorldControlsEnabled(explorationController, true);
-        }
-      }
-    } else if (explorationSession?.status === "active" && !getGameState().isPaused) {
+    if (explorationSession?.status === "active" && !getGameState().isPaused) {
       setWorldControlsEnabled(explorationController, true);
     }
   });
