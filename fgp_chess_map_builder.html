@@ -48,6 +48,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
 .attack-overlay{position:absolute;inset:0;background:var(--attack-color,rgba(235,45,55,.34));z-index:4;pointer-events:none;box-shadow:inset 0 0 0 1px var(--attack-border,rgba(255,120,120,.28))}
 .gate{background:#8b6746!important}.gate .decor{font-size:42px;color:#e5c77b;text-shadow:2px 2px #3b2b20}
 .chest{background:#8b6746!important}.chest .decor{font-size:42px;color:#e4b34d;text-shadow:2px 2px #4a2b16}
+.lever{background:#786b58!important}.lever .lever-base{position:absolute;bottom:13%;left:24%;width:52%;height:19%;background:#34333a;border:2px solid #b7a16b;border-radius:4px;z-index:1}.lever .lever-arm{position:absolute;bottom:29%;left:47%;width:7%;height:43%;background:#d5d0c2;border:1px solid #37343a;transform:rotate(28deg);transform-origin:bottom center;z-index:2}.lever .lever-knob{position:absolute;left:55%;top:20%;width:23%;height:23%;background:#bd493c;border:2px solid #542923;border-radius:50%;z-index:3;box-shadow:1px 2px #0007}
 .grass{background:#83a95c!important}
 .status{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:9px}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
@@ -72,12 +73,13 @@ input[type=color]{width:100%;height:36px;padding:2px}
       <button data-tool="gateOpen">⇧ Portão livre</button>
       <button data-tool="gateLocked">▣ Portão trancado</button>
       <button data-tool="chest">▤ Baú</button>
+      <button data-tool="lever">⚙ Alavanca</button>
       <button data-tool="attack">▧ Área de ataque</button>
       <button data-tool="piece">♞ Peça</button>
       <button data-tool="erase">⌫ Apagar</button>
       <button data-tool="select">↖ Selecionar</button>
     </div>
-    <p class="hint">Escolha uma ferramenta, pressione o botão do mouse ou toque e arraste pelo mapa para pintar várias células de uma vez. Casas, montanhas, lagos, portões e baús ocupam uma célula inteira. A área de ataque é uma camada colorida independente que pode ficar sobre qualquer elemento. Cada célula guarda a cor aplicada.</p>
+    <p class="hint">Escolha uma ferramenta, pressione o botão do mouse ou toque e arraste pelo mapa para pintar várias células de uma vez. Casas, montanhas, lagos, portões, baús e alavancas ocupam uma célula inteira. A área de ataque é uma camada colorida independente que pode ficar sobre qualquer elemento. Cada célula guarda a cor aplicada.</p>
   </div>
   <div class="group">
     <h2>Área de ataque</h2>
@@ -154,6 +156,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
    if(c.decor==="lake")el.classList.add("lake",((r+col)%2)?"dark":"light");
    if(c.decor==="gateOpen"||c.decor==="gateLocked"){el.classList.add("gate",c.decor);const g=document.createElement("span");g.className="decor";g.textContent=c.decor==="gateOpen"?"╫":"▥";el.append(g);}
    if(c.decor==="chest"){el.classList.add("chest");const b=document.createElement("span");b.className="decor";b.textContent="▣";el.append(b);}
+   if(c.decor==="lever"){el.classList.add("lever");const base=document.createElement("i");base.className="lever-base";const arm=document.createElement("i");arm.className="lever-arm";const knob=document.createElement("i");knob.className="lever-knob";el.append(base,arm,knob);}
    if(c.piece){const p=document.createElement("span");p.className="piece "+(c.piece.color==="w"?"white":"black");p.textContent=glyph[c.piece.color][c.piece.type];el.append(p);}
    if(c.attack){const overlay=document.createElement("span");overlay.className="attack-overlay";overlay.style.setProperty("--attack-color",hexToRgba(c.attackColor||"#eb2d37",.34));overlay.style.setProperty("--attack-border",hexToRgba(c.attackColor||"#eb2d37",.55));el.append(overlay);}
    board.append(el);
@@ -170,7 +173,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
   if(tool==="piece"&&!c.base){msg("Coloque peças somente sobre casas de tabuleiro!");return;}
   if(!strokeSaved){save();strokeSaved=true;}
   if(tool==="square"){c.base=!c.base;if(!c.base)c.piece=null;}
-  if(["house","mountain","lake","gateOpen","gateLocked","chest"].includes(tool)){
+  if(["house","mountain","lake","gateOpen","gateLocked","chest","lever"].includes(tool)){
    if(c.decor===tool)c.decor=null;
    else {c.decor=tool;c.base=false;c.piece=null;}
   }
@@ -221,11 +224,11 @@ input[type=color]{width:100%;height:36px;padding:2px}
    const source=data.cells||data.tiles||data.map||data.board;
    const nc=Number(data.cols??data.width??data.columns??data.mapWidth),nr=Number(data.rows??data.height??data.mapHeight);
    if(!Array.isArray(source)||!Number.isInteger(nc)||!Number.isInteger(nr)||nc<1||nr<1||source.length!==nc*nr)throw Error();
-   const normalizeDecor=v=>({casa:"house",house:"house",montanha:"mountain",mountain:"mountain",agua:"lake",água:"lake",water:"lake",lake:"lake",lago:"lake",portao:"gateOpen",portão:"gateOpen",gate:"gateOpen",gateopen:"gateOpen",portãotrancado:"gateLocked",portaotrancado:"gateLocked",lockedgate:"gateLocked",gatelocked:"gateLocked",bau:"chest",baú:"chest",chest:"chest"}[String(v||"").toLowerCase()]||null);
+   const normalizeDecor=v=>({casa:"house",house:"house",montanha:"mountain",mountain:"mountain",agua:"lake",água:"lake",water:"lake",lake:"lake",lago:"lake",portao:"gateOpen",portão:"gateOpen",gate:"gateOpen",gateopen:"gateOpen",portãotrancado:"gateLocked",portaotrancado:"gateLocked",lockedgate:"gateLocked",gatelocked:"gateLocked",bau:"chest",baú:"chest",chest:"chest",alavanca:"lever",lever:"lever"}[String(v||"").toLowerCase()]||null);
    const normalized=source.map(raw=>{
     const c=raw&&typeof raw==="object"?raw:{};
     const oldType=String(c.type??c.kind??c.tileType??c.terrain??"").toLowerCase();
-    const deco=normalizeDecor(c.decor??c.decoration??c.object??c.item??(["house","mountain","lake","water","gate","gateopen","gatelocked","chest","casa","montanha","lago","água","agua","baú","bau"].includes(oldType)?oldType:null));
+    const deco=normalizeDecor(c.decor??c.decoration??c.object??c.item??(["house","mountain","lake","water","gate","gateopen","gatelocked","chest","casa","montanha","lago","água","agua","baú","bau","lever","alavanca"].includes(oldType)?oldType:null));
     const pieceRaw=c.piece??c.chessPiece??c.chess??null;
     let piece=null;
     if(pieceRaw){const p=typeof pieceRaw==="string"?{type:pieceRaw}:pieceRaw;const color=String(p.color??p.side??(p.white?"w":"b")).toLowerCase();const pc=["white","w","brancas"].includes(color)?"w":"b";const typ=String(p.type??p.name??p.piece??"").toUpperCase();const mapped=({KING:"K",QUEEN:"Q",ROOK:"R",BISHOP:"B",KNIGHT:"N",HORSE:"N",PAWN:"P"}[typ]||typ);if(glyph[pc]?.[mapped])piece={color:pc,type:mapped};}
@@ -246,6 +249,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
    if(c.decor==="lake"){ctx.fillStyle=((Math.floor(i/cols)+i%cols)%2)?"#172b55":"#354777";ctx.fillRect(x,y,s,s);}
    if(c.decor==="gateOpen"||c.decor==="gateLocked"){ctx.fillStyle="#8b6746";ctx.fillRect(x,y,s,s);ctx.fillStyle="#65452f";ctx.fillRect(x+s*.12,y+s*.18,s*.76,s*.68);ctx.fillStyle="#d5b36b";for(let k=0;k<4;k++)ctx.fillRect(x+s*(.2+k*.18),y+s*.22,s*.06,s*.62);if(c.decor==="gateLocked"){ctx.fillStyle="#f0d36d";ctx.fillRect(x+s*.43,y+s*.45,s*.16,s*.2);}}
    if(c.decor==="chest"){ctx.fillStyle="#9b642e";ctx.fillRect(x+s*.15,y+s*.38,s*.7,s*.48);ctx.fillStyle="#d9a441";ctx.fillRect(x+s*.15,y+s*.3,s*.7,s*.2);ctx.fillStyle="#f3d36b";ctx.fillRect(x+s*.45,y+s*.42,s*.1,s*.2);}
+   if(c.decor==="lever"){ctx.fillStyle="#786b58";ctx.fillRect(x,y,s,s);ctx.fillStyle="#34333a";ctx.fillRect(x+s*.24,y+s*.72,s*.52,s*.16);ctx.strokeStyle="#d5d0c2";ctx.lineWidth=s*.075;ctx.beginPath();ctx.moveTo(x+s*.5,y+s*.72);ctx.lineTo(x+s*.68,y+s*.3);ctx.stroke();ctx.fillStyle="#bd493c";ctx.beginPath();ctx.arc(x+s*.7,y+s*.27,s*.12,0,Math.PI*2);ctx.fill();}
    if(c.decor==="mountain"){ctx.fillStyle="#829b76";ctx.fillRect(x,y,s,s);ctx.fillStyle="#667d69";ctx.beginPath();ctx.moveTo(x+s/2,y+s*.08);ctx.lineTo(x+s*.98,y+s*.95);ctx.lineTo(x+s*.02,y+s*.95);ctx.fill();ctx.fillStyle="#e9eee0";ctx.beginPath();ctx.moveTo(x+s/2,y+s*.08);ctx.lineTo(x+s*.66,y+s*.4);ctx.lineTo(x+s/2,y+s*.32);ctx.lineTo(x+s*.34,y+s*.4);ctx.fill();}
    if(c.piece){ctx.font=`${s*.72}px "Segoe UI Symbol",serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=c.piece.color==="w"?"#fff9e9":"#20202a";ctx.fillText(glyph[c.piece.color][c.piece.type],x+s/2,y+s/2+2);}
    if(c.attack){const color=c.attackColor||"#eb2d37";ctx.fillStyle=hexToRgba(color,.34);ctx.fillRect(x,y,s,s);ctx.strokeStyle=hexToRgba(color,.55);ctx.strokeRect(x+.5,y+.5,s-1,s-1);}
