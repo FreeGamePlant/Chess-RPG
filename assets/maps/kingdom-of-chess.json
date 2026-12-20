@@ -3415,10 +3415,7 @@
     {
       "base": true,
       "decor": null,
-      "piece": {
-        "color": "b",
-        "type": "P"
-      }
+      "piece": null
     },
     {
       "base": true,
@@ -3543,10 +3540,7 @@
     {
       "base": true,
       "decor": null,
-      "piece": {
-        "color": "b",
-        "type": "R"
-      }
+      "piece": null
     },
     {
       "base": false,
@@ -3556,10 +3550,17 @@
     {
       "base": true,
       "decor": null,
-      "piece": {
-        "color": "b",
-        "type": "R"
-      }
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
     },
     {
       "base": true,
@@ -3579,26 +3580,7 @@
     {
       "base": true,
       "decor": null,
-      "piece": {
-        "color": "b",
-        "type": "P"
-      }
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": {
-        "color": "b",
-        "type": "P"
-      }
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": {
-        "color": "b",
-        "type": "P"
-      }
+      "piece": null
     },
     {
       "base": true,
@@ -3718,10 +3700,7 @@
     {
       "base": true,
       "decor": null,
-      "piece": {
-        "color": "b",
-        "type": "N"
-      }
+      "piece": null
     },
     {
       "base": true,
@@ -3731,10 +3710,7 @@
     {
       "base": true,
       "decor": null,
-      "piece": {
-        "color": "b",
-        "type": "N"
-      }
+      "piece": null
     },
     {
       "base": true,
