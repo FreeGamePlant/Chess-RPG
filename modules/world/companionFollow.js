@@ -340,6 +340,10 @@ function isBlocked(session, square) {
       });
       if (!exitCollision.allowed) return true;
     }
+    // A entrada da porta aberta é uma casa de travessia, não uma parede.
+    // O portal já validou a saída; não aplicar colisões 3D do próprio arco
+    // nem ocupação local da entrada, que podem bloquear a passagem válida.
+    return false;
   }
   if (session.tileOccupancy) {
     const tileKey = getTileKey(session.tileOccupancy, position);
