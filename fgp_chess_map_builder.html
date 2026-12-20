@@ -57,6 +57,11 @@ input[type=color]{width:100%;height:36px;padding:2px}
 #message{color:#f6e68a;min-height:18px;font-size:12px;margin-top:8px}
 @media(max-width:850px){main{grid-template-columns:1fr}.panel{order:1}.stage{order:0}}
 @media(max-width:520px){:root{--cell:42px}main{padding:8px}.board-wrap{padding:6px}header{padding:12px}}
+
+#saveManager{display:grid;gap:7px}
+#saveManager .save-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#saveManager select,#saveManager input{width:100%;min-width:0}
+#saveStatus{font-size:11px;color:#b5f17a;line-height:1.4;min-height:15px}
 </style>
 </head>
 <body>
@@ -115,6 +120,23 @@ input[type=color]{width:100%;height:36px;padding:2px}
     </div>
     <label for="importFile">Importar mapa (JSON)</label><input id="importFile" type="file" accept=".json,application/json">
   </div>
+
+  <div class="group" id="saveManager">
+    <h2>💾 Salvamentos locais</h2>
+    <label for="saveName">Nome do salvamento</label>
+    <input id="saveName" type="text" maxlength="48" placeholder="Ex.: Castelo das Alavancas">
+    <button id="createSave" style="width:100%">＋ Criar novo save</button>
+    <label for="saveSelect">Seus mapas salvos neste navegador</label>
+    <select id="saveSelect"><option value="">Nenhum save disponível</option></select>
+    <div class="save-actions">
+      <button id="loadSave">Carregar</button>
+      <button id="updateSave">Atualizar selecionado</button>
+      <button id="renameSave">Renomear</button>
+      <button id="deleteSave">Excluir</button>
+    </div>
+    <div id="saveStatus">Os saves ficam neste navegador e dispositivo.</div>
+    <p class="hint">Os salvamentos são locais: limpar os dados do navegador ou trocar de dispositivo pode removê-los. Use Exportar JSON para criar uma cópia de segurança.</p>
+  </div>
   <p class="hint">Dica: primeiro pinte as casas de tabuleiro, depois adicione casas/montanhas como obstáculos decorativos e, por fim, posicione as peças.</p>
 </aside>
 <section class="stage">
@@ -143,6 +165,64 @@ input[type=color]{width:100%;height:36px;padding:2px}
  function restore(data){const x=JSON.parse(data);cols=x.cols;rows=x.rows;cells=x.cells;attackColor=x.attackColor||"#eb2d37";$("attackColor").value=attackColor;$("cols").value=cols;$("rows").value=rows;render();}
  function hexToRgba(hex,alpha){const h=String(hex||"#eb2d37").replace("#","");const n=parseInt(h,16);if(!/^[0-9a-fA-F]{6}$/.test(h))return `rgba(235,45,55,${alpha})`;return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${alpha})`;}
  function msg(t){$("message").textContent=t;}
+ const LOCAL_SAVES_KEY="fgp-chess-map-builder:saves:v1";
+ let selectedSaveId="";
+ function readLocalSaves(){
+  try{const parsed=JSON.parse(localStorage.getItem(LOCAL_SAVES_KEY)||"[]");return Array.isArray(parsed)?parsed.filter(x=>x&&typeof x.id==="string"&&x.map&&Array.isArray(x.map.cells)):[];}
+  catch{return [];}
+ }
+ function writeLocalSaves(items){
+  try{localStorage.setItem(LOCAL_SAVES_KEY,JSON.stringify(items));return true;}
+  catch(error){$("saveStatus").textContent="Não foi possível salvar. O armazenamento do navegador pode estar cheio ou bloqueado.";return false;}
+ }
+ function refreshSaveList(preferredId=selectedSaveId){
+  const select=$("saveSelect"),items=readLocalSaves();
+  select.innerHTML="";
+  if(!items.length){const option=document.createElement("option");option.value="";option.textContent="Nenhum save disponível";select.append(option);selectedSaveId="";return;}
+  items.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  items.forEach(item=>{const option=document.createElement("option");option.value=item.id;const date=item.updatedAt?new Date(item.updatedAt).toLocaleString("pt-BR"):"";option.textContent=(item.name||"Mapa sem nome")+" — "+date;select.append(option);});
+  selectedSaveId=items.some(x=>x.id===preferredId)?preferredId:items[0].id;select.value=selectedSaveId;
+ }
+ function currentMapData(){return {format:"FGP Chess Map Builder",version:2,cols,rows,attackColor,cells:JSON.parse(JSON.stringify(cells))};}
+ function validSavedMap(map){
+  return map&&Number.isInteger(map.cols)&&Number.isInteger(map.rows)&&map.cols>=2&&map.cols<=32&&map.rows>=2&&map.rows<=24&&Array.isArray(map.cells)&&map.cells.length===map.cols*map.rows;
+ }
+ function createLocalSave(){
+  const name=$("saveName").value.trim()||"Mapa sem nome";
+  const items=readLocalSaves(),id="save-"+Date.now()+"-"+Math.random().toString(36).slice(2,8),now=Date.now();
+  items.push({id,name,map:currentMapData(),createdAt:now,updatedAt:now});
+  if(!writeLocalSaves(items))return;
+  $("saveName").value=name;selectedSaveId=id;refreshSaveList(id);$("saveStatus").textContent="Save criado com sucesso neste navegador!";msg("Salvamento local criado.");
+ }
+ function loadLocalSave(){
+  const item=readLocalSaves().find(x=>x.id===$("saveSelect").value);
+  if(!item||!validSavedMap(item.map)){$("saveStatus").textContent="Não foi possível carregar este save.";return;}
+  save();restore(JSON.stringify(item.map));selectedSaveId=item.id;$("saveName").value=item.name||"";
+  $("saveStatus").textContent="Mapa carregado: "+(item.name||"Mapa sem nome");msg("Salvamento local carregado.");
+ }
+ function updateLocalSave(){
+  const items=readLocalSaves(),item=items.find(x=>x.id===$("saveSelect").value);
+  if(!item){$("saveStatus").textContent="Selecione um save para atualizar.";return;}
+  item.map=currentMapData();item.updatedAt=Date.now();item.name=$("saveName").value.trim()||item.name;
+  if(!writeLocalSaves(items))return;
+  selectedSaveId=item.id;refreshSaveList(item.id);$("saveStatus").textContent="Save atualizado: "+item.name;msg("Salvamento local atualizado.");
+ }
+ function renameLocalSave(){
+  const items=readLocalSaves(),item=items.find(x=>x.id===$("saveSelect").value),name=$("saveName").value.trim();
+  if(!item){$("saveStatus").textContent="Selecione um save para renomear.";return;}
+  if(!name){$("saveStatus").textContent="Digite um nome antes de renomear.";return;}
+  item.name=name;item.updatedAt=Date.now();if(!writeLocalSaves(items))return;
+  refreshSaveList(item.id);$("saveStatus").textContent="Save renomeado para: "+name;msg("Salvamento renomeado.");
+ }
+ function deleteLocalSave(){
+  const id=$("saveSelect").value;if(!id){$("saveStatus").textContent="Selecione um save para excluir.";return;}
+  const items=readLocalSaves(),item=items.find(x=>x.id===id);
+  if(!item)return;
+  if(!confirm('Excluir permanentemente o save "'+(item.name||"Mapa sem nome")+'"?'))return;
+  const remaining=items.filter(x=>x.id!==id);if(!writeLocalSaves(remaining))return;
+  selectedSaveId="";$("saveName").value="";refreshSaveList();$("saveStatus").textContent="Salvamento excluído.";msg("Salvamento local excluído.");
+ }
+
  function render(){
   board.style.gridTemplateColumns=`repeat(${cols},var(--cell))`;
   board.innerHTML="";
@@ -200,6 +280,13 @@ input[type=color]{width:100%;height:36px;padding:2px}
  board.addEventListener("pointercancel",endStroke);
  board.addEventListener("lostpointercapture",endStroke);
  $("tools").addEventListener("click",e=>{const b=e.target.closest("button[data-tool]");if(!b)return;tool=b.dataset.tool;document.querySelectorAll("[data-tool]").forEach(x=>x.classList.toggle("active",x===b));msg("Ferramenta selecionada: "+b.textContent.trim());});
+
+ $("createSave").onclick=createLocalSave;
+ $("loadSave").onclick=loadLocalSave;
+ $("updateSave").onclick=updateLocalSave;
+ $("renameSave").onclick=renameLocalSave;
+ $("deleteSave").onclick=deleteLocalSave;
+ $("saveSelect").onchange=e=>{selectedSaveId=e.target.value;const item=readLocalSaves().find(x=>x.id===selectedSaveId);if(item)$("saveName").value=item.name||"";};
  $("attackColor").oninput=e=>{save();attackColor=e.target.value;render();msg("Cor da área de ataque atualizada.");};
  $("resize").onclick=()=>{
   const nc=Math.max(2,Math.min(32,Number($("cols").value)||8)),nr=Math.max(2,Math.min(24,Number($("rows").value)||8));
@@ -256,6 +343,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
   });
   canvas.toBlob(blob=>download(blob,"fgp-chess-map.png"));
  };
+ refreshSaveList();
  render();
 })();
 </script>
