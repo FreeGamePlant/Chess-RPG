@@ -54,6 +54,25 @@ function getLeaderForward(leader) {
     : { column: 0, row: Math.sign(z) };
 }
 
+function getFollowerPathProfile(actorId) {
+  // Rotas gerais do bando usam quatro direções cardeais para evitar
+  // diagonais que raspam/cortam construções e obrigar a IA a contornar paredes.
+  // Bispos e cavalos mantêm seus movimentos próprios.
+  if (actorId === "black-bishop-a" ||
+      actorId === "black-horse-a" ||
+      actorId === "black-horse-b") {
+    return getPieceMoveDirections(actorId);
+  }
+  return {
+    directions: [
+      { column: 1, row: 0 }, { column: -1, row: 0 },
+      { column: 0, row: 1 }, { column: 0, row: -1 },
+    ],
+    maxDistance: 1,
+    mode: "step",
+  };
+}
+
 function getPieceMoveDirections(pieceType, pieceColor) {
   const all = [
     { column: 1, row: 0 }, { column: -1, row: 0 },
@@ -499,20 +518,7 @@ export function updateCompanionFollower(session, deltaTime) {
           const exitCoordinate = getPairedDoorExit(coordinate, rows);
           return exitCoordinate ? parseKingdomCoordinate(exitCoordinate, rows) : null;
         },
-        // O Bispo respeita suas diagonais também ao seguir o grupo.
-        // Os demais acompanhantes preservam a navegação livre em oito direções.
-        ["black-bishop-a", "black-horse-a", "black-horse-b"].includes(session.actorId)
-          ? getPieceMoveDirections(session.actorId)
-          : {
-              directions: [
-                { column: 1, row: 0 }, { column: -1, row: 0 },
-                { column: 0, row: 1 }, { column: 0, row: -1 },
-                { column: 1, row: 1 }, { column: 1, row: -1 },
-                { column: -1, row: 1 }, { column: -1, row: -1 },
-              ],
-              maxDistance: 1,
-              mode: "step",
-            },
+        getFollowerPathProfile(session.actorId),
         (from, door) => {
           const coordinate = formatKingdomCoordinate(door.column, door.row, rows);
           const orientation = getDoorEntryOrientation(coordinate, rows);
@@ -541,18 +547,7 @@ export function updateCompanionFollower(session, deltaTime) {
             const exitCoordinate = getPairedDoorExit(coordinate, rows);
             return exitCoordinate ? parseKingdomCoordinate(exitCoordinate, rows) : null;
           },
-          ["black-bishop-a", "black-horse-a", "black-horse-b"].includes(session.actorId)
-            ? getPieceMoveDirections(session.actorId)
-            : {
-                directions: [
-                  { column: 1, row: 0 }, { column: -1, row: 0 },
-                  { column: 0, row: 1 }, { column: 0, row: -1 },
-                  { column: 1, row: 1 }, { column: 1, row: -1 },
-                  { column: -1, row: 1 }, { column: -1, row: -1 },
-                ],
-                maxDistance: 1,
-                mode: "step",
-              },
+          getFollowerPathProfile(session.actorId),
           (from, door) => {
             const coordinate = formatKingdomCoordinate(door.column, door.row, rows);
             const orientation = getDoorEntryOrientation(coordinate, rows);
