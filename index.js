@@ -54,13 +54,13 @@ import {
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js?v=movementAudit01";
 import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=actTwoIrregularArenas02";
-import { createActTwoBattle, getActTwoBattleDefinition, getActTwoBattleDefinitionForCoordinate, getActTwoBattleLegalMoves, playActTwoBattleMove, playActTwoMakemakeAbility, chooseActTwoBotMove, updateActTwoBattleTimer, getActTwoBattleTimer, skipActTwoBattleTurn } from "./modules/battle/actTwoBattles.js?v=jesterMovementActTwo01";
+import { createActTwoBattle, getActTwoBattleDefinition, getActTwoBattleDefinitionForCoordinate, getActTwoBattleLegalMoves, playActTwoBattleMove, playActTwoMakemakeAbility, chooseActTwoBotMove, updateActTwoBattleTimer, getActTwoBattleTimer, skipActTwoBattleTurn } from "./modules/battle/actTwoBattles.js?v=arenaMovement02";
 import {
   createBlackRookChiefBattle, getBlackRookChiefBattleLegalMoves,
   playBlackRookChiefBattleMove, playBlackRookChiefMakemakeAbility,
   chooseBlackRookChiefBotMove, updateBlackRookChiefBattleTimer,
   getBlackRookChiefBattleTimer, skipBlackRookChiefBattleTurn,
-} from "./modules/battle/blackRookChiefBattle.js?v=movementAudit01";
+} from "./modules/battle/blackRookChiefBattle.js?v=arenaMovement02";
 import {
   createWhitePawnGangBattle, getWhitePawnGangBattleLegalMoves,
   playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
@@ -85,7 +85,7 @@ import {
   updateBlackHorsePairBattleTimer,
   getBlackHorsePairBattleTimer,
   skipBlackHorsePairBattleTurn,
-} from "./modules/battle/blackHorsePairBattle.js?v=movementAudit01";
+} from "./modules/battle/blackHorsePairBattle.js?v=arenaMovement02";
 import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
@@ -2272,15 +2272,14 @@ async function startActTwoBattle(arenaId) {
         accentColor: piece.color === "black" ? 0x050505 : 0xb8b0a2,
       })),
     ],
-    tipsLines: [
-      "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
-      "1. Esta arena reproduz somente o recorte indicado do mapa do Ato 2.",
+    tipsLines: [      "1. Esta arena reproduz somente o recorte indicado do mapa do Ato 2.",
       "2. Construções, portões e elementos bloqueadores continuam ocupando suas casas; os espaços vazios fora do recorte não fazem parte do tabuleiro.",
       definition.recruitable
         ? "3. Para vencer e poder recrutar esta peça, consiga xeque-mate nela. Capturá-la elimina a possibilidade de recrutamento."
         : "3. Para vencer, elimine todas as peças adversárias. Estas peças não podem ser recrutadas.",
       "4. Joker Pawn, Makemake e os aliados recrutados participam juntos.",
       "Você tem 3 minutos. Se o tempo acabar, a batalha termina e será possível tentar novamente.",
+      "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
     ],
     getBattle: () => blackPawnBattleState,
     getLegalMoves: (battle, pieceId) => getActTwoBattleLegalMoves(battle, pieceId),
@@ -2512,9 +2511,7 @@ async function startWhitePawnGangBattle({ goldRockChallenge = false } = {}) {
         primaryColor: 0xe9e5dc, accentColor: 0xb8b0a2,
       })),
     ],
-    tipsLines: [
-      "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
-      "1. O tabuleiro representa a região A6 até F12 do mapa original.",
+    tipsLines: [      "1. O tabuleiro representa a região A6 até F12 do mapa original.",
       goldRockChallenge
         ? "2. Dê xeque-mate em dez peões brancos diferentes. Cada peão só conta uma vez."
         : "2. Elimine os onze peões brancos para vencer. Não existe xeque-mate nem recrutamento.",
@@ -2522,6 +2519,7 @@ async function startWhitePawnGangBattle({ goldRockChallenge = false } = {}) {
       "4. As construções ocupam F6, F7, F8 e B9; a água ocupa F9 e F10.",
       "5. Joker Pawn e Makemake jogam juntos. Os peões brancos respondem em equipe.",
       "Você tem 3 minutos. Se o tempo acabar, o confronto termina em empate.",
+      "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
     ],
     getBattle: () => blackPawnBattleState,
     getLegalMoves: (battle, pieceId) => getWhitePawnGangBattleLegalMoves(battle, pieceId),
@@ -2717,13 +2715,12 @@ async function startBlackPawnBattle() {
     camera,
     renderer,
     viewport,
-    tipsLines: [
-      "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
-      "1. A arena contém o Peão Preto A e seus aliados enfrentam apenas esse adversário.",
+    tipsLines: [      "1. A arena contém o Peão Preto A e seus aliados enfrentam apenas esse adversário.",
       "2. 1ª forma de vencer: consiga dois xeques-mates no Peão Preto A, sem capturá-lo. Complete a barra para concluir o desafio e poder recrutá-lo.",
       "3. 2ª forma de vencer: capture o Peão Preto A. Nesse caso, ele será eliminado e não poderá ser recrutado.",
       "4. Afogamento também vence imediatamente: deixe o Peão sem movimentos possíveis e sem estar ameaçado.",
       "Você tem 3 minutos. Se o tempo acabar, o confronto termina em empate.",
+      "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
     ],
     getBattle: () => blackPawnBattleState,
     getLegalMoves: (battle, pieceId) => getBlackPawnBattleLegalMoves(battle, pieceId),
@@ -2885,14 +2882,13 @@ async function startBlackBishopBattle() {
       { id: "black-bishop-x9", characterId: "bishop", primaryColor: 0x181818, accentColor: 0x050505 },
       { id: "black-pawn-y10", characterId: "pawn", primaryColor: 0x202020, accentColor: 0x080808 },
     ],
-    tipsLines: [
-      "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
-      "1. A arena possui 4×4 casas e dois adversários.",
+    tipsLines: [      "1. A arena possui 4×4 casas e dois adversários.",
       "2. Você precisa conseguir 5 xeques-mates consecutivos para vencer. A barra superior mostra seu progresso.",
       "3. Depois de cada xeque-mate, os adversários ainda podem se movimentar e tentar escapar.",
       "4. Afogamento também vence imediatamente: deixe o Bispo Preto A sem movimentos possíveis e sem estar ameaçado.",
       "5. Outra forma de vencer é capturar o Bispo Preto A. Nesse caso, ele será eliminado e não poderá ser recrutado. Se o Peão B for capturado, ele também não poderá entrar no grupo.",
       "Você tem 3 minutos. Se o tempo acabar, o confronto termina em empate.",
+      "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
     ],
     getBattle: () => blackPawnBattleState,
     getLegalMoves: (battle, pieceId) => getBlackBishopBattleLegalMoves(battle, pieceId),
@@ -3199,14 +3195,13 @@ async function startBlackHorsePairBattle() {
       { id: "black-horse-a-battle", characterId: "knight", primaryColor: 0x181818, accentColor: 0x050505 },
       { id: "black-horse-b-battle", characterId: "knight", primaryColor: 0x181818, accentColor: 0x050505 },
     ],
-    tipsLines: [
-      "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
-      "1. Arena: a13 até o24 (15 colunas × 12 linhas).",
+    tipsLines: [      "1. Arena: a13 até o24 (15 colunas × 12 linhas).",
       "2. Dê um xeque-mate em cada cavalo. Cada um precisa receber apenas um, e os contadores são independentes.",
       "3. Casas e lagos reproduzem os obstáculos do mapa original e bloqueiam movimento, captura e poderes.",
       "4. 2ª forma de vencer: capture os dois cavalos. Capturar apenas um não encerra a batalha. Essa vitória é por eliminação, não por xeque-mate.",
       "5. Joker Pawn e Makemake jogam juntos; os dois cavalos respondem pela equipe preta.",
       "Você tem 3 minutos para concluir o desafio.",
+      "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
     ],
     getBattle: () => blackPawnBattleState,
     getLegalMoves: (battle, pieceId) => getBlackHorsePairBattleLegalMoves(battle, pieceId),
@@ -3326,14 +3321,13 @@ async function startBlackRookChiefBattle() {
       { id: "black-pawn-c", characterId: "pawn" },
       { id: "black-pawn-d", characterId: "pawn" },
     ],
-    tipsLines: [
-      "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
-      "1. Arena: m1 até y5 (13 colunas × 5 linhas).",
+    tipsLines: [      "1. Arena: m1 até y5 (13 colunas × 5 linhas).",
       "2. A montanha em x3 é o único obstáculo e bloqueia movimentos, capturas e poderes.",
       "3. Objetivo: elimine todas as 8 peças pretas para vencer. Não existe recrutamento nem vitória por xeque-mate.",
       "4. Exército inimigo: 2 torres pretas (incluindo a Chefe), 2 cavalos pretos e 4 peões pretos.",
       "5. Joker Pawn, Makemake e os aliados do Bando lutam juntos contra todo o exército.",
       "Você tem 3 minutos para concluir o confronto.",
+      "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
     ],
     getBattle: () => blackPawnBattleState,
     getLegalMoves: (battle, pieceId) => getBlackRookChiefBattleLegalMoves(battle, pieceId),
