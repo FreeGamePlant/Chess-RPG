@@ -192,9 +192,23 @@ function createArenaLayout(definition, mapData) {
   }
   const enemyCoordinates = new Set(occupiedCoordinates);
   const freeSquares = activeSquares.filter((square) => !obstacles.some((obstacle) =>
-    obstacle.square === square && obstacle.blocking
+    obstacle.square === square
   ));
   const toWorldPiece = (entry, index) => {
+    const mapPoint = parseMapCoordinate(entry.coordinate, mapData.rows);
+    const mapCell = mapPoint ? mapData.cells[mapPoint.row * mapData.cols + mapPoint.file] : null;
+    const expectedMapType = ({
+      [PIECE_TYPES.PAWN]: "P",
+      [PIECE_TYPES.KNIGHT]: "N",
+      [PIECE_TYPES.BISHOP]: "B",
+      [PIECE_TYPES.ROOK]: "R",
+      [PIECE_TYPES.QUEEN]: "Q",
+      [PIECE_TYPES.KING]: "K",
+    })[entry.type];
+    const expectedMapColor = entry.color === "white" ? "w" : "b";
+    if (mapCell?.piece?.type !== expectedMapType || mapCell?.piece?.color !== expectedMapColor) {
+      throw new Error(`A peça ${entry.name} em ${entry.coordinate} não corresponde ao registro físico do mapa.`);
+    }
     const position = toLocal(entry.coordinate);
     if (!position || !activeSet.has(position) || !freeSquares.includes(position)) {
       throw new Error(`A peça ${entry.name} em ${entry.coordinate} não está numa casa livre da arena.`);
