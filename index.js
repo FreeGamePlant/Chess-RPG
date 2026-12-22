@@ -52,7 +52,8 @@ import {
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js?v=playerFirstRound01";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=mobileBattleArenaUI02";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=actTwoIrregularArenas01";
+import { ACT_TWO_BATTLE_ARENAS, createActTwoBattle, getActTwoBattleDefinition, getActTwoBattleDefinitionForCoordinate, getActTwoBattleLegalMoves, playActTwoBattleMove, playActTwoMakemakeAbility, chooseActTwoBotMove, updateActTwoBattleTimer, getActTwoBattleTimer, skipActTwoBattleTurn } from "./modules/battle/actTwoBattles.js?v=actTwoBattleSet01";
 import {
   createBlackRookChiefBattle, getBlackRookChiefBattleLegalMoves,
   playBlackRookChiefBattleMove, playBlackRookChiefMakemakeAbility,
@@ -225,6 +226,8 @@ let characterInventories = null;
 let itemCatalog = null;
 let chestLootSystem = null;
 let actTwoMechanismSystem = null;
+let activeActTwoBattleId = null;
+const actTwoBattleProgress = new Map();
 let dropItemDialog = null;
 let dropDialogCharacterId = null;
 let letterbox = null;
@@ -1226,6 +1229,27 @@ async function createScene() {
       // (pieceId) é a fonte de verdade para interações dos Cavalos.
       const targetCoordinate = String(target.userData?.coordinate ?? "");
       const targetPieceId = String(target.userData?.pieceId ?? "");
+      if (phaseProgression.act === 2) {
+        const actTwoDefinition = getActTwoBattleDefinitionForCoordinate(targetCoordinate);
+        if (actTwoDefinition) {
+          const progress = actTwoBattleProgress.get(actTwoDefinition.id);
+          if (progress) {
+            showWorldSpeechBubble(speechBubbles, {
+              id: `act-two-${actTwoDefinition.id}`,
+              speaker: target.userData?.pieceType === "R" ? "Torre" :
+                target.userData?.pieceType === "B" ? "Bispo" :
+                  target.userData?.pieceType === "N" ? "Cavalo" : "Peão",
+              text: progress.result === "checkmate"
+                ? "Você conseguiu me colocar em xeque-mate..."
+                : "...",
+              object: target,
+            });
+          } else {
+            startActTwoBattle(actTwoDefinition.id);
+          }
+          return;
+        }
+      }
       // A Torre Preta Chefe é a peça imóvel ao lado da montanha, em w3.
       const isBlackRookChief = targetPieceId === "map-piece-w3" ||
         (targetCoordinate === "w3" && target.userData?.pieceType === "R" && target.userData?.color === "black");
@@ -4248,6 +4272,7 @@ function addPartyAlliesToBattle(battle) {
   const ranks = typeof battle.board.ranks === "string"
     ? [...battle.board.ranks] : [...battle.board.ranks].map(String);
   const blocked = new Set((battle.board.obstacles ?? []).map((obstacle) => obstacle.square));
+  const activeSquares = Array.isArray(battle.board.activeSquares) ? new Set(battle.board.activeSquares) : null;
   const occupied = new Set(battle.pieces
     .filter((piece) => piece.status === "active" && piece.position)
     .map((piece) => piece.position));
@@ -4267,7 +4292,7 @@ function addPartyAlliesToBattle(battle) {
     if (alreadyOnEnemySide) continue;
 
     const position = ranks.flatMap((rank) => files.map((file) => file + rank))
-      .find((square) => !blocked.has(square) && !occupied.has(square));
+      .find((square) => (!activeSquares || activeSquares.has(square)) && !blocked.has(square) && !occupied.has(square));
     if (!position) {
       throw new Error("Não há casas livres suficientes para posicionar todos os aliados do Bando nesta arena.");
     }
@@ -4969,6 +4994,12 @@ function animate() {
         if (blackPawnBattleState.result === "timeout") finishBlackPawnBattle("timeout");
       }
     }
+  }
+
+  if (blackPawnArenaView && activeBattleKind === "act-two" && blackPawnBattleState) {
+    blackPawnBattleState = updateActTwoBattleTimer(blackPawnBattleState, now);
+    blackPawnArenaView.update(blackPawnBattleState, getActTwoBattleTimer(blackPawnBattleState, now));
+    if (blackPawnBattleState.result === "timeout") finishActTwoBattle("timeout");
   }
 
   if (blackPawnArenaView) cameraController.controls?.update();
