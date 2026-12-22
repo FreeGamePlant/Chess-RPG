@@ -376,6 +376,7 @@ export function createActTwoBattle({ arenaId, mapData, makemakeAura = null, now 
       participantCharacterIds: ["joker-pawn", "makemake"],
       boardSize: { columns: layout.files.length, rows: layout.ranks.length },
       durationSeconds: 180,
+      makemakeAura: makemakeAura ?? undefined,
       enemyPieceIds: layout.enemyPieces.map((piece) => piece.id),
       recruitableEnemyId: recruitableEnemy?.id ?? null,
       recruitableMapCoordinate: recruitableEnemy?.attributes?.mapCoordinate ?? null,
