@@ -5429,6 +5429,10 @@ function restorePartyPositions(savedPositions) {
       ? [{ id: "black-horse-a", model: blackHorseAModel }] : []),
     ...(blackHorseBModel && blackHorseStoryState["black-horse-b"].recruited
       ? [{ id: "black-horse-b", model: blackHorseBModel }] : []),
+    ...(actTwoRecruitmentState.whiteBishop.recruited && actTwoRecruitmentModels.whiteBishop
+      ? [{ id: "white-bishop-act-two", model: actTwoRecruitmentModels.whiteBishop }] : []),
+    ...(actTwoRecruitmentState.whiteRook.recruited && actTwoRecruitmentModels.whiteRook
+      ? [{ id: "white-rook-act-two", model: actTwoRecruitmentModels.whiteRook }] : []),
     ...whitePawnArmyModels.map((model, index) => ({ id: `white-pawn-army-${index + 1}`, model })),
   ];
   const valid = party.map(({ id }) => [id, positions[id]])
@@ -5778,6 +5782,7 @@ async function loadCurrentCampaign(notifications) {
         board = actMaps.get(2);
         if (actTwoRecruitmentState.whiteBishop.recruited) recruitActTwoMapPiece("|8", { silent: true });
         if (actTwoRecruitmentState.whiteRook.recruited) recruitActTwoMapPiece("y2", { silent: true });
+        if (data.partyPositions) restorePartyPositions(data.partyPositions);
         if (actTwoMechanismSystem) {
           setActTwoMechanismBoard(actTwoMechanismSystem, board);
           restoreActTwoMechanismSnapshot(actTwoMechanismSystem, data.actTwo?.mechanisms ?? {});
