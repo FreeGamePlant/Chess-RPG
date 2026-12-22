@@ -16,19 +16,21 @@ import {
 import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
-import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=rookGateAndChiefIdentity03";
+import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=actTwoLevers01";
 import { createWorldController, clearWorldInput, pressWorldKey, releaseWorldKey, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=openGateTraversal05";
 import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=rookChiefStationaryW3b";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
-import { parseKingdomCoordinate, formatKingdomCoordinate } from "./modules/world/kingdomMapConfig.js";
+import { parseKingdomCoordinate, formatKingdomCoordinate, KINGDOM_MAP_CONFIG } from "./modules/world/kingdomMapConfig.js";
+import { ACT_TWO_MAP_CONFIG } from "./modules/world/actTwoMapConfig.js";
+import { createActTwoMechanismSystem, setActTwoMechanismBoard, getActTwoMechanismInteractables, interactWithActTwoMechanism } from "./modules/world/actTwoMechanismSystem.js";
 import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } from "./modules/world/tileOccupancy.js";
 import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js?v=knightLControlFix01";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, clearWorldSpeechBubbles, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js?v=worldBanterVoiceMobile01";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=rookAccessibleGate01";
-import { createChestLootSystem, interactWithChestLoot, getChestLootInteractables, isChestLootAdjacent, getChestLootInteractionHint, updateChestLootSystem, dropInventoryItem, spawnGroundItemAt, getChestLootSnapshot, restoreChestLootSnapshot, restoreDroppedItemsForCurrentMap, destroyChestLootSystem } from "./modules/world/chestLootSystem.js?v=mapSpecificDrops02";
+import { createChestLootSystem, configureChestLootMap, interactWithChestLoot, getChestLootInteractables, isChestLootAdjacent, getChestLootInteractionHint, updateChestLootSystem, dropInventoryItem, spawnGroundItemAt, getChestLootSnapshot, restoreChestLootSnapshot, restoreDroppedItemsForCurrentMap, destroyChestLootSystem } from "./modules/world/chestLootSystem.js?v=actSpecificChests01";
 import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBandoControllerHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=menuButton01";
 
 import { createCharacterModel } from "./modules/characters/characters.js?v=battleScale02";
@@ -222,6 +224,7 @@ let worldStatusDisplay = null;
 let characterInventories = null;
 let itemCatalog = null;
 let chestLootSystem = null;
+let actTwoMechanismSystem = null;
 let dropItemDialog = null;
 let dropDialogCharacterId = null;
 let letterbox = null;
@@ -266,6 +269,22 @@ function ensureCoreItemDefinitions(catalog) {
       weight: 0.5,
       baseStackLimit: 4,
       description: "Abre o portão trancado do Reino do Xadrez.",
+    },
+    {
+      id: "gloomy-fog-key",
+      name: "Chave da Névoa Sombria",
+      type: "key",
+      weight: 0.5,
+      baseStackLimit: 1,
+      description: "Abre o portão trancado da região oeste do Ato 2.",
+    },
+    {
+      id: "act-three-key",
+      name: "Chave da Passagem Final",
+      type: "key",
+      weight: 0.5,
+      baseStackLimit: 1,
+      description: "Destranca a passagem final do Ato 2.",
     },
     {
       id: "gcc-coin",
@@ -1130,6 +1149,14 @@ async function createScene() {
     notify: showLootNotification,
     refreshCurrency: refreshGlobalGCC,
   });
+  actTwoMechanismSystem = createActTwoMechanismSystem({
+    board,
+    inventories: characterInventories,
+    catalog: itemCatalog,
+    getActiveCharacterId: () => getActiveCharacterId(),
+    getActiveCharacter: () => activeCharacterModel,
+    notify: showLootNotification,
+  });
   refreshGlobalGCC();
   worldInteractions = createWorldInteractionSystem({
     THREE,
@@ -1144,6 +1171,7 @@ async function createScene() {
         .map((piece) => piece.model)
         .filter(Boolean),
       ...getChestLootInteractables(chestLootSystem).filter(isObjectVisibleInHierarchy),
+      ...getActTwoMechanismInteractables(actTwoMechanismSystem).filter(isObjectVisibleInHierarchy),
     ],
     onInteract: ({ target, context, text, actor }) => {
       if (interfaceUI?.dialogs?.session) return;
@@ -1154,6 +1182,12 @@ async function createScene() {
       // nunca por clique direto do jogador.
       if (target.userData?.characterId === "makemake" || target.userData?.pieceId === "makemake") return;
       if (blackPawnArenaView) return;
+      const mechanismInteraction = interactWithActTwoMechanism(actTwoMechanismSystem, target, actor);
+      if (mechanismInteraction.handled) {
+        refreshWorldStatusCharacterPanel(worldStatusDisplay);
+        refreshGlobalGCC();
+        return;
+      }
       const lootInteraction = interactWithChestLoot(chestLootSystem, target, actor);
       if (lootInteraction.handled) {
         refreshWorldStatusCharacterPanel(worldStatusDisplay);
@@ -3024,7 +3058,7 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
   let targetMap = actMaps.get(targetAct);
   if (!targetMap && targetAct === 2) {
     const response = await fetch(new URL(
-      "./assets/maps/the-gloomy-fog-act-2.json?v=actTwoMap02",
+      "./assets/maps/the-gloomy-fog-act-2.json?v=actTwoMap03",
       import.meta.url
     ));
     if (!response.ok) throw new Error("Não foi possível carregar o mapa temporário do Ato 2.");
@@ -3151,7 +3185,12 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
       member.id === piece?.model?.userData?.pieceId
     ),
   });
-  if (chestLootSystem) chestLootSystem.board = targetMap;
+  if (chestLootSystem) configureChestLootMap(
+    chestLootSystem,
+    targetMap,
+    targetAct === 2 ? ACT_TWO_MAP_CONFIG : KINGDOM_MAP_CONFIG
+  );
+  if (actTwoMechanismSystem) setActTwoMechanismBoard(actTwoMechanismSystem, targetMap);
   if (worldPieces) {
     worldPieces.models = new Map(targetMap.pieces
       .filter((piece) => piece.model).map((piece) => [piece.id, { model: piece.model }]));
