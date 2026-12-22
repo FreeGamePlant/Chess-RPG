@@ -91,8 +91,12 @@ export function getActTwoMechanismInteractables(system) {
   if (!activeSystems.has(system) || system.status !== "active") return [];
   const objects = [];
   system.board.group.traverse((object) => {
-    if (object.userData?.decorType === "lever" ||
-        (object.userData?.decorType === "gateSegment" && object.userData?.interactable)) objects.push(object);
+    const data = object.userData ?? {};
+    if (data.decorType === "lever" ||
+        (data.decorType === "gateSegment" && data.interactable) ||
+        (data.decorType === "gateOpen" && data.gateId === "gate-final-key" && data.interactable)) {
+      objects.push(object);
+    }
   });
   return objects;
 }
@@ -123,6 +127,13 @@ export function interactWithActTwoMechanism(system, target, actorOverride = null
       : remaining > 0 ? "Alavanca acionada. O portão ainda precisa da outra alavanca."
         : "Alavanca acionada. O mecanismo respondeu.", "success");
     return { handled: true, success: true, opened };
+  }
+  if (data.decorType === "gateOpen" && data.gateId === "gate-final-key") {
+    if (!isAdjacent(system.board, actor, data.coordinate)) {
+      system.notify?.("Chegue a uma casa ao lado do portão final.", "warning");
+      return { handled: true, success: false, reason: "too-far" };
+    }
+    return { handled: true, success: true, opened: true, alreadyOpen: true };
   }
   if (data.decorType === "gateSegment") {
     const gateId = data.gateId;
