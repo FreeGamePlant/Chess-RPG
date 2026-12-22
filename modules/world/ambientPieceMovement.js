@@ -116,7 +116,7 @@ function isDestinationAvailable(session, piece, coordinate) {
   if (!key || !isTileAvailable(session.tileOccupancy, piece.id, key)) return false;
 
   const cell = session.board.getCell(coordinate);
-  if (cell?.decor === "gateOpen") {
+  if (cell?.decor === "gateOpen" && getBoardDoorExit(session.board, coordinate)) {
     const exitCoordinate = getBoardDoorExit(session.board, coordinate);
     if (!exitCoordinate || AI_RESERVED_COORDINATES.includes(exitCoordinate) ||
         !session.board.isWalkable(exitCoordinate) ||
@@ -249,7 +249,7 @@ function finishMove(session, piece, move) {
   }
 
   let finalCoordinate = move.destinationCoordinate;
-  if (board.getCell(finalCoordinate)?.decor === "gateOpen") {
+  if (board.getCell(finalCoordinate)?.decor === "gateOpen" && getBoardDoorExit(board, finalCoordinate)) {
     const exitCoordinate = getBoardDoorExit(board, finalCoordinate);
     const exitPosition = exitCoordinate && board.getWorldPosition(exitCoordinate, move.destination.y);
     const exitKey = exitPosition && getTileKey(session.tileOccupancy, exitPosition);
