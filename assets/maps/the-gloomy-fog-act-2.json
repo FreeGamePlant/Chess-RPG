@@ -123,7 +123,7 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -289,7 +289,7 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -450,7 +450,7 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -566,7 +566,7 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -589,7 +589,7 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -619,22 +619,22 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -645,17 +645,17 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -732,7 +732,7 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -1852,22 +1852,22 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -1890,7 +1890,7 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -2022,7 +2022,8 @@
       "base": false,
       "decor": "gateSegment",
       "piece": null,
-      "gateId": "gate-n8"
+      "gateId": "gate-n8",
+      "gateOrientation": "vertical"
     },
     {
       "base": true,
@@ -2034,7 +2035,8 @@
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-static",
-      "gateStatic": true
+      "gateStatic": true,
+      "gateOrientation": "vertical"
     },
     {
       "base": true,
@@ -2053,7 +2055,7 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -2185,7 +2187,8 @@
       "base": false,
       "decor": "gateSegment",
       "piece": null,
-      "gateId": "gate-n8"
+      "gateId": "gate-n8",
+      "gateOrientation": "vertical"
     },
     {
       "base": false,
@@ -2197,7 +2200,8 @@
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-static",
-      "gateStatic": true
+      "gateStatic": true,
+      "gateOrientation": "vertical"
     },
     {
       "base": true,
@@ -2216,32 +2220,32 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -2348,7 +2352,8 @@
       "base": false,
       "decor": "gateSegment",
       "piece": null,
-      "gateId": "gate-n8"
+      "gateId": "gate-n8",
+      "gateOrientation": "vertical"
     },
     {
       "base": true,
@@ -2360,7 +2365,8 @@
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-static",
-      "gateStatic": true
+      "gateStatic": true,
+      "gateOrientation": "vertical"
     },
     {
       "base": true,
@@ -2379,12 +2385,12 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -2507,22 +2513,22 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -2544,7 +2550,8 @@
       "base": false,
       "decor": "gateSegment",
       "piece": null,
-      "gateId": "gate-j8"
+      "gateId": "gate-j8",
+      "gateOrientation": "vertical"
     },
     {
       "base": true,
@@ -2674,7 +2681,8 @@
       "base": false,
       "decor": "gateSegment",
       "piece": null,
-      "gateId": "gate-close20"
+      "gateId": "gate-close20",
+      "gateOrientation": "vertical"
     },
     {
       "base": true,
@@ -2689,7 +2697,7 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -2710,12 +2718,12 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -2843,7 +2851,8 @@
       "base": false,
       "decor": "gateSegment",
       "piece": null,
-      "gateId": "gate-close20"
+      "gateId": "gate-close20",
+      "gateOrientation": "vertical"
     },
     {
       "base": true,
@@ -2857,7 +2866,7 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -2880,32 +2889,32 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -3005,22 +3014,22 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -3047,7 +3056,7 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -3256,6 +3265,31 @@
     },
     {
       "base": false,
+      "decor": "wineWall",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "wineWall",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "wineWall",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
       "decor": "lake",
       "piece": null
     },
@@ -3270,31 +3304,6 @@
       "piece": null
     },
     {
-      "base": false,
-      "decor": "lake",
-      "piece": null
-    },
-    {
-      "base": false,
-      "decor": "lake",
-      "piece": null
-    },
-    {
-      "base": false,
-      "decor": "lake",
-      "piece": null
-    },
-    {
-      "base": false,
-      "decor": "lake",
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
       "base": true,
       "decor": null,
       "piece": null
@@ -3396,7 +3405,7 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -3421,7 +3430,7 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -3431,7 +3440,7 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -3556,7 +3565,7 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -3581,27 +3590,27 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -3718,7 +3727,7 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
@@ -3881,7 +3890,7 @@
     },
     {
       "base": false,
-      "decor": "lake",
+      "decor": "wineWall",
       "piece": null
     },
     {
