@@ -2,6 +2,7 @@
 // Arena local m1-y5 (13x5), preservando as coordenadas da região do mapa.
 // A montanha x3 é o único obstáculo.
 import { PIECE_TYPES, PIECE_COLORS, createPiece, getPieceById, getActivePieces } from "../chess/pieces.js";
+import { getPseudoLegalMovesOnBoard } from "../chess/movement.js?arenaMovement01";
 import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=abilities11";
 import { createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, resetBattleFormation, addBattleTimeBonus, BATTLE_STATUS, skipBattleTurn } from "./battleSystem.js?v=playerFirstRound01";
 
@@ -19,78 +20,14 @@ function createArenaPiece(data) {
   const piece=createPiece({...data,position:null});
   return {...piece,position:data.position,status:"active"};
 }
-function movesFor(pieces,id) {
-  const piece=pieces.find(p=>p.id===id&&p.status==="active");
-  if(!piece) return [];
-  const file=FILE_INDEX.get(piece.position[0]), rank=RANK_INDEX.get(String(piece.position).slice(1));
-  if(file===undefined||rank===undefined) return [];
-  const moves=[];
-  const occupant=square=>pieces.find(p=>p.status==="active"&&p.position===square)??null;
-  if(piece.type===PIECE_TYPES.JESTER) {
-    // Joker Pawn: movimento da dama, limitado a 3 casas em cada uma das 8 direções.
-    const allDirections=[...DIRECTIONS,[1,1],[1,-1],[-1,1],[-1,-1]];
-    for(const [df,dr] of allDirections) for(let distance=1;distance<=3;distance++) {
-      const square=squareAt(file+df*distance,rank+dr*distance);
-      if(!square||!isArenaSquare(square)) break;
-      const target=occupant(square); if(target?.color===piece.color) break;
-      moves.push(square); if(target) break;
-    }
-    return moves;
-  }
-  if(piece.type===PIECE_TYPES.MAGICIAN) {
-    // Makemake: até 3 casas verticalmente pela coluna.
-    for(const dr of [-1,1]) for(let distance=1;distance<=3;distance++) {
-      const square=squareAt(file,rank+dr*distance);
-      if(!square||!isArenaSquare(square)) break;
-      const target=occupant(square); if(target?.color===piece.color) break;
-      moves.push(square); if(target) break;
-    }
-    // Nas diagonais, somente 1 casa em qualquer direção.
-    for(const [df,dr] of [[1,1],[1,-1],[-1,1],[-1,-1]]) {
-      const square=squareAt(file+df,rank+dr);
-      if(!square||!isArenaSquare(square)) continue;
-      const target=occupant(square);
-      if(!target||target.color!==piece.color) moves.push(square);
-    }
-    return moves;
-  }
-  if(piece.type===PIECE_TYPES.PAWN) {
-    const direction=piece.attributes?.movementDirection??(piece.color===PIECE_COLORS.WHITE?1:-1);
-    const forward=squareAt(file,rank+direction);
-    if(forward&&isArenaSquare(forward)&&!occupant(forward)) moves.push(forward);
-    for(const df of [-1,1]) {
-      const diagonal=squareAt(file+df,rank+direction);
-      const target=diagonal&&isArenaSquare(diagonal)?occupant(diagonal):null;
-      if(target&&target.color!==piece.color) moves.push(diagonal);
-    }
-    return moves;
-  }
-  if(piece.type===PIECE_TYPES.KING) {
-    for(let df=-1;df<=1;df++) for(let dr=-1;dr<=1;dr++) {
-      if(!df&&!dr) continue;
-      const square=squareAt(file+df,rank+dr), target=square&&isArenaSquare(square)?occupant(square):null;
-      if(square&&isArenaSquare(square)&&(!target||target.color!==piece.color)) moves.push(square);
-    }
-    return moves;
-  }
-  if(piece.type===PIECE_TYPES.KNIGHT) {
-    for(const [df,dr] of [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]]) {
-      const square=squareAt(file+df,rank+dr), target=square&&isArenaSquare(square)?occupant(square):null;
-      if(square&&isArenaSquare(square)&&(!target||target.color!==piece.color)) moves.push(square);
-    }
-    return moves;
-  }
-  const directions=piece.type===PIECE_TYPES.ROOK?DIRECTIONS:
-    piece.type===PIECE_TYPES.BISHOP?[[1,1],[1,-1],[-1,1],[-1,-1]]:
-    piece.type===PIECE_TYPES.QUEEN?[...DIRECTIONS,[1,1],[1,-1],[-1,1],[-1,-1]]:[];
-  for(const [df,dr] of directions) for(let distance=1;distance<=Math.max(FILES.length,RANKS.length);distance++) {
-    const square=squareAt(file+df*distance,rank+dr*distance);
-    if(!square||!isArenaSquare(square)) break;
-    const target=occupant(square); if(target?.color===piece.color) break;
-    moves.push(square); if(target) break;
-  }
-  return moves;
+function movesFor(pieces, id) {
+  return getPseudoLegalMovesOnBoard(pieces, id, {
+    files: FILES,
+    ranks: RANKS,
+    isSquareAllowed: isArenaSquare,
+  });
 }
+
 function isThreatened(battle,target,position=target.position) {
   const pieces=battle.pieces.filter(p=>!(p.color===PIECE_COLORS.WHITE&&p.status==="active"&&p.position===position))
     .map(p=>p.id===target.id?{...p,position}:p);
