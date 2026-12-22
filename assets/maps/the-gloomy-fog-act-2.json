@@ -364,8 +364,9 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "lever",
+      "piece": null,
+      "leverId": "lever-g22"
     },
     {
       "base": true,
@@ -570,8 +571,21 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-g22"
+    },
+    {
+      "base": true,
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-g22"
+    },
+    {
+      "base": true,
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-g22"
     },
     {
       "base": true,
@@ -625,8 +639,9 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-final-key"
     },
     {
       "base": true,
@@ -645,18 +660,10 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-static-basement",
+      "gateStatic": true
     },
     {
       "base": true,
@@ -800,8 +807,9 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "lever",
+      "piece": null,
+      "leverId": "lever-close20"
     },
     {
       "base": true,
@@ -1123,8 +1131,9 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-key-w9"
     },
     {
       "base": true,
@@ -1218,8 +1227,9 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "lever",
+      "piece": null,
+      "leverId": "lever-p17"
     },
     {
       "base": true,
@@ -1862,18 +1872,21 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-p17"
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-p17"
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-p17"
     },
     {
       "base": true,
@@ -2007,8 +2020,9 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-n8"
     },
     {
       "base": true,
@@ -2017,8 +2031,10 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-static",
+      "gateStatic": true
     },
     {
       "base": true,
@@ -2167,8 +2183,9 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-n8"
     },
     {
       "base": true,
@@ -2177,8 +2194,12 @@
     },
     {
       "base": true,
-      "decor": "chest",
-      "piece": null
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-static",
+      "extraDecor": [
+        "chest"
+      ]
     },
     {
       "base": true,
@@ -2327,8 +2348,9 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-n8"
     },
     {
       "base": true,
@@ -2337,8 +2359,10 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-static",
+      "gateStatic": true
     },
     {
       "base": true,
@@ -2520,8 +2544,9 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-j8"
     },
     {
       "base": true,
@@ -2643,8 +2668,15 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "lever",
+      "piece": null,
+      "leverId": "lever-j8"
+    },
+    {
+      "base": true,
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-close20"
     },
     {
       "base": true,
@@ -2658,18 +2690,15 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "lever",
+      "piece": null,
+      "leverId": "lever-n8"
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "lever",
+      "piece": null,
+      "leverId": "lever-o8"
     },
     {
       "base": true,
@@ -2814,8 +2843,9 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-close20"
     },
     {
       "base": true,
@@ -2834,18 +2864,21 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-double"
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-double"
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-double"
     },
     {
       "base": true,
@@ -3010,8 +3043,9 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "lever",
+      "piece": null,
+      "leverId": "lever-q6"
     },
     {
       "base": true,
@@ -3574,8 +3608,10 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-static-basement",
+      "gateStatic": true
     },
     {
       "base": true,
