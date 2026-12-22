@@ -14,7 +14,13 @@ import {
   cancelTileMove,
   teleportTileOccupant,
 } from "./tileOccupancy.js";
-import { parseKingdomCoordinate, formatKingdomCoordinate, getPairedDoorExit, AI_RESERVED_COORDINATES } from "./kingdomMapConfig.js";
+import { parseKingdomCoordinate, formatKingdomCoordinate, AI_RESERVED_COORDINATES } from "./kingdomMapConfig.js";
+
+function getBoardDoorExit(board, coordinate) {
+  const pair = board?.resources?.doorPairs?.find((entry) => entry.a === coordinate || entry.b === coordinate);
+  if (!pair) return null;
+  return pair.a === coordinate ? (pair.exitA ?? pair.b) : (pair.exitB ?? pair.a);
+}
 
 export const STATIONARY_MAP_PIECES = Object.freeze([
   // Bispo preto que guarda a passagem da chave.
@@ -111,7 +117,7 @@ function isDestinationAvailable(session, piece, coordinate) {
 
   const cell = session.board.getCell(coordinate);
   if (cell?.decor === "gateOpen") {
-    const exitCoordinate = getPairedDoorExit(coordinate, session.board.rows);
+    const exitCoordinate = getBoardDoorExit(session.board, coordinate);
     if (!exitCoordinate || AI_RESERVED_COORDINATES.includes(exitCoordinate) ||
         !session.board.isWalkable(exitCoordinate) ||
         session.board.isSquareOccupiedByPiece(exitCoordinate)) return false;
@@ -244,7 +250,7 @@ function finishMove(session, piece, move) {
 
   let finalCoordinate = move.destinationCoordinate;
   if (board.getCell(finalCoordinate)?.decor === "gateOpen") {
-    const exitCoordinate = getPairedDoorExit(finalCoordinate, board.rows);
+    const exitCoordinate = getBoardDoorExit(board, finalCoordinate);
     const exitPosition = exitCoordinate && board.getWorldPosition(exitCoordinate, move.destination.y);
     const exitKey = exitPosition && getTileKey(session.tileOccupancy, exitPosition);
     if (exitCoordinate && exitPosition && exitKey &&
