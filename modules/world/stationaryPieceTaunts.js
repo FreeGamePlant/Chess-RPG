@@ -23,12 +23,20 @@ const systems = new WeakSet();
 
 function getPlayerSquare(system) {
   const player = system.getPlayerModel?.();
-  if (!player?.position || !system.board?.group) return null;
-  system.board.group.updateWorldMatrix(true, false);
-  const local = system.board.group.worldToLocal(player.position.clone());
-  const column = Math.round(local.x / system.board.tileSize + (system.board.columns - 1) / 2);
-  const row = Math.round(local.z / system.board.tileSize + (system.board.rows - 1) / 2);
-  if (column < 0 || column >= system.board.columns || row < 0 || row >= system.board.rows) return null;
+  const board = system.board;
+  if (!player?.position || typeof player.getWorldPosition !== "function" ||
+      !board?.group || !board?.THREE?.Vector3 || !Number.isFinite(board.tileSize) ||
+      !Number.isInteger(board.columns) || !Number.isInteger(board.rows)) return null;
+
+  // model.position pode ser relativo ao pai do personagem. A posição precisa
+  // ser convertida para mundo antes de transformar para o espaço local do mapa.
+  player.updateWorldMatrix(true, false);
+  board.group.updateWorldMatrix(true, false);
+  const playerWorldPosition = player.getWorldPosition(new board.THREE.Vector3());
+  const local = board.group.worldToLocal(playerWorldPosition);
+  const column = Math.round(local.x / board.tileSize + (board.columns - 1) / 2);
+  const row = Math.round(local.z / board.tileSize + (board.rows - 1) / 2);
+  if (column < 0 || column >= board.columns || row < 0 || row >= board.rows) return null;
   return { column, row };
 }
 
