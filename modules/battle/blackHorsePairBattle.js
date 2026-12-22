@@ -70,11 +70,30 @@ function movesFor(pieces, id) {
     }
     return moves;
   }
+  // Makemake: até 3 casas verticalmente pela coluna e 1 na diagonal.
+  if (piece.type === PIECE_TYPES.MAGICIAN) {
+    for (const dr of [-1, 1]) {
+      for (let distance = 1; distance <= 3; distance += 1) {
+        const square = squareAt(file, rank + dr * distance);
+        if (!square || !isArenaSquare(square)) break;
+        const target = occupant(square);
+        if (target?.color === piece.color) break;
+        moves.push(square);
+        if (target) break;
+      }
+    }
+    for (const [dr, df] of DIAGONAL_DIRECTIONS) {
+      const square = squareAt(file + df, rank + dr);
+      if (!square || !isArenaSquare(square)) continue;
+      const target = occupant(square);
+      if (!target || target.color !== piece.color) moves.push(square);
+    }
+    return moves;
+  }
   const directions = piece.type === PIECE_TYPES.JESTER ? ALL_DIRECTIONS
-    : piece.type === PIECE_TYPES.MAGICIAN ? STRAIGHT_DIRECTIONS
-      : piece.type === PIECE_TYPES.BISHOP ? DIAGONAL_DIRECTIONS : [];
+    : piece.type === PIECE_TYPES.BISHOP ? DIAGONAL_DIRECTIONS : [];
   const maxDistance = piece.type === PIECE_TYPES.JESTER ? 3
-    : piece.type === PIECE_TYPES.MAGICIAN ? 2 : Math.max(FILES.length, RANKS.length);
+    : Math.max(FILES.length, RANKS.length);
   for (const [dr, df] of directions) {
     for (let distance = 1; distance <= maxDistance; distance += 1) {
       const square = squareAt(file + df * distance, rank + dr * distance);
