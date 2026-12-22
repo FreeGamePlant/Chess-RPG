@@ -194,7 +194,10 @@
     {
       "base": true,
       "decor": null,
-      "piece": null
+      "piece": {
+        "color": "w",
+        "type": "R"
+      }
     },
     {
       "base": true,
@@ -204,7 +207,10 @@
     {
       "base": true,
       "decor": null,
-      "piece": null
+      "piece": {
+        "color": "w",
+        "type": "R"
+      }
     },
     {
       "base": true,
@@ -514,7 +520,10 @@
     {
       "base": true,
       "decor": null,
-      "piece": null
+      "piece": {
+        "color": "w",
+        "type": "R"
+      }
     },
     {
       "base": true,
@@ -524,7 +533,10 @@
     {
       "base": true,
       "decor": null,
-      "piece": null
+      "piece": {
+        "color": "w",
+        "type": "R"
+      }
     },
     {
       "base": true,
@@ -1089,7 +1101,10 @@
     {
       "base": true,
       "decor": null,
-      "piece": null
+      "piece": {
+        "color": "w",
+        "type": "N"
+      }
     },
     {
       "base": true,
@@ -1314,7 +1329,23 @@
     {
       "base": true,
       "decor": null,
+      "piece": {
+        "color": "w",
+        "type": "B"
+      }
+    },
+    {
+      "base": true,
+      "decor": null,
       "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "w",
+        "type": "B"
+      }
     },
     {
       "base": true,
@@ -1334,17 +1365,10 @@
     {
       "base": true,
       "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
+      "piece": {
+        "color": "w",
+        "type": "B"
+      }
     },
     {
       "base": true,
@@ -2153,7 +2177,7 @@
     },
     {
       "base": true,
-      "decor": null,
+      "decor": "chest",
       "piece": null
     },
     {
@@ -2354,7 +2378,10 @@
     {
       "base": true,
       "decor": null,
-      "piece": null
+      "piece": {
+        "color": "b",
+        "type": "P"
+      }
     },
     {
       "base": true,
@@ -2514,11 +2541,14 @@
     {
       "base": true,
       "decor": null,
-      "piece": null
+      "piece": {
+        "color": "b",
+        "type": "P"
+      }
     },
     {
       "base": true,
-      "decor": null,
+      "decor": "chest",
       "piece": null
     },
     {
@@ -2674,7 +2704,10 @@
     {
       "base": true,
       "decor": null,
-      "piece": null
+      "piece": {
+        "color": "b",
+        "type": "R"
+      }
     },
     {
       "base": true,
@@ -2704,7 +2737,10 @@
     {
       "base": true,
       "decor": null,
-      "piece": null
+      "piece": {
+        "color": "w",
+        "type": "B"
+      }
     },
     {
       "base": true,
@@ -2959,12 +2995,18 @@
     {
       "base": true,
       "decor": null,
-      "piece": null
+      "piece": {
+        "color": "b",
+        "type": "P"
+      }
     },
     {
       "base": true,
       "decor": null,
-      "piece": null
+      "piece": {
+        "color": "b",
+        "type": "P"
+      }
     },
     {
       "base": true,
@@ -3019,291 +3061,6 @@
     {
       "base": true,
       "decor": "mountain",
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": "mountain",
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": "mountain",
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
       "piece": null
     },
     {
@@ -3404,6 +3161,210 @@
     {
       "base": true,
       "decor": null,
+      "piece": {
+        "color": "b",
+        "type": "P"
+      }
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "b",
+        "type": "P"
+      }
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "b",
+        "type": "P"
+      }
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": "mountain",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": "mountain",
       "piece": null
     },
     {
@@ -3650,6 +3611,99 @@
       "base": true,
       "decor": null,
       "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "w",
+        "type": "R"
+      }
     },
     {
       "base": true,
