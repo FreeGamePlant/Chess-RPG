@@ -206,7 +206,72 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
     return;
   }
 
-  if (type === "gateOpen" || type === "gateLocked" || type === "gateSegment") {
+  if (type === "gateSegment") {
+    const forward = getGateForwardDirection(coordinate, resources);
+    const gate = new THREE.Group();
+    gate.name = `ActTwoPortcullis-${coordinate}`;
+    gate.position.set(x, 0, z);
+    gate.rotation.y = Math.atan2(forward.x, forward.z);
+    gate.userData = {
+      coordinate, decorType: "gateSegment", blocking: true,
+      interactable: !cell?.gateStatic, locked: true,
+      gateId: cell?.gateId ?? null, gateStatic: Boolean(cell?.gateStatic),
+    };
+    group.add(gate);
+
+    const frameHeight = tileSize * 2.05;
+    const frameDepth = tileSize * 0.22;
+    const postWidth = tileSize * 0.12;
+    const postGeometry = new THREE.BoxGeometry(postWidth, frameHeight, frameDepth);
+    const railGeometry = new THREE.BoxGeometry(tileSize * 0.94, tileSize * 0.13, frameDepth);
+    for (const geometry of [postGeometry, railGeometry]) resources.geometries.add(geometry);
+    for (const offset of [-tileSize * 0.43, tileSize * 0.43]) {
+      const post = new THREE.Mesh(postGeometry, resources.materials.actTwoGateFrame);
+      post.position.set(offset, frameHeight / 2, 0);
+      post.castShadow = true;
+      post.receiveShadow = true;
+      post.userData = { coordinate, decorType: "gateSegment", blocking: true };
+      gate.add(post);
+    }
+    for (const height of [tileSize * 0.08, frameHeight - tileSize * 0.08]) {
+      const rail = new THREE.Mesh(railGeometry, resources.materials.actTwoGateFrame);
+      rail.position.set(0, height, 0);
+      rail.castShadow = true;
+      rail.receiveShadow = true;
+      rail.userData = { coordinate, decorType: "gateSegment", blocking: true };
+      gate.add(rail);
+    }
+
+    const barsGroup = new THREE.Group();
+    barsGroup.name = `ActTwoGateBars-${coordinate}`;
+    gate.userData.barsGroup = barsGroup;
+    gate.add(barsGroup);
+    const barGeometry = new THREE.BoxGeometry(tileSize * 0.065, tileSize * 1.72, tileSize * 0.1);
+    const crossbarGeometry = new THREE.BoxGeometry(tileSize * 0.9, tileSize * 0.095, tileSize * 0.12);
+    const runeGeometry = new THREE.OctahedronGeometry(tileSize * 0.105, 0);
+    for (const geometry of [barGeometry, crossbarGeometry, runeGeometry]) resources.geometries.add(geometry);
+    for (const offset of [-0.34, -0.17, 0, 0.17, 0.34]) {
+      const bar = new THREE.Mesh(barGeometry, resources.materials.actTwoGateIron);
+      bar.position.set(tileSize * offset, tileSize * 1.02, tileSize * 0.035);
+      bar.castShadow = true;
+      bar.userData = { coordinate, decorType: "gateSegment", blocking: true };
+      barsGroup.add(bar);
+    }
+    for (const height of [tileSize * 0.48, tileSize * 1.55]) {
+      const rail = new THREE.Mesh(crossbarGeometry, resources.materials.actTwoGateIron);
+      rail.position.set(0, height, tileSize * 0.035);
+      rail.castShadow = true;
+      rail.userData = { coordinate, decorType: "gateSegment", blocking: true };
+      barsGroup.add(rail);
+    }
+    const rune = new THREE.Mesh(runeGeometry, resources.materials.actTwoGateRune);
+    rune.position.set(0, tileSize * 1.02, tileSize * 0.12);
+    rune.userData = { coordinate, decorType: "gateSegment", blocking: true };
+    barsGroup.add(rune);
+    return;
+  }
+
+  if (type === "gateOpen" || type === "gateLocked") {
     const isLocked = type === "gateLocked" || type === "gateSegment";
     const isSegment = type === "gateSegment";
     const forward = getGateForwardDirection(coordinate, resources);
@@ -304,6 +369,53 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
     return;
   }
 
+  if (type === "lamp") {
+    const poleHeight = tileSize * 4.65;
+    const baseGeometry = new THREE.CylinderGeometry(tileSize * 0.16, tileSize * 0.22, tileSize * 0.16, 8);
+    const poleGeometry = new THREE.CylinderGeometry(tileSize * 0.035, tileSize * 0.055, poleHeight, 8);
+    const lanternGeometry = new THREE.BoxGeometry(tileSize * 0.34, tileSize * 0.42, tileSize * 0.34);
+    const capGeometry = new THREE.ConeGeometry(tileSize * 0.27, tileSize * 0.2, 4);
+    for (const geometry of [baseGeometry, poleGeometry, lanternGeometry, capGeometry]) resources.geometries.add(geometry);
+    add(baseGeometry, resources.materials.lampMetal, `LampBase-${coordinate}`, tileSize * 0.08);
+    add(poleGeometry, resources.materials.lampMetal, `LampPost-${coordinate}`, poleHeight / 2 + tileSize * 0.16);
+    add(lanternGeometry, resources.materials.lampGlow, `LampLantern-${coordinate}`, poleHeight + tileSize * 0.12);
+    add(capGeometry, resources.materials.lampMetal, `LampCap-${coordinate}`, poleHeight + tileSize * 0.43);
+    const light = new THREE.PointLight(0xffd58a, 15, tileSize * 7, 2);
+    light.name = `LampLight-${coordinate}`;
+    light.position.set(x, poleHeight + tileSize * 0.12, z);
+    light.castShadow = false;
+    light.userData = { coordinate, decorType: "lamp" };
+    group.add(light);
+    return;
+  }
+
+  if (type === "fog") {
+    if (!resources.localizedFogGeometry) {
+      const geometry = new THREE.PlaneGeometry(tileSize * 2.5, tileSize * 1.25);
+      geometry.setAttribute("fogOpacity", new THREE.Float32BufferAttribute([0.78, 0.78, 0.78, 0.78], 1));
+      resources.localizedFogGeometry = geometry;
+      resources.geometries.add(geometry);
+    }
+    const fog = new THREE.Group();
+    fog.name = `ActTwoFog-${coordinate}`;
+    fog.position.set(x, tileSize * 0.68, z);
+    fog.userData = { coordinate, decorType: "fog", blocking: true };
+    group.add(fog);
+    for (const [index, angle] of [0, Math.PI * 0.48].entries()) {
+      const wisp = new THREE.Mesh(resources.localizedFogGeometry, resources.materials.localizedFog);
+      wisp.name = `ActTwoFogWisp-${coordinate}-${index}`;
+      wisp.rotation.y = angle + ((coordinate.charCodeAt(0) % 5) - 2) * 0.08;
+      wisp.position.set(index ? tileSize * 0.12 : 0, index ? tileSize * 0.12 : 0, index ? -tileSize * 0.08 : 0);
+      wisp.castShadow = false;
+      wisp.receiveShadow = false;
+      wisp.frustumCulled = false;
+      wisp.renderOrder = 2;
+      wisp.userData = { coordinate, decorType: "fog" };
+      fog.add(wisp);
+    }
+    return;
+  }
+
   if (type === "chest") {
     const chest = new THREE.Group();
     chest.name = `TreasureChest-${coordinate}`;
@@ -387,6 +499,11 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       wineWall: material(THREE, 0x6b2038),
       gateStone: material(THREE, 0x756653),
       gateIron: material(THREE, 0x303943),
+      actTwoGateFrame: new THREE.MeshStandardMaterial({ color: 0x48565c, roughness: 0.72, metalness: 0.42 }),
+      actTwoGateIron: new THREE.MeshStandardMaterial({ color: 0x202d35, roughness: 0.48, metalness: 0.78 }),
+      actTwoGateRune: new THREE.MeshStandardMaterial({ color: 0x477b82, emissive: 0x174d5a, emissiveIntensity: 1.35, roughness: 0.35, metalness: 0.35 }),
+      lampMetal: new THREE.MeshStandardMaterial({ color: 0x39434a, roughness: 0.58, metalness: 0.7 }),
+      lampGlow: new THREE.MeshStandardMaterial({ color: 0xffe0a0, emissive: 0xffbd55, emissiveIntensity: 2.2, roughness: 0.3 }),
       keyhole: material(THREE, 0x161b22),
       gatePortal: new THREE.MeshBasicMaterial({
         color: 0x071b2d, transparent: true, opacity: 0.9,
@@ -494,6 +611,12 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
     },
   };
 
+  resources.materials.localizedFog = resources.materials.explorationFog.clone();
+  resources.materials.localizedFog.uniforms.fogColor.value.set(0xb8c5cf);
+  resources.materials.localizedFog.transparent = true;
+  resources.materials.localizedFog.depthWrite = false;
+  resources.materials.localizedFog.userData.preserveTransparency = true;
+
   const tileGeometry = new THREE.BoxGeometry(tileSize * 0.98, tileHeight, tileSize * 0.98);
   resources.geometries.add(tileGeometry);
   const centerColumn = (mapData.cols - 1) / 2;
@@ -522,7 +645,8 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       const decor = cell.decor ?? null;
       const isVoid = !cell.base && !decor;
       const visualDecor = isVoid ? "lake" : decor;
-      const tileMaterial = visualDecor === "lake" ? resources.materials.lake
+      const isWaterDecor = visualDecor === "lake" || visualDecor === "fog";
+      const tileMaterial = isWaterDecor ? resources.materials.lake
         : visualDecor === "mountain" ? resources.materials.mountainGround
         : visualDecor === "house" ? resources.materials.houseGround
         : visualDecor === "gateOpen" || visualDecor === "gateLocked" || visualDecor === "gateSegment" ? resources.materials.gateGround
@@ -531,7 +655,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         : (row + column) % 2 === 0 ? resources.materials.dark : resources.materials.light;
 
       {
-        const tile = addMesh(THREE, group, tileGeometry, tileMaterial, `MapCell-${coordinate}`, x, visualDecor === "lake" ? -tileHeight * 0.65 : tileHeight / 2, z, {
+        const tile = addMesh(THREE, group, tileGeometry, tileMaterial, `MapCell-${coordinate}`, x, isWaterDecor ? -tileHeight * 0.65 : tileHeight / 2, z, {
           coordinate, base: Boolean(cell.base), decorType: visualDecor,
           walkable: Boolean(cell.base && (!decor || decor === "lever")) || decor === "gateOpen",
           blocking: isVoid || (!cell.base && decor !== "gateOpen"),
@@ -772,9 +896,14 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
     if (!object.isMesh || !object.material) return;
     const mats = Array.isArray(object.material) ? object.material : [object.material];
     for (const mat of mats) {
-      mat.transparent = false;
+      if (mat.userData?.preserveTransparency) {
+        mat.transparent = true;
+        mat.depthWrite = false;
+      } else {
+        mat.transparent = false;
+        mat.depthWrite = true;
+      }
       mat.depthTest = true;
-      mat.depthWrite = true;
     }
     object.renderOrder = 0;
   });
@@ -932,6 +1061,8 @@ export function updateKingdomMapFog(map, deltaTime = 1 / 60) {
   const dt = Math.max(0, Math.min(Number(deltaTime) || 0, 0.1));
   const fogMaterial = map.resources.materials.explorationFog;
   if (fogMaterial?.uniforms?.uTime) fogMaterial.uniforms.uTime.value += dt;
+  const localizedFogMaterial = map.resources.materials.localizedFog;
+  if (localizedFogMaterial?.uniforms?.uTime) localizedFogMaterial.uniforms.uTime.value += dt;
 }
 
 export function disposeKingdomMap(map) {
