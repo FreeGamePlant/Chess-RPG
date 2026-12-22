@@ -24,7 +24,7 @@ import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate, formatKingdomCoordinate, KINGDOM_MAP_CONFIG } from "./modules/world/kingdomMapConfig.js";
 import { ACT_TWO_MAP_CONFIG } from "./modules/world/actTwoMapConfig.js?v=actTwoLayout02";
-import { createActTwoMechanismSystem, setActTwoMechanismBoard, getActTwoMechanismInteractables, interactWithActTwoMechanism, getActTwoMechanismSnapshot, restoreActTwoMechanismSnapshot } from "./modules/world/actTwoMechanismSystem.js?v=actThreeFinalGateRetry01";
+import { createActTwoMechanismSystem, setActTwoMechanismBoard, getActTwoMechanismInteractables, interactWithActTwoMechanism, getActTwoMechanismSnapshot, restoreActTwoMechanismSnapshot } from "./modules/world/actTwoMechanismSystem.js?v=actTwoLayout02";
 import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } from "./modules/world/tileOccupancy.js";
 import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js?v=knightLControlFix01";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
@@ -3415,7 +3415,7 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
   let targetMap = actMaps.get(targetAct);
   if (!targetMap && targetAct >= 2) {
     const mapPath = targetAct === 2
-      ? "./assets/maps/the-gloomy-fog-act-2.json?v=actTwoMap04"
+      ? "./assets/maps/the-gloomy-fog-act-2.json?v=actTwoMap05"
       : "./assets/maps/the-gloomy-fog-act-3.json?v=actThreeMap02";
     const response = await fetch(new URL(mapPath, import.meta.url));
     if (!response.ok) {
