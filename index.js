@@ -53,7 +53,7 @@ import {
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js?v=playerFirstRound01";
 import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=actTwoIrregularArenas01";
-import { ACT_TWO_BATTLE_ARENAS, createActTwoBattle, getActTwoBattleDefinition, getActTwoBattleDefinitionForCoordinate, getActTwoBattleLegalMoves, playActTwoBattleMove, playActTwoMakemakeAbility, chooseActTwoBotMove, updateActTwoBattleTimer, getActTwoBattleTimer, skipActTwoBattleTurn } from "./modules/battle/actTwoBattles.js?v=actTwoBattleSet01";
+import { createActTwoBattle, getActTwoBattleDefinition, getActTwoBattleDefinitionForCoordinate, getActTwoBattleLegalMoves, playActTwoBattleMove, playActTwoMakemakeAbility, chooseActTwoBotMove, updateActTwoBattleTimer, getActTwoBattleTimer, skipActTwoBattleTurn } from "./modules/battle/actTwoBattles.js?v=actTwoBattleSet01";
 import {
   createBlackRookChiefBattle, getBlackRookChiefBattleLegalMoves,
   playBlackRookChiefBattleMove, playBlackRookChiefMakemakeAbility,
@@ -5243,6 +5243,10 @@ function animate() {
         blackPawnBattleState = updateBlackHorsePairBattleTimer(blackPawnBattleState, now);
         blackPawnArenaView.update(blackPawnBattleState, getBlackHorsePairBattleTimer(blackPawnBattleState, now));
         if (blackPawnBattleState.result === "timeout") finishBlackHorsePairBattle("timeout");
+      } else if (activeBattleKind === "act-two") {
+        blackPawnBattleState = updateActTwoBattleTimer(blackPawnBattleState, now);
+        blackPawnArenaView.update(blackPawnBattleState, getActTwoBattleTimer(blackPawnBattleState, now));
+        if (blackPawnBattleState.result === "timeout") finishActTwoBattle("timeout");
       } else {
         blackPawnBattleState = updateBlackPawnBattleTimer(blackPawnBattleState, now);
         blackPawnArenaView.update(blackPawnBattleState, getBlackPawnBattleTimer(blackPawnBattleState, now));
@@ -5251,11 +5255,6 @@ function animate() {
     }
   }
 
-  if (blackPawnArenaView && activeBattleKind === "act-two" && blackPawnBattleState) {
-    blackPawnBattleState = updateActTwoBattleTimer(blackPawnBattleState, now);
-    blackPawnArenaView.update(blackPawnBattleState, getActTwoBattleTimer(blackPawnBattleState, now));
-    if (blackPawnBattleState.result === "timeout") finishActTwoBattle("timeout");
-  }
 
   if (blackPawnArenaView) cameraController.controls?.update();
   else updateWorldCamera(cameraController, deltaTime);
