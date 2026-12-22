@@ -2197,6 +2197,16 @@ async function startActTwoBattle(arenaId) {
     scene: world.scene, camera, renderer, viewport,
     title: definition.title,
     enemyTurnLabel: definition.enemyLabel,
+    battleCharacters: [
+      { id: "joker-pawn-battle", characterId: "joker-pawn" },
+      { id: "makemake-battle", characterId: "makemake" },
+      ...definition.mapPieces.map((piece) => ({
+        id: `act-two-enemy-${piece.coordinate}`,
+        characterId: piece.type === "knight" ? "horse" : piece.type,
+        primaryColor: piece.color === "black" ? 0x181818 : 0xe9e5dc,
+        accentColor: piece.color === "black" ? 0x050505 : 0xb8b0a2,
+      })),
+    ],
     tipsLines: [
       "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
       "1. Esta arena reproduz somente o recorte indicado do mapa do Ato 2.",
