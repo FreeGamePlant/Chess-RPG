@@ -73,6 +73,11 @@ const DIRECTIONS = Object.freeze([
   [1, 1], [1, -1], [-1, 1], [-1, -1],
 ]);
 
+const ACT_TWO_MOVING_COORDINATES = new Set(["y18", "|8", "y2"]);
+function isActTwoMap(board) { return board?.mapData?.mapId === "the-gloomy-fog-act-2"; }
+function isAllowedActTwoMover(piece) {
+  return ACT_TWO_MOVING_COORDINATES.has(piece?.coordinate ?? piece?.model?.userData?.coordinate);
+}
 function isStationaryMapPiece(piece) {
   return piece?.id === "map-piece-~7" || STATIONARY_MAP_PIECES.includes(piece?.coordinate);
 }
@@ -309,6 +314,11 @@ export function createAmbientPieceMovement(board, tileOccupancy, options = {}) {
     status: "active",
   };
   for (const piece of board.pieces) {
+    const actTwo = isActTwoMap(board);
+    if (actTwo && !isAllowedActTwoMover(piece)) continue;
+    if (actTwo && piece.type === "B" && isAllowedActTwoMover(piece) && piece.model?.userData) {
+      piece.model.userData.ambientMovementEnabled = true;
+    }
     const allied = piece.allegiance === "player" ||
       piece.model?.userData?.recruited === true ||
       session.isAllied?.(piece) === true;
@@ -384,6 +394,11 @@ export function updateAmbientPieceMovement(session, deltaTime, options = {}) {
   const dt = Math.min(deltaTime, 0.1);
   let activeMoves = 0;
   for (const piece of session.board.pieces) {
+    if (isActTwoMap(session.board) && !isAllowedActTwoMover(piece)) {
+      cancelAmbientMove(session, piece);
+      session.timers.delete(piece.id);
+      continue;
+    }
     // Aliados nunca recebem decisões da IA de patrulha. Se o recrutamento
     // acontecer durante um salto, a movimentação ambiente é cancelada aqui.
     if (isAlliedPiece(session, piece) || piece.ambientMovementFrozen ||
