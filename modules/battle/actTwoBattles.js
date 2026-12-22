@@ -1,5 +1,6 @@
 // Batalhas do Ato 2 — arenas recortadas pelo mapa original.
 import { PIECE_TYPES, PIECE_COLORS, createPiece, getPieceById, getActivePieces } from "../chess/pieces.js";
+import { getPseudoLegalMovesOnBoard } from "../chess/movement.js?arenaMovement01";
 import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=abilities11";
 import { createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, BATTLE_STATUS, skipBattleTurn } from "./battleSystem.js?v=playerFirstRound01";
 
@@ -276,71 +277,11 @@ function getOccupant(pieces, square) {
 
 function movesFor(battle, piece) {
   if (!piece || piece.status !== "active" || !piece.position) return [];
-  const files = [...battle.board.files];
-  const ranks = [...battle.board.ranks];
-  const file = files.indexOf(piece.position[0]);
-  const rank = ranks.indexOf(String(piece.position).slice(1));
-  if (file < 0 || rank < 0) return [];
-  const result = [];
-  const directions = {
-    rook: [[1,0],[-1,0],[0,1],[0,-1]],
-    bishop: [[1,1],[1,-1],[-1,1],[-1,-1]],
-    queen: [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],
-    king: [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],
-    jester: [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],
-  };
-
-  const occupant = (square) => getOccupant(battle.pieces, square);
-  const add = (targetFile, targetRank) => {
-    const square = files[targetFile] && ranks[targetRank] ? files[targetFile] + ranks[targetRank] : null;
-    if (!square || !isArenaSquare(battle, square)) return false;
-    if (occupant(square)?.color === piece.color) return false;
-    result.push(square);
-    return !occupant(square);
-  };
-  // Makemake: até três casas na mesma coluna e apenas uma casa na diagonal.
-  // Não possui deslocamento horizontal em linha.
-  if (piece.type === PIECE_TYPES.MAGICIAN) {
-    for (const dr of [-1, 1]) {
-      for (let distance = 1; distance <= 3; distance += 1) {
-        if (!add(file, rank + dr * distance)) break;
-      }
-    }
-    for (const [df, dr] of [[1,1],[1,-1],[-1,1],[-1,-1]]) {
-      add(file + df, rank + dr);
-    }
-    return result;
-  }
-  if (piece.type === PIECE_TYPES.KNIGHT) {
-    for (const [df, dr] of [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]]) add(file + df, rank + dr);
-    return result;
-  }
-  if (piece.type === PIECE_TYPES.PAWN || piece.type === PIECE_TYPES.JOKER_PAWN) {
-    const direction = piece.attributes?.movementDirection ?? (piece.color === PIECE_COLORS.WHITE ? 1 : -1);
-    const forwardFile = files[file];
-    const forwardRank = rank + direction;
-    const forward = forwardFile && ranks[forwardRank] ? forwardFile + ranks[forwardRank] : null;
-    if (forward && isArenaSquare(battle, forward) && !occupant(forward)) result.push(forward);
-    for (const df of [-1,1]) {
-      const targetFile = file + df;
-      const targetRank = rank + direction;
-      const square = files[targetFile] && ranks[targetRank] ? files[targetFile] + ranks[targetRank] : null;
-      if (square && isArenaSquare(battle, square) && occupant(square)?.color !== undefined &&
-          occupant(square).color !== piece.color) result.push(square);
-    }
-    return result;
-  }
-  const rays = directions[piece.type] ?? [];
-  // Joker Pawn conserva o movimento Jester de até três casas em oito direções.
-  const maxDistance = piece.type === "king" ? 1
-    : piece.type === "jester" ? 3
-      : Math.max(files.length, ranks.length);
-  for (const [df, dr] of rays) {
-    for (let distance = 1; distance <= maxDistance; distance += 1) {
-      if (!add(file + df * distance, rank + dr * distance)) break;
-    }
-  }
-  return result;
+  return getPseudoLegalMovesOnBoard(battle.pieces, piece.id, {
+    files: battle.board.files,
+    ranks: battle.board.ranks,
+    isSquareAllowed: (square) => isArenaSquare(battle, square),
+  });
 }
 
 function isThreatened(battle, target, position = target.position) {
