@@ -371,8 +371,11 @@ export function getActTwoBattleDefinition(arenaId) {
   return ARENAS_BY_ID.get(arenaId) ?? null;
 }
 
-export function getActTwoBattleDefinitionForCoordinate(coordinate) {
-  return ACT_TWO_BATTLE_ARENAS.find((arena) => arena.mapPieces.some((piece) => piece.coordinate === coordinate)) ?? null;
+export function getActTwoBattleDefinitionForCoordinate(coordinate, pieceId = "") {
+  const stableId = String(pieceId ?? "");
+  return ACT_TWO_BATTLE_ARENAS.find((arena) => arena.mapPieces.some((piece) =>
+    piece.coordinate === coordinate || (stableId && stableId === `map-piece-${piece.coordinate}`)
+  )) ?? null;
 }
 
 export function createActTwoBattle({ arenaId, mapData, makemakeAura = null, now } = {}) {
