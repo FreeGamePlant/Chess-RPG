@@ -525,7 +525,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       const tileMaterial = visualDecor === "lake" ? resources.materials.lake
         : visualDecor === "mountain" ? resources.materials.mountainGround
         : visualDecor === "house" ? resources.materials.houseGround
-        : visualDecor === "gateOpen" || visualDecor === "gateLocked" ? resources.materials.gateGround
+        : visualDecor === "gateOpen" || visualDecor === "gateLocked" || visualDecor === "gateSegment" ? resources.materials.gateGround
       : visualDecor === "wineWall" ? resources.materials.gateGround
         : visualDecor === "chest" ? resources.materials.ground
         : (row + column) % 2 === 0 ? resources.materials.dark : resources.materials.light;
@@ -545,7 +545,6 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       }
       for (const extraDecor of cell.extraDecor ?? []) {
         buildDecoration(THREE, group, extraDecor, x, z, tileSize, coordinate, resources, cell);
-      }
       }
       if (cell.piece) {
         const characterId = CHARACTER_BY_TYPE[cell.piece.type];
