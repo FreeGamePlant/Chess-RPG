@@ -16,7 +16,7 @@ import {
 import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
-import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=actTwoVisualCorrection04";
+import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=actTwoVisualCorrection05";
 import { createWorldController, clearWorldInput, pressWorldKey, releaseWorldKey, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=openGateTraversal08";
 import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece, freezeAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=actTwoStationaryMovement02";
