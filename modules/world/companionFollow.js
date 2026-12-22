@@ -322,7 +322,7 @@ function isBlocked(session, square) {
   if (AI_RESERVED_COORDINATES.includes(coordinate)) return true;
   if (typeof session.board.isWalkable === "function" && !session.board.isWalkable(coordinate)) return true;
   const cell = session.board.getCell?.(coordinate);
-  if (cell?.decor === "gateOpen") {
+  if (cell?.decor === "gateOpen" && getPairedDoorExit(coordinate, session.board.rows)) {
     const exitCoordinate = getPairedDoorExit(coordinate, session.board.rows);
     const exitCell = exitCoordinate && session.board.getCell?.(exitCoordinate);
     const exitPosition = exitCoordinate && session.board.getWorldPosition?.(exitCoordinate);
@@ -677,7 +677,7 @@ export function updateCompanionFollower(session, deltaTime) {
     );
     const enteredCell = board.getCell?.(enteredCoordinate);
     let finalCoordinate = enteredCoordinate;
-    if (enteredCell?.decor === "gateOpen") {
+    if (enteredCell?.decor === "gateOpen" && getPairedDoorExit(enteredCoordinate, board.rows)) {
       const exitCoordinate = getPairedDoorExit(enteredCoordinate, board.rows);
       const exitCell = exitCoordinate && board.getCell?.(exitCoordinate);
       const exitPosition = exitCoordinate && board.getWorldPosition?.(exitCoordinate);
