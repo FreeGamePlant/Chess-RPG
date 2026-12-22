@@ -3396,7 +3396,7 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
   if (!targetMap && targetAct >= 2) {
     const mapPath = targetAct === 2
       ? "./assets/maps/the-gloomy-fog-act-2.json?v=actTwoMap04"
-      : "./assets/maps/the-gloomy-fog-act-3.json?v=actThreeMap01";
+      : "./assets/maps/the-gloomy-fog-act-3.json?v=actThreeMap02";
     const response = await fetch(new URL(mapPath, import.meta.url));
     if (!response.ok) {
       throw new Error(targetAct === 3
