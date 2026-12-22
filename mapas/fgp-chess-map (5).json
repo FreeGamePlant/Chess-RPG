@@ -170,8 +170,8 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": true,
@@ -397,8 +397,8 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": true,
@@ -627,8 +627,8 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": true,
@@ -784,8 +784,8 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
@@ -812,8 +812,8 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": true,
@@ -854,29 +854,29 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
@@ -889,22 +889,22 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": true,
@@ -1008,8 +1008,8 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": true,
@@ -2567,29 +2567,29 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
@@ -2616,8 +2616,8 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
@@ -2704,7 +2704,7 @@
       "attackColor": null
     },
     {
-      "base": false,
+      "base": true,
       "decor": "fog",
       "piece": null,
       "attack": false,
@@ -2840,8 +2840,8 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
@@ -3064,8 +3064,43 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": true,
+      "attackColor": "#eb2d37"
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": true,
+      "attackColor": "#eb2d37"
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": true,
+      "attackColor": "#eb2d37"
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": true,
+      "attackColor": "#eb2d37"
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
@@ -3075,22 +3110,8 @@
       "attackColor": null
     },
     {
-      "base": false,
-      "decor": "lake",
-      "piece": null,
-      "attack": false,
-      "attackColor": null
-    },
-    {
-      "base": false,
-      "decor": "lake",
-      "piece": null,
-      "attack": false,
-      "attackColor": null
-    },
-    {
-      "base": false,
-      "decor": "lake",
+      "base": true,
+      "decor": null,
       "piece": null,
       "attack": false,
       "attackColor": null
@@ -3117,27 +3138,6 @@
       "attackColor": null
     },
     {
-      "base": false,
-      "decor": "lake",
-      "piece": null,
-      "attack": false,
-      "attackColor": null
-    },
-    {
-      "base": false,
-      "decor": "lake",
-      "piece": null,
-      "attack": false,
-      "attackColor": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null,
-      "attack": false,
-      "attackColor": null
-    },
-    {
       "base": true,
       "decor": null,
       "piece": null,
@@ -3152,7 +3152,7 @@
       "attackColor": null
     },
     {
-      "base": false,
+      "base": true,
       "decor": "lake",
       "piece": null,
       "attack": false,
@@ -3288,15 +3288,15 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": true,
@@ -3466,29 +3466,29 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": true,
@@ -3723,8 +3723,8 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
@@ -3757,15 +3757,15 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": true,
@@ -3959,8 +3959,8 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
@@ -3987,43 +3987,43 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
@@ -4162,29 +4162,29 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": true,
@@ -4217,8 +4217,8 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
@@ -4506,6 +4506,41 @@
       "base": false,
       "decor": "lake",
       "piece": null,
+      "attack": true,
+      "attackColor": "#eb2d37"
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": true,
+      "attackColor": "#eb2d37"
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": true,
+      "attackColor": "#eb2d37"
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
       "attack": false,
       "attackColor": null
     },
@@ -4524,41 +4559,6 @@
       "attackColor": null
     },
     {
-      "base": false,
-      "decor": "lake",
-      "piece": null,
-      "attack": false,
-      "attackColor": null
-    },
-    {
-      "base": false,
-      "decor": "lake",
-      "piece": null,
-      "attack": false,
-      "attackColor": null
-    },
-    {
-      "base": false,
-      "decor": "lake",
-      "piece": null,
-      "attack": false,
-      "attackColor": null
-    },
-    {
-      "base": false,
-      "decor": "lake",
-      "piece": null,
-      "attack": false,
-      "attackColor": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null,
-      "attack": false,
-      "attackColor": null
-    },
-    {
       "base": true,
       "decor": null,
       "piece": null,
@@ -4702,8 +4702,8 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": true,
@@ -4737,8 +4737,8 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
@@ -4751,8 +4751,8 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
@@ -4926,8 +4926,8 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": true,
@@ -4961,36 +4961,36 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": false,
@@ -5150,8 +5150,8 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": true,
@@ -5377,8 +5377,8 @@
       "base": false,
       "decor": "lake",
       "piece": null,
-      "attack": false,
-      "attackColor": null
+      "attack": true,
+      "attackColor": "#eb2d37"
     },
     {
       "base": true,
