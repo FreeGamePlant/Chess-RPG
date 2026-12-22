@@ -76,8 +76,9 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
     });
 
   if (type === "wineWall") {
-    // Mesma altura do vão dos portões trancados.
-    const wallHeight = tileSize * 2.34;
+    // No Ato 2, as paredes acompanham a altura das grades (2.05x).
+    // No Ato 1, preservam a altura dos portões trancados de pedra (2.34x).
+    const wallHeight = tileSize * (resources.mapData?.mapId === "the-gloomy-fog-act-2" ? 2.05 : 2.34);
     const geometry = new THREE.BoxGeometry(tileSize * 1.04, wallHeight, tileSize * 1.04);
     resources.geometries.add(geometry);
     add(geometry, resources.materials.wineWall, `BurgundyWall-${coordinate}`, wallHeight / 2, { blocking: true, wall: true });
