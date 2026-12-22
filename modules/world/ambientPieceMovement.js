@@ -322,6 +322,22 @@ export function createAmbientPieceMovement(board, tileOccupancy, options = {}) {
   return session;
 }
 
+/** Congela uma peça no mapa sem convertê-la em aliada (ex.: rendição por xeque-mate). */
+export function freezeAmbientMovementForPiece(session, pieceId) {
+  if (!session || !sessions.has(session) || session.status !== "active") return false;
+  const piece = session.board.pieces.find((entry) => entry.id === pieceId);
+  if (!piece) return false;
+  cancelAmbientMove(session, piece);
+  session.timers.delete(piece.id);
+  piece.ambientMovementFrozen = true;
+  if (piece.model?.userData) {
+    piece.model.userData.ambientMovementFrozen = true;
+    piece.model.userData.ambientMovementEnabled = false;
+    piece.model.userData.ambientMoving = false;
+  }
+  return true;
+}
+
 /** Interrompe imediatamente a patrulha de uma peça que entrou para o grupo. */
 export function stopAmbientMovementForPiece(session, pieceId) {
   if (!session || !sessions.has(session) || session.status !== "active") return false;
@@ -370,7 +386,8 @@ export function updateAmbientPieceMovement(session, deltaTime, options = {}) {
   for (const piece of session.board.pieces) {
     // Aliados nunca recebem decisões da IA de patrulha. Se o recrutamento
     // acontecer durante um salto, a movimentação ambiente é cancelada aqui.
-    if (isAlliedPiece(session, piece)) {
+    if (isAlliedPiece(session, piece) || piece.ambientMovementFrozen ||
+        piece.model?.userData?.ambientMovementFrozen === true) {
       cancelAmbientMove(session, piece);
       session.timers.delete(piece.id);
       continue;
