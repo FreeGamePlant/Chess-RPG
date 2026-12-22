@@ -288,6 +288,113 @@ export function getPseudoLegalMoves(pieces, pieceId) {
   return [...new Set(destinations)];
 }
 
+
+/**
+ * Gera movimentos para arenas com coordenadas próprias, reutilizando as mesmas
+ * regras de cada tipo de peça. isSquareAllowed aplica limites e obstáculos
+ * específicos da arena sem duplicar a lógica de movimentação.
+ */
+export function getPseudoLegalMovesOnBoard(
+  pieces,
+  pieceId,
+  { files = FILES, ranks = RANKS, isSquareAllowed = () => true } = {}
+) {
+  if (!Array.isArray(pieces)) throw new TypeError("A lista de peças precisa ser um array.");
+  const piece = pieces.find((entry) => entry.id === pieceId);
+  if (!piece || piece.status !== "active" || typeof piece.position !== "string") return [];
+
+  const fileList = Array.from(files, (value) => String(value));
+  const rankList = Array.from(ranks, (value) => String(value));
+  const file = fileList.indexOf(piece.position[0]);
+  const rank = rankList.indexOf(piece.position.slice(1));
+  if (file < 0 || rank < 0) return [];
+
+  const occupied = (square) => pieces.find(
+    (entry) => entry.status === "active" && entry.position === square
+  ) ?? null;
+  const squareAt = (targetFile, targetRank) =>
+    fileList[targetFile] !== undefined && rankList[targetRank] !== undefined
+      ? fileList[targetFile] + rankList[targetRank]
+      : null;
+  const allowed = (square) => Boolean(square) && isSquareAllowed(square);
+  const destinations = [];
+  const addStep = (df, dr) => {
+    const square = squareAt(file + df, rank + dr);
+    if (!allowed(square)) return;
+    const target = occupied(square);
+    if (!target || target.color !== piece.color) destinations.push(square);
+  };
+  const slide = (directions, maxDistance = Infinity) => {
+    for (const [df, dr] of directions) {
+      for (let distance = 1; distance <= maxDistance; distance += 1) {
+        const square = squareAt(file + df * distance, rank + dr * distance);
+        if (!allowed(square)) break;
+        const target = occupied(square);
+        if (target?.color === piece.color) break;
+        destinations.push(square);
+        if (target) break;
+      }
+    }
+  };
+
+  const straight = [[1,0],[-1,0],[0,1],[0,-1]];
+  const diagonal = [[1,1],[1,-1],[-1,1],[-1,-1]];
+  const allDirections = [...straight, ...diagonal];
+
+  switch (piece.type) {
+    case PIECE_TYPES.PAWN:
+    case PIECE_TYPES.JOKER_PAWN: {
+      const direction = piece.attributes?.movementDirection === 1 ||
+        piece.attributes?.movementDirection === -1
+        ? piece.attributes.movementDirection
+        : piece.color === PIECE_COLORS.WHITE ? 1 : -1;
+      const forward = squareAt(file, rank + direction);
+      if (allowed(forward) && !occupied(forward)) destinations.push(forward);
+      for (const df of [-1, 1]) {
+        const targetSquare = squareAt(file + df, rank + direction);
+        const target = targetSquare && allowed(targetSquare) ? occupied(targetSquare) : null;
+        if (target && target.color !== piece.color) destinations.push(targetSquare);
+      }
+      break;
+    }
+    case PIECE_TYPES.KNIGHT:
+      for (const [df, dr] of [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]]) {
+        addStep(df, dr);
+      }
+      break;
+    case PIECE_TYPES.BISHOP:
+      slide(diagonal);
+      break;
+    case PIECE_TYPES.ROOK:
+      slide(straight);
+      break;
+    case PIECE_TYPES.QUEEN:
+      slide(allDirections);
+      break;
+    case PIECE_TYPES.KING:
+    case PIECE_TYPES.JOKER:
+    case PIECE_TYPES.WIZARD:
+      for (const [df, dr] of allDirections) addStep(df, dr);
+      break;
+    case PIECE_TYPES.CARDINAL:
+      slide(diagonal);
+      addStep(-1, 0);
+      addStep(1, 0);
+      break;
+    case PIECE_TYPES.JESTER:
+      slide(allDirections, 3);
+      break;
+    case PIECE_TYPES.MAGICIAN:
+      slide([[0,1],[0,-1]], 3);
+      slide(diagonal, 1);
+      break;
+    default:
+      return [];
+  }
+
+  return [...new Set(destinations)];
+}
+
 // Verifica se um destino está entre os movimentos pseudo-legais da peça.
 export function canMoveTo(pieces, pieceId, destination) {
   if (!isValidPosition(destination)) {
