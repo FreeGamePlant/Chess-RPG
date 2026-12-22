@@ -391,7 +391,6 @@ export function createMenuSystem(options = {}) {
       case "start-act-3": {
         const act = Number(button.dataset.action.slice(-1));
         system.developmentActMenuOpen = false;
-        startExploration();
         system.options.onStartAct?.(act);
         break;
       }
