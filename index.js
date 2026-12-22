@@ -1936,6 +1936,15 @@ function createInterface() {
     onSettingsChange: (settings) => applyGameSettings(settings),
     onSaveCampaign: () => saveCurrentCampaign(notifications),
     onLoadCampaign: () => loadCurrentCampaign(notifications),
+    onStartAct: async (act) => {
+      try {
+        await activateActMap(act, { showIntro: true });
+        showLootNotification(`Modo de desenvolvimento: Ato ${act} iniciado diretamente.`, "success");
+      } catch (error) {
+        setGameState(GAME_STATES.MAIN_MENU);
+        showLootNotification(`Não foi possível iniciar o Ato ${act}: ${error.message}`, "error");
+      }
+    },
   });
   if (worldStatusDisplay) {
     worldStatusDisplay.onOpenMenu = () => openPauseMenu(menus);
