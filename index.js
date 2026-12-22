@@ -141,7 +141,13 @@ let board;
 let worldPieces;
 const PHASE_NAME = "THE GLOOMY FOG!";
 // Portão final de cada ato intermediário: destrancá-lo inicia o próximo ato.
-const ACT_FINAL_DOOR_COORDINATES = Object.freeze({ 1: "~6" });
+const ACT_FINAL_DOOR_COORDINATES = Object.freeze({ 1: "~6", 2: "|21" });
+const ACT_THREE_MAP_CONFIG = Object.freeze({
+  id: "the-gloomy-fog-act-3",
+  chests: Object.freeze({}),
+  lockedDoors: Object.freeze({}),
+  groundCoins: Object.freeze([]),
+});
 let actTransitionPending = false;
 let phaseProgression = { phase: PHASE_NAME, act: 1 };
 let actMaps = new Map();
@@ -1200,6 +1206,13 @@ async function createScene() {
         refreshWorldStatusCharacterPanel(worldStatusDisplay);
         refreshGlobalGCC();
         if (mechanismInteraction.success) saveCurrentCampaign(interfaceUI?.notifications);
+        const finalDoor = ACT_FINAL_DOOR_COORDINATES[phaseProgression.act];
+        if (
+          target.userData?.coordinate === finalDoor &&
+          (mechanismInteraction.opened || board.getCell(finalDoor)?.decor === "gateOpen")
+        ) {
+          scheduleNextActTransition();
+        }
         return;
       }
       const lootInteraction = interactWithChestLoot(chestLootSystem, target, actor);
@@ -1208,30 +1221,9 @@ async function createScene() {
         const finalDoor = ACT_FINAL_DOOR_COORDINATES[phaseProgression.act];
         if (
           target.userData?.coordinate === finalDoor &&
-          (lootInteraction.opened || board.getCell(finalDoor)?.decor === "gateOpen") &&
-          !actTransitionPending
+          (lootInteraction.opened || board.getCell(finalDoor)?.decor === "gateOpen")
         ) {
-          const nextAct = phaseProgression.act + 1;
-          actTransitionPending = true;
-          setWorldControlsEnabled(explorationController, false);
-          showLootNotification(`Portão final aberto! Preparando o Ato ${nextAct}...`, "success");
-          globalThis.setTimeout(async () => {
-            try {
-              await activateActMap(nextAct, { showIntro: true });
-              saveCurrentCampaign(interfaceUI?.notifications);
-              showLootNotification(`ATO ${nextAct} INICIADO! A aventura continua...`, "success");
-            } catch (error) {
-              showLootNotification(
-                `O portão foi aberto, mas o próximo ato não pôde ser carregado: ${error.message}`,
-                "error"
-              );
-              if (explorationSession?.status === "active" && !getGameState().isPaused) {
-                setWorldControlsEnabled(explorationController, true);
-              }
-            } finally {
-              actTransitionPending = false;
-            }
-          }, 1250);
+          scheduleNextActTransition();
         }
         return lootInteraction;
       }
@@ -3398,15 +3390,21 @@ function applyGameSettings(settings = {}) {
 }
 
 async function activateActMap(act, { showIntro = false, partyPositions = null } = {}) {
-  const targetAct = Number(act) === 2 ? 2 : 1;
+  const requestedAct = Number(act);
+  const targetAct = requestedAct === 3 ? 3 : requestedAct === 2 ? 2 : 1;
   let targetMap = actMaps.get(targetAct);
-  if (!targetMap && targetAct === 2) {
-    const response = await fetch(new URL(
-      "./assets/maps/the-gloomy-fog-act-2.json?v=actTwoMap03",
-      import.meta.url
-    ));
-    if (!response.ok) throw new Error("Não foi possível carregar o mapa temporário do Ato 2.");
+  if (!targetMap && targetAct >= 2) {
+    const mapPath = targetAct === 2
+      ? "./assets/maps/the-gloomy-fog-act-2.json?v=actTwoMap04"
+      : "./assets/maps/the-gloomy-fog-act-3.json?v=actThreeMap01";
+    const response = await fetch(new URL(mapPath, import.meta.url));
+    if (!response.ok) {
+      throw new Error(targetAct === 3
+        ? "O Ato 3 foi desbloqueado, mas seu mapa ainda não foi adicionado ao projeto (assets/maps/the-gloomy-fog-act-3.json)."
+        : "Não foi possível carregar o mapa do Ato 2.");
+    }
     const mapData = await response.json();
+    mapData.mapId = mapData.mapId ?? (targetAct === 2 ? ACT_TWO_MAP_CONFIG.id : ACT_THREE_MAP_CONFIG.id);
     targetMap = createKingdomMap(THREE, world, mapData, {
       tileSize: board.tileSize,
       tileHeight: board.tileHeight,
@@ -3414,7 +3412,7 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
       doorPairs: [],
       lockedDoors: {},
     });
-    actMaps.set(2, targetMap);
+    actMaps.set(targetAct, targetMap);
   }
   if (!targetMap || targetMap.status !== "active") {
     throw new Error("O mapa solicitado não está disponível.");
@@ -3435,7 +3433,7 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
     act: targetAct,
   };
 
-  if (targetAct === 2) {
+  if (targetAct >= 2) {
     const party = getPartyMembers();
     const activeIndex = party.findIndex((member) => member.model === activeCharacterModel);
     if (activeIndex > 0) party.unshift(...party.splice(activeIndex, 1));
@@ -3532,7 +3530,8 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
   if (chestLootSystem) configureChestLootMap(
     chestLootSystem,
     targetMap,
-    targetAct === 2 ? ACT_TWO_MAP_CONFIG : KINGDOM_MAP_CONFIG
+    targetAct === 2 ? ACT_TWO_MAP_CONFIG
+      : targetAct === 3 ? ACT_THREE_MAP_CONFIG : KINGDOM_MAP_CONFIG
   );
   if (actTwoMechanismSystem) setActTwoMechanismBoard(actTwoMechanismSystem, targetMap);
   if (worldPieces) {
@@ -3554,6 +3553,36 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
   refreshExplorationMoveMarkers();
   if (showIntro) showPhaseIntro(phaseProgression.phase, phaseProgression.act);
   return targetMap;
+}
+
+function scheduleNextActTransition() {
+  if (actTransitionPending) return false;
+  const nextAct = phaseProgression.act + 1;
+  if (nextAct > 3) {
+    showLootNotification("A campanha já chegou ao último ato configurado.", "info");
+    return false;
+  }
+  actTransitionPending = true;
+  setWorldControlsEnabled(explorationController, false);
+  showLootNotification(`Portão final aberto! Preparando o Ato ${nextAct}...`, "success");
+  globalThis.setTimeout(async () => {
+    try {
+      await activateActMap(nextAct, { showIntro: true });
+      saveCurrentCampaign(interfaceUI?.notifications);
+      showLootNotification(`ATO ${nextAct} INICIADO! A aventura continua...`, "success");
+    } catch (error) {
+      showLootNotification(
+        `O portão foi aberto, mas o próximo ato não pôde ser carregado: ${error.message}`,
+        "error"
+      );
+      if (explorationSession?.status === "active" && !getGameState().isPaused) {
+        setWorldControlsEnabled(explorationController, true);
+      }
+    } finally {
+      actTransitionPending = false;
+    }
+  }, 1250);
+  return true;
 }
 
 function finishBlackRookChiefBattle(result) {
@@ -5653,10 +5682,11 @@ async function loadCurrentCampaign(notifications) {
     blackPawnBStoryState = createBlackPawnBStoryState(data.story?.blackPawnB ?? {});
     blackHorseStoryState = createBlackHorseStoryState(data.story?.blackHorses ?? {});
     blackRookChiefStoryState = createBlackRookChiefStoryState(data.story?.blackRookChief ?? {});
+    const savedAct = Number(data.phaseProgression?.act);
     phaseProgression = {
       phase: typeof data.phaseProgression?.phase === "string" && data.phaseProgression.phase.trim()
         ? data.phaseProgression.phase.trim() : PHASE_NAME,
-      act: Number(data.phaseProgression?.act) === 2 ? 2 : 1,
+      act: savedAct === 3 ? 3 : savedAct === 2 ? 2 : 1,
     };
     actTwoRecruitmentState = {
       whiteBishop: {
@@ -5750,7 +5780,7 @@ async function loadCurrentCampaign(notifications) {
         data.actTwo?.mechanisms ||
         (Array.isArray(data.actTwo?.battleProgress) && data.actTwo.battleProgress.length)
       );
-      if ((actTwoItems.length || hasActTwoProgress || phaseProgression.act === 2) && !actMaps.has(2)) {
+      if ((actTwoItems.length || hasActTwoProgress || phaseProgression.act >= 2) && !actMaps.has(2)) {
         const savedAct = phaseProgression.act;
         const currentPartyPositions = Object.fromEntries(
           getPartyMembers().map((member) => [member.id, captureCharacterTransform(member.model)])
