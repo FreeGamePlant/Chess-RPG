@@ -42,7 +42,7 @@ function animateLever(system, lever, activated, instant = false) {
   if (lever?.userData) lever.userData.activated = activated;
 }
 
-function openGroup(system, gateId) {
+function openGroup(system, gateId, soundEvent = "gateOpen") {
   const definition = ACT_TWO_GATE_GROUPS[gateId];
   if (!definition) return false;
   const cellsReady = definition.coordinates.every((coordinate) => {
@@ -53,9 +53,10 @@ function openGroup(system, gateId) {
   for (const coordinate of definition.coordinates) {
     const cell = system.board.getCell(coordinate);
     if (cell?.decor === "gateOpen") continue;
-    if (!system.board.openGateSegment?.(coordinate)) return false;
+    if (!system.board.openGateSegment?.(coordinate, { silent: true })) return false;
   }
   system.openGates.add(gateId);
+  system.playSound?.(soundEvent);
   return true;
 }
 
@@ -70,13 +71,13 @@ function tryOpenLeverGate(system, gateId) {
   return openGroup(system, gateId);
 }
 
-export function createActTwoMechanismSystem({ board, inventories, catalog, getActiveCharacterId, getActiveCharacter, notify }) {
+export function createActTwoMechanismSystem({ board, inventories, catalog, getActiveCharacterId, getActiveCharacter, notify, playSound = null }) {
   if (!board?.group || !inventories || !catalog || typeof getActiveCharacterId !== "function" ||
       typeof getActiveCharacter !== "function") {
     throw new TypeError("Configuração do sistema de mecanismos do Ato 2 inválida.");
   }
   const system = {
-    board, inventories, catalog, getActiveCharacterId, getActiveCharacter, notify,
+    board, inventories, catalog, getActiveCharacterId, getActiveCharacter, notify, playSound,
     activatedLevers: new Set(), openGates: new Set(), status: "active",
   };
   activeSystems.add(system);
@@ -164,7 +165,7 @@ export function interactWithActTwoMechanism(system, target, actorOverride = null
     }
     const removed = removeInventoryItem(system.inventories, characterId, system.catalog, definition.requiredItem, 1);
     if (!removed.complete) return { handled: true, success: false, reason: "key-removal-failed" };
-    const opened = openGroup(system, gateId);
+    const opened = openGroup(system, gateId, "gateUnlock");
     if (!opened) {
       addInventoryItem(system.inventories, characterId, system.catalog, definition.requiredItem, 1);
       return { handled: true, success: false, reason: "gate-open-failed" };
