@@ -2,7 +2,7 @@
 // Reproduz efeitos procedurais para acontecimentos comuns do jogo.
 // Não depende de MP3/OGG externos: os tons são sintetizados pela Web Audio API.
 
-import { GAME_AUDIO_PRESETS } from "./audioPresets.js";
+import { GAME_AUDIO_PRESETS } from "./audioPresets.js?v=gateSounds01";
 
 export const GAME_AUDIO_EVENTS = Object.freeze({
   MENU_CLICK: "menuClick",
@@ -15,6 +15,9 @@ export const GAME_AUDIO_EVENTS = Object.freeze({
   PIECE_MOVE: "pieceMove",
   MAP_PIECE_HOP: "mapPieceHop",
   MAP_ROOK_SLIDE: "mapRookSlide",
+  GATE_OPEN: "gateOpen",
+  GATE_UNLOCK: "gateUnlock",
+  LEVER_ACTIVATE: "leverActivate",
   CAPTURE: "capture",
   CHECK: "check",
   CHECKMATE: "checkmate",
