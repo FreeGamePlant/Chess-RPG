@@ -288,8 +288,21 @@ function movesFor(battle, piece) {
     queen: [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],
     king: [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],
     jester: [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],
-    magician: [[1,0],[-1,0],[0,1],[0,-1]],
   };
+
+  // Makemake: até três casas na mesma coluna e apenas uma casa na diagonal.
+  // Não possui deslocamento horizontal em linha.
+  if (piece.type === PIECE_TYPES.MAGICIAN) {
+    for (const dr of [-1, 1]) {
+      for (let distance = 1; distance <= 3; distance += 1) {
+        if (!add(file, rank + dr * distance)) break;
+      }
+    }
+    for (const [df, dr] of [[1,1],[1,-1],[-1,1],[-1,-1]]) {
+      add(file + df, rank + dr);
+    }
+    return result;
+  }
   const occupant = (square) => getOccupant(battle.pieces, square);
   const add = (targetFile, targetRank) => {
     const square = files[targetFile] && ranks[targetRank] ? files[targetFile] + ranks[targetRank] : null;
@@ -321,7 +334,7 @@ function movesFor(battle, piece) {
   // Joker Pawn conserva o movimento Jester de até três casas em oito direções.
   const maxDistance = piece.type === "king" ? 1
     : piece.type === "jester" ? 3
-      : piece.type === "magician" ? 2 : Math.max(files.length, ranks.length);
+      : Math.max(files.length, ranks.length);
   for (const [df, dr] of rays) {
     for (let distance = 1; distance <= maxDistance; distance += 1) {
       if (!add(file + df * distance, rank + dr * distance)) break;
