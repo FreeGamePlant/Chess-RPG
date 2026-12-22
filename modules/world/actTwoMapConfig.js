@@ -11,8 +11,8 @@ export const ACT_TWO_MAP_CONFIG = Object.freeze({
       requiresGuardiansCleared: false,
       loreId: "act-two-west-gate-key",
     }),
-    "n11": Object.freeze({
-      id: "act-two-final-key-chest-n11",
+    "m11": Object.freeze({
+      id: "act-two-final-key-chest-m11",
       reward: Object.freeze({ item: "act-three-key", quantity: 1 }),
       requiresGuardiansCleared: false,
       loreId: "act-two-final-gate-key",
@@ -32,7 +32,7 @@ export const ACT_TWO_LEVERS = Object.freeze({
   "lever-q6": Object.freeze({ coordinate: "q6", gateId: "gate-double", label: "Alavanca Leste do Portão Duplo" }),
   "lever-close20": Object.freeze({ coordinate: "}20", gateId: "gate-close20", label: "Alavanca da Passagem Sul" }),
   "lever-j8": Object.freeze({ coordinate: "j8", gateId: "gate-j8", label: "Alavanca do Portão Lateral" }),
-  "lever-n8": Object.freeze({ coordinate: "n8", gateId: "gate-n8", label: "Alavanca do Corredor Interno" }),
+  "lever-n8": Object.freeze({ coordinate: "m8", gateId: "gate-n8", label: "Alavanca do Corredor Interno" }),
 });
 
 export const ACT_TWO_GATE_GROUPS = Object.freeze({
