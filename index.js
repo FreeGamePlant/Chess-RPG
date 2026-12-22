@@ -3024,7 +3024,7 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
   let targetMap = actMaps.get(targetAct);
   if (!targetMap && targetAct === 2) {
     const response = await fetch(new URL(
-      "./assets/maps/the-gloomy-fog-act-2.json?v=actTwoMap01",
+      "./assets/maps/the-gloomy-fog-act-2.json?v=actTwoMap02",
       import.meta.url
     ));
     if (!response.ok) throw new Error("Não foi possível carregar o mapa temporário do Ato 2.");
