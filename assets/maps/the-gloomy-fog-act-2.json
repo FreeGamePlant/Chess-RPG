@@ -1,14 +1,129 @@
 {
   "format": "FGP Chess Map Builder",
-  "version": 1,
+  "version": 2,
   "mapId": "the-gloomy-fog-act-2",
   "name": "The Gloomy Fog — Act 2",
   "cols": 32,
   "rows": 24,
   "cells": [
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -52,123 +167,8 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "house",
       "piece": null
     },
     {
@@ -233,8 +233,63 @@
       "piece": null
     },
     {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
       "base": true,
       "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lamp",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -278,63 +333,8 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "house",
       "piece": null
     },
     {
@@ -419,8 +419,38 @@
       "piece": null
     },
     {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
       "base": true,
       "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -434,8 +464,8 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lamp",
       "piece": null
     },
     {
@@ -444,8 +474,8 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lamp",
       "piece": null
     },
     {
@@ -454,8 +484,8 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lamp",
       "piece": null
     },
     {
@@ -464,38 +494,8 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "house",
       "piece": null
     },
     {
@@ -551,16 +551,6 @@
     },
     {
       "base": true,
-      "decor": "mountain",
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": "mountain",
-      "piece": null
-    },
-    {
-      "base": true,
       "decor": null,
       "piece": null
     },
@@ -570,26 +560,36 @@
       "piece": null
     },
     {
-      "base": true,
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-g22"
     },
     {
-      "base": true,
+      "base": false,
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-g22"
     },
     {
-      "base": true,
+      "base": false,
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-g22"
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -598,8 +598,18 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -608,54 +618,44 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
+      "base": false,
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-final-key"
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -666,33 +666,8 @@
       "gateStatic": true
     },
     {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": "mountain",
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": "mountain",
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": "mountain",
+      "base": false,
+      "decor": "house",
       "piece": null
     },
     {
@@ -751,8 +726,13 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -776,8 +756,28 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -796,8 +796,8 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "house",
       "piece": null
     },
     {
@@ -812,147 +812,22 @@
       "leverId": "lever-close20"
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": "mountain",
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": "mountain",
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": "mountain",
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": "house",
-      "piece": null
-    },
-    {
-      "base": true,
+      "base": false,
       "decor": "house",
       "piece": null
     },
@@ -962,8 +837,223 @@
       "piece": null
     },
     {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
       "base": true,
       "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -987,118 +1077,28 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1120,24 +1120,34 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "house",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "house",
       "piece": null
     },
     {
-      "base": true,
+      "base": false,
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-key-w9"
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
@@ -1146,8 +1156,18 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1156,8 +1176,18 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1166,8 +1196,13 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1176,48 +1211,13 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1237,8 +1237,33 @@
       "piece": null
     },
     {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
       "base": true,
       "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1272,9 +1297,52 @@
       "piece": null
     },
     {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
       "base": true,
       "decor": null,
       "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "w",
+        "type": "B"
+      }
     },
     {
       "base": true,
@@ -1284,46 +1352,14 @@
     {
       "base": true,
       "decor": null,
-      "piece": null
+      "piece": {
+        "color": "w",
+        "type": "B"
+      }
     },
     {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1350,39 +1386,8 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
-      "piece": {
-        "color": "w",
-        "type": "B"
-      }
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": {
-        "color": "w",
-        "type": "B"
-      }
-    },
-    {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1401,18 +1406,13 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1421,18 +1421,18 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1466,28 +1466,28 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
@@ -1496,13 +1496,13 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1521,8 +1521,8 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1546,8 +1546,8 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1566,18 +1566,18 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
       "base": true,
-      "decor": null,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1586,33 +1586,33 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1626,23 +1626,23 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
@@ -1651,18 +1651,18 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1681,8 +1681,8 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1706,8 +1706,8 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1726,23 +1726,23 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1751,28 +1751,28 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1786,18 +1786,18 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
@@ -1806,23 +1806,23 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -1841,54 +1841,164 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
+      "base": false,
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-p17"
     },
     {
-      "base": true,
+      "base": false,
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-p17"
     },
     {
-      "base": true,
+      "base": false,
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-p17"
     },
     {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lamp",
+      "piece": null
+    },
+    {
       "base": true,
       "decor": null,
       "piece": null
@@ -1909,117 +2019,7 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": "house",
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": "house",
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
+      "base": false,
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-n8"
@@ -2030,7 +2030,7 @@
       "piece": null
     },
     {
-      "base": true,
+      "base": false,
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-static",
@@ -2052,8 +2052,103 @@
       "piece": null
     },
     {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
       "base": true,
       "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -2087,279 +2182,18 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
+      "base": false,
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-n8"
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "chest",
       "piece": null
     },
     {
-      "base": true,
-      "decor": "gateSegment",
-      "piece": null,
-      "gateId": "gate-static",
-      "extraDecor": [
-        "chest"
-      ],
-      "gateStatic": true
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": "gateSegment",
-      "piece": null,
-      "gateId": "gate-n8"
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
+      "base": false,
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-static",
@@ -2381,6 +2215,56 @@
       "piece": null
     },
     {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
       "base": true,
       "decor": null,
       "piece": null
@@ -2388,6 +2272,119 @@
     {
       "base": true,
       "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-n8"
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "gateSegment",
+      "piece": null,
+      "gateId": "gate-static",
+      "gateStatic": true
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -2414,8 +2411,13 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -2444,8 +2446,83 @@
       "piece": null
     },
     {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
       "base": true,
       "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -2464,87 +2541,7 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
+      "base": false,
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-j8"
@@ -2573,13 +2570,18 @@
       }
     },
     {
-      "base": true,
+      "base": false,
       "decor": "chest",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -2608,8 +2610,18 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
@@ -2618,8 +2630,23 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -2628,38 +2655,8 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -2674,7 +2671,7 @@
       "leverId": "lever-j8"
     },
     {
-      "base": true,
+      "base": false,
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-close20"
@@ -2686,14 +2683,14 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
       "decor": "lever",
       "piece": null,
       "leverId": "lever-n8"
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
     },
     {
       "base": true,
@@ -2712,13 +2709,13 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -2745,13 +2742,13 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -2783,8 +2780,53 @@
       "piece": null
     },
     {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
       "base": true,
       "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -2798,52 +2840,7 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
+      "base": false,
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-close20"
@@ -2859,31 +2856,66 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
+      "base": false,
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-double"
     },
     {
-      "base": true,
+      "base": false,
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-double"
     },
     {
-      "base": true,
+      "base": false,
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-double"
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -2912,8 +2944,18 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
@@ -2922,78 +2964,23 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
-      "base": true,
-      "decor": "mountain",
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
-      "base": true,
-      "decor": "mountain",
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
-      "base": true,
-      "decor": "mountain",
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": "house",
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": "house",
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -3017,13 +3004,23 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -3049,8 +3046,43 @@
       "leverId": "lever-q6"
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -3059,8 +3091,8 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lamp",
       "piece": null
     },
     {
@@ -3069,8 +3101,8 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lamp",
       "piece": null
     },
     {
@@ -3079,8 +3111,13 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -3089,93 +3126,53 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
-      "base": true,
-      "decor": "mountain",
+      "base": false,
+      "decor": "fog",
       "piece": null
     },
     {
-      "base": true,
-      "decor": "mountain",
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": "mountain",
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -3233,38 +3230,38 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -3273,23 +3270,23 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -3393,13 +3390,13 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": "mountain",
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": "mountain",
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -3418,38 +3415,38 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "gateOpen",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "gateOpen",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -3508,8 +3505,8 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lamp",
       "piece": null
     },
     {
@@ -3548,18 +3545,18 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lamp",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -3583,40 +3580,90 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
+      "base": false,
       "decor": "gateSegment",
       "piece": null,
       "gateId": "gate-static-basement",
       "gateStatic": true
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -3665,63 +3712,13 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -3768,8 +3765,68 @@
       "piece": null
     },
     {
+      "base": false,
+      "decor": "lamp",
+      "piece": null
+    },
+    {
       "base": true,
       "decor": null,
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
@@ -3818,73 +3875,13 @@
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
-      "decor": null,
+      "base": false,
+      "decor": "lake",
       "piece": null
     },
     {
