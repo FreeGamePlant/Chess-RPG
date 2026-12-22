@@ -456,8 +456,19 @@ export function chooseActTwoBotMove(battle) {
     }));
   });
   if (!options.length) return null;
-  const captures = options.filter((entry) => entry.capture);
-  const choices = captures.length ? captures : options;
+  const safeOptions = options.filter((option) => {
+    const piece = getPieceById(battle.pieces, option.pieceId);
+    if (!piece) return false;
+    const movedPiece = { ...piece, position: option.destination };
+    const simulatedPieces = battle.pieces
+      .filter((entry) => !(entry.color === PIECE_COLORS.WHITE &&
+        entry.status === "active" && entry.position === option.destination))
+      .map((entry) => entry.id === piece.id ? movedPiece : entry);
+    return !isThreatened({ ...battle, pieces: simulatedPieces }, movedPiece, option.destination);
+  });
+  const candidates = safeOptions.length ? safeOptions : options;
+  const captures = candidates.filter((entry) => entry.capture);
+  const choices = captures.length ? captures : candidates;
   return choices[Math.floor(Math.random() * choices.length)];
 }
 
