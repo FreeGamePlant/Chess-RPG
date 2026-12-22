@@ -1,4 +1,4 @@
-import { countInventoryItem, removeInventoryItem } from "../inventory/inventory.js";
+import { addInventoryItem, countInventoryItem, removeInventoryItem } from "../inventory/inventory.js";
 import { ACT_TWO_LEVERS, ACT_TWO_GATE_GROUPS } from "./actTwoMapConfig.js";
 
 const activeSystems = new WeakSet();
@@ -43,7 +43,14 @@ function animateLever(lever, activated) {
 function openGroup(system, gateId) {
   const definition = ACT_TWO_GATE_GROUPS[gateId];
   if (!definition) return false;
+  const cellsReady = definition.coordinates.every((coordinate) => {
+    const cell = system.board.getCell(coordinate);
+    return cell?.decor === "gateSegment" || cell?.decor === "gateOpen";
+  });
+  if (!cellsReady) return false;
   for (const coordinate of definition.coordinates) {
+    const cell = system.board.getCell(coordinate);
+    if (cell?.decor === "gateOpen") continue;
     if (!system.board.openGateSegment?.(coordinate)) return false;
   }
   system.openGates.add(gateId);
@@ -56,9 +63,6 @@ function tryOpenLeverGate(system, gateId) {
   if (!definition || definition.requiredItem) return false;
   if (!definition.requires.every((id) => system.activatedLevers.has(id))) {
     const missing = definition.requires.length - definition.requires.filter((id) => system.activatedLevers.has(id)).length;
-    system.notify?.(missing === 1
-      ? "O mecanismo ainda aguarda outra alavanca."
-      : "O mecanismo ainda não recebeu todas as ativações.", "info");
     return false;
   }
   if (system.openGates.has(gateId)) return true;
@@ -113,7 +117,12 @@ export function interactWithActTwoMechanism(system, target, actorOverride = null
     system.activatedLevers.add(leverId);
     animateLever(target, true);
     const opened = tryOpenLeverGate(system, definition.gateId);
-    system.notify?.(opened ? "Alavanca acionada!" : "Alavanca acionada. O mecanismo respondeu parcialmente.", "success");
+    const gateDefinition = ACT_TWO_GATE_GROUPS[definition.gateId];
+    const remaining = (gateDefinition?.requires ?? []).filter((id) => !system.activatedLevers.has(id)).length;
+    system.notify?.(opened
+      ? "Alavanca acionada! O portão foi aberto."
+      : remaining > 0 ? "Alavanca acionada. O portão ainda precisa da outra alavanca."
+        : "Alavanca acionada. O mecanismo respondeu.", "success");
     return { handled: true, success: true, opened };
   }
   if (data.decorType === "gateSegment") {
@@ -133,12 +142,19 @@ export function interactWithActTwoMechanism(system, target, actorOverride = null
       system.notify?.("Você ainda não possui a chave específica deste portão.", "warning");
       return { handled: true, success: false, reason: "missing-key" };
     }
+    const ready = definition.coordinates.every((coordinate) => {
+      const cell = system.board.getCell(coordinate);
+      return cell?.decor === "gateSegment" || cell?.decor === "gateOpen";
+    });
+    if (!ready) {
+      system.notify?.("O mecanismo deste portão está indisponível.", "error");
+      return { handled: true, success: false, reason: "gate-not-ready" };
+    }
     const removed = removeInventoryItem(system.inventories, characterId, system.catalog, definition.requiredItem, 1);
     if (!removed.complete) return { handled: true, success: false, reason: "key-removal-failed" };
     const opened = openGroup(system, gateId);
     if (!opened) {
-      // A chave não é perdida caso o cenário não consiga abrir o portão.
-      // A devolução usa o mesmo catálogo/inventário já validado.
+      addInventoryItem(system.inventories, characterId, system.catalog, definition.requiredItem, 1);
       return { handled: true, success: false, reason: "gate-open-failed" };
     }
     return { handled: true, success: true, opened: true };
