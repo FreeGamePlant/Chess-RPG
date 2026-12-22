@@ -228,6 +228,21 @@ let blackRookChiefStoryState = createBlackRookChiefStoryState();
 let activeBattleKind = "pawn";
 let blackPawnBattleState = null;
 let blackPawnArenaView = null;
+// Recupera o turno do jogador se a IA falhar, evitando que a batalha fique presa no turno inimigo.
+function recoverBattleEnemyTurn(error, getTimer) {
+  const current = blackPawnBattleState;
+  if (current?.status === "active" && current.turn === "black") {
+    blackPawnBattleState = skipBattleTurn(current, "enemy-ai-error-recovery");
+    blackPawnArenaView?.update(blackPawnBattleState, getTimer?.(blackPawnBattleState));
+    showLootNotification(
+      `A IA encontrou um erro e o turno foi passado para evitar o bloqueio da batalha: ${error.message}`,
+      "warning"
+    );
+    return;
+  }
+  showLootNotification(error.message, "warning");
+}
+
 let blackPawnBattleRestoreState = null;
 let worldStatusDisplay = null;
 let characterInventories = null;
@@ -2252,7 +2267,7 @@ async function startActTwoBattle(arenaId) {
       blackPawnArenaView.update(blackPawnBattleState, getActTwoBattleTimer(blackPawnBattleState));
       finishIfNeeded();
     } catch (error) {
-      showLootNotification(error.message, "warning");
+      recoverBattleEnemyTurn(error, getActTwoBattleTimer);
     }
   };
   const queueEnemyTurn = () => blackPawnArenaView?.afterAnimations(runEnemyTurn);
@@ -2272,7 +2287,8 @@ async function startActTwoBattle(arenaId) {
         accentColor: piece.color === "black" ? 0x050505 : 0xb8b0a2,
       })),
     ],
-    tipsLines: [      "1. Esta arena reproduz somente o recorte indicado do mapa do Ato 2.",
+    tipsLines: [
+      "1. Esta arena reproduz somente o recorte indicado do mapa do Ato 2.",
       "2. Construções, portões e elementos bloqueadores continuam ocupando suas casas; os espaços vazios fora do recorte não fazem parte do tabuleiro.",
       definition.recruitable
         ? "3. Para vencer e poder recrutar esta peça, consiga xeque-mate nela. Capturá-la elimina a possibilidade de recrutamento."
@@ -2493,7 +2509,7 @@ async function startWhitePawnGangBattle({ goldRockChallenge = false } = {}) {
       blackPawnArenaView.update(blackPawnBattleState, getWhitePawnGangBattleTimer(blackPawnBattleState));
       finishIfNeeded();
     } catch (error) {
-      showLootNotification(error.message, "warning");
+      recoverBattleEnemyTurn(error, getWhitePawnGangBattleTimer);
     }
   };
   const queueEnemyTurn = () => blackPawnArenaView?.afterAnimations(runEnemyTurn);
@@ -2511,7 +2527,8 @@ async function startWhitePawnGangBattle({ goldRockChallenge = false } = {}) {
         primaryColor: 0xe9e5dc, accentColor: 0xb8b0a2,
       })),
     ],
-    tipsLines: [      "1. O tabuleiro representa a região A6 até F12 do mapa original.",
+    tipsLines: [
+      "1. O tabuleiro representa a região A6 até F12 do mapa original.",
       goldRockChallenge
         ? "2. Dê xeque-mate em dez peões brancos diferentes. Cada peão só conta uma vez."
         : "2. Elimine os onze peões brancos para vencer. Não existe xeque-mate nem recrutamento.",
@@ -2715,7 +2732,8 @@ async function startBlackPawnBattle() {
     camera,
     renderer,
     viewport,
-    tipsLines: [      "1. A arena contém o Peão Preto A e seus aliados enfrentam apenas esse adversário.",
+    tipsLines: [
+      "1. A arena contém o Peão Preto A e seus aliados enfrentam apenas esse adversário.",
       "2. 1ª forma de vencer: consiga dois xeques-mates no Peão Preto A, sem capturá-lo. Complete a barra para concluir o desafio e poder recrutá-lo.",
       "3. 2ª forma de vencer: capture o Peão Preto A. Nesse caso, ele será eliminado e não poderá ser recrutado.",
       "4. Afogamento também vence imediatamente: deixe o Peão sem movimentos possíveis e sem estar ameaçado.",
@@ -2882,7 +2900,8 @@ async function startBlackBishopBattle() {
       { id: "black-bishop-x9", characterId: "bishop", primaryColor: 0x181818, accentColor: 0x050505 },
       { id: "black-pawn-y10", characterId: "pawn", primaryColor: 0x202020, accentColor: 0x080808 },
     ],
-    tipsLines: [      "1. A arena possui 4×4 casas e dois adversários.",
+    tipsLines: [
+      "1. A arena possui 4×4 casas e dois adversários.",
       "2. Você precisa conseguir 5 xeques-mates consecutivos para vencer. A barra superior mostra seu progresso.",
       "3. Depois de cada xeque-mate, os adversários ainda podem se movimentar e tentar escapar.",
       "4. Afogamento também vence imediatamente: deixe o Bispo Preto A sem movimentos possíveis e sem estar ameaçado.",
@@ -3180,7 +3199,7 @@ async function startBlackHorsePairBattle() {
         : skipBlackHorsePairBattleTurn(blackPawnBattleState, "no-legal-moves");
       blackPawnArenaView.update(blackPawnBattleState, getBlackHorsePairBattleTimer(blackPawnBattleState));
       finishIfNeeded();
-    } catch (error) { showLootNotification(error.message, "warning"); }
+    } catch (error) { recoverBattleEnemyTurn(error, getBlackHorsePairBattleTimer); }
   };
   const queueEnemyTurn = () => blackPawnArenaView?.afterAnimations(runEnemyTurn);
 
@@ -3195,7 +3214,8 @@ async function startBlackHorsePairBattle() {
       { id: "black-horse-a-battle", characterId: "knight", primaryColor: 0x181818, accentColor: 0x050505 },
       { id: "black-horse-b-battle", characterId: "knight", primaryColor: 0x181818, accentColor: 0x050505 },
     ],
-    tipsLines: [      "1. Arena: a13 até o24 (15 colunas × 12 linhas).",
+    tipsLines: [
+      "1. Arena: a13 até o24 (15 colunas × 12 linhas).",
       "2. Dê um xeque-mate em cada cavalo. Cada um precisa receber apenas um, e os contadores são independentes.",
       "3. Casas e lagos reproduzem os obstáculos do mapa original e bloqueiam movimento, captura e poderes.",
       "4. 2ª forma de vencer: capture os dois cavalos. Capturar apenas um não encerra a batalha. Essa vitória é por eliminação, não por xeque-mate.",
@@ -3301,7 +3321,7 @@ async function startBlackRookChiefBattle() {
         : skipBlackRookChiefBattleTurn(blackPawnBattleState, "no-legal-moves");
       blackPawnArenaView.update(blackPawnBattleState, getBlackRookChiefBattleTimer(blackPawnBattleState));
       finishIfNeeded();
-    } catch (error) { showLootNotification(error.message, "warning"); }
+    } catch (error) { recoverBattleEnemyTurn(error, getBlackRookChiefBattleTimer); }
   };
   const queueEnemyTurn = () => blackPawnArenaView?.afterAnimations(runEnemyTurn);
   blackPawnArenaView = createBlackPawnArenaView(THREE, {
@@ -3321,7 +3341,8 @@ async function startBlackRookChiefBattle() {
       { id: "black-pawn-c", characterId: "pawn" },
       { id: "black-pawn-d", characterId: "pawn" },
     ],
-    tipsLines: [      "1. Arena: m1 até y5 (13 colunas × 5 linhas).",
+    tipsLines: [
+      "1. Arena: m1 até y5 (13 colunas × 5 linhas).",
       "2. A montanha em x3 é o único obstáculo e bloqueia movimentos, capturas e poderes.",
       "3. Objetivo: elimine todas as 8 peças pretas para vencer. Não existe recrutamento nem vitória por xeque-mate.",
       "4. Exército inimigo: 2 torres pretas (incluindo a Chefe), 2 cavalos pretos e 4 peões pretos.",
