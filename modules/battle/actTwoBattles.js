@@ -186,7 +186,7 @@ function createArenaLayout(definition, mapData) {
       square: localSquare,
       mapCoordinate: coordinate,
       type,
-      blocking: !["lever", "lamp", "fog", "gateOpen"].includes(type),
+      blocking: !["lamp", "fog", "gateOpen"].includes(type),
       gateStatic: Boolean(cell.gateStatic),
     });
   }
