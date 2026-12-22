@@ -2792,12 +2792,12 @@ async function startBlackPawnBattle() {
                 finishBattleAfterAnimations(finishBlackPawnBattle);
               }
             } catch (error) {
-              showLootNotification(error.message, "warning");
+              recoverBattleEnemyTurn(error, getBlackPawnBattleTimer);
             }
           });
         }
       } catch (error) {
-        showLootNotification(error.message, "warning");
+        recoverBattleEnemyTurn(error, getBlackPawnBattleTimer);
       }
     },
     onAbility: (abilityId, params) => {
@@ -2822,10 +2822,10 @@ async function startBlackPawnBattle() {
               blackPawnBattleState = playBlackPawnBattleMove(blackPawnBattleState, "black-pawn-r14", botDestination);
               blackPawnArenaView.update(blackPawnBattleState, getBlackPawnBattleTimer(blackPawnBattleState));
               if (blackPawnBattleState.result !== "active") finishBattleAfterAnimations(finishBlackPawnBattle);
-            } catch (error) { showLootNotification(error.message, "warning"); }
+            } catch (error) { recoverBattleEnemyTurn(error, getBlackPawnBattleTimer); }
           });
         }
-      } catch (error) { showLootNotification(error.message, "warning"); }
+      } catch (error) { recoverBattleEnemyTurn(error, getBlackPawnBattleTimer); }
     },
   });
   blackPawnArenaView.update(
@@ -2965,12 +2965,12 @@ async function startBlackBishopBattle() {
                 finishBattleAfterAnimations(finishBlackBishopBattle);
               }
             } catch (error) {
-              showLootNotification(error.message, "warning");
+              recoverBattleEnemyTurn(error, getBlackBishopBattleTimer);
             }
           });
         }
       } catch (error) {
-        showLootNotification(error.message, "warning");
+        recoverBattleEnemyTurn(error, getBlackBishopBattleTimer);
       }
     },
     onAbility: (abilityId, params) => {
@@ -3005,10 +3005,10 @@ async function startBlackBishopBattle() {
               }
               blackPawnArenaView.update(blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState));
               if (blackPawnBattleState.result !== "active") finishBattleAfterAnimations(finishBlackBishopBattle);
-            } catch (error) { showLootNotification(error.message, "warning"); }
+            } catch (error) { recoverBattleEnemyTurn(error, getBlackBishopBattleTimer); }
           });
         }
-      } catch (error) { showLootNotification(error.message, "warning"); }
+      } catch (error) { recoverBattleEnemyTurn(error, getBlackBishopBattleTimer); }
     },
   });
   blackPawnArenaView.update(blackPawnBattleState, getBlackBishopBattleTimer(blackPawnBattleState));
