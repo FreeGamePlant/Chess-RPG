@@ -27,6 +27,7 @@ export const MENU_TYPES = Object.freeze({
   PAUSE: "pause",
   GAME_OVER: "gameOver",
   SETTINGS: "settings",
+  DEVELOPMENT_START: "developmentStart",
 });
 
 const menuSystems = new WeakSet();
@@ -171,6 +172,9 @@ export function createMenuSystem(options = {}) {
   if (options.onSettingsChange !== undefined && typeof options.onSettingsChange !== "function") {
     throw new TypeError("onSettingsChange precisa ser uma função.");
   }
+  if (options.onStartAct !== undefined && typeof options.onStartAct !== "function") {
+    throw new TypeError("onStartAct precisa ser uma função.");
+  }
 
   const document = root.ownerDocument;
   const container = createElement(
@@ -200,6 +204,14 @@ export function createMenuSystem(options = {}) {
 
   mainMenu.append(startButton);
 
+  if (options.onStartAct) {
+    mainMenu.append(createButton(
+      document,
+      "Iniciar aventura em...",
+      "open-development-start"
+    ));
+  }
+
   if (options.onLoadCampaign) {
     mainMenu.append(createButton(document, "Carregar campanha", "load-campaign"));
   }
@@ -212,6 +224,19 @@ export function createMenuSystem(options = {}) {
     );
     mainMenu.append(settingsButton);
   }
+
+  const developmentStartMenu = createPanel(
+    document,
+    MENU_TYPES.DEVELOPMENT_START,
+    "Iniciar aventura em...",
+    "Selecione um ato da fase THE GLOOMY FOG! para começar diretamente nele."
+  );
+  developmentStartMenu.append(
+    createButton(document, "Ato 1 — Reino do Xadrez", "start-act-1", "chess-rpg-button chess-rpg-button--primary"),
+    createButton(document, "Ato 2 — A Névoa Sombria", "start-act-2"),
+    createButton(document, "Ato 3 — Ato 3", "start-act-3"),
+    createButton(document, "Voltar", "close-development-start")
+  );
 
   const pauseMenu = createPanel(
     document,
@@ -249,7 +274,7 @@ export function createMenuSystem(options = {}) {
     )
   );
 
-  container.append(mainMenu, pauseMenu, settingsMenu, gameOverMenu);
+  container.append(mainMenu, developmentStartMenu, pauseMenu, settingsMenu, gameOverMenu);
   root.appendChild(container);
 
   const system = {
@@ -257,6 +282,7 @@ export function createMenuSystem(options = {}) {
     container,
     panels: {
       [MENU_TYPES.MAIN]: mainMenu,
+      [MENU_TYPES.DEVELOPMENT_START]: developmentStartMenu,
       [MENU_TYPES.PAUSE]: pauseMenu,
       [MENU_TYPES.SETTINGS]: settingsMenu,
       [MENU_TYPES.GAME_OVER]: gameOverMenu,
@@ -265,6 +291,7 @@ export function createMenuSystem(options = {}) {
     status: "active",
     visibleMenu: null,
     settingsOpen: false,
+    developmentActMenuOpen: false,
     settingsReturnMenu: MENU_TYPES.MAIN,
     unsubscribe: null,
   };
@@ -303,7 +330,9 @@ export function createMenuSystem(options = {}) {
     }
     const resolvedVisibleMenu = system.settingsOpen
       ? MENU_TYPES.SETTINGS
-      : visibleMenu;
+      : system.developmentActMenuOpen && state.current === GAME_STATES.MAIN_MENU
+        ? MENU_TYPES.DEVELOPMENT_START
+        : visibleMenu;
     const previousVisibleMenu = system.visibleMenu;
     if (resolvedVisibleMenu === MENU_TYPES.PAUSE) {
       const progression = system.options.getProgression?.() ?? { phase: "THE GLOOMY FOG!", act: 1 };
@@ -346,6 +375,26 @@ export function createMenuSystem(options = {}) {
       case "start-game":
         startExploration();
         break;
+
+      case "open-development-start":
+        system.developmentActMenuOpen = true;
+        renderMenus();
+        break;
+
+      case "close-development-start":
+        system.developmentActMenuOpen = false;
+        renderMenus();
+        break;
+
+      case "start-act-1":
+      case "start-act-2":
+      case "start-act-3": {
+        const act = Number(button.dataset.action.slice(-1));
+        system.developmentActMenuOpen = false;
+        startExploration();
+        system.options.onStartAct?.(act);
+        break;
+      }
 
       case "resume-game":
         resumeGame();
@@ -457,7 +506,9 @@ function renderSystemMenus(system) {
   if (system.settingsOpen && state.current !== GAME_STATES.MAIN_MENU && !state.isPaused) {
     system.settingsOpen = false;
   }
-  const visibleMenu = system.settingsOpen ? MENU_TYPES.SETTINGS : baseMenu;
+  const visibleMenu = system.settingsOpen ? MENU_TYPES.SETTINGS
+    : system.developmentActMenuOpen && state.current === GAME_STATES.MAIN_MENU
+      ? MENU_TYPES.DEVELOPMENT_START : baseMenu;
   if (visibleMenu === MENU_TYPES.PAUSE) {
     const progression = system.options.getProgression?.() ?? { phase: "THE GLOOMY FOG!", act: 1 };
     const description = system.panels[MENU_TYPES.PAUSE].querySelector(".chess-rpg-menu__description");
