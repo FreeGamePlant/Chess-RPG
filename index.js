@@ -20,7 +20,7 @@ import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, di
 import { createWorldController, clearWorldInput, pressWorldKey, releaseWorldKey, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=openGateTraversal09";
 import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece, freezeAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=actTwoStationaryMovement02";
-import { createStationaryPieceTaunts, updateStationaryPieceTaunts, destroyStationaryPieceTaunts } from "./modules/world/stationaryPieceTaunts.js?v=actTwoTaunts04";
+import { createStationaryPieceTaunts, updateStationaryPieceTaunts, destroyStationaryPieceTaunts } from "./modules/world/stationaryPieceTaunts.js?v=actTwoTaunts05";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate, formatKingdomCoordinate, KINGDOM_MAP_CONFIG } from "./modules/world/kingdomMapConfig.js";
