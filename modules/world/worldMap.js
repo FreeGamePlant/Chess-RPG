@@ -47,7 +47,9 @@ function addMesh(THREE, group, geometry, mat, name, x, y, z, metadata = {}) {
   return mesh;
 }
 
-function getGateForwardDirection(coordinate, resources) {
+function getGateForwardDirection(coordinate, resources, cell = null) {
+  if (cell?.gateOrientation === "vertical") return { x: 1, z: 0 };
+  if (cell?.gateOrientation === "horizontal") return { x: 0, z: 1 };
   const pair = resources.doorPairs.find((entry) =>
     entry.a === coordinate || entry.b === coordinate
   );
@@ -179,25 +181,22 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
     };
     group.add(lever);
     const baseGeometry = new THREE.CylinderGeometry(tileSize * 0.23, tileSize * 0.28, tileSize * 0.12, 8);
-    const postGeometry = new THREE.CylinderGeometry(tileSize * 0.055, tileSize * 0.075, tileSize * 0.48, 6);
-    const handleGeometry = new THREE.BoxGeometry(tileSize * 0.48, tileSize * 0.075, tileSize * 0.09);
-    const knobGeometry = new THREE.SphereGeometry(tileSize * 0.105, 8, 6);
-    for (const geometry of [baseGeometry, postGeometry, handleGeometry, knobGeometry]) resources.geometries.add(geometry);
-    const base = new THREE.Mesh(baseGeometry, resources.materials.gateStone);
+    const rodGeometry = new THREE.CylinderGeometry(tileSize * 0.045, tileSize * 0.065, tileSize * 0.82, 8);
+    const knobGeometry = new THREE.SphereGeometry(tileSize * 0.12, 10, 8);
+    for (const geometry of [baseGeometry, rodGeometry, knobGeometry]) resources.geometries.add(geometry);
+    const base = new THREE.Mesh(baseGeometry, resources.materials.leverBase);
     base.position.y = tileSize * 0.06;
     lever.add(base);
-    const post = new THREE.Mesh(postGeometry, resources.materials.gateIron);
-    post.position.y = tileSize * 0.33;
-    lever.add(post);
     const pivot = new THREE.Group();
     pivot.name = `LeverHandle-${coordinate}`;
-    pivot.position.set(0, tileSize * 0.56, 0);
+    pivot.position.set(0, tileSize * 0.13, 0);
+    pivot.rotation.z = 0.52;
     lever.add(pivot);
-    const handle = new THREE.Mesh(handleGeometry, resources.materials.gateIron);
-    handle.position.x = tileSize * 0.19;
-    pivot.add(handle);
-    const knob = new THREE.Mesh(knobGeometry, resources.materials.gatePortalGlow);
-    knob.position.x = tileSize * 0.42;
+    const rod = new THREE.Mesh(rodGeometry, resources.materials.leverStem);
+    rod.position.y = tileSize * 0.41;
+    pivot.add(rod);
+    const knob = new THREE.Mesh(knobGeometry, resources.materials.leverBall);
+    knob.position.y = tileSize * 0.82;
     pivot.add(knob);
     lever.userData.handle = pivot;
     lever.traverse((object) => {
@@ -207,7 +206,7 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
   }
 
   if (type === "gateSegment") {
-    const forward = getGateForwardDirection(coordinate, resources);
+    const forward = getGateForwardDirection(coordinate, resources, cell);
     const gate = new THREE.Group();
     gate.name = `ActTwoPortcullis-${coordinate}`;
     gate.position.set(x, 0, z);
@@ -274,7 +273,7 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
   if (type === "gateOpen" || type === "gateLocked") {
     const isLocked = type === "gateLocked" || type === "gateSegment";
     const isSegment = type === "gateSegment";
-    const forward = getGateForwardDirection(coordinate, resources);
+    const forward = getGateForwardDirection(coordinate, resources, cell);
     const gate = new THREE.Group();
     gate.name = `KingdomGate-${coordinate}`;
     gate.position.set(x, 0, z);
@@ -370,7 +369,7 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
   }
 
   if (type === "lamp") {
-    const poleHeight = tileSize * 4.65;
+    const poleHeight = tileSize * 2.325;
     const baseGeometry = new THREE.CylinderGeometry(tileSize * 0.16, tileSize * 0.22, tileSize * 0.16, 8);
     const poleGeometry = new THREE.CylinderGeometry(tileSize * 0.035, tileSize * 0.055, poleHeight, 8);
     const lanternGeometry = new THREE.BoxGeometry(tileSize * 0.34, tileSize * 0.42, tileSize * 0.34);
@@ -380,7 +379,7 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
     add(poleGeometry, resources.materials.lampMetal, `LampPost-${coordinate}`, poleHeight / 2 + tileSize * 0.16);
     add(lanternGeometry, resources.materials.lampGlow, `LampLantern-${coordinate}`, poleHeight + tileSize * 0.12);
     add(capGeometry, resources.materials.lampMetal, `LampCap-${coordinate}`, poleHeight + tileSize * 0.43);
-    const light = new THREE.PointLight(0xffd58a, 15, tileSize * 7, 2);
+    const light = new THREE.PointLight(0xffa51f, 34, tileSize * 9, 2);
     light.name = `LampLight-${coordinate}`;
     light.position.set(x, poleHeight + tileSize * 0.12, z);
     light.castShadow = false;
@@ -503,7 +502,10 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       actTwoGateIron: new THREE.MeshStandardMaterial({ color: 0x202d35, roughness: 0.48, metalness: 0.78 }),
       actTwoGateRune: new THREE.MeshStandardMaterial({ color: 0x477b82, emissive: 0x174d5a, emissiveIntensity: 1.35, roughness: 0.35, metalness: 0.35 }),
       lampMetal: new THREE.MeshStandardMaterial({ color: 0x39434a, roughness: 0.58, metalness: 0.7 }),
-      lampGlow: new THREE.MeshStandardMaterial({ color: 0xffe0a0, emissive: 0xffbd55, emissiveIntensity: 2.2, roughness: 0.3 }),
+      lampGlow: new THREE.MeshStandardMaterial({ color: 0xffc247, emissive: 0xff8c00, emissiveIntensity: 4.2, roughness: 0.3 }),
+      leverBase: new THREE.MeshStandardMaterial({ color: 0x858d92, roughness: 0.78, metalness: 0.28 }),
+      leverStem: new THREE.MeshStandardMaterial({ color: 0x101316, roughness: 0.62, metalness: 0.48 }),
+      leverBall: new THREE.MeshStandardMaterial({ color: 0xe51d2a, emissive: 0x8f0710, emissiveIntensity: 1.8, roughness: 0.3 }),
       keyhole: material(THREE, 0x161b22),
       gatePortal: new THREE.MeshBasicMaterial({
         color: 0x071b2d, transparent: true, opacity: 0.9,
@@ -757,7 +759,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   const instance = {
     THREE, world, group, mapData, tileSize, tileHeight,
     columns: mapData.cols, rows: mapData.rows, squares: cells,
-    cells, pieces, pieceGroup, decorations, resources, gateAnimations: new Map(), status: "active",
+    cells, pieces, pieceGroup, decorations, resources, gateAnimations: new Map(), leverAnimations: new Map(), status: "active",
     getCell(coordinate) {
       const parsed = parseKingdomCoordinate(coordinate, mapData.rows);
       if (!parsed || parsed.column >= mapData.cols) return null;
@@ -861,8 +863,29 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       decorations.set(coordinate, "gateLocked");
       return true;
     },
+    animateLever(coordinate, activated, { instant = false } = {}) {
+      let lever = null;
+      group.traverse((object) => {
+        if (!lever && object.isGroup && object.userData?.decorType === "lever" && object.userData?.coordinate === coordinate) lever = object;
+      });
+      const handle = lever?.userData?.handle;
+      if (!handle) return false;
+      const target = activated ? -0.52 : 0.52;
+      this.leverAnimations.delete(coordinate);
+      if (instant) handle.rotation.z = target;
+      else this.leverAnimations.set(coordinate, { handle, elapsed: 0, duration: 0.32, from: handle.rotation.z, to: target });
+      lever.userData.activated = Boolean(activated);
+      return true;
+    },
     updateAnimations(deltaTime = 1 / 60) {
       const step = Math.max(0, Number(deltaTime) || 0);
+      for (const [coordinate, animation] of this.leverAnimations) {
+        animation.elapsed = Math.min(animation.duration, animation.elapsed + step);
+        const progress = animation.elapsed / animation.duration;
+        const eased = 0.5 - Math.cos(Math.PI * progress) * 0.5;
+        animation.handle.rotation.z = animation.from + (animation.to - animation.from) * eased;
+        if (progress >= 1) this.leverAnimations.delete(coordinate);
+      }
       for (const [coordinate, animation] of this.gateAnimations) {
         animation.elapsed = Math.min(animation.duration, animation.elapsed + step);
         const progress = animation.elapsed / animation.duration;
@@ -870,7 +893,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         animation.bars.position.y = animation.from + (animation.to - animation.from) * eased;
         if (progress >= 1) this.gateAnimations.delete(coordinate);
       }
-      return this.gateAnimations.size;
+      return this.gateAnimations.size + this.leverAnimations.size;
     },
     getWorldPosition(coordinate, height = tileHeight) {
       const parsed = parseKingdomCoordinate(coordinate, mapData.rows);
