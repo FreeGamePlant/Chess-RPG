@@ -24,7 +24,7 @@ import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate, formatKingdomCoordinate, KINGDOM_MAP_CONFIG } from "./modules/world/kingdomMapConfig.js";
 import { ACT_TWO_MAP_CONFIG } from "./modules/world/actTwoMapConfig.js";
-import { createActTwoMechanismSystem, setActTwoMechanismBoard, getActTwoMechanismInteractables, interactWithActTwoMechanism } from "./modules/world/actTwoMechanismSystem.js";
+import { createActTwoMechanismSystem, setActTwoMechanismBoard, getActTwoMechanismInteractables, interactWithActTwoMechanism, getActTwoMechanismSnapshot, restoreActTwoMechanismSnapshot } from "./modules/world/actTwoMechanismSystem.js";
 import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } from "./modules/world/tileOccupancy.js";
 import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js?v=knightLControlFix01";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
@@ -1189,6 +1189,7 @@ async function createScene() {
       if (mechanismInteraction.handled) {
         refreshWorldStatusCharacterPanel(worldStatusDisplay);
         refreshGlobalGCC();
+        if (mechanismInteraction.success) saveCurrentCampaign(interfaceUI?.notifications);
         return;
       }
       const lootInteraction = interactWithChestLoot(chestLootSystem, target, actor);
@@ -2350,6 +2351,7 @@ function finishActTwoBattle(result) {
   } else if (exiting) {
     showLootNotification("Você saiu da batalha. As peças adversárias continuam no mapa.", "info");
   }
+  if (victory) saveCurrentCampaign(interfaceUI?.notifications);
   letterbox?.openAfter(1000).then(() => {
     if (restart) startActTwoBattle(arenaId);
     else if (explorationSession?.status === "active" && !getGameState().isPaused) {
@@ -5375,6 +5377,16 @@ function getCurrentCampaignData() {
       chestLootSystem.board = activeLootBoard;
       return snapshot;
     })(),
+    actTwo: {
+      mechanisms: actTwoMechanismSystem
+        ? getActTwoMechanismSnapshot(actTwoMechanismSystem) : null,
+      battleProgress: [...actTwoBattleProgress.entries()].map(([arenaId, progress]) => ({
+        arenaId,
+        result: progress.result,
+        recruitable: Boolean(progress.recruitable),
+        mapCoordinates: [...(progress.mapCoordinates ?? [])],
+      })),
+    },
     activeCharacter: getActiveCharacterId(),
     story: {
       blackPawn: {
@@ -5521,6 +5533,16 @@ async function loadCurrentCampaign(notifications) {
         ? data.phaseProgression.phase.trim() : PHASE_NAME,
       act: Number(data.phaseProgression?.act) === 2 ? 2 : 1,
     };
+    actTwoBattleProgress.clear();
+    for (const entry of Array.isArray(data.actTwo?.battleProgress) ? data.actTwo.battleProgress : []) {
+      const definition = getActTwoBattleDefinition(entry?.arenaId);
+      if (!definition || !["checkmate", "elimination"].includes(entry.result)) continue;
+      actTwoBattleProgress.set(definition.id, {
+        result: entry.result,
+        recruitable: Boolean(definition.recruitable && entry.result === "checkmate" && entry.recruitable),
+        mapCoordinates: definition.mapPieces.map((piece) => piece.coordinate),
+      });
+    }
     whitePawnArmyState = {
       recruited: Boolean(data.story?.whitePawnArmy?.recruited),
       accepted: Boolean(data.story?.whitePawnArmy?.accepted),
@@ -5585,7 +5607,11 @@ async function loadCurrentCampaign(notifications) {
       const actTwoItems = (data.loot.droppedItems ?? []).filter(
         (item) => item?.mapId === "the-gloomy-fog-act-2"
       );
-      if (actTwoItems.length && !actMaps.has(2)) {
+      const hasActTwoProgress = Boolean(
+        data.actTwo?.mechanisms ||
+        (Array.isArray(data.actTwo?.battleProgress) && data.actTwo.battleProgress.length)
+      );
+      if ((actTwoItems.length || hasActTwoProgress || phaseProgression.act === 2) && !actMaps.has(2)) {
         const savedAct = phaseProgression.act;
         const currentPartyPositions = Object.fromEntries(
           getPartyMembers().map((member) => [member.id, captureCharacterTransform(member.model)])
@@ -5612,6 +5638,35 @@ async function loadCurrentCampaign(notifications) {
         restoreDroppedItemsForCurrentMap(chestLootSystem, data.loot.droppedItems ?? []);
       }
       chestLootSystem.board = currentLootBoard;
+      if (actMaps.has(2)) {
+        const activeBoardBeforeActTwoRestore = board;
+        board = actMaps.get(2);
+        if (actTwoMechanismSystem) {
+          setActTwoMechanismBoard(actTwoMechanismSystem, board);
+          restoreActTwoMechanismSnapshot(actTwoMechanismSystem, data.actTwo?.mechanisms ?? {});
+        }
+        for (const [arenaId, progress] of actTwoBattleProgress) {
+          const definition = getActTwoBattleDefinition(arenaId);
+          if (!definition) continue;
+          if (progress.result === "elimination") {
+            for (const coordinate of definition.mapPieces.map((piece) => piece.coordinate)) {
+              removeActTwoEnemyFromWorld(coordinate);
+            }
+          } else if (progress.result === "checkmate") {
+            const coordinate = definition.mapPieces[0]?.coordinate;
+            const mapPiece = findMapPieceForRecruitment(coordinate);
+            if (mapPiece) {
+              mapPiece.checkmated = true;
+              if (mapPiece.model) {
+                mapPiece.model.userData.checkmated = true;
+                mapPiece.model.userData.interactable = true;
+              }
+            }
+          }
+        }
+        board = activeBoardBeforeActTwoRestore;
+        if (actTwoMechanismSystem) setActTwoMechanismBoard(actTwoMechanismSystem, board);
+      }
       board = activeMap;
       whitePawnGangCleared = Boolean(chestLootSystem.guardiansCleared);
       if (whitePawnGangCleared) {
