@@ -228,6 +228,14 @@ let chestLootSystem = null;
 let actTwoMechanismSystem = null;
 let activeActTwoBattleId = null;
 const actTwoBattleProgress = new Map();
+let actTwoRecruitmentState = {
+  whiteBishop: { recruited: false, displayName: "Bispo Branco" },
+  whiteRook: { recruited: false, displayName: "Torre Branca" },
+};
+const actTwoRecruitmentModels = { whiteBishop: null, whiteRook: null };
+const actTwoRecruitmentFollowers = { whiteBishop: null, whiteRook: null };
+let actTwoRecruitmentPendingCoordinate = null;
+let actTwoRecruitmentChoice = null;
 let dropItemDialog = null;
 let dropDialogCharacterId = null;
 let letterbox = null;
@@ -439,6 +447,8 @@ function getPartyCharacterIds() {
     ...(blackHorseStoryState["black-horse-a"].recruited && blackHorseAModel ? ["black-horse-a"] : []),
     ...(blackHorseStoryState["black-horse-b"].recruited && blackHorseBModel ? ["black-horse-b"] : []),
     ...(whitePawnArmyState.recruited ? whitePawnArmyModels.map((_, index) => `white-pawn-army-${index + 1}`) : []),
+    ...(actTwoRecruitmentState.whiteBishop.recruited ? ["white-bishop-act-two"] : []),
+    ...(actTwoRecruitmentState.whiteRook.recruited ? ["white-rook-act-two"] : []),
   ];
 }
 
@@ -1235,16 +1245,39 @@ async function createScene() {
         if (actTwoDefinition) {
           const progress = actTwoBattleProgress.get(actTwoDefinition.id);
           if (progress) {
-            showWorldSpeechBubble(speechBubbles, {
-              id: `act-two-${actTwoDefinition.id}`,
-              speaker: target.userData?.pieceType === "R" ? "Torre" :
-                target.userData?.pieceType === "B" ? "Bispo" :
-                  target.userData?.pieceType === "N" ? "Cavalo" : "Peão",
-              text: progress.result === "checkmate"
-                ? "Você conseguiu me colocar em xeque-mate..."
-                : "...",
-              object: target,
-            });
+            const recruitKey = targetCoordinate === "|8" ? "whiteBishop" : "whiteRook";
+            if (progress.result === "checkmate" && progress.recruitable &&
+                !actTwoRecruitmentState[recruitKey].recruited) {
+              actTwoRecruitmentPendingCoordinate = targetCoordinate;
+              actTwoRecruitmentChoice = null;
+              const recruitSpeaker = target.userData?.pieceType === "B" ? "Bispo Branco" : "Torre Branca";
+              startNearbyWorldDialogue(target, {
+                id: `act-two-recruit-${targetCoordinate}`,
+                startId: "recruit-offer",
+                nodes: [
+                  {
+                    id: "recruit-offer", speaker: recruitSpeaker,
+                    text: "Você venceu por xeque-mate. Não tenho mais motivos para lutar. Posso entrar para o seu Bando?",
+                    lookAt: "Joker Pawn",
+                    choices: [
+                      { id: "accept", label: "Joker Pawn: Pode vir conosco.", nextId: "recruit-accepted", lookAt: recruitSpeaker },
+                      { id: "decline", label: "Joker Pawn: Ainda não. Fique por aqui.", nextId: "recruit-declined", lookAt: recruitSpeaker },
+                    ],
+                  },
+                  { id: "recruit-accepted", speaker: "Makemake", text: "Então está decidido. Agora somos um grupo maior.", lookAt: "Joker Pawn" },
+                  { id: "recruit-declined", speaker: recruitSpeaker, text: "Entendo. Continuarei esperando.", lookAt: "Joker Pawn" },
+                ],
+              });
+            } else {
+              showWorldSpeechBubble(speechBubbles, {
+                id: `act-two-${actTwoDefinition.id}`,
+                speaker: target.userData?.pieceType === "R" ? "Torre" :
+                  target.userData?.pieceType === "B" ? "Bispo" :
+                    target.userData?.pieceType === "N" ? "Cavalo" : "Peão",
+                text: progress.result === "checkmate" ? "Você conseguiu me colocar em xeque-mate..." : "...",
+                object: target,
+              });
+            }
           } else {
             startActTwoBattle(actTwoDefinition.id);
           }
@@ -1617,8 +1650,11 @@ function createInterface() {
       }
       return animationDurationMs;
     },
-    onChoice: (choice) => {
+    onChoice: (choice, dialogueId) => {
       audioEvents?.play("menuClick");
+      if (String(dialogueId ?? "").startsWith("act-two-recruit-")) {
+        actTwoRecruitmentChoice = choice.id;
+      }
       // A opção escolhida é a fala do protagonista, não apenas um rótulo de botão.
       if (choice.purchase) {
         purchaseBishopStock(choice);
@@ -1718,6 +1754,19 @@ function createInterface() {
     },
     onComplete: (dialogueId, result) => {
       stopWhitePawnLaughterSequence();
+      if (String(dialogueId ?? "").startsWith("act-two-recruit-")) {
+        const coordinate = actTwoRecruitmentPendingCoordinate;
+        const choice = actTwoRecruitmentChoice;
+        actTwoRecruitmentPendingCoordinate = null;
+        actTwoRecruitmentChoice = null;
+        if (result === "completed" && choice === "accept" && coordinate) {
+          recruitActTwoMapPiece(coordinate);
+        } else if (explorationSession?.status === "active" && getGameState().current === GAME_STATES.EXPLORATION) {
+          setWorldControlsEnabled(explorationController, true);
+        }
+        restorePartyAfterDialogue();
+        return;
+      }
       if (dialogueId === "white-pawn-gold-exchange") {
         const lastNodeId = whitePawnDialogueLastNodeId;
         whitePawnDialogueLastNodeId = null;
@@ -3911,6 +3960,65 @@ function findMapPieceForRecruitment(coordinate) {
   ) ?? null;
 }
 
+function recruitActTwoMapPiece(coordinate, { silent = false } = {}) {
+  const config = coordinate === "|8"
+    ? { key: "whiteBishop", id: "white-bishop-act-two", type: "B", name: "Bispo Branco" }
+    : coordinate === "y2"
+      ? { key: "whiteRook", id: "white-rook-act-two", type: "R", name: "Torre Branca" }
+      : null;
+  if (!config || !board || !characterInventories || !worldStatusDisplay) return false;
+  const state = actTwoRecruitmentState[config.key];
+  if (state.recruited && actTwoRecruitmentModels[config.key]) return true;
+  const mapPiece = findMapPieceForRecruitment(coordinate);
+  const model = mapPiece?.model;
+  if (!model) {
+    if (!silent) showLootNotification(`Não foi possível localizar a peça em ${coordinate} para recrutá-la.`, "warning");
+    return false;
+  }
+  const displayName = state.displayName || config.name;
+  ensureCharacterInventory(characterInventories, config.id, 2);
+  stopAmbientMovementForPiece(ambientPieceMovement, mapPiece.id);
+  mapPiece.allegiance = "player";
+  unregisterTileOccupant(tileOccupancy, mapPiece.id);
+  unregisterTileOccupant(tileOccupancy, `map-piece-${coordinate}`);
+  registerTileOccupant(tileOccupancy, config.id, model.position);
+  const parsed = parseKingdomCoordinate(coordinate, board.mapData.rows);
+  if (parsed) {
+    const index = parsed.row * board.mapData.cols + parsed.column;
+    if (board.mapData.cells[index]?.piece) board.mapData.cells[index].piece = null;
+  }
+  mapPiece.id = config.id;
+  model.name = displayName;
+  model.userData = {
+    ...model.userData,
+    pieceId: config.id, characterId: config.id, characterKey: displayName,
+    displayName, pieceType: config.type, interactable: false, recruited: true,
+    ambientMovementEnabled: false, speechHeight: 2.6,
+  };
+  registerWorldPieceStatus(worldStatusDisplay, {
+    id: config.id, object: model, name: displayName, type: config.type, totalXP: 0,
+  });
+  const follower = createCompanionFollower(THREE, activeCharacterModel ?? playerModel, model, {
+    board, tileOccupancy, actorId: config.id, limitations, canOccupyPosition,
+    getPartyMembers: () => getPartyMembers(),
+    stepSpeed: explorationController.moveSpeed, jumpHeight: 0.42, smoothness: 5,
+    getMovementSpeedMultiplier: () => getCharacterMovementMultiplier(config.id),
+  });
+  state.recruited = true;
+  state.displayName = displayName;
+  actTwoRecruitmentModels[config.key] = model;
+  actTwoRecruitmentFollowers[config.key] = follower;
+  configurePartyFollowers();
+  refreshGlobalGCC();
+  refreshWorldStatusCharacterPanel(worldStatusDisplay);
+  if (!silent) {
+    showLootNotification(`${displayName} entrou para o Bando!`, "success");
+    audioEvents?.play("itemFound");
+    saveCurrentCampaign(interfaceUI?.notifications);
+  }
+  return true;
+}
+
 function recruitBlackHorse(characterId, { silent = false, restoring = false } = {}) {
   const config = BLACK_HORSE_CONFIG[characterId];
   const horseState = blackHorseStoryState?.[characterId];
@@ -4430,6 +4538,8 @@ function getPartyMembers() {
       ? [{ id: "black-pawn-b", model: blackPawnBModel }] : []),
     ...(blackHorseStoryState["black-horse-a"].recruited ? [{ id: "black-horse-a", model: blackHorseAModel }] : []),
     ...(blackHorseStoryState["black-horse-b"].recruited ? [{ id: "black-horse-b", model: blackHorseBModel }] : []),
+    ...(actTwoRecruitmentState.whiteBishop.recruited ? [{ id: "white-bishop-act-two", model: actTwoRecruitmentModels.whiteBishop }] : []),
+    ...(actTwoRecruitmentState.whiteRook.recruited ? [{ id: "white-rook-act-two", model: actTwoRecruitmentModels.whiteRook }] : []),
   ];
   // Um aliado recrutado sem modelo é uma inconsistência real: não deve sumir
   // silenciosamente do ciclo Q nem dos sistemas de administração do grupo.
@@ -5365,6 +5475,10 @@ function getCurrentCampaignData() {
       ...Object.fromEntries(whitePawnArmyModels.map((model, index) =>
         [`white-pawn-army-${index + 1}`, captureCharacterTransform(model)]
       )),
+      ...(actTwoRecruitmentState.whiteBishop.recruited && actTwoRecruitmentModels.whiteBishop
+        ? { "white-bishop-act-two": captureCharacterTransform(actTwoRecruitmentModels.whiteBishop) } : {}),
+      ...(actTwoRecruitmentState.whiteRook.recruited && actTwoRecruitmentModels.whiteRook
+        ? { "white-rook-act-two": captureCharacterTransform(actTwoRecruitmentModels.whiteRook) } : {}),
     },
     progression: getWorldStatusSnapshot(worldStatusDisplay),
     itemCatalog: getItemCatalogSnapshot(itemCatalog),
@@ -5386,6 +5500,10 @@ function getCurrentCampaignData() {
         recruitable: Boolean(progress.recruitable),
         mapCoordinates: [...(progress.mapCoordinates ?? [])],
       })),
+      recruitment: {
+        whiteBishop: { ...actTwoRecruitmentState.whiteBishop },
+        whiteRook: { ...actTwoRecruitmentState.whiteRook },
+      },
     },
     activeCharacter: getActiveCharacterId(),
     story: {
@@ -5533,6 +5651,20 @@ async function loadCurrentCampaign(notifications) {
         ? data.phaseProgression.phase.trim() : PHASE_NAME,
       act: Number(data.phaseProgression?.act) === 2 ? 2 : 1,
     };
+    actTwoRecruitmentState = {
+      whiteBishop: {
+        recruited: Boolean(data.actTwo?.recruitment?.whiteBishop?.recruited),
+        displayName: String(data.actTwo?.recruitment?.whiteBishop?.displayName || "Bispo Branco"),
+      },
+      whiteRook: {
+        recruited: Boolean(data.actTwo?.recruitment?.whiteRook?.recruited),
+        displayName: String(data.actTwo?.recruitment?.whiteRook?.displayName || "Torre Branca"),
+      },
+    };
+    actTwoRecruitmentModels.whiteBishop = null;
+    actTwoRecruitmentModels.whiteRook = null;
+    actTwoRecruitmentFollowers.whiteBishop = null;
+    actTwoRecruitmentFollowers.whiteRook = null;
     actTwoBattleProgress.clear();
     for (const entry of Array.isArray(data.actTwo?.battleProgress) ? data.actTwo.battleProgress : []) {
       const definition = getActTwoBattleDefinition(entry?.arenaId);
@@ -5641,6 +5773,8 @@ async function loadCurrentCampaign(notifications) {
       if (actMaps.has(2)) {
         const activeBoardBeforeActTwoRestore = board;
         board = actMaps.get(2);
+        if (actTwoRecruitmentState.whiteBishop.recruited) recruitActTwoMapPiece("|8", { silent: true });
+        if (actTwoRecruitmentState.whiteRook.recruited) recruitActTwoMapPiece("y2", { silent: true });
         if (actTwoMechanismSystem) {
           setActTwoMechanismBoard(actTwoMechanismSystem, board);
           restoreActTwoMechanismSnapshot(actTwoMechanismSystem, data.actTwo?.mechanisms ?? {});
