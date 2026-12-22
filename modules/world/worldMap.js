@@ -178,7 +178,7 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
     lever.position.set(x, 0, z);
     lever.userData = {
       coordinate, decorType: "lever", leverId: cell?.leverId ?? null,
-      interactable: true, activated: false,
+      interactable: true, activated: false, blocking: true,
     };
     group.add(lever);
     const baseGeometry = new THREE.CylinderGeometry(tileSize * 0.23, tileSize * 0.28, tileSize * 0.12, 8);
@@ -696,7 +696,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         const tile = addMesh(THREE, group, tileGeometry, tileMaterial, `MapCell-${coordinate}`, x, isWaterDecor ? -tileHeight * 0.65 : tileHeight / 2, z, {
           coordinate, base: Boolean(cell.base), decorType: visualDecor,
           walkable: Boolean(cell.base && !decor) || decor === "gateOpen",
-          blocking: isVoid || (!cell.base && decor !== "gateOpen"),
+          blocking: isVoid || decor === "lever" || (!cell.base && decor !== "gateOpen"),
         });
         cells.set(coordinate, tile);
       }
