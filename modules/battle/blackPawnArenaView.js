@@ -304,11 +304,14 @@ export function createBlackPawnArenaView(THREE, {
   let pendingRoundPresentationCallback = null;
   let lastRenderedBattleRound = initialBattle?.metadata?.battleRound ?? 1;
   const baseColors = [0xf2f2ee, 0x17191d];
+  const activeSquares = Array.isArray(initialBattle?.board?.activeSquares)
+    ? new Set(initialBattle.board.activeSquares) : null;
 
   for (let rankIndex = arenaRanks.length - 1; rankIndex >= 0; rankIndex -= 1) {
     const rank = arenaRanks[rankIndex];
     for (let file = 0; file < arenaFiles.length; file += 1) {
       const square = arenaFiles[file] + rank;
+      if (activeSquares && !activeSquares.has(square)) continue;
       const { x, z } = squareToWorld(square, arenaFiles, arenaRanks);
       const material = makeMaterial(THREE, baseColors[(file + rankIndex) % 2]);
       const tile = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.22, 1.96), material);
@@ -322,19 +325,22 @@ export function createBlackPawnArenaView(THREE, {
     }
   }
 
-  const blockedSquares = new Set((initialBattle?.board?.obstacles ?? []).map((obstacle) => obstacle.square));
+  const blockedSquares = new Set((initialBattle?.board?.obstacles ?? [])
+    .filter((obstacle) => obstacle.blocking !== false).map((obstacle) => obstacle.square));
   for (const obstacle of initialBattle?.board?.obstacles ?? []) {
     const tile = tiles.get(obstacle.square);
     if (tile) {
-      tile.userData.blocked = true;
+      tile.userData.blocked = obstacle.blocking !== false;
       tile.userData.mapCoordinate = obstacle.mapCoordinate;
-      tileMaterials.get(obstacle.square)?.color.setHex(obstacle.type === "lake" ? 0x174d68 : 0x6a4932);
+      if (obstacle.blocking !== false) {
+        tileMaterials.get(obstacle.square)?.color.setHex(obstacle.type === "lake" ? 0x174d68 : 0x6a4932);
+      }
     }
     const position = squareToWorld(obstacle.square, arenaFiles, arenaRanks);
     const decoration = new THREE.Group();
     decoration.name = `ArenaObstacle-${obstacle.mapCoordinate}`;
     decoration.position.set(position.x, 0, position.z);
-    decoration.userData = { blocked: true, arenaSquare: obstacle.square, mapCoordinate: obstacle.mapCoordinate, decorType: obstacle.type };
+    decoration.userData = { blocked: obstacle.blocking !== false, arenaSquare: obstacle.square, mapCoordinate: obstacle.mapCoordinate, decorType: obstacle.type };
     if (obstacle.type === "house") {
       const body = new THREE.Mesh(
         new THREE.BoxGeometry(1.34, 1.12, 1.24),
@@ -366,6 +372,60 @@ export function createBlackPawnArenaView(THREE, {
       ripple.rotation.x = Math.PI / 2;
       ripple.position.y = 0.1;
       decoration.add(water, ripple);
+    } else if (obstacle.type === "lever") {
+      const base = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.28, 0.34, 0.13, 8),
+        makeMaterial(THREE, 0x74604a)
+      );
+      base.position.y = 0.07;
+      const post = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.07, 0.09, 0.55, 7),
+        makeMaterial(THREE, 0x4b4f55, { metalness: 0.65, roughness: 0.38 })
+      );
+      post.position.y = 0.38;
+      const handle = new THREE.Mesh(
+        new THREE.BoxGeometry(0.58, 0.09, 0.1),
+        makeMaterial(THREE, 0xb58b4c, { metalness: 0.55 })
+      );
+      handle.position.set(0.2, 0.67, 0);
+      decoration.add(base, post, handle);
+    } else if (obstacle.type === "gate" || obstacle.type === "gateOpen") {
+      const iron = makeMaterial(THREE, 0x51545b, { metalness: 0.72, roughness: 0.32 });
+      for (const x of [-0.72, 0.72]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.13, 1.75, 0.13), iron);
+        post.position.set(x, 0.88, 0);
+        decoration.add(post);
+      }
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.12, 0.12), iron);
+      bar.position.y = obstacle.type === "gateOpen" ? 1.55 : 1.25;
+      bar.rotation.z = obstacle.type === "gateOpen" ? -0.8 : 0;
+      decoration.add(bar);
+      if (obstacle.type !== "gateOpen") {
+        for (const x of [-0.38, 0, 0.38]) {
+          const vertical = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.05, 0.08), iron);
+          vertical.position.set(x, 0.62, 0);
+          decoration.add(vertical);
+        }
+      }
+    } else if (obstacle.type === "lamp") {
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.07, 0.11, 1.45, 7),
+        makeMaterial(THREE, 0x51483b, { metalness: 0.45 })
+      );
+      pole.position.y = 0.72;
+      const glow = new THREE.Mesh(
+        new THREE.SphereGeometry(0.2, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffd47a })
+      );
+      glow.position.y = 1.48;
+      decoration.add(pole, glow);
+    } else if (obstacle.type === "fog") {
+      const fogMaterial = new THREE.MeshStandardMaterial({ color: 0xb9c6c7, transparent: true, opacity: 0.32, roughness: 1 });
+      for (const [x, y, z, scale] of [[-0.35,0.35,0,0.48],[0.12,0.48,0.1,0.58],[0.42,0.3,-0.12,0.4]]) {
+        const cloud = new THREE.Mesh(new THREE.SphereGeometry(scale, 9, 7), fogMaterial);
+        cloud.position.set(x, y, z);
+        decoration.add(cloud);
+      }
     } else {
       const mountain = new THREE.Mesh(
         new THREE.ConeGeometry(0.86, 1.35, 5),
@@ -912,6 +972,16 @@ export function createBlackPawnArenaView(THREE, {
       if (progressTitle) progressTitle.textContent = "XEQUES-MATES POR CAVALO";
       progressLabel.textContent = `Cavalo A ${a}/${requiredA}  •  Cavalo B ${b}/${requiredB}`;
       progressFill.style.width = `${Math.min(100, ((a + b) / Math.max(1, requiredA + requiredB)) * 100)}%`;
+    } else if (battle.metadata?.objective === "checkmate-to-recruit") {
+      if (progressTitle) progressTitle.textContent = "OBJETIVO";
+      progressLabel.textContent = battle.result === "checkmate" ? "XEQUE-MATE CONCLUÍDO" : "XEQUE-MATE NO ADVERSÁRIO";
+      progressFill.style.width = battle.result === "checkmate" ? "100%" : "0%";
+    } else if (battle.metadata?.objective === "eliminate-all-enemies") {
+      const enemyIds = battle.metadata.enemyPieceIds ?? [];
+      const eliminated = enemyIds.filter((id) => battle.pieces.find((piece) => piece.id === id)?.status === "captured").length;
+      if (progressTitle) progressTitle.textContent = "ADVERSÁRIOS ELIMINADOS";
+      progressLabel.textContent = `${eliminated}/${enemyIds.length}`;
+      progressFill.style.width = `${Math.min(100, (eliminated / Math.max(1, enemyIds.length)) * 100)}%`;
     } else {
       const progress = elimination ?? battle.metadata?.checkmateProgress ?? { count: 0, required: 2 };
       if (progressTitle) progressTitle.textContent = elimination ? "PEÕES ELIMINADOS" : "XEQUES-MATES";
