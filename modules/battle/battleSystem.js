@@ -415,7 +415,14 @@ export function performBattleMove(
     winner: position.winner,
     check: position.check,
     moveHistory: [...battle.moveHistory, historyEntry],
-    metadata: { ...battle.metadata, makemakeAura },
+    metadata: {
+      ...battle.metadata,
+      makemakeAura,
+      // Se a peça aprisionada for capturada, encerra o efeito imediatamente.
+      trappedPieceId: result.capturedPiece?.id === battle.metadata?.trappedPieceId
+        ? null
+        : battle.metadata?.trappedPieceId ?? null,
+    },
     lastEvaluation,
     updatedAt: Date.now(),
     lastMove: historyEntry,
