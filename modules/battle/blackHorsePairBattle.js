@@ -1,6 +1,7 @@
 // Batalha conjunta dos Cavalos Pretos f20 e i23.
 // O tabuleiro preserva a região original a13-o24 e seus obstáculos do mapa.
 import { PIECE_TYPES, PIECE_COLORS, createPiece, getPieceById, getActivePieces } from "../chess/pieces.js";
+import { getPseudoLegalMovesOnBoard } from "../chess/movement.js?arenaMovement01";
 import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=abilities11";
 import { createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, addBattleTimeBonus, BATTLE_STATUS, skipBattleTurn } from "./battleSystem.js?v=playerFirstRound01";
 
@@ -44,67 +45,11 @@ function squareAt(file, rank) {
   return FILES[file] + RANKS[rank];
 }
 function movesFor(pieces, id) {
-  const piece = pieces.find((entry) => entry.id === id && entry.status === "active");
-  if (!piece) return [];
-  const file = FILE_INDEX.get(piece.position[0]);
-  const rank = RANK_INDEX.get(String(piece.position).slice(1));
-  if (file === undefined || rank === undefined) return [];
-  const moves = [];
-  const occupant = (square) => pieces.find((entry) => entry.status === "active" && entry.position === square) ?? null;
-  if (piece.type === PIECE_TYPES.KNIGHT) {
-    for (const [dr, df] of KNIGHT_STEPS) {
-      const square = squareAt(file + df, rank + dr);
-      const target = square && isArenaSquare(square) ? occupant(square) : null;
-      if (square && isArenaSquare(square) && (!target || target.color !== piece.color)) moves.push(square);
-    }
-    return moves;
-  }
-  if (piece.type === PIECE_TYPES.PAWN) {
-    const direction = piece.attributes?.movementDirection ?? (piece.color === PIECE_COLORS.WHITE ? 1 : -1);
-    const forward = squareAt(file, rank + direction);
-    if (forward && isArenaSquare(forward) && !occupant(forward)) moves.push(forward);
-    for (const fileOffset of [-1, 1]) {
-      const diagonal = squareAt(file + fileOffset, rank + direction);
-      const target = diagonal && isArenaSquare(diagonal) ? occupant(diagonal) : null;
-      if (target && target.color !== piece.color) moves.push(diagonal);
-    }
-    return moves;
-  }
-  // Makemake: até 3 casas verticalmente pela coluna e 1 na diagonal.
-  if (piece.type === PIECE_TYPES.MAGICIAN) {
-    for (const dr of [-1, 1]) {
-      for (let distance = 1; distance <= 3; distance += 1) {
-        const square = squareAt(file, rank + dr * distance);
-        if (!square || !isArenaSquare(square)) break;
-        const target = occupant(square);
-        if (target?.color === piece.color) break;
-        moves.push(square);
-        if (target) break;
-      }
-    }
-    for (const [dr, df] of DIAGONAL_DIRECTIONS) {
-      const square = squareAt(file + df, rank + dr);
-      if (!square || !isArenaSquare(square)) continue;
-      const target = occupant(square);
-      if (!target || target.color !== piece.color) moves.push(square);
-    }
-    return moves;
-  }
-  const directions = piece.type === PIECE_TYPES.JESTER ? ALL_DIRECTIONS
-    : piece.type === PIECE_TYPES.BISHOP ? DIAGONAL_DIRECTIONS : [];
-  const maxDistance = piece.type === PIECE_TYPES.JESTER ? 3
-    : Math.max(FILES.length, RANKS.length);
-  for (const [dr, df] of directions) {
-    for (let distance = 1; distance <= maxDistance; distance += 1) {
-      const square = squareAt(file + df * distance, rank + dr * distance);
-      if (!square || !isArenaSquare(square)) break;
-      const target = occupant(square);
-      if (target?.color === piece.color) break;
-      moves.push(square);
-      if (target) break;
-    }
-  }
-  return moves;
+  return getPseudoLegalMovesOnBoard(pieces, id, {
+    files: FILES,
+    ranks: RANKS,
+    isSquareAllowed: isArenaSquare,
+  });
 }
 
 export const BLACK_HORSE_PAIR_RESULT = Object.freeze({
