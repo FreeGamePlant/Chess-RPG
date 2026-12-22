@@ -74,7 +74,7 @@ export function updateStationaryPieceTaunts(system, deltaTime, { paused = false 
       Math.abs(playerSquare.row - pieceSquare.row)
     );
     if (distance < 2) continue;
-    const elapsed = (system.elapsed.get(coordinate) ?? 0) + Math.min(deltaTime, 0.1);
+    const elapsed = (system.elapsed.get(coordinate) ?? 0) + deltaTime;
     if (elapsed < 3) {
       system.elapsed.set(coordinate, elapsed);
       continue;
