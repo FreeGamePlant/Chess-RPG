@@ -741,7 +741,7 @@ export function restoreChestLootSnapshot(system, snapshot) {
   }
 
   for (const coordinate of snapshot.openGates ?? []) {
-    if (system.mapConfig.lockedDoors?.[coordinate]) system.board.openLockedGate?.(coordinate);
+    if (system.mapConfig.lockedDoors?.[coordinate]) system.board.openLockedGate?.(coordinate, { silent: true });
   }
 
   if (snapshot.groundCoinSpawnsInitialized !== true) {
