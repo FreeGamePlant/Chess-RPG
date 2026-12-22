@@ -262,16 +262,16 @@ export function getPseudoLegalMoves(pieces, pieceId) {
       break;
 
     case PIECE_TYPES.MAGICIAN:
-      // Mágico: até 2 casas na horizontal/vertical, sem atravessar peças.
+      // Makemake: até 3 casas verticalmente pela coluna, sem deslocamento horizontal.
       addSlidingMoves(
         pieces,
         piece,
         destinations,
-        STRAIGHT_DIRECTIONS,
-        2
+        [[1, 0], [-1, 0]],
+        3
       );
 
-      // Também pode percorrer 1 casa em qualquer uma das 4 diagonais.
+      // Nas diagonais, pode avançar somente 1 casa em qualquer sentido.
       addSlidingMoves(
         pieces,
         piece,
