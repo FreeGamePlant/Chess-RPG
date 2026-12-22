@@ -2281,7 +2281,9 @@ function finishActTwoBattle(result) {
     blackPawnArenaView.showVictoryPresentation(
       result === "checkmate"
         ? "VITÓRIA! XEQUE-MATE CONCLUÍDO!\nA peça adversária se rendeu."
-        : "VITÓRIA! TODAS AS PEÇAS ADVERSÁRIAS FORAM ELIMINADAS!",
+        : definition?.recruitable
+          ? "A PEÇA RECRUTÁVEL FOI CAPTURADA.\nEla não poderá entrar no Bando."
+          : "VITÓRIA! TODAS AS PEÇAS ADVERSÁRIAS FORAM ELIMINADAS!",
       4
     );
     globalThis.setTimeout(() => finishActTwoBattle(result), 4000);
@@ -2338,7 +2340,9 @@ function finishActTwoBattle(result) {
     showLootNotification(
       result === "checkmate"
         ? "Xeque-mate! A peça está rendida; o recrutamento será tratado na próxima etapa."
-        : "Vitória! As peças adversárias foram removidas do mapa.",
+        : definition?.recruitable
+          ? "A peça recrutável foi capturada e não poderá entrar no Bando."
+          : "Vitória! As peças adversárias foram removidas do mapa.",
       "success"
     );
   } else if (restart) {
