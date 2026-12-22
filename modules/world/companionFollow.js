@@ -6,7 +6,27 @@
  */
 
 import { getTileKey, isTileAvailable, reserveTileMove, completeTileMove, cancelTileMove, unregisterTileOccupant, teleportTileOccupant } from "./tileOccupancy.js";
-import { formatKingdomCoordinate, parseKingdomCoordinate, getPairedDoorExit, getDoorEntryOrientation, AI_RESERVED_COORDINATES } from "./kingdomMapConfig.js";
+import { formatKingdomCoordinate, parseKingdomCoordinate, AI_RESERVED_COORDINATES } from "./kingdomMapConfig.js";
+
+function getBoardDoorPair(board, coordinate) {
+  return board?.resources?.doorPairs?.find((pair) => pair.a === coordinate || pair.b === coordinate) ?? null;
+}
+function getBoardDoorExit(board, coordinate) {
+  const pair = getBoardDoorPair(board, coordinate);
+  if (!pair) return null;
+  return pair.a === coordinate ? (pair.exitA ?? pair.b) : (pair.exitB ?? pair.a);
+}
+function getBoardDoorEntryOrientation(board, coordinate) {
+  const pair = getBoardDoorPair(board, coordinate);
+  if (!pair) return null;
+  const explicit = pair.a === coordinate ? pair.orientationA : pair.orientationB;
+  if (explicit === "horizontal" || explicit === "vertical") return explicit;
+  const source = parseKingdomCoordinate(coordinate, board.rows);
+  const destination = parseKingdomCoordinate(getBoardDoorExit(board, coordinate), board.rows);
+  if (!source || !destination) return null;
+  return source.row === destination.row ? "horizontal"
+    : source.column === destination.column ? "vertical" : null;
+}
 
 const sessions = new WeakSet();
 
@@ -322,8 +342,8 @@ function isBlocked(session, square) {
   if (AI_RESERVED_COORDINATES.includes(coordinate)) return true;
   if (typeof session.board.isWalkable === "function" && !session.board.isWalkable(coordinate)) return true;
   const cell = session.board.getCell?.(coordinate);
-  if (cell?.decor === "gateOpen" && getPairedDoorExit(coordinate, session.board.rows)) {
-    const exitCoordinate = getPairedDoorExit(coordinate, session.board.rows);
+  if (cell?.decor === "gateOpen" && getBoardDoorExit(session.board, coordinate)) {
+    const exitCoordinate = getBoardDoorExit(session.board, coordinate);
     const exitCell = exitCoordinate && session.board.getCell?.(exitCoordinate);
     const exitPosition = exitCoordinate && session.board.getWorldPosition?.(exitCoordinate);
     if (!exitCoordinate || AI_RESERVED_COORDINATES.includes(exitCoordinate) ||
@@ -519,13 +539,13 @@ export function updateCompanionFollower(session, deltaTime) {
         (square) => {
           const coordinate = formatKingdomCoordinate(square.column, square.row, rows);
           if (board.getCell?.(coordinate)?.decor !== "gateOpen") return null;
-          const exitCoordinate = getPairedDoorExit(coordinate, rows);
+          const exitCoordinate = getBoardDoorExit(board, coordinate);
           return exitCoordinate ? parseKingdomCoordinate(exitCoordinate, rows) : null;
         },
         getFollowerPathProfile(session.actorId),
         (from, door) => {
           const coordinate = formatKingdomCoordinate(door.column, door.row, rows);
-          const orientation = getDoorEntryOrientation(coordinate, rows);
+          const orientation = getBoardDoorEntryOrientation(board, coordinate);
           const deltaColumn = door.column - from.column;
           const deltaRow = door.row - from.row;
           return orientation === "horizontal"
@@ -548,13 +568,13 @@ export function updateCompanionFollower(session, deltaTime) {
           (square) => {
             const coordinate = formatKingdomCoordinate(square.column, square.row, rows);
             if (board.getCell?.(coordinate)?.decor !== "gateOpen") return null;
-            const exitCoordinate = getPairedDoorExit(coordinate, rows);
+            const exitCoordinate = getBoardDoorExit(board, coordinate);
             return exitCoordinate ? parseKingdomCoordinate(exitCoordinate, rows) : null;
           },
           getFollowerPathProfile(session.actorId),
           (from, door) => {
             const coordinate = formatKingdomCoordinate(door.column, door.row, rows);
-            const orientation = getDoorEntryOrientation(coordinate, rows);
+            const orientation = getBoardDoorEntryOrientation(board, coordinate);
             const deltaColumn = door.column - from.column;
             const deltaRow = door.row - from.row;
             return orientation === "horizontal"
@@ -677,8 +697,8 @@ export function updateCompanionFollower(session, deltaTime) {
     );
     const enteredCell = board.getCell?.(enteredCoordinate);
     let finalCoordinate = enteredCoordinate;
-    if (enteredCell?.decor === "gateOpen" && getPairedDoorExit(enteredCoordinate, board.rows)) {
-      const exitCoordinate = getPairedDoorExit(enteredCoordinate, board.rows);
+    if (enteredCell?.decor === "gateOpen" && getBoardDoorExit(board, enteredCoordinate)) {
+      const exitCoordinate = getBoardDoorExit(board, enteredCoordinate);
       const exitCell = exitCoordinate && board.getCell?.(exitCoordinate);
       const exitPosition = exitCoordinate && board.getWorldPosition?.(exitCoordinate);
       const exitKey = session.tileOccupancy && exitPosition ? getTileKey(session.tileOccupancy, exitPosition) : null;
