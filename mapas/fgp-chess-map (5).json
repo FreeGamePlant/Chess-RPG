@@ -1,0 +1,5454 @@
+{
+  "format": "FGP Chess Map Builder",
+  "version": 2,
+  "cols": 32,
+  "rows": 24,
+  "attackColor": "#eb2d37",
+  "cells": [
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "w",
+        "type": "R"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lamp",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "w",
+        "type": "R"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lever",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "w",
+        "type": "R"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lamp",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lamp",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lamp",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "w",
+        "type": "R"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lever",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "w",
+        "type": "N"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "house",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lever",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "w",
+        "type": "B"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "w",
+        "type": "B"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "w",
+        "type": "B"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lamp",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "chest",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "b",
+        "type": "P"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "b",
+        "type": "P"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "b",
+        "type": "P"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "b",
+        "type": "P"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "b",
+        "type": "R"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "chest",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lever",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lever",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lever",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "b",
+        "type": "P"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "b",
+        "type": "P"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "b",
+        "type": "P"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "w",
+        "type": "B"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "b",
+        "type": "P"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "b",
+        "type": "P"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lever",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lamp",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lamp",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "fog",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "b",
+        "type": "P"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "b",
+        "type": "P"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "b",
+        "type": "P"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateOpen",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateOpen",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lamp",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lamp",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "gateLocked",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": {
+        "color": "w",
+        "type": "R"
+      },
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lamp",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": false,
+      "decor": "lake",
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    },
+    {
+      "base": true,
+      "decor": null,
+      "piece": null,
+      "attack": false,
+      "attackColor": null
+    }
+  ]
+}
