@@ -16,7 +16,7 @@ import {
 import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
-import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=actTwoVisualCorrection01";
+import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=actTwoVisualCorrection02";
 import { createWorldController, clearWorldInput, pressWorldKey, releaseWorldKey, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=openGateTraversal05";
 import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece, freezeAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=actTwoCheckmateFreeze01";
@@ -24,7 +24,7 @@ import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate, formatKingdomCoordinate, KINGDOM_MAP_CONFIG } from "./modules/world/kingdomMapConfig.js";
 import { ACT_TWO_MAP_CONFIG } from "./modules/world/actTwoMapConfig.js?v=actTwoLayout02";
-import { createActTwoMechanismSystem, setActTwoMechanismBoard, getActTwoMechanismInteractables, interactWithActTwoMechanism, getActTwoMechanismSnapshot, restoreActTwoMechanismSnapshot } from "./modules/world/actTwoMechanismSystem.js?v=actTwoLayout02";
+import { createActTwoMechanismSystem, setActTwoMechanismBoard, getActTwoMechanismInteractables, interactWithActTwoMechanism, getActTwoMechanismSnapshot, restoreActTwoMechanismSnapshot } from "./modules/world/actTwoMechanismSystem.js?v=actTwoLeverAnimation01";
 import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } from "./modules/world/tileOccupancy.js";
 import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js?v=knightLControlFix01";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
@@ -3415,7 +3415,7 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
   let targetMap = actMaps.get(targetAct);
   if (!targetMap && targetAct >= 2) {
     const mapPath = targetAct === 2
-      ? "./assets/maps/the-gloomy-fog-act-2.json?v=actTwoMap05"
+      ? "./assets/maps/the-gloomy-fog-act-2.json?v=actTwoMap06"
       : "./assets/maps/the-gloomy-fog-act-3.json?v=actThreeMap02";
     const response = await fetch(new URL(mapPath, import.meta.url));
     if (!response.ok) {
@@ -3459,6 +3459,15 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
     if (activeIndex > 0) party.unshift(...party.splice(activeIndex, 1));
     const columns = [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31];
     const rows = [12, 10, 14, 8, 16, 6, 18];
+    const fixedStarts = targetAct === 2
+      ? new Map([[playerModel, "o1"], [companionModel, "p1"]])
+      : new Map();
+    for (const coordinate of fixedStarts.values()) {
+      if (!targetMap.isWalkable(coordinate)) {
+        throw new Error(`A casa inicial ${coordinate} do Ato 2 precisa ser caminhável.`);
+      }
+    }
+    const reservedStarts = new Set(fixedStarts.values());
     const spawnCoordinates = [];
     rows.forEach((row, rowIndex) => {
       const rowColumns = rowIndex === 0
@@ -3466,14 +3475,19 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
         : rowIndex % 2 === 1 ? columns : [...columns].reverse();
       for (const column of rowColumns) {
         const coordinate = formatKingdomCoordinate(column, row, targetMap.rows);
-        if (coordinate && targetMap.isWalkable(coordinate) && !targetMap.isSquareOccupiedByPiece(coordinate)) spawnCoordinates.push(coordinate);
+        if (coordinate && !reservedStarts.has(coordinate) &&
+            targetMap.isWalkable(coordinate) && !targetMap.isSquareOccupiedByPiece(coordinate)) {
+          spawnCoordinates.push(coordinate);
+        }
       }
     });
-    if (spawnCoordinates.length < party.length) {
+    const additionalParty = party.filter((member) => !fixedStarts.has(member.model));
+    if (spawnCoordinates.length < additionalParty.length) {
       throw new Error("O mapa do Ato 2 não possui casas iniciais suficientes para todo o Bando.");
     }
-    party.forEach((member, index) => {
-      const coordinate = spawnCoordinates[index];
+    let nextSpawnIndex = 0;
+    party.forEach((member) => {
+      const coordinate = fixedStarts.get(member.model) ?? spawnCoordinates[nextSpawnIndex++];
       member.model.position.copy(targetMap.getWorldPosition(coordinate));
       member.model.userData.coordinate = coordinate;
     });
