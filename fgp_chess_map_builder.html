@@ -158,6 +158,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
 <script>
 (() => {
  const glyph={w:{K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙"},b:{K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"}};
+ const COLUMN_ALPHABET="abcdefghijklmnopqrstuvwxyz{|}~[]";
  let cols=8,rows=8,tool="square",cellSize=54,selected=-1,attackColor="#eb2d37"; // Cor atual do pincel de ataque
  let cells=Array.from({length:rows*cols},()=>({base:false,decor:null,piece:null,attack:false,attackColor:null}));
  let history=[],future=[];
@@ -233,7 +234,7 @@ input[type=color]{width:100%;height:36px;padding:2px}
    const el=document.createElement("div"),r=Math.floor(i/cols),col=i%cols;
    el.className="cell "+(c.base?((r+col)%2?"dark":"light"):"")+(selected===i?" selected":"");
    el.dataset.index=i;
-   if(c.base){const coord=document.createElement("span");coord.className="coord";coord.textContent=String.fromCharCode(97+col)+(rows-r);el.append(coord);}
+   const coord=document.createElement("span");coord.className="coord";coord.textContent=COLUMN_ALPHABET[col]+(rows-r);el.append(coord);
    if(c.decor==="house"){el.classList.add("house");const door=document.createElement("i");door.className="door";el.append(door);}
    if(c.decor==="mountain"){el.classList.add("mountain");const peak=document.createElement("i");peak.className="peak";const snow=document.createElement("i");snow.className="snow";el.append(peak,snow);}
    if(c.decor==="lake")el.classList.add("lake",((r+col)%2)?"dark":"light");
