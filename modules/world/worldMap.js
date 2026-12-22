@@ -67,7 +67,7 @@ function getGateForwardDirection(coordinate, resources) {
   };
 }
 
-function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resources) {
+function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resources, cell = null) {
   const add = (geometry, mat, name, y, metadata = {}) =>
     addMesh(THREE, group, geometry, mat, name, x, y, z, {
       coordinate, decorType: type, ...metadata,
@@ -169,14 +169,52 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
     return;
   }
 
-  if (type === "gateOpen" || type === "gateLocked") {
-    const isLocked = type === "gateLocked";
+  if (type === "lever") {
+    const lever = new THREE.Group();
+    lever.name = `ActTwoLever-${coordinate}`;
+    lever.position.set(x, 0, z);
+    lever.userData = {
+      coordinate, decorType: "lever", leverId: cell?.leverId ?? null,
+      interactable: true, activated: false,
+    };
+    group.add(lever);
+    const baseGeometry = new THREE.CylinderGeometry(tileSize * 0.23, tileSize * 0.28, tileSize * 0.12, 8);
+    const postGeometry = new THREE.CylinderGeometry(tileSize * 0.055, tileSize * 0.075, tileSize * 0.48, 6);
+    const handleGeometry = new THREE.BoxGeometry(tileSize * 0.48, tileSize * 0.075, tileSize * 0.09);
+    const knobGeometry = new THREE.SphereGeometry(tileSize * 0.105, 8, 6);
+    for (const geometry of [baseGeometry, postGeometry, handleGeometry, knobGeometry]) resources.geometries.add(geometry);
+    const base = new THREE.Mesh(baseGeometry, resources.materials.gateStone);
+    base.position.y = tileSize * 0.06;
+    lever.add(base);
+    const post = new THREE.Mesh(postGeometry, resources.materials.gateIron);
+    post.position.y = tileSize * 0.33;
+    lever.add(post);
+    const pivot = new THREE.Group();
+    pivot.name = `LeverHandle-${coordinate}`;
+    pivot.position.set(0, tileSize * 0.56, 0);
+    lever.add(pivot);
+    const handle = new THREE.Mesh(handleGeometry, resources.materials.gateIron);
+    handle.position.x = tileSize * 0.19;
+    pivot.add(handle);
+    const knob = new THREE.Mesh(knobGeometry, resources.materials.gatePortalGlow);
+    knob.position.x = tileSize * 0.42;
+    pivot.add(knob);
+    lever.userData.handle = pivot;
+    lever.traverse((object) => {
+      if (object.isMesh) { object.castShadow = true; object.receiveShadow = true; }
+    });
+    return;
+  }
+
+  if (type === "gateOpen" || type === "gateLocked" || type === "gateSegment") {
+    const isLocked = type === "gateLocked" || type === "gateSegment";
+    const isSegment = type === "gateSegment";
     const forward = getGateForwardDirection(coordinate, resources);
     const gate = new THREE.Group();
     gate.name = `KingdomGate-${coordinate}`;
     gate.position.set(x, 0, z);
     gate.rotation.y = Math.atan2(forward.x, forward.z);
-    gate.userData = { coordinate, decorType: type, blocking: isLocked, interactable: true, locked: isLocked };
+    gate.userData = { coordinate, decorType: type, blocking: isLocked, interactable: !cell?.gateStatic, locked: isLocked, gateId: cell?.gateId ?? null, gateStatic: Boolean(cell?.gateStatic) };
     group.add(gate);
 
     const addGatePart = (geometry, mat, name, px, py, pz, metadata = {}, parent = gate) => {
@@ -190,7 +228,7 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
       return mesh;
     };
 
-    const gateWidth = isLocked ? tileSize * 3 : tileSize * 1.04;
+    const gateWidth = isLocked && !isSegment ? tileSize * 3 : tileSize * 1.04;
     const frameHeight = tileSize * (isLocked ? 2.34 : 1.56);
     const frameDepth = tileSize * 1.04;
     const postWidth = tileSize * (isLocked ? 0.24 : 0.22);
@@ -203,7 +241,7 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
     resources.geometries.add(lintelGeometry);
     resources.geometries.add(baseGeometry);
 
-    const postOffset = isLocked ? tileSize * 1.38 : tileSize * 0.41;
+    const postOffset = isLocked && !isSegment ? tileSize * 1.38 : tileSize * 0.41;
     for (const offset of [-postOffset, postOffset]) {
       addGatePart(postGeometry, isLocked ? resources.materials.gateStone : resources.materials.wineWall, `GateStonePost-${coordinate}`, offset, frameHeight / 2, 0, {
         blocking: isLocked,
@@ -222,7 +260,7 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
       gate.userData.barsGroup = gateBars;
       gate.add(gateBars);
       const barGeometry = new THREE.BoxGeometry(tileSize * 0.065, tileSize * 1.77, tileSize * 0.14);
-      const crossbarGeometry = new THREE.BoxGeometry(tileSize * 2.78, tileSize * 0.12, tileSize * 0.14);
+      const crossbarGeometry = new THREE.BoxGeometry(isSegment ? tileSize * 0.94 : tileSize * 2.78, tileSize * 0.12, tileSize * 0.14);
       const spikeGeometry = new THREE.ConeGeometry(tileSize * 0.07, tileSize * 0.2, 4);
       const lockPlateGeometry = new THREE.BoxGeometry(tileSize * 0.34, tileSize * 0.42, tileSize * 0.12);
       const lockRingGeometry = new THREE.TorusGeometry(tileSize * 0.075, tileSize * 0.022, 6, 12);
@@ -232,7 +270,8 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
       for (const geometry of [barGeometry, crossbarGeometry, keyholeGeometry, keyholeStemGeometry]) {
         resources.geometries.add(geometry);
       }
-      for (const offset of [-1.32, -0.94, -0.56, -0.18, 0.18, 0.56, 0.94, 1.32]) {
+      const barOffsets = isSegment ? [-0.31, 0, 0.31] : [-1.32, -0.94, -0.56, -0.18, 0.18, 0.56, 0.94, 1.32];
+      for (const offset of barOffsets) {
         addGatePart(barGeometry, resources.materials.gateIron, `GateIronBar-${coordinate}`, tileSize * offset, tileSize * 1.26, tileSize * 0.055, {
           blocking: true,
         }, gateBars);
@@ -240,7 +279,7 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
       for (const height of [tileSize * 0.48, tileSize * 1.26, tileSize * 1.72]) {
         addGatePart(crossbarGeometry, resources.materials.gateIron, `GateIronCrossbar-${coordinate}-${height}`, 0, height, tileSize * 0.055, { blocking: true }, gateBars);
       }
-      for (const offset of [-1.28, -0.43, 0.43, 1.28]) {
+      for (const offset of (isSegment ? [-0.34, 0.34] : [-1.28, -0.43, 0.43, 1.28])) {
         const spike = addGatePart(spikeGeometry, resources.materials.gateIron, `GateIronSpike-${coordinate}`, tileSize * offset, tileSize * 2.18, tileSize * 0.055, { blocking: true }, gateBars);
       }
       addGatePart(lockPlateGeometry, resources.materials.gateStone, `GateLockPlate-${coordinate}`, 0, tileSize * 1.04, tileSize * 0.12, { blocking: true }, gateBars);
@@ -494,15 +533,19 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       {
         const tile = addMesh(THREE, group, tileGeometry, tileMaterial, `MapCell-${coordinate}`, x, visualDecor === "lake" ? -tileHeight * 0.65 : tileHeight / 2, z, {
           coordinate, base: Boolean(cell.base), decorType: visualDecor,
-          walkable: Boolean(cell.base && !decor) || decor === "gateOpen",
+          walkable: Boolean(cell.base && (!decor || decor === "lever")) || decor === "gateOpen",
           blocking: isVoid || (!cell.base && decor !== "gateOpen"),
         });
         cells.set(coordinate, tile);
       }
 
       if (decor && decor !== "lake") {
-        buildDecoration(THREE, group, decor, x, z, tileSize, coordinate, resources);
+        buildDecoration(THREE, group, decor, x, z, tileSize, coordinate, resources, cell);
         decorations.set(coordinate, decor);
+      }
+      for (const extraDecor of cell.extraDecor ?? []) {
+        buildDecoration(THREE, group, extraDecor, x, z, tileSize, coordinate, resources, cell);
+      }
       }
       if (cell.piece) {
         const characterId = CHARACTER_BY_TYPE[cell.piece.type];
@@ -599,7 +642,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
     },
     isWalkable(coordinate) {
       const cell = this.getCell(coordinate);
-      return Boolean(cell && ((cell.base && !cell.decor) || cell.decor === "gateOpen"));
+      return Boolean(cell && ((cell.base && (!cell.decor || cell.decor === "lever")) || cell.decor === "gateOpen"));
     },
     isSquareOccupiedByPiece(coordinate) {
       const piece = this.pieces.find((entry) => entry.coordinate === coordinate);
@@ -614,6 +657,37 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
             object.userData?.decorType === "gateLocked") gate = object;
       });
       if (!gate) return false;
+      const bars = gate.userData.barsGroup;
+      if (bars) {
+        bars.visible = true;
+        bars.rotation.y = 0;
+        bars.position.y = 0;
+        this.gateAnimations.set(coordinate, {
+          bars, elapsed: 0, duration: 1.15, from: 0, to: tileSize * 2.55,
+        });
+      }
+      gate.userData.decorType = "gateOpen";
+      gate.userData.blocking = false;
+      gate.userData.locked = false;
+      cell.decor = "gateOpen";
+      const tile = cells.get(coordinate);
+      if (tile) {
+        tile.userData.decorType = "gateOpen";
+        tile.userData.walkable = true;
+        tile.userData.blocking = false;
+      }
+      decorations.set(coordinate, "gateOpen");
+      return true;
+    },
+    openGateSegment(coordinate) {
+      const cell = this.getCell(coordinate);
+      if (!cell || cell.decor !== "gateSegment") return false;
+      let gate = null;
+      group.traverse((object) => {
+        if (!gate && object.isGroup && object.userData?.coordinate === coordinate &&
+            object.userData?.decorType === "gateSegment") gate = object;
+      });
+      if (!gate || gate.userData.gateStatic) return false;
       const bars = gate.userData.barsGroup;
       if (bars) {
         bars.visible = true;
