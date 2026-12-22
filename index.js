@@ -16,15 +16,16 @@ import {
 import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
-import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=actTwoVisualCorrection02";
+import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=actTwoVisualCorrection03";
 import { createWorldController, clearWorldInput, pressWorldKey, releaseWorldKey, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
-import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=openGateTraversal05";
-import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece, freezeAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=actTwoCheckmateFreeze01";
+import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=openGateTraversal06";
+import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece, freezeAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=actTwoStationaryMovement01";
+import { createStationaryPieceTaunts, updateStationaryPieceTaunts, destroyStationaryPieceTaunts } from "./modules/world/stationaryPieceTaunts.js?v=actTwoTaunts01";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate, formatKingdomCoordinate, KINGDOM_MAP_CONFIG } from "./modules/world/kingdomMapConfig.js";
 import { ACT_TWO_MAP_CONFIG } from "./modules/world/actTwoMapConfig.js?v=actTwoLayout02";
-import { createActTwoMechanismSystem, setActTwoMechanismBoard, getActTwoMechanismInteractables, interactWithActTwoMechanism, getActTwoMechanismSnapshot, restoreActTwoMechanismSnapshot } from "./modules/world/actTwoMechanismSystem.js?v=actTwoLeverAnimation01";
+import { createActTwoMechanismSystem, setActTwoMechanismBoard, getActTwoMechanismInteractables, interactWithActTwoMechanism, getActTwoMechanismSnapshot, restoreActTwoMechanismSnapshot } from "./modules/world/actTwoMechanismSystem.js?v=actTwoSounds01";
 import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } from "./modules/world/tileOccupancy.js";
 import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js?v=knightLControlFix01";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
@@ -40,7 +41,7 @@ import { createCharacterProgressionFromTotalXP, getTotalCharacterExperience, rou
 import { createItemCatalog, createItemDefinition, getItemCatalogSnapshot, getItemDefinition, registerItemDefinition } from "./modules/inventory/items.js";
 import { addInventoryItem, countInventoryItem, getInventoryWeight, removeInventoryItem, setItemStackUpgradeLevel, getItemStackUpgradeLevel, ensureCharacterInventory } from "./modules/inventory/inventory.js";
 import { createAudioSystem } from "./modules/audio/audioSystem.js";
-import { createGameAudioEvents } from "./modules/audio/audioEvents.js";
+import { createGameAudioEvents } from "./modules/audio/audioEvents.js?v=gateSounds01";
 import { createBattle as createBattleState, getBattleTimerSnapshot, updateBattleTimer, skipBattleTurn } from "./modules/battle/battleSystem.js?v=playerFirstRound01";
 import { BATTLE_TYPES } from "./modules/battle/combat.js?v=pawnEdgeFlip02";
 import {
@@ -155,6 +156,7 @@ let playerModel;
 let companionModel;
 let companionFollower;
 let ambientPieceMovement = null;
+let stationaryPieceTaunts = null;
 let jokerFollower;
 let blackPawnFollower;
 let blackPawnModel = null;
@@ -1175,6 +1177,7 @@ async function createScene() {
     getActiveCharacterId: () => getActiveCharacterId(),
     getActiveCharacter: () => activeCharacterModel,
     notify: showLootNotification,
+    playSound: (eventName) => audioEvents?.play(eventName),
   });
   refreshGlobalGCC();
   worldInteractions = createWorldInteractionSystem({
@@ -1452,6 +1455,7 @@ async function createScene() {
   // em JavaScript e passam pela saída de áudio do Three.js.
   audioSystem = createAudioSystem(THREE, cameraController.camera);
   audioEvents = createGameAudioEvents(audioSystem, { volume: 0.24 });
+  for (const map of actMaps.values()) map.setAudioEventHandler?.((eventName) => audioEvents?.play(eventName));
   getGameSettings();
 }
 
@@ -3437,6 +3441,7 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
   if (!targetMap || targetMap.status !== "active") {
     throw new Error("O mapa solicitado não está disponível.");
   }
+  targetMap.setAudioEventHandler?.((eventName) => audioEvents?.play(eventName));
   if (ambientPieceMovement?.status === "active") {
     stopAmbientPieceMovement(ambientPieceMovement);
   }
@@ -3549,6 +3554,14 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
   }
   configurePartyFollowers();
 
+  if (stationaryPieceTaunts) destroyStationaryPieceTaunts(stationaryPieceTaunts);
+  stationaryPieceTaunts = targetAct === 2 ? createStationaryPieceTaunts({
+    board: targetMap,
+    getPlayerModel: () => activeCharacterModel,
+    speechBubbles,
+    random: Math.random,
+    playVoice: (character, speaker) => audioEvents?.playVoice(speaker, character),
+  }) : null;
   ambientPieceMovement = createAmbientPieceMovement(targetMap, tileOccupancy, {
     moveSpeed: 3.2,
     knightSpeed: 3.8,
@@ -5457,6 +5470,11 @@ function animate() {
   }
   updateSpaceSky(deltaTime);
   if (!blackPawnArenaView) updateAmbientBanter(deltaTime, playerMoving);
+  if (stationaryPieceTaunts && !blackPawnArenaView) {
+    updateStationaryPieceTaunts(stationaryPieceTaunts, deltaTime, {
+      paused: Boolean(uiState.isPaused || interfaceUI?.dialogs?.session),
+    });
+  }
   if (speechBubbles && !blackPawnArenaView) updateWorldSpeechBubbles(speechBubbles, deltaTime);
   if (worldStatusDisplay) updateWorldStatusDisplay(worldStatusDisplay);
   renderer.render(world.scene, cameraController.camera);
@@ -6761,6 +6779,8 @@ function cleanup() {
 
   unsubscribeGameState?.();
   if (ambientPieceMovement) stopAmbientPieceMovement(ambientPieceMovement);
+  if (stationaryPieceTaunts) destroyStationaryPieceTaunts(stationaryPieceTaunts);
+  stationaryPieceTaunts = null;
   if (companionFollower) stopCompanionFollower(companionFollower);
   if (jokerFollower) stopCompanionFollower(jokerFollower);
   if (blackPawnFollower) stopCompanionFollower(blackPawnFollower);
