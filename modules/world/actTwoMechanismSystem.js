@@ -56,7 +56,7 @@ function openGroup(system, gateId, soundEvent = "gateOpen") {
     if (!system.board.openGateSegment?.(coordinate, { silent: true })) return false;
   }
   system.openGates.add(gateId);
-  system.playSound?.(soundEvent);
+  if (soundEvent) system.playSound?.(soundEvent);
   return true;
 }
 
@@ -195,11 +195,11 @@ export function restoreActTwoMechanismSnapshot(system, snapshot = {}) {
   }
   for (const gateId of snapshot.openGates ?? []) {
     if (!ACT_TWO_GATE_GROUPS[gateId]) continue;
-    openGroup(system, gateId);
+    openGroup(system, gateId, null);
   }
   for (const [gateId, definition] of Object.entries(ACT_TWO_GATE_GROUPS)) {
     if (definition.requires?.every((id) => system.activatedLevers.has(id))) {
-      if (!system.openGates.has(gateId)) openGroup(system, gateId);
+      if (!system.openGates.has(gateId)) openGroup(system, gateId, null);
     }
   }
   return getActTwoMechanismSnapshot(system);
