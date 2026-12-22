@@ -24,6 +24,20 @@ export const GAME_AUDIO_PRESETS = Object.freeze({
     { frequency: 92, duration: 0.13, wave: "sawtooth" },
     { frequency: 68, duration: 0.09, wave: "triangle" },
   ],
+  gateOpen: [
+    { frequency: 92, duration: 0.16, wave: "square" },
+    { frequency: 138, duration: 0.22, wave: "triangle" },
+    { frequency: 185, duration: 0.12, wave: "sine" },
+  ],
+  gateUnlock: [
+    { frequency: 440, duration: 0.07, wave: "triangle" },
+    { frequency: 330, duration: 0.12, wave: "square" },
+    { frequency: 196, duration: 0.2, wave: "sawtooth" },
+  ],
+  leverActivate: [
+    { frequency: 260, duration: 0.045, wave: "square" },
+    { frequency: 420, duration: 0.08, wave: "triangle" },
+  ],
   capture: [{ frequency: 196, duration: 0.1, wave: "triangle" }, { frequency: 147, duration: 0.13, wave: "sine" }],
   check: [{ frequency: 740, duration: 0.1, wave: "square" }],
   checkmate: [{ frequency: 659.25, duration: 0.12, wave: "triangle" }, { frequency: 523.25, duration: 0.14, wave: "triangle" }, { frequency: 392, duration: 0.28, wave: "triangle" }],
