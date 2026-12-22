@@ -244,12 +244,12 @@ function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighb
           if (blocked(previousSquare)) break;
         }
         const portalExit = getPortalNeighbor?.(next);
-        const openGateEntry = canEnterOpenGate?.(next) === true;
+        const openGateTraversal = canEnterOpenGate?.(current, next) === true;
         // Portais pareados e portões comuns abertos permitem aproximação
         // cardinal mesmo para bispos/cavalos; o portão comum não teletransporta.
-        if (!normalDirection && !openGateEntry &&
+        if (!normalDirection && !openGateTraversal &&
             (!portalExit || distance !== 1 || !canEnterPortal?.(current, next))) continue;
-        if (openGateEntry && distance !== 1) continue;
+        if (openGateTraversal && distance !== 1) continue;
         if (portalExit && (distance !== 1 || !canEnterPortal?.(current, next))) {
           if (profile.mode === "jump") continue;
           break;
@@ -565,10 +565,10 @@ export function updateCompanionFollower(session, deltaTime) {
               : false;
         },
         session.previousSquare,
-        (square) => {
+        (from, to) => [from, to].some((square) => {
           const coordinate = formatKingdomCoordinate(square.column, square.row, rows);
           return board.getCell?.(coordinate)?.decor === "gateOpen" && !getBoardDoorExit(board, coordinate);
-        }
+        })
       );
       // Se não houver rota sem retorno imediato, libera essa restrição como
       // último recurso para que o aliado não fique permanentemente bloqueado.
@@ -598,10 +598,10 @@ export function updateCompanionFollower(session, deltaTime) {
                 : false;
           },
           null,
-          (square) => {
+          (from, to) => [from, to].some((square) => {
           const coordinate = formatKingdomCoordinate(square.column, square.row, rows);
           return board.getCell?.(coordinate)?.decor === "gateOpen" && !getBoardDoorExit(board, coordinate);
-        }
+        })
         );
       }
       if (!candidatePath.length) continue;
