@@ -8,15 +8,15 @@ const TAUNTS = Object.freeze({
   h23: { speaker: "Torre Branca D", text: "Está procurando uma saída? Continue procurando. Kkkk." },
   f16: { speaker: "Bispo Branco A", text: "Seu caminho parece complicado. Talvez seja melhor desistir." },
   h16: { speaker: "Bispo Branco B", text: "Um passo em falso e você volta para o começo. Pense nisso." },
-  o5: { speaker: "Peão Preto A", text: "Olha só! O explorador resolveu aparecer." },
-  p5: { speaker: "Peão Preto B", text: "Você veio sozinho ou perdeu o resto do juízo pelo caminho?" },
-  q5: { speaker: "Peão Preto C", text: "Não se anime. Ainda estamos só observando." },
-  o6: { speaker: "Peão Preto D", text: "Cuidado com a névoa. Ela esconde coisas bem desagradáveis." },
-  p6: { speaker: "Peão Preto E", text: "Hahaha! Aposto que você nem sabe onde está pisando." },
+  o5: { speaker: "Peão Preto A — Pátio", text: "Olha só! O explorador resolveu aparecer." },
+  p5: { speaker: "Peão Preto B — Pátio", text: "Você veio sozinho ou perdeu o resto do juízo pelo caminho?" },
+  q5: { speaker: "Peão Preto C — Pátio", text: "Não se anime. Ainda estamos só observando." },
+  o6: { speaker: "Peão Preto D — Pátio", text: "Cuidado com a névoa. Ela esconde coisas bem desagradáveis." },
+  p6: { speaker: "Peão Preto E — Pátio", text: "Hahaha! Aposto que você nem sabe onde está pisando." },
   l16: { speaker: "Bispo Branco", text: "Não confunda minha quietude com fraqueza, viajante." },
   v8: { speaker: "Torre Preta", text: "Mais um curioso. Minha paciência está acabando." },
-  v9: { speaker: "Peão Preto A", text: "Ei! Você aí! Está encarando o quê?" },
-  v10: { speaker: "Peão Preto B", text: "Dê mais um passo... e talvez eu continue sem sair do lugar." },
+  v9: { speaker: "Peão Preto A — Torre", text: "Ei! Você aí! Está encarando o quê?" },
+  v10: { speaker: "Peão Preto B — Torre", text: "Dê mais um passo... e talvez eu continue sem sair do lugar." },
 });
 
 const systems = new WeakSet();
