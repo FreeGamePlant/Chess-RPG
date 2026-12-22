@@ -64,7 +64,8 @@ function createChestReveal(system, chest, itemId) {
   reveal.name = `ChestReveal-${chest.userData.chestCoordinate}`;
   reveal.position.set(0, system.board.tileSize * 0.48, 0);
   reveal.userData = { chestReveal: true };
-  if (itemId === "kingdom-key") {
+  const itemDefinition = system.getItemDefinition(itemId);
+  if (itemDefinition?.type === "key") {
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(system.board.tileSize * 0.095, system.board.tileSize * 0.025, 6, 12),
       new THREE.MeshStandardMaterial({ color: 0xffd45e, metalness: 0.75, roughness: 0.28, emissive: 0x6b4300 })
