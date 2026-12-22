@@ -318,7 +318,10 @@ function movesFor(battle, piece) {
     return result;
   }
   const rays = directions[piece.type] ?? [];
-  const maxDistance = ["king","jester"].includes(piece.type) ? 1 : piece.type === "magician" ? 2 : Math.max(files.length, ranks.length);
+  // Joker Pawn conserva o movimento Jester de até três casas em oito direções.
+  const maxDistance = piece.type === "king" ? 1
+    : piece.type === "jester" ? 3
+      : piece.type === "magician" ? 2 : Math.max(files.length, ranks.length);
   for (const [df, dr] of rays) {
     for (let distance = 1; distance <= maxDistance; distance += 1) {
       if (!add(file + df * distance, rank + dr * distance)) break;
