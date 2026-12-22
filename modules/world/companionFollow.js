@@ -342,11 +342,22 @@ function isBlocked(session, square) {
   if (AI_RESERVED_COORDINATES.includes(coordinate)) return true;
   if (typeof session.board.isWalkable === "function" && !session.board.isWalkable(coordinate)) return true;
   const cell = session.board.getCell?.(coordinate);
-  if (cell?.decor === "gateOpen" && getBoardDoorExit(session.board, coordinate)) {
+  if (cell?.decor === "gateOpen") {
     const exitCoordinate = getBoardDoorExit(session.board, coordinate);
-    const exitCell = exitCoordinate && session.board.getCell?.(exitCoordinate);
+    if (!exitCoordinate) {
+      // Portões de grades do Ato 2 são passagens normais, não portais.
+      // A animação remove as grades para baixo; ignoramos a colisão residual
+      // dos pilares/estrutura e validamos apenas a ocupação da casa.
+      if (session.board.isSquareOccupiedByPiece?.(coordinate)) return true;
+      if (session.tileOccupancy) {
+        const tileKey = getTileKey(session.tileOccupancy, position);
+        if (!tileKey || !isTileAvailable(session.tileOccupancy, session.actorId, tileKey)) return true;
+      }
+      return false;
+    }
+    const exitCell = session.board.getCell?.(exitCoordinate);
     const exitPosition = exitCoordinate && session.board.getWorldPosition?.(exitCoordinate);
-    if (!exitCoordinate || AI_RESERVED_COORDINATES.includes(exitCoordinate) ||
+    if (AI_RESERVED_COORDINATES.includes(exitCoordinate) ||
         !exitCell || !exitPosition || !session.board.isWalkable?.(exitCoordinate)) return true;
     if (session.board.isSquareOccupiedByPiece?.(exitCoordinate)) return true;
     if (session.tileOccupancy) {
@@ -360,9 +371,7 @@ function isBlocked(session, square) {
       });
       if (!exitCollision.allowed) return true;
     }
-    // A entrada da porta aberta é uma casa de travessia, não uma parede.
-    // O portal já validou a saída; não aplicar colisões 3D do próprio arco
-    // nem ocupação local da entrada, que podem bloquear a passagem válida.
+    // Portais validam a saída; não aplicamos colisões residuais do arco na entrada.
     return false;
   }
   if (session.tileOccupancy) {
