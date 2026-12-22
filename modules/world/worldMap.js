@@ -76,7 +76,8 @@ function buildDecoration(THREE, group, type, x, z, tileSize, coordinate, resourc
     });
 
   if (type === "wineWall") {
-    const wallHeight = tileSize * 1.56;
+    // Mesma altura do vão dos portões trancados.
+    const wallHeight = tileSize * 2.34;
     const geometry = new THREE.BoxGeometry(tileSize * 1.04, wallHeight, tileSize * 1.04);
     resources.geometries.add(geometry);
     add(geometry, resources.materials.wineWall, `BurgundyWall-${coordinate}`, wallHeight / 2, { blocking: true, wall: true });
@@ -500,7 +501,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       gateIron: material(THREE, 0x303943),
       actTwoGateFrame: new THREE.MeshStandardMaterial({ color: 0x48565c, roughness: 0.72, metalness: 0.42 }),
       actTwoGateIron: new THREE.MeshStandardMaterial({ color: 0x202d35, roughness: 0.48, metalness: 0.78 }),
-      actTwoGateRune: new THREE.MeshStandardMaterial({ color: 0x477b82, emissive: 0x174d5a, emissiveIntensity: 1.35, roughness: 0.35, metalness: 0.35 }),
+      actTwoGateRune: new THREE.MeshStandardMaterial({ color: 0xff8bea, emissive: 0x8d2bb4, emissiveIntensity: 0.62, roughness: 0.35, metalness: 0.35 }),
       lampMetal: new THREE.MeshStandardMaterial({ color: 0x39434a, roughness: 0.58, metalness: 0.7 }),
       lampGlow: new THREE.MeshStandardMaterial({ color: 0xffc247, emissive: 0xff8c00, emissiveIntensity: 4.2, roughness: 0.3 }),
       leverBase: new THREE.MeshStandardMaterial({ color: 0x858d92, roughness: 0.78, metalness: 0.28 }),
@@ -618,6 +619,41 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
   resources.materials.localizedFog.transparent = true;
   resources.materials.localizedFog.depthWrite = false;
   resources.materials.localizedFog.userData.preserveTransparency = true;
+  resources.materials.localizedFog.fragmentShader = `
+    uniform vec3 fogColor;
+    uniform float uTime;
+    varying float vFogOpacity;
+    varying vec2 vUv;
+    varying vec3 vWorldPosition;
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float noise(vec2 p) {
+      vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                 mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+    float fbm(vec2 p) {
+      float value = 0.0; float amplitude = 0.5;
+      for (int i = 0; i < 4; i++) { value += noise(p) * amplitude; p *= 2.03; amplitude *= 0.5; }
+      return value;
+    }
+    void main() {
+      vec2 uv = vUv * 2.0 - 1.0;
+      vec2 worldUv = vWorldPosition.xz * 0.19;
+      vec2 drift = vec2(uTime * 0.018, -uTime * 0.012);
+      float warpA = fbm(worldUv * 0.75 + drift);
+      float warpB = fbm(worldUv * 1.15 - drift * 0.7);
+      vec2 warped = uv + (vec2(warpA, warpB) - 0.5) * 0.72;
+      float cloud = fbm(warped * vec2(2.1, 3.0) + worldUv * 0.22 + drift * 0.5);
+      float lobes = fbm(warped * vec2(4.2, 5.4) - drift * 0.8);
+      float body = 1.0 - smoothstep(0.12, 0.86, length(warped * vec2(0.88, 1.0)) - (cloud - 0.5) * 0.72);
+      float softCloud = smoothstep(0.24, 0.72, cloud * 0.72 + lobes * 0.28);
+      float edgeSoftness = smoothstep(0.0, 0.22, 1.0 - abs(uv.y));
+      float alpha = clamp(vFogOpacity, 0.0, 1.0) * body * edgeSoftness * (0.18 + softCloud * 0.34);
+      if (alpha < 0.012) discard;
+      gl_FragColor = vec4(fogColor, alpha);
+    }
+  `;
+  resources.materials.localizedFog.needsUpdate = true;
 
   const tileGeometry = new THREE.BoxGeometry(tileSize * 0.98, tileHeight, tileSize * 0.98);
   resources.geometries.add(tileGeometry);
@@ -659,7 +695,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       {
         const tile = addMesh(THREE, group, tileGeometry, tileMaterial, `MapCell-${coordinate}`, x, isWaterDecor ? -tileHeight * 0.65 : tileHeight / 2, z, {
           coordinate, base: Boolean(cell.base), decorType: visualDecor,
-          walkable: Boolean(cell.base && (!decor || decor === "lever")) || decor === "gateOpen",
+          walkable: Boolean(cell.base && !decor) || decor === "gateOpen",
           blocking: isVoid || (!cell.base && decor !== "gateOpen"),
         });
         cells.set(coordinate, tile);
@@ -767,13 +803,17 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
     },
     isWalkable(coordinate) {
       const cell = this.getCell(coordinate);
-      return Boolean(cell && ((cell.base && (!cell.decor || cell.decor === "lever")) || cell.decor === "gateOpen"));
+      return Boolean(cell && ((cell.base && !cell.decor) || cell.decor === "gateOpen"));
     },
     isSquareOccupiedByPiece(coordinate) {
       const piece = this.pieces.find((entry) => entry.coordinate === coordinate);
       return Boolean(piece?.model?.parent && piece.model.visible !== false);
     },
-    openLockedGate(coordinate) {
+    setAudioEventHandler(handler) {
+      this.playAudioEvent = typeof handler === "function" ? handler : null;
+      return true;
+    },
+    openLockedGate(coordinate, { silent = false } = {}) {
       const cell = this.getCell(coordinate);
       if (!cell || cell.decor !== "gateLocked") return false;
       let gate = null;
@@ -788,7 +828,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         bars.rotation.y = 0;
         bars.position.y = 0;
         this.gateAnimations.set(coordinate, {
-          bars, elapsed: 0, duration: 1.15, from: 0, to: tileSize * 2.55,
+          bars, elapsed: 0, duration: 1.15, from: 0, to: -tileSize * 2.55,
         });
       }
       gate.userData.decorType = "gateOpen";
@@ -802,9 +842,10 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         tile.userData.blocking = false;
       }
       decorations.set(coordinate, "gateOpen");
+      if (!silent) this.playAudioEvent?.("gateUnlock");
       return true;
     },
-    openGateSegment(coordinate) {
+    openGateSegment(coordinate, { silent = false } = {}) {
       const cell = this.getCell(coordinate);
       if (!cell || cell.decor !== "gateSegment") return false;
       let gate = null;
@@ -819,7 +860,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         bars.rotation.y = 0;
         bars.position.y = 0;
         this.gateAnimations.set(coordinate, {
-          bars, elapsed: 0, duration: 1.15, from: 0, to: tileSize * 2.55,
+          bars, elapsed: 0, duration: 1.15, from: 0, to: -tileSize * 2.55,
         });
       }
       gate.userData.decorType = "gateOpen";
@@ -833,6 +874,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
         tile.userData.blocking = false;
       }
       decorations.set(coordinate, "gateOpen");
+      if (!silent) this.playAudioEvent?.("gateOpen");
       return true;
     },
     closeLockedGate(coordinate) {
@@ -873,7 +915,10 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       const target = activated ? -0.52 : 0.52;
       this.leverAnimations.delete(coordinate);
       if (instant) handle.rotation.z = target;
-      else this.leverAnimations.set(coordinate, { handle, elapsed: 0, duration: 0.32, from: handle.rotation.z, to: target });
+      else {
+        this.leverAnimations.set(coordinate, { handle, elapsed: 0, duration: 0.32, from: handle.rotation.z, to: target });
+        this.playAudioEvent?.("leverActivate");
+      }
       lever.userData.activated = Boolean(activated);
       return true;
     },
