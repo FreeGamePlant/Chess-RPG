@@ -76,7 +76,9 @@ const DIRECTIONS = Object.freeze([
 const ACT_TWO_MOVING_COORDINATES = new Set(["y18", "|8", "y2"]);
 function isActTwoMap(board) { return board?.mapData?.mapId === "the-gloomy-fog-act-2"; }
 function isAllowedActTwoMover(piece) {
-  return ACT_TWO_MOVING_COORDINATES.has(piece?.coordinate ?? piece?.model?.userData?.coordinate);
+  const originalId = String(piece?.id ?? "");
+  return ACT_TWO_MOVING_COORDINATES.has(piece?.coordinate ?? piece?.model?.userData?.coordinate) ||
+    [...ACT_TWO_MOVING_COORDINATES].some((coordinate) => originalId === `map-piece-${coordinate}`);
 }
 function isStationaryMapPiece(piece) {
   return piece?.id === "map-piece-~7" || STATIONARY_MAP_PIECES.includes(piece?.coordinate);
