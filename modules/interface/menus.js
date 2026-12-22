@@ -234,7 +234,7 @@ export function createMenuSystem(options = {}) {
   developmentStartMenu.append(
     createButton(document, "Ato 1 — Reino do Xadrez", "start-act-1", "chess-rpg-button chess-rpg-button--primary"),
     createButton(document, "Ato 2 — A Névoa Sombria", "start-act-2"),
-    createButton(document, "Ato 3 — Ato 3", "start-act-3"),
+    createButton(document, "Ato 3 — Região em desenvolvimento", "start-act-3"),
     createButton(document, "Voltar", "close-development-start")
   );
 
