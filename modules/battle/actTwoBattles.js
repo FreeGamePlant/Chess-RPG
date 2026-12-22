@@ -325,10 +325,11 @@ function isThreatened(battle, target, position = target.position) {
 function isMated(battle, target) {
   if (!target || target.status !== "active" || !isThreatened(battle, target)) return false;
   return movesFor(battle, target).filter((square) => {
-    const simulatedPieces = battle.pieces
-      .filter((piece) => !(piece.color === PIECE_COLORS.BLACK && piece.status === "active" && piece.position === target.position))
-      .map((piece) => piece.id === target.id ? { ...piece, position: square } : piece);
-    return !isThreatened({ ...battle, pieces: simulatedPieces }, target, square);
+    const movedTarget = { ...target, position: square };
+    const simulatedPieces = battle.pieces.map((piece) =>
+      piece.id === target.id ? movedTarget : piece
+    );
+    return !isThreatened({ ...battle, pieces: simulatedPieces }, movedTarget, square);
   }).length === 0;
 }
 
