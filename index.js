@@ -24,7 +24,7 @@ import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate, formatKingdomCoordinate, KINGDOM_MAP_CONFIG } from "./modules/world/kingdomMapConfig.js";
 import { ACT_TWO_MAP_CONFIG } from "./modules/world/actTwoMapConfig.js";
-import { createActTwoMechanismSystem, setActTwoMechanismBoard, getActTwoMechanismInteractables, interactWithActTwoMechanism, getActTwoMechanismSnapshot, restoreActTwoMechanismSnapshot } from "./modules/world/actTwoMechanismSystem.js";
+import { createActTwoMechanismSystem, setActTwoMechanismBoard, getActTwoMechanismInteractables, interactWithActTwoMechanism, getActTwoMechanismSnapshot, restoreActTwoMechanismSnapshot } from "./modules/world/actTwoMechanismSystem.js?v=actThreeFinalGateRetry01";
 import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } from "./modules/world/tileOccupancy.js";
 import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js?v=knightLControlFix01";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
