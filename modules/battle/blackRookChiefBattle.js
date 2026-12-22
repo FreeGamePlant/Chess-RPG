@@ -27,19 +27,30 @@ function movesFor(pieces,id) {
   const moves=[];
   const occupant=square=>pieces.find(p=>p.status==="active"&&p.position===square)??null;
   if(piece.type===PIECE_TYPES.JESTER) {
-    for(let df=-1;df<=1;df++) for(let dr=-1;dr<=1;dr++) {
-      if(!df&&!dr) continue;
-      const square=squareAt(file+df,rank+dr), target=square&&isArenaSquare(square)?occupant(square):null;
-      if(square&&isArenaSquare(square)&&(!target||target.color!==piece.color)) moves.push(square);
-    }
-    return moves;
-  }
-  if(piece.type===PIECE_TYPES.MAGICIAN) {
-    for(const [df,dr] of DIRECTIONS) for(let distance=1;distance<=2;distance++) {
+    // Joker Pawn: movimento da dama, limitado a 3 casas em cada uma das 8 direções.
+    const allDirections=[...DIRECTIONS,[1,1],[1,-1],[-1,1],[-1,-1]];
+    for(const [df,dr] of allDirections) for(let distance=1;distance<=3;distance++) {
       const square=squareAt(file+df*distance,rank+dr*distance);
       if(!square||!isArenaSquare(square)) break;
       const target=occupant(square); if(target?.color===piece.color) break;
       moves.push(square); if(target) break;
+    }
+    return moves;
+  }
+  if(piece.type===PIECE_TYPES.MAGICIAN) {
+    // Makemake: até 3 casas verticalmente pela coluna.
+    for(const dr of [-1,1]) for(let distance=1;distance<=3;distance++) {
+      const square=squareAt(file,rank+dr*distance);
+      if(!square||!isArenaSquare(square)) break;
+      const target=occupant(square); if(target?.color===piece.color) break;
+      moves.push(square); if(target) break;
+    }
+    // Nas diagonais, somente 1 casa em qualquer direção.
+    for(const [df,dr] of [[1,1],[1,-1],[-1,1],[-1,-1]]) {
+      const square=squareAt(file+df,rank+dr);
+      if(!square||!isArenaSquare(square)) continue;
+      const target=occupant(square);
+      if(!target||target.color!==piece.color) moves.push(square);
     }
     return moves;
   }
