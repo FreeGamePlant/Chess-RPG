@@ -1936,14 +1936,23 @@ function createInterface() {
     onSettingsChange: (settings) => applyGameSettings(settings),
     onSaveCampaign: () => saveCurrentCampaign(notifications),
     onLoadCampaign: () => loadCurrentCampaign(notifications),
-    onStartAct: async (act) => {
+    onStartAct: (act) => {
       try {
-        await activateActMap(act, { showIntro: true });
+        globalThis.sessionStorage?.setItem("chessRPG:developmentStartAct", String(act));
+        if (typeof globalThis.location?.reload === "function") {
+          globalThis.location.reload();
+          return;
+        }
+      } catch {
+        // Se o armazenamento da sessão estiver indisponível, inicia sem recarregar.
+      }
+      setGameState(GAME_STATES.EXPLORATION);
+      activateActMap(act, { showIntro: true }).then(() => {
         showLootNotification(`Modo de desenvolvimento: Ato ${act} iniciado diretamente.`, "success");
-      } catch (error) {
+      }).catch((error) => {
         setGameState(GAME_STATES.MAIN_MENU);
         showLootNotification(`Não foi possível iniciar o Ato ${act}: ${error.message}`, "error");
-      }
+      });
     },
   });
   if (worldStatusDisplay) {
@@ -6766,6 +6775,23 @@ try {
   setupExplorationClickControls();
 
   unsubscribeGameState = subscribeToGameState((state) => handleGameStateChange(state, ui));
+
+  let pendingDevelopmentAct = null;
+  try {
+    const storedAct = Number(globalThis.sessionStorage?.getItem("chessRPG:developmentStartAct"));
+    globalThis.sessionStorage?.removeItem("chessRPG:developmentStartAct");
+    if ([1, 2, 3].includes(storedAct)) pendingDevelopmentAct = storedAct;
+  } catch {}
+  if (pendingDevelopmentAct !== null) {
+    try {
+      setGameState(GAME_STATES.EXPLORATION);
+      await activateActMap(pendingDevelopmentAct, { showIntro: true });
+      showLootNotification(`Modo de desenvolvimento: Ato ${pendingDevelopmentAct} iniciado diretamente.`, "success");
+    } catch (error) {
+      setGameState(GAME_STATES.MAIN_MENU);
+      showLootNotification(`Não foi possível iniciar o Ato ${pendingDevelopmentAct}: ${error.message}`, "error");
+    }
+  }
 
   window.addEventListener("keydown", (event) => handleKeyDown(event, ui));
   window.addEventListener("keyup", handleKeyUp);
