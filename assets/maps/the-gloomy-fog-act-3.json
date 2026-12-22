@@ -3063,11 +3063,6 @@
     },
     {
       "base": true,
-      "decor": null,
-      "piece": null
-    },
-    {
-      "base": true,
       "decor": "wineWall",
       "piece": null
     },
@@ -3083,6 +3078,11 @@
     },
     {
       "base": true,
+      "decor": "wineWall",
+      "piece": null
+    },
+    {
+      "base": true,
       "decor": null,
       "piece": null
     },
@@ -3168,7 +3168,7 @@
     },
     {
       "base": true,
-      "decor": null,
+      "decor": "wineWall",
       "piece": null
     },
     {
