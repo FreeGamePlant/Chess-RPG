@@ -3070,7 +3070,7 @@ async function activateActMap(act, { showIntro = false, partyPositions = null } 
         : rowIndex % 2 === 1 ? columns : [...columns].reverse();
       for (const column of rowColumns) {
         const coordinate = formatKingdomCoordinate(column, row, targetMap.rows);
-        if (coordinate && targetMap.isWalkable(coordinate)) spawnCoordinates.push(coordinate);
+        if (coordinate && targetMap.isWalkable(coordinate) && !targetMap.isSquareOccupiedByPiece(coordinate)) spawnCoordinates.push(coordinate);
       }
     });
     if (spawnCoordinates.length < party.length) {
