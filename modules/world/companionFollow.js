@@ -166,7 +166,7 @@ function isCrowdedWithOtherAlly(session, square) {
   return false;
 }
 
-function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighbor = null, movement = null, canEnterPortal = null, avoidFirstStep = null) {
+function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighbor = null, movement = null, canEnterPortal = null, avoidFirstStep = null, canEnterOpenGate = null) {
   const key = (square) => `${square.column},${square.row}`;
   const queue = [start];
   let queueIndex = 0;
@@ -244,11 +244,12 @@ function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighb
           if (blocked(previousSquare)) break;
         }
         const portalExit = getPortalNeighbor?.(next);
-        // Direções fora do movimento natural da peça só são aceitas para
-        // entrar diretamente numa porta aberta e alinhada.
-        if (!normalDirection && (!portalExit || distance !== 1 || !canEnterPortal?.(current, next))) {
-          continue;
-        }
+        const openGateEntry = canEnterOpenGate?.(next) === true;
+        // Portais pareados e portões comuns abertos permitem aproximação
+        // cardinal mesmo para bispos/cavalos; o portão comum não teletransporta.
+        if (!normalDirection && !openGateEntry &&
+            (!portalExit || distance !== 1 || !canEnterPortal?.(current, next))) continue;
+        if (openGateEntry && distance !== 1) continue;
         if (portalExit && (distance !== 1 || !canEnterPortal?.(current, next))) {
           if (profile.mode === "jump") continue;
           break;
@@ -563,7 +564,11 @@ export function updateCompanionFollower(session, deltaTime) {
               ? deltaColumn === 0 && Math.abs(deltaRow) === 1
               : false;
         },
-        session.previousSquare
+        session.previousSquare,
+        (square) => {
+          const coordinate = formatKingdomCoordinate(square.column, square.row, rows);
+          return board.getCell?.(coordinate)?.decor === "gateOpen" && !getBoardDoorExit(board, coordinate);
+        }
       );
       // Se não houver rota sem retorno imediato, libera essa restrição como
       // último recurso para que o aliado não fique permanentemente bloqueado.
@@ -591,7 +596,12 @@ export function updateCompanionFollower(session, deltaTime) {
               : orientation === "vertical"
                 ? deltaColumn === 0 && Math.abs(deltaRow) === 1
                 : false;
-          }
+          },
+          null,
+          (square) => {
+          const coordinate = formatKingdomCoordinate(square.column, square.row, rows);
+          return board.getCell?.(coordinate)?.decor === "gateOpen" && !getBoardDoorExit(board, coordinate);
+        }
         );
       }
       if (!candidatePath.length) continue;
