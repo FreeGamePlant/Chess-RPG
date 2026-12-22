@@ -54,7 +54,6 @@ function openGroup(system, gateId) {
     if (!system.board.openGateSegment?.(coordinate)) return false;
   }
   system.openGates.add(gateId);
-  system.notify?.("O mecanismo range e o portão se abre!", "success");
   return true;
 }
 
@@ -157,6 +156,7 @@ export function interactWithActTwoMechanism(system, target, actorOverride = null
       addInventoryItem(system.inventories, characterId, system.catalog, definition.requiredItem, 1);
       return { handled: true, success: false, reason: "gate-open-failed" };
     }
+    system.notify?.("A chave girou na fechadura e o portão foi aberto!", "success");
     return { handled: true, success: true, opened: true };
   }
   return { handled: false };
