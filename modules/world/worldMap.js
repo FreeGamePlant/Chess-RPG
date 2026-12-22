@@ -905,7 +905,7 @@ export function createKingdomMap(THREE, world, mapData, options = {}) {
       }
       mat.depthTest = true;
     }
-    object.renderOrder = 0;
+    object.renderOrder = object.userData?.decorType === "fog" ? 2 : 0;
   });
 
   // Neblina permanente sobre a água: transparente perto do reino e densa
