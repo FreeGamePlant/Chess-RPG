@@ -290,6 +290,14 @@ function movesFor(battle, piece) {
     jester: [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],
   };
 
+  const occupant = (square) => getOccupant(battle.pieces, square);
+  const add = (targetFile, targetRank) => {
+    const square = files[targetFile] && ranks[targetRank] ? files[targetFile] + ranks[targetRank] : null;
+    if (!square || !isArenaSquare(battle, square)) return false;
+    if (occupant(square)?.color === piece.color) return false;
+    result.push(square);
+    return !occupant(square);
+  };
   // Makemake: até três casas na mesma coluna e apenas uma casa na diagonal.
   // Não possui deslocamento horizontal em linha.
   if (piece.type === PIECE_TYPES.MAGICIAN) {
@@ -303,14 +311,6 @@ function movesFor(battle, piece) {
     }
     return result;
   }
-  const occupant = (square) => getOccupant(battle.pieces, square);
-  const add = (targetFile, targetRank) => {
-    const square = files[targetFile] && ranks[targetRank] ? files[targetFile] + ranks[targetRank] : null;
-    if (!square || !isArenaSquare(battle, square)) return false;
-    if (occupant(square)?.color === piece.color) return false;
-    result.push(square);
-    return !occupant(square);
-  };
   if (piece.type === PIECE_TYPES.KNIGHT) {
     for (const [df, dr] of [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]]) add(file + df, rank + dr);
     return result;
