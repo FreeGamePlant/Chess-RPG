@@ -52,7 +52,7 @@ import {
   chooseBlackPawnBotMove,
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
-} from "./modules/battle/blackPawnBattle.js?v=playerFirstRound01";
+} from "./modules/battle/blackPawnBattle.js?v=movementAudit01";
 import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=actTwoIrregularArenas02";
 import { createActTwoBattle, getActTwoBattleDefinition, getActTwoBattleDefinitionForCoordinate, getActTwoBattleLegalMoves, playActTwoBattleMove, playActTwoMakemakeAbility, chooseActTwoBotMove, updateActTwoBattleTimer, getActTwoBattleTimer, skipActTwoBattleTurn } from "./modules/battle/actTwoBattles.js?v=jesterMovementActTwo01";
 import {
@@ -60,13 +60,13 @@ import {
   playBlackRookChiefBattleMove, playBlackRookChiefMakemakeAbility,
   chooseBlackRookChiefBotMove, updateBlackRookChiefBattleTimer,
   getBlackRookChiefBattleTimer, skipBlackRookChiefBattleTurn,
-} from "./modules/battle/blackRookChiefBattle.js?v=rookChiefFormationW3b";
+} from "./modules/battle/blackRookChiefBattle.js?v=movementAudit01";
 import {
   createWhitePawnGangBattle, getWhitePawnGangBattleLegalMoves,
   playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
   chooseWhitePawnGangBotMove, getWhitePawnGangBattleTimer,
   updateWhitePawnGangBattleTimer, skipWhitePawnGangBattleTurn,
-} from "./modules/battle/whitePawnGangBattle.js?v=whitePawnPlayerFirstRound01";
+} from "./modules/battle/whitePawnGangBattle.js?v=movementAudit01";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
@@ -75,7 +75,7 @@ import {
   chooseBlackBishopBotMove,
   updateBlackBishopBattleTimer,
   getBlackBishopBattleTimer,
-} from "./modules/battle/blackBishopBattle.js?v=bishopPlayerFirstRound01";
+} from "./modules/battle/blackBishopBattle.js?v=movementAudit01";
 import {
   createBlackHorsePairBattle,
   getBlackHorsePairBattleLegalMoves,
@@ -85,7 +85,7 @@ import {
   updateBlackHorsePairBattleTimer,
   getBlackHorsePairBattleTimer,
   skipBlackHorsePairBattleTurn,
-} from "./modules/battle/blackHorsePairBattle.js?v=horsePlayerFirstRound01";
+} from "./modules/battle/blackHorsePairBattle.js?v=movementAudit01";
 import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
