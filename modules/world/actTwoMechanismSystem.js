@@ -34,10 +34,12 @@ function getLeverObject(board, leverId) {
   return result;
 }
 
-function animateLever(lever, activated) {
+function animateLever(system, lever, activated, instant = false) {
+  const coordinate = lever?.userData?.coordinate;
+  if (coordinate && system.board.animateLever?.(coordinate, activated, { instant })) return;
   const handle = lever?.userData?.handle;
-  if (handle) handle.rotation.z = activated ? -0.48 : 0.48;
-  lever.userData.activated = activated;
+  if (handle) handle.rotation.z = activated ? -0.52 : 0.52;
+  if (lever?.userData) lever.userData.activated = activated;
 }
 
 function openGroup(system, gateId) {
@@ -118,7 +120,7 @@ export function interactWithActTwoMechanism(system, target, actorOverride = null
       return { handled: true, success: false, reason: "already-activated" };
     }
     system.activatedLevers.add(leverId);
-    animateLever(target, true);
+    animateLever(system, target, true);
     const opened = tryOpenLeverGate(system, definition.gateId);
     const gateDefinition = ACT_TWO_GATE_GROUPS[definition.gateId];
     const remaining = (gateDefinition?.requires ?? []).filter((id) => !system.activatedLevers.has(id)).length;
@@ -188,7 +190,7 @@ export function restoreActTwoMechanismSnapshot(system, snapshot = {}) {
   for (const id of snapshot.activatedLevers ?? []) {
     if (!ACT_TWO_LEVERS[id]) continue;
     system.activatedLevers.add(id);
-    animateLever(getLeverObject(system.board, id), true);
+    animateLever(system, getLeverObject(system.board, id), true, true);
   }
   for (const gateId of snapshot.openGates ?? []) {
     if (!ACT_TWO_GATE_GROUPS[gateId]) continue;
