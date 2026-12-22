@@ -81,7 +81,8 @@ export function updateStationaryPieceTaunts(system, deltaTime, { paused = false 
       Math.abs(playerSquare.column - pieceSquare.column),
       Math.abs(playerSquare.row - pieceSquare.row)
     );
-    if (distance < 2) continue;
+    // As provocações só podem acontecer quando o jogador está a até duas casas.
+    if (distance > 2) continue;
     const elapsed = (system.elapsed.get(coordinate) ?? 0) + deltaTime;
     if (elapsed < 3) {
       system.elapsed.set(coordinate, elapsed);
