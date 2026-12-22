@@ -4786,11 +4786,14 @@ function getPartyFollowerSessions() {
     blackBishopStoryState.recruited ? blackBishopModel : null,
     (blackPawnBStoryState.recruited || blackBishopStoryState.pawnBRecruited)
       ? blackPawnBModel : null,
+    actTwoRecruitmentState.whiteBishop.recruited ? actTwoRecruitmentModels.whiteBishop : null,
+    actTwoRecruitmentState.whiteRook.recruited ? actTwoRecruitmentModels.whiteRook : null,
   ].filter(Boolean);
   if (blackHorseStoryState["black-horse-a"].recruited) recruitedModels.push(blackHorseAModel);
   if (blackHorseStoryState["black-horse-b"].recruited) recruitedModels.push(blackHorseBModel);
   return [
     blackPawnFollower, blackBishopFollower, blackPawnBFollower, blackHorseAFollower, blackHorseBFollower,
+    actTwoRecruitmentFollowers.whiteBishop, actTwoRecruitmentFollowers.whiteRook,
     ...whitePawnArmyFollowers,
   ].filter((session) => session?.status === "active" &&
     (recruitedModels.includes(session.follower) || whitePawnArmyModels.includes(session.follower)));
