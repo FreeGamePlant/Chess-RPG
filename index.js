@@ -19,7 +19,7 @@ import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js"
 import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=actTwoLevers01";
 import { createWorldController, clearWorldInput, pressWorldKey, releaseWorldKey, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=openGateTraversal05";
-import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=rookChiefStationaryW3b";
+import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece, freezeAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=actTwoCheckmateFreeze01";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate, formatKingdomCoordinate, KINGDOM_MAP_CONFIG } from "./modules/world/kingdomMapConfig.js";
@@ -30,7 +30,7 @@ import { createExploration, updateExploration, switchExplorationCharacter, getEx
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, clearWorldSpeechBubbles, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js?v=worldBanterVoiceMobile01";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=rookAccessibleGate01";
-import { createChestLootSystem, configureChestLootMap, interactWithChestLoot, getChestLootInteractables, isChestLootAdjacent, getChestLootInteractionHint, updateChestLootSystem, dropInventoryItem, spawnGroundItemAt, getChestLootSnapshot, restoreChestLootSnapshot, restoreDroppedItemsForCurrentMap, destroyChestLootSystem } from "./modules/world/chestLootSystem.js?v=actSpecificChests01";
+import { createChestLootSystem, configureChestLootMap, interactWithChestLoot, getChestLootInteractables, isChestLootAdjacent, getChestLootInteractionHint, updateChestLootSystem, dropInventoryItem, spawnGroundItemAt, getChestLootSnapshot, restoreChestLootSnapshot, restoreDroppedItemsForCurrentMap, destroyChestLootSystem } from "./modules/world/chestLootSystem.js?v=actTwoKeyReveal02";
 import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBandoControllerHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=menuButton01";
 
 import { createCharacterModel } from "./modules/characters/characters.js?v=battleScale02";
@@ -53,7 +53,7 @@ import {
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js?v=playerFirstRound01";
 import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=actTwoIrregularArenas02";
-import { createActTwoBattle, getActTwoBattleDefinition, getActTwoBattleDefinitionForCoordinate, getActTwoBattleLegalMoves, playActTwoBattleMove, playActTwoMakemakeAbility, chooseActTwoBotMove, updateActTwoBattleTimer, getActTwoBattleTimer, skipActTwoBattleTurn } from "./modules/battle/actTwoBattles.js?v=actTwoBattleSet02";
+import { createActTwoBattle, getActTwoBattleDefinition, getActTwoBattleDefinitionForCoordinate, getActTwoBattleLegalMoves, playActTwoBattleMove, playActTwoMakemakeAbility, chooseActTwoBotMove, updateActTwoBattleTimer, getActTwoBattleTimer, skipActTwoBattleTurn } from "./modules/battle/actTwoBattles.js?v=actTwoStablePieceIdentity01";
 import {
   createBlackRookChiefBattle, getBlackRookChiefBattleLegalMoves,
   playBlackRookChiefBattleMove, playBlackRookChiefMakemakeAbility,
@@ -1233,18 +1233,19 @@ async function createScene() {
       const targetCoordinate = String(target.userData?.coordinate ?? "");
       const targetPieceId = String(target.userData?.pieceId ?? "");
       if (phaseProgression.act === 2) {
-        const actTwoDefinition = getActTwoBattleDefinitionForCoordinate(targetCoordinate);
+        const actTwoDefinition = getActTwoBattleDefinitionForCoordinate(targetCoordinate, targetPieceId);
         if (actTwoDefinition) {
           const progress = actTwoBattleProgress.get(actTwoDefinition.id);
           if (progress) {
-            const recruitKey = targetCoordinate === "|8" ? "whiteBishop" : "whiteRook";
+            const originalCoordinate = actTwoDefinition.mapPieces[0]?.coordinate;
+            const recruitKey = originalCoordinate === "|8" ? "whiteBishop" : "whiteRook";
             if (progress.result === "checkmate" && progress.recruitable &&
                 !actTwoRecruitmentState[recruitKey].recruited) {
-              actTwoRecruitmentPendingCoordinate = targetCoordinate;
+              actTwoRecruitmentPendingCoordinate = originalCoordinate;
               actTwoRecruitmentChoice = null;
               const recruitSpeaker = target.userData?.pieceType === "B" ? "Bispo Branco" : "Torre Branca";
               startNearbyWorldDialogue(target, {
-                id: `act-two-recruit-${targetCoordinate}`,
+                id: `act-two-recruit-${originalCoordinate}`,
                 startId: "recruit-offer",
                 nodes: [
                   {
@@ -2347,6 +2348,7 @@ function finishActTwoBattle(result) {
       if (mapPiece?.model) {
         mapPiece.model.userData.checkmated = true;
         mapPiece.model.userData.interactable = true;
+        freezeAmbientMovementForPiece(ambientPieceMovement, mapPiece.id);
       }
       if (mapPiece) mapPiece.checkmated = true;
     }
@@ -5832,6 +5834,7 @@ async function loadCurrentCampaign(notifications) {
               if (mapPiece.model) {
                 mapPiece.model.userData.checkmated = true;
                 mapPiece.model.userData.interactable = true;
+                freezeAmbientMovementForPiece(ambientPieceMovement, mapPiece.id);
               }
             }
           }
