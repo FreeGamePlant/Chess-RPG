@@ -2089,6 +2089,261 @@ function restoreBattleCameraControls(controls, savedSettings, fallbackEnabled, s
   return true;
 }
 
+function removeActTwoEnemyFromWorld(coordinate) {
+  const mapPiece = findMapPieceForRecruitment(coordinate);
+  if (mapPiece?.model) {
+    mapPiece.model.visible = false;
+    mapPiece.model.userData.interactable = false;
+    mapPiece.model.userData.defeated = true;
+    mapPiece.model.parent?.remove(mapPiece.model);
+    mapPiece.model = null;
+  }
+  if (mapPiece) mapPiece.defeated = true;
+  const parsed = parseKingdomCoordinate(coordinate, board?.mapData?.rows ?? 24);
+  if (parsed && board?.mapData?.cells) {
+    const index = parsed.row * board.mapData.cols + parsed.column;
+    if (board.mapData.cells[index]?.piece) board.mapData.cells[index].piece = null;
+  }
+  if (mapPiece?.id) unregisterTileOccupant(tileOccupancy, mapPiece.id);
+  unregisterTileOccupant(tileOccupancy, `map-piece-${coordinate}`);
+}
+
+async function startActTwoBattle(arenaId) {
+  if (phaseProgression.act !== 2 || actTwoBattleProgress.has(arenaId) ||
+      blackPawnArenaView || !world || !cameraController || !renderer || !board?.mapData) return false;
+  const definition = getActTwoBattleDefinition(arenaId);
+  if (!definition) return false;
+  battleVictoryPresentationPending = false;
+  const camera = cameraController.camera;
+  const controls = cameraController.controls;
+  blackPawnBattleRestoreState = {
+    worldVisible: world.root.visible,
+    background: world.scene.background?.clone?.() ?? world.scene.background,
+    cameraPosition: camera.position.clone(),
+    cameraQuaternion: camera.quaternion.clone(),
+    cameraFov: camera.fov,
+    cameraUp: camera.up.clone(),
+    controlsEnabled: controls?.enabled ?? false,
+    controlsTarget: controls?.target?.clone?.() ?? new THREE.Vector3(),
+    cameraControls: captureBattleCameraControls(controls),
+    playerPosition: playerModel.position.clone(),
+    companionPosition: companionModel.position.clone(),
+  };
+  clearWorldInput(explorationController);
+  setWorldControlsEnabled(explorationController, false);
+  if (!await closeWorldForBattleTransition()) return false;
+  setGameState(GAME_STATES.BATTLE);
+  setWorldStatusBattleMode(worldStatusDisplay, true);
+  world.root.visible = false;
+  world.scene.background = new THREE.Color(0x000000);
+  if (controls) controls.enabled = false;
+
+  activeBattleKind = "act-two";
+  activeActTwoBattleId = arenaId;
+  const makemakeProgress = getWorldPieceStatus(worldStatusDisplay, "makemake");
+  blackPawnBattleState = createActTwoBattle({
+    arenaId,
+    mapData: board.mapData,
+    makemakeAura: {
+      maximum: makemakeProgress.auraMaximum ?? 10,
+      level: makemakeProgress.auraMaximumLevel ?? 0,
+      mastery: makemakeProgress.masteryPoints ?? 0,
+    },
+  });
+  blackPawnBattleState = addPartyAlliesToBattle(blackPawnBattleState);
+  const columns = blackPawnBattleState.board.size.columns;
+  const rows = blackPawnBattleState.board.size.rows;
+  const extent = Math.max(columns, rows);
+  camera.up.set(0, 1, 0);
+  camera.position.set(0, Math.max(12, extent * 1.35), Math.max(15, extent * 1.7));
+  camera.fov = 43;
+  camera.lookAt(0, 0, 0);
+  if (controls?.target) {
+    controls.target.set(0, 0, 0);
+    controls.update();
+  }
+  camera.updateProjectionMatrix();
+  configureBattleCameraControls(controls);
+
+  const finishIfNeeded = () => {
+    const result = blackPawnBattleState?.result;
+    if (!result || result === "active") return;
+    blackPawnArenaView?.afterAnimations(() => {
+      if (blackPawnArenaView && activeBattleKind === "act-two" &&
+          activeActTwoBattleId === arenaId && blackPawnBattleState?.result === result) {
+        finishActTwoBattle(result);
+      }
+    });
+  };
+  const runEnemyTurn = () => {
+    if (!blackPawnArenaView || activeBattleKind !== "act-two" ||
+        activeActTwoBattleId !== arenaId || blackPawnBattleState?.result !== "active" ||
+        blackPawnBattleState.turn !== "black") return;
+    try {
+      const move = chooseActTwoBotMove(blackPawnBattleState);
+      blackPawnBattleState = move
+        ? playActTwoBattleMove(blackPawnBattleState, move.pieceId, move.destination)
+        : skipActTwoBattleTurn(blackPawnBattleState, "no-legal-moves");
+      blackPawnArenaView.update(blackPawnBattleState, getActTwoBattleTimer(blackPawnBattleState));
+      finishIfNeeded();
+    } catch (error) {
+      showLootNotification(error.message, "warning");
+    }
+  };
+  const queueEnemyTurn = () => blackPawnArenaView?.afterAnimations(runEnemyTurn);
+
+  blackPawnArenaView = createBlackPawnArenaView(THREE, {
+    onAudioEvent: (eventName, soundOptions) => audioEvents?.play(eventName, soundOptions),
+    scene: world.scene, camera, renderer, viewport,
+    title: definition.title,
+    enemyTurnLabel: definition.enemyLabel,
+    tipsLines: [
+      "Câmera: botão direito + arrastar = girar; botão do meio + arrastar = mover; roda = zoom.",
+      "1. Esta arena reproduz somente o recorte indicado do mapa do Ato 2.",
+      "2. Construções, portões e elementos bloqueadores continuam ocupando suas casas; os espaços vazios fora do recorte não fazem parte do tabuleiro.",
+      definition.recruitable
+        ? "3. Para vencer e poder recrutar esta peça, consiga xeque-mate nela. Capturá-la elimina a possibilidade de recrutamento."
+        : "3. Para vencer, elimine todas as peças adversárias. Estas peças não podem ser recrutadas.",
+      "4. Joker Pawn, Makemake e os aliados recrutados participam juntos.",
+      "Você tem 3 minutos. Se o tempo acabar, a batalha termina e será possível tentar novamente.",
+    ],
+    getBattle: () => blackPawnBattleState,
+    getLegalMoves: (battle, pieceId) => getActTwoBattleLegalMoves(battle, pieceId),
+    onTipsDismiss: () => {
+      if (!blackPawnBattleState?.metadata) return;
+      const now = globalThis.performance?.now?.() ?? Date.now();
+      const durationSeconds = blackPawnBattleState.metadata.durationSeconds ?? 180;
+      blackPawnBattleState.metadata.timerStartedAt = now;
+      blackPawnBattleState.metadata.timerDeadline = now + durationSeconds * 1000;
+      blackPawnArenaView?.update(blackPawnBattleState, getActTwoBattleTimer(blackPawnBattleState, now));
+    },
+    onMove: (pieceId, destination) => {
+      try {
+        blackPawnBattleState = playActTwoBattleMove(blackPawnBattleState, pieceId, destination);
+        awardBattleCaptureRewards(blackPawnBattleState);
+        blackPawnArenaView?.update(blackPawnBattleState, getActTwoBattleTimer(blackPawnBattleState));
+        finishIfNeeded();
+        if (blackPawnBattleState.result === "active" && blackPawnBattleState.turn === "black") queueEnemyTurn();
+      } catch (error) {
+        showLootNotification(error.message, "warning");
+      }
+    },
+    onAbility: (abilityId, params) => {
+      try {
+        blackPawnBattleState = playActTwoMakemakeAbility(blackPawnBattleState, abilityId, params);
+        awardBattleCaptureRewards(blackPawnBattleState);
+        blackPawnArenaView?.update(blackPawnBattleState, getActTwoBattleTimer(blackPawnBattleState));
+        finishIfNeeded();
+        if (blackPawnBattleState.result === "active" && blackPawnBattleState.turn === "black") queueEnemyTurn();
+      } catch (error) {
+        showLootNotification(error.message, "warning");
+      }
+    },
+  });
+  blackPawnArenaView.update(blackPawnBattleState, getActTwoBattleTimer(blackPawnBattleState));
+  letterbox?.openAfter(950);
+  return true;
+}
+
+function finishActTwoBattle(result) {
+  if (!blackPawnArenaView || !blackPawnBattleRestoreState || activeBattleKind !== "act-two") return;
+  const arenaId = activeActTwoBattleId;
+  const definition = getActTwoBattleDefinition(arenaId);
+  if (result === "timeout") {
+    blackPawnArenaView.showTimeoutPresentation("O tempo acabou... As peças adversárias continuam no mapa.", {
+      onRestart: () => finishActTwoBattle("timeout-restart"),
+      onExit: () => finishActTwoBattle("timeout-exit"),
+    });
+    return;
+  }
+  if (result === "defeat") {
+    blackPawnArenaView.showDefeatPresentation("Sua jogada deixou Joker Pawn ou Makemake em ameaça.", {
+      onRestart: () => finishActTwoBattle("defeat-restart"),
+      onExit: () => finishActTwoBattle("defeat-exit"),
+    });
+    return;
+  }
+  const restart = result === "timeout-restart" || result === "defeat-restart";
+  const exiting = result === "timeout-exit" || result === "defeat-exit";
+  const victory = result === "checkmate" || result === "elimination";
+  if (victory && !battleVictoryPresentationPending) {
+    battleVictoryPresentationPending = true;
+    blackPawnArenaView.showVictoryPresentation(
+      result === "checkmate"
+        ? "VITÓRIA! XEQUE-MATE CONCLUÍDO!\nA peça adversária se rendeu."
+        : "VITÓRIA! TODAS AS PEÇAS ADVERSÁRIAS FORAM ELIMINADAS!",
+      4
+    );
+    globalThis.setTimeout(() => finishActTwoBattle(result), 4000);
+    return;
+  }
+  if (victory && definition) {
+    actTwoBattleProgress.set(arenaId, {
+      result,
+      recruitable: Boolean(definition.recruitable && result === "checkmate"),
+      mapCoordinates: definition.mapPieces.map((piece) => piece.coordinate),
+    });
+    if (result === "elimination") {
+      for (const coordinate of definition.mapPieces.map((piece) => piece.coordinate)) {
+        removeActTwoEnemyFromWorld(coordinate);
+      }
+    } else if (result === "checkmate") {
+      const coordinate = definition.mapPieces[0]?.coordinate;
+      const mapPiece = findMapPieceForRecruitment(coordinate);
+      if (mapPiece?.model) {
+        mapPiece.model.userData.checkmated = true;
+        mapPiece.model.userData.interactable = true;
+      }
+      if (mapPiece) mapPiece.checkmated = true;
+    }
+  }
+
+  letterbox?.close();
+  blackPawnArenaView.snapToBattleState(blackPawnBattleState);
+  blackPawnArenaView.destroy();
+  blackPawnArenaView = null;
+  blackPawnBattleState = null;
+  activeBattleKind = "pawn";
+  activeActTwoBattleId = null;
+  const saved = blackPawnBattleRestoreState;
+  blackPawnBattleRestoreState = null;
+  playerModel.position.copy(saved.playerPosition);
+  companionModel.position.copy(saved.companionPosition);
+  world.root.visible = saved.worldVisible;
+  world.scene.background = saved.background;
+  const restoredCamera = cameraController.camera;
+  restoredCamera.position.copy(saved.cameraPosition);
+  restoredCamera.quaternion.copy(saved.cameraQuaternion);
+  restoredCamera.up.copy(saved.cameraUp);
+  if (Number.isFinite(saved.cameraFov) && restoredCamera.isPerspectiveCamera) restoredCamera.fov = saved.cameraFov;
+  restoredCamera.updateProjectionMatrix();
+  restoreBattleCameraControls(
+    cameraController.controls, saved.cameraControls, saved.controlsEnabled, saved.controlsTarget
+  );
+  setCameraFollowTarget(cameraController, activeCharacterModel);
+  setGameState(GAME_STATES.EXPLORATION);
+  setWorldStatusBattleMode(worldStatusDisplay, false);
+  setWorldControlsEnabled(explorationController, false);
+  if (victory) {
+    showLootNotification(
+      result === "checkmate"
+        ? "Xeque-mate! A peça está rendida; o recrutamento será tratado na próxima etapa."
+        : "Vitória! As peças adversárias foram removidas do mapa.",
+      "success"
+    );
+  } else if (restart) {
+    showLootNotification("Nova tentativa iniciada.", "info");
+  } else if (exiting) {
+    showLootNotification("Você saiu da batalha. As peças adversárias continuam no mapa.", "info");
+  }
+  letterbox?.openAfter(1000).then(() => {
+    if (restart) startActTwoBattle(arenaId);
+    else if (explorationSession?.status === "active" && !getGameState().isPaused) {
+      setWorldControlsEnabled(explorationController, true);
+    }
+  });
+}
+
 async function startWhitePawnGangBattle({ goldRockChallenge = false } = {}) {
   battleVictoryPresentationPending = false;
   if (blackPawnArenaView || !world || !cameraController || !renderer || whitePawnGangCleared) return false;
