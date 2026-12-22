@@ -974,8 +974,10 @@ export function createBlackPawnArenaView(THREE, {
       progressFill.style.width = `${Math.min(100, ((a + b) / Math.max(1, requiredA + requiredB)) * 100)}%`;
     } else if (battle.metadata?.objective === "checkmate-to-recruit") {
       if (progressTitle) progressTitle.textContent = "OBJETIVO";
-      progressLabel.textContent = battle.result === "checkmate" ? "XEQUE-MATE CONCLUÍDO" : "XEQUE-MATE NO ADVERSÁRIO";
-      progressFill.style.width = battle.result === "checkmate" ? "100%" : "0%";
+      progressLabel.textContent = battle.result === "checkmate" ? "XEQUE-MATE CONCLUÍDO"
+        : battle.result === "elimination" ? "CAPTURADO — SEM RECRUTAMENTO"
+          : "XEQUE-MATE NO ADVERSÁRIO";
+      progressFill.style.width = ["checkmate", "elimination"].includes(battle.result) ? "100%" : "0%";
     } else if (battle.metadata?.objective === "eliminate-all-enemies") {
       const enemyIds = battle.metadata.enemyPieceIds ?? [];
       const eliminated = enemyIds.filter((id) => battle.pieces.find((piece) => piece.id === id)?.status === "captured").length;
