@@ -599,9 +599,9 @@ export function updateCompanionFollower(session, deltaTime) {
           },
           null,
           (from, to) => [from, to].some((square) => {
-          const coordinate = formatKingdomCoordinate(square.column, square.row, rows);
-          return board.getCell?.(coordinate)?.decor === "gateOpen" && !getBoardDoorExit(board, coordinate);
-        })
+            const coordinate = formatKingdomCoordinate(square.column, square.row, rows);
+            return board.getCell?.(coordinate)?.decor === "gateOpen" && !getBoardDoorExit(board, coordinate);
+          })
         );
       }
       if (!candidatePath.length) continue;
