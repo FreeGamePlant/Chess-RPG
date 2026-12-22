@@ -114,7 +114,7 @@ function parseMapCoordinate(coordinate, rows) {
   const file = MAP_FILES.indexOf(match[1]);
   const rank = Number(match[2]);
   const row = rows - rank;
-  return file >= 0 && row >= 0 && row < rows ? { file, rank } : null;
+  return file >= 0 && row >= 0 && row < rows ? { file, rank, row } : null;
 }
 
 function mapCoordinateAt(file, rank) {
