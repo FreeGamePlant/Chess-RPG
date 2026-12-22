@@ -31,7 +31,7 @@ import { createExploration, updateExploration, switchExplorationCharacter, getEx
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
 import { createWorldSpeechBubbles, showWorldSpeechBubble, hideWorldSpeechBubble, clearWorldSpeechBubbles, updateWorldSpeechBubbles, destroyWorldSpeechBubbles } from "./modules/world/worldSpeechBubbles.js?v=worldBanterVoiceMobile01";
 import { createWorldInteractionSystem, destroyWorldInteractionSystem, getInteractionContext, resolveWorldPieceReaction } from "./modules/world/worldInteractions.js?v=rookAccessibleGate01";
-import { createChestLootSystem, configureChestLootMap, interactWithChestLoot, getChestLootInteractables, isChestLootAdjacent, getChestLootInteractionHint, updateChestLootSystem, dropInventoryItem, spawnGroundItemAt, getChestLootSnapshot, restoreChestLootSnapshot, restoreDroppedItemsForCurrentMap, destroyChestLootSystem } from "./modules/world/chestLootSystem.js?v=actTwoKeyReveal02";
+import { createChestLootSystem, configureChestLootMap, interactWithChestLoot, getChestLootInteractables, isChestLootAdjacent, getChestLootInteractionHint, updateChestLootSystem, dropInventoryItem, spawnGroundItemAt, getChestLootSnapshot, restoreChestLootSnapshot, restoreDroppedItemsForCurrentMap, destroyChestLootSystem } from "./modules/world/chestLootSystem.js?v=gateRestoreSilent01";
 import { createWorldStatusDisplay, registerWorldPieceStatus, renameWorldPieceStatus, setWorldStatusActiveCharacter, toggleWorldStatusDisplay, updateWorldStatusDisplay, destroyWorldStatusDisplay, getWorldStatusSnapshot, getWorldPieceStatus, setWorldPieceBubbleVisible, setWorldStatusSlotUpgradeHandler, upgradeWorldPieceInventorySlots, setWorldStatusStackUpgradeHandler, upgradeWorldPieceItemStack, setWorldStatusTimeContributionHandler, upgradeWorldPieceTimeContribution, setWorldStatusMovementUpgradeHandler, upgradeWorldPieceStrength, refreshWorldStatusCharacterPanel, setWorldStatusDropItemHandler, setWorldGCC, setWorldFollowerCount, setWorldBandoMembers, setWorldStatusBandoRenameHandler, setWorldStatusBandoControllerHandler, setWorldStatusBattleMode, addWorldPieceXP, grantWorldPieceDefeatReward, grantWorldChestReward, restoreWorldStatusSnapshot } from "./modules/world/worldStatusDisplay.js?v=menuButton01";
 
 import { createCharacterModel } from "./modules/characters/characters.js?v=battleScale02";
@@ -54,7 +54,7 @@ import {
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js?v=playerFirstRound01";
 import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=actTwoIrregularArenas02";
-import { createActTwoBattle, getActTwoBattleDefinition, getActTwoBattleDefinitionForCoordinate, getActTwoBattleLegalMoves, playActTwoBattleMove, playActTwoMakemakeAbility, chooseActTwoBotMove, updateActTwoBattleTimer, getActTwoBattleTimer, skipActTwoBattleTurn } from "./modules/battle/actTwoBattles.js?v=actTwoStablePieceIdentity01";
+import { createActTwoBattle, getActTwoBattleDefinition, getActTwoBattleDefinitionForCoordinate, getActTwoBattleLegalMoves, playActTwoBattleMove, playActTwoMakemakeAbility, chooseActTwoBotMove, updateActTwoBattleTimer, getActTwoBattleTimer, skipActTwoBattleTurn } from "./modules/battle/actTwoBattles.js?v=jesterMovementActTwo01";
 import {
   createBlackRookChiefBattle, getBlackRookChiefBattleLegalMoves,
   playBlackRookChiefBattleMove, playBlackRookChiefMakemakeAbility,
