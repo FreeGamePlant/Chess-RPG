@@ -352,6 +352,7 @@ export function createChestLootSystem({
   notify,
   refreshCurrency,
   random = Math.random,
+  mapConfig = KINGDOM_MAP_CONFIG,
 }) {
   if (!THREE?.Group || !board?.group || typeof getActiveCharacter !== "function" ||
       typeof getActiveCharacterId !== "function" || typeof getCharacterModel !== "function" ||
@@ -361,11 +362,11 @@ export function createChestLootSystem({
 
   const system = {
     THREE, board, inventories, catalog, getActiveCharacter, getActiveCharacterId,
-    getCharacterModel, getItemDefinition, notify, refreshCurrency, random,
-    chests: new Map(), droppedItems: new Set(), guardiansCleared: false, status: "active",
+    getCharacterModel, getItemDefinition, notify, refreshCurrency, random, mapConfig,
+    chests: new Map(), chestsByMap: new Map(), droppedItems: new Set(), guardiansCleared: false, status: "active",
   };
 
-  for (const [coordinate, config] of Object.entries(KINGDOM_MAP_CONFIG.chests)) {
+  for (const [coordinate, config] of Object.entries(system.mapConfig.chests)) {
     let chest = null;
     board.group.traverse((object) => {
       if (!chest && object.userData?.chestCoordinate === coordinate && object.userData?.chestRoot) chest = object;
@@ -379,8 +380,44 @@ export function createChestLootSystem({
   }
 
   systems.add(system);
-  for (const coordinate of KINGDOM_MAP_CONFIG.groundCoins) makeDroppedItem(system, coordinate, "gcc-coin", 1, null);
+  system.chestsByMap.set(system.mapConfig.id, system.chests);
+  for (const coordinate of system.mapConfig.groundCoins ?? []) makeDroppedItem(system, coordinate, "gcc-coin", 1, null);
   return system;
+}
+
+
+export function configureChestLootMap(system, board, mapConfig = KINGDOM_MAP_CONFIG) {
+  assertSystem(system);
+  if (!board?.group || !mapConfig?.id || !mapConfig?.chests) {
+    throw new TypeError("Mapa ou configuração de baús inválida.");
+  }
+  system.chestsByMap.set(system.mapConfig.id, system.chests);
+  system.board = board;
+  system.mapConfig = mapConfig;
+  const existing = system.chestsByMap.get(mapConfig.id);
+  if (existing) {
+    system.chests = existing;
+    return system.chests.size;
+  }
+  const states = new Map();
+  for (const [coordinate, config] of Object.entries(mapConfig.chests)) {
+    let chest = null;
+    board.group.traverse((object) => {
+      if (!chest && object.userData?.chestCoordinate === coordinate && object.userData?.chestRoot) chest = object;
+    });
+    if (chest) {
+      states.set(coordinate, {
+        coordinate, config, chest, clicks: 0, recentClicks: [],
+        opened: false, collected: false, pulse: 0,
+      });
+    }
+  }
+  system.chests = states;
+  system.chestsByMap.set(mapConfig.id, states);
+  for (const coordinate of mapConfig.groundCoins ?? []) {
+    makeDroppedItem(system, coordinate, "gcc-coin", 1, null);
+  }
+  return states.size;
 }
 
 function handleChestClick(system, state, actorOverride = null) {
@@ -453,8 +490,9 @@ function handleGateClick(system, target, actorOverride = null) {
     return { handled: true, success: false, reason: "already-open" };
   }
   const characterId = actorOverride?.userData?.characterId ?? system.getActiveCharacterId();
-  if (countInventoryItem(system.inventories, characterId, "kingdom-key") < 1) {
-    system.notify?.("Este portão precisa da Chave do Reino.", "warning");
+  const requiredItem = system.mapConfig.lockedDoors?.[coordinate]?.requiredItem ?? "kingdom-key";
+  if (countInventoryItem(system.inventories, characterId, requiredItem) < 1) {
+    system.notify?.("Este portão precisa da chave correspondente.", "warning");
     return { handled: true, success: false, reason: "missing-key" };
   }
   const opened = system.board.openLockedGate?.(coordinate);
@@ -625,7 +663,7 @@ export function updateChestLootSystem(system, deltaTime) {
 
 export function getChestLootSnapshot(system) {
   assertSystem(system);
-  const openGates = Object.keys(KINGDOM_MAP_CONFIG.lockedDoors).filter(
+  const openGates = Object.keys(system.mapConfig.lockedDoors ?? {}).filter(
     (coordinate) => system.board.getCell(coordinate)?.decor === "gateOpen"
   );
   return {
@@ -683,7 +721,7 @@ export function restoreChestLootSnapshot(system, snapshot) {
     }
   }
 
-  for (const coordinate of Object.keys(KINGDOM_MAP_CONFIG.lockedDoors)) {
+  for (const coordinate of Object.keys(system.mapConfig.lockedDoors ?? {})) {
     system.board.closeLockedGate?.(coordinate);
   }
 
@@ -702,7 +740,7 @@ export function restoreChestLootSnapshot(system, snapshot) {
   }
 
   for (const coordinate of snapshot.openGates ?? []) {
-    if (KINGDOM_MAP_CONFIG.lockedDoors[coordinate]) system.board.openLockedGate?.(coordinate);
+    if (system.mapConfig.lockedDoors?.[coordinate]) system.board.openLockedGate?.(coordinate);
   }
 
   if (snapshot.groundCoinSpawnsInitialized !== true) {
