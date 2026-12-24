@@ -273,28 +273,12 @@ function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighb
           break;
         }
 
-        // A navegação dos aliados considera a própria casa diagonal como
-        // destino válido. Em mapas com plataformas/caminhos diagonais, as
-        // duas casas ortogonais laterais podem ser água ou vazio; exigir que
-        // ambas estejam livres desconecta essas rotas e deixa o aliado preso.
-        // A colisão real continua sendo validada em blocked(next). Para peças
-        // deslizantes, preservamos a regra conservadora contra cortar cantos.
-        if (direction.column && direction.row &&
-            profile.mode === "slide" && profile.mode !== "jump") {
-          const previousStep = {
-            column: current.column + direction.column * (distance - 1),
-            row: current.row + direction.row * (distance - 1),
-          };
-          const horizontalSide = {
-            column: previousStep.column + direction.column,
-            row: previousStep.row,
-          };
-          const verticalSide = {
-            column: previousStep.column,
-            row: previousStep.row + direction.row,
-          };
-          if (blocked(horizontalSide) || blocked(verticalSide)) break;
-        }
+        // Movimentos diagonais validam a casa de destino e as casas
+        // percorridas na própria diagonal. Não exigem que as duas casas
+        // ortogonais laterais estejam livres: isso bloqueava bispos e aliados
+        // em passagens diagonais legítimas entre plataformas e caminhos.
+        // blocked(next) acima continua impedindo entrar em água, paredes,
+        // peças ou casas ocupadas.
         neighbors.push(next);
         if (portalExit) break;
       }
