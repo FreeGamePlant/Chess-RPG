@@ -54,7 +54,7 @@ import {
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js?v=movementAudit02";
 import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=tileOccupantSelection01";
-import { createActTwoBattle, getActTwoBattleDefinition, getActTwoBattleDefinitionForCoordinate, getActTwoBattleLegalMoves, playActTwoBattleMove, playActTwoMakemakeAbility, chooseActTwoBotMove, updateActTwoBattleTimer, getActTwoBattleTimer, skipActTwoBattleTurn } from "./modules/battle/actTwoBattles.js?v=arenaMovement03";
+import { createActTwoBattle, getActTwoBattleDefinition, getActTwoBattleDefinitionForCoordinate, getActTwoBattleLegalMoves, playActTwoBattleMove, playActTwoMakemakeAbility, chooseActTwoBotMove, updateActTwoBattleTimer, getActTwoBattleTimer, skipActTwoBattleTurn } from "./modules/battle/actTwoBattles.js?v=recruitCheckmate02";
 import {
   createBlackRookChiefBattle, getBlackRookChiefBattleLegalMoves,
   playBlackRookChiefBattleMove, playBlackRookChiefMakemakeAbility,
