@@ -17,6 +17,9 @@ const TAUNTS = Object.freeze({
   v8: { speaker: "Torre Preta", text: "Mais um curioso. Minha paciência está acabando." },
   v9: { speaker: "Peão Preto A — Torre", text: "Ei! Você aí! Está encarando o quê?" },
   v10: { speaker: "Peão Preto B — Torre", text: "Dê mais um passo... e talvez eu continue sem sair do lugar." },
+  y18: { speaker: "Cavalo Branco", text: "Um salto meu e você vai perder meu rastro. Não pisque!" },
+  "|8": { speaker: "Bispo Branco Recrutável", text: "As diagonais deste tabuleiro são meu território. Venha testar." },
+  y2: { speaker: "Torre Branca Recrutável", text: "Minha coluna está protegida. Não pense em passar tão facilmente." },
 });
 
 const systems = new WeakSet();
