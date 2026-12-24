@@ -284,24 +284,50 @@ function movesFor(battle, piece) {
   });
 }
 
-function isThreatened(battle, target, position = target.position) {
-  const pieces = battle.pieces
-    .filter((piece) => !(piece.color === PIECE_COLORS.WHITE && piece.status === "active" && piece.position === position))
-    .map((piece) => piece.id === target.id ? { ...piece, position } : piece);
-  const simulated = { ...battle, pieces };
-  return pieces.some((piece) => piece.color === PIECE_COLORS.WHITE && piece.status === "active" &&
-    movesFor(simulated, piece).includes(position));
+function getAttackSquares(battle, piece) {
+  if (!piece || piece.status !== "active" || !piece.position) return [];
+  // Peões atacam diagonalmente; seus movimentos de avanço não representam
+  // ameaça para a casa da peça recrutável.
+  if (piece.type === PIECE_TYPES.PAWN) {
+    const fileIndex = battle.board.files.indexOf(piece.position[0]);
+    const rankIndex = battle.board.ranks.indexOf(String(piece.position).slice(1));
+    const direction = piece.attributes?.movementDirection === 1 || piece.attributes?.movementDirection === -1
+      ? piece.attributes.movementDirection
+      : piece.color === PIECE_COLORS.WHITE ? 1 : -1;
+    return [-1, 1].map((offset) => {
+      const file = battle.board.files[fileIndex + offset];
+      const rank = battle.board.ranks[rankIndex + direction];
+      return file && rank ? file + rank : null;
+    }).filter((square) => square && isArenaSquare(battle, square));
+  }
+  return movesFor(battle, piece);
 }
 
-function isMated(battle, target) {
-  if (!target || target.status !== "active" || !isThreatened(battle, target)) return false;
-  return movesFor(battle, target).filter((square) => {
-    const movedTarget = { ...target, position: square };
-    const simulatedPieces = battle.pieces.map((piece) =>
-      piece.id === target.id ? movedTarget : piece
-    );
-    return !isThreatened({ ...battle, pieces: simulatedPieces }, movedTarget, square);
-  }).length === 0;
+function isSquareThreatened(battle, square) {
+  return battle.pieces.some((piece) =>
+    piece.color === PIECE_COLORS.WHITE && piece.status === "active" &&
+    getAttackSquares(battle, piece).includes(square)
+  );
+}
+
+function getRecruitableCheckmateState(battle, target) {
+  if (!target || target.status !== "active") {
+    return { inCheck: false, hasEscape: false, checkmated: false };
+  }
+  const inCheck = isSquareThreatened(battle, target.position);
+  if (!inCheck) return { inCheck: false, hasEscape: true, checkmated: false };
+
+  const escapeSquares = movesFor(battle, target);
+  const hasEscape = escapeSquares.some((square) => {
+    // Ao escapar para uma casa ocupada por um aliado, a peça é capturada
+    // nessa simulação antes de verificar se o destino continua ameaçado.
+    const simulatedPieces = battle.pieces
+      .filter((piece) => !(piece.color === PIECE_COLORS.WHITE &&
+        piece.status === "active" && piece.position === square))
+      .map((piece) => piece.id === target.id ? { ...piece, position: square } : piece);
+    return !isSquareThreatened({ ...battle, pieces: simulatedPieces }, square);
+  });
+  return { inCheck: true, hasEscape, checkmated: !hasEscape };
 }
 
 function finalize(battle) {
@@ -309,14 +335,20 @@ function finalize(battle) {
   const captured = enemies.every((piece) => piece.status === "captured");
   const recruitableId = battle.metadata.recruitableEnemyId;
   const recruitable = recruitableId ? getPieceById(battle.pieces, recruitableId) : null;
-  const checkmated = recruitable && isMated(battle, recruitable);
+  const recruitableCheckmate = recruitable
+    ? getRecruitableCheckmateState(battle, recruitable)
+    : { inCheck: false, hasEscape: false, checkmated: false };
   const protagonistsDefeated = PROTAGONISTS.some((id) => getPieceById(battle.pieces, id)?.status === "captured");
   const result = protagonistsDefeated ? "defeat"
-    : recruitable && checkmated ? "checkmate"
+    : recruitable && recruitableCheckmate.checkmated ? "checkmate"
       : captured ? "elimination" : "active";
   return {
     ...battle,
     result,
+    metadata: {
+      ...battle.metadata,
+      recruitableCheckmate,
+    },
     status: result === "active" ? BATTLE_STATUS.ACTIVE
       : result === "defeat" ? BATTLE_STATUS.ABANDONED
         : result === "timeout" ? BATTLE_STATUS.TIME_EXPIRED
