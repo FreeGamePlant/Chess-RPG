@@ -1431,8 +1431,19 @@ export function createBlackPawnArenaView(THREE, {
       return;
     }
 
-    if (hitPiece?.userData.pieceColor === "white") {
-      const clickedPieceId = hitPiece.userData.battlePieceId;
+    // A seleção não depende exclusivamente de acertar o mesh/hitbox 3D:
+    // se o clique atingiu uma casa ocupada, resolve a peça pela posição lógica
+    // atual da batalha. Isso evita que escala, animações ou efeitos visuais
+    // tornem Joker Pawn/Makemake impossíveis de selecionar intermitentemente.
+    const tileOccupant = tileSquare
+      ? battle.pieces.find((piece) =>
+          piece.position === tileSquare && piece.color === "white" && piece.status === "active"
+        )
+      : null;
+    const clickedPieceId = hitPiece?.userData.pieceColor === "white"
+      ? hitPiece.userData.battlePieceId
+      : tileOccupant?.id ?? null;
+    if (clickedPieceId) {
       if (clickedPieceId === "makemake-battle" && (battle.metadata?.illusions?.length ?? 0) > 0) {
         illusionsRevealed = true;
         for (const [id, model] of illusionModels) {
