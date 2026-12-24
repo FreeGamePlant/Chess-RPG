@@ -505,6 +505,22 @@ export function createBlackPawnArenaView(THREE, {
         });
     model.name = entry.id;
     model.userData.battlePieceId = entry.id;
+    // Área invisível maior que o mesh visual para facilitar o clique/toque,
+    // especialmente nos modelos especiais de Joker Pawn e Makemake.
+    const hitArea = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.76, 0.76, 2.15, 12),
+      new THREE.MeshBasicMaterial({
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        colorWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
+    hitArea.name = `BattlePieceHitArea-${entry.id}`;
+    hitArea.position.y = 1.075;
+    hitArea.userData.isBattlePieceHitArea = true;
+    model.add(hitArea);
     model.traverse((child) => {
       child.castShadow = true;
       child.receiveShadow = true;
@@ -652,6 +668,7 @@ export function createBlackPawnArenaView(THREE, {
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   let selectedPieceId = null;
+  let pendingPlayerSelectionId = null;
   let legalSquares = [];
   let selectedDestinationIndex = -1;
   let selectedAbilityId = null;
@@ -1116,6 +1133,28 @@ export function createBlackPawnArenaView(THREE, {
     } else if (prisonMarker) {
       prisonMarker.visible = false;
     }
+
+    // Após a resposta inimiga, mantém o foco na peça aliada que acabou de
+    // jogar; se ela foi capturada ou ficou sem lances, seleciona outra jogável.
+    if (battle.status === "active" && battle.turn === "white" && pendingPlayerSelectionId) {
+      const preferred = battle.pieces.find((piece) =>
+        piece.id === pendingPlayerSelectionId && piece.color === "white" && piece.status === "active"
+      );
+      const candidates = [
+        ...(preferred ? [preferred] : []),
+        ...battle.pieces.filter((piece) =>
+          piece.color === "white" && piece.status === "active" && piece.id !== preferred?.id
+        ),
+      ];
+      const next = candidates.find((piece) => getLegalMoves(battle, piece.id).length > 0) ?? null;
+      selectedPieceId = next?.id ?? null;
+      legalSquares = next ? getLegalMoves(battle, next.id) : [];
+      selectedDestinationIndex = legalSquares.length ? 0 : -1;
+      pendingPlayerSelectionId = null;
+      updateAbilityButtons(battle);
+    } else if (battle.status !== "active") {
+      pendingPlayerSelectionId = null;
+    }
     showMoveWarnings(battle.lastEvaluation);
     paintSelection();
   }
@@ -1311,12 +1350,16 @@ export function createBlackPawnArenaView(THREE, {
 
     // Efeitos visuais (ilusões, Aura e tentáculos) não devem bloquear cliques
     // nas peças reais ou nas casas do tabuleiro.
-    const relevantHit = intersections.find(({ object }) =>
-      findBattlePiece(object) || object.userData?.arenaSquare
-    ) ?? intersections[0];
-    const hit = relevantHit.object;
-    const hitPiece = findBattlePiece(hit);
-    const destination = hitPiece?.userData.square ?? hit.userData.arenaSquare ?? null;
+    const pieceIntersection = intersections.find(({ object }) => findBattlePiece(object));
+    const tileIntersection = intersections.find(({ object }) => object.userData?.arenaSquare);
+    const hitPiece = pieceIntersection ? findBattlePiece(pieceIntersection.object) : null;
+    const tileSquare = tileIntersection?.object?.userData?.arenaSquare ?? null;
+    // Com uma peça selecionada, prioriza a casa clicada se ela for um lance
+    // legal. Assim a área ampliada da própria peça não intercepta destinos próximos.
+    const destination = !selectedAbilityId && selectedPieceId &&
+      tileSquare && legalSquares.includes(tileSquare)
+        ? tileSquare
+        : hitPiece?.userData.square ?? tileSquare ?? null;
 
     if (selectedAbilityId && typeof onAbility === "function") {
       const ability = selectedAbilityId;
@@ -1415,6 +1458,7 @@ export function createBlackPawnArenaView(THREE, {
   function executeSelectedMove(destination) {
     if (!selectedPieceId || !legalSquares.includes(destination)) return false;
     const movingId = selectedPieceId;
+    pendingPlayerSelectionId = movingId;
     selectedPieceId = null;
     legalSquares = [];
     selectedDestinationIndex = -1;
