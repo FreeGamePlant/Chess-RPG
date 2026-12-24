@@ -522,6 +522,11 @@ export function createBlackPawnArenaView(THREE, {
     hitArea.userData.isBattlePieceHitArea = true;
     model.add(hitArea);
     model.traverse((child) => {
+      if (child.userData?.isBattlePieceHitArea) {
+        child.castShadow = false;
+        child.receiveShadow = false;
+        return;
+      }
       child.castShadow = true;
       child.receiveShadow = true;
     });
@@ -1356,10 +1361,12 @@ export function createBlackPawnArenaView(THREE, {
     const tileSquare = tileIntersection?.object?.userData?.arenaSquare ?? null;
     // Com uma peça selecionada, prioriza a casa clicada se ela for um lance
     // legal. Assim a área ampliada da própria peça não intercepta destinos próximos.
-    const destination = !selectedAbilityId && selectedPieceId &&
-      tileSquare && legalSquares.includes(tileSquare)
-        ? tileSquare
-        : hitPiece?.userData.square ?? tileSquare ?? null;
+    const destination = tileSquare && (
+      (!selectedAbilityId && selectedPieceId && legalSquares.includes(tileSquare)) ||
+      (selectedAbilityId && abilityPieceId && abilityTargetSquares.has(tileSquare))
+    )
+      ? tileSquare
+      : hitPiece?.userData.square ?? tileSquare ?? null;
 
     if (selectedAbilityId && typeof onAbility === "function") {
       const ability = selectedAbilityId;
