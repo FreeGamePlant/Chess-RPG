@@ -215,18 +215,26 @@ export function restoreActTwoMechanismSnapshot(system, snapshot = {}) {
   system.activatedLevers.clear();
   system.openGates.clear();
   for (const id of snapshot.activatedLevers ?? []) {
-    if (!ACT_TWO_LEVERS[id]) continue;
+    const lever = ACT_TWO_LEVERS[id];
+    if (!lever || !areLeverDefeatRequirementsMet(system.board, lever)) continue;
     system.activatedLevers.add(id);
     animateLever(system, getLeverObject(system.board, id), true, true);
   }
   for (const gateId of snapshot.openGates ?? []) {
-    if (!ACT_TWO_GATE_GROUPS[gateId]) continue;
+    const definition = ACT_TWO_GATE_GROUPS[gateId];
+    if (!definition) continue;
+    if (definition.requires && !definition.requires.every((id) =>
+      system.activatedLevers.has(id) &&
+      areLeverDefeatRequirementsMet(system.board, ACT_TWO_LEVERS[id])
+    )) continue;
     openGroup(system, gateId, null);
   }
   for (const [gateId, definition] of Object.entries(ACT_TWO_GATE_GROUPS)) {
-    if (definition.requires?.every((id) => system.activatedLevers.has(id))) {
-      if (!system.openGates.has(gateId)) openGroup(system, gateId, null);
-    }
+    const requirementsMet = definition.requires?.every((id) =>
+      system.activatedLevers.has(id) &&
+      areLeverDefeatRequirementsMet(system.board, ACT_TWO_LEVERS[id])
+    );
+    if (requirementsMet && !system.openGates.has(gateId)) openGroup(system, gateId, null);
   }
   return getActTwoMechanismSnapshot(system);
 }
