@@ -9,7 +9,7 @@ import {
   getPieceById,
   getActivePieces,
 } from "../chess/pieces.js";
-import { getPseudoLegalMoves } from "../chess/movement.js?v=magicianMovement03";
+import { getPseudoLegalMoves } from "../chess/movement.js?v=magicianMovement04";
 import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=abilities11";
 import {
   createBattle,
