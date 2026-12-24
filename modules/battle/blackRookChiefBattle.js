@@ -2,7 +2,7 @@
 // Arena local m1-y5 (13x5), preservando as coordenadas da região do mapa.
 // A montanha x3 é o único obstáculo.
 import { PIECE_TYPES, PIECE_COLORS, createPiece, getPieceById, getActivePieces } from "../chess/pieces.js";
-import { getPseudoLegalMovesOnBoard } from "../chess/movement.js?arenaMovement02";
+import { getPseudoLegalMovesOnBoard } from "../chess/movement.js?makemakeOrthogonal03";
 import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=abilities11";
 import { createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, resetBattleFormation, addBattleTimeBonus, BATTLE_STATUS, skipBattleTurn } from "./battleSystem.js?v=playerFirstRound01";
 
