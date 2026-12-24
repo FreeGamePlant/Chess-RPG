@@ -23,6 +23,28 @@ function isAdjacent(board, actor, coordinate) {
   const row = board.rows - Number(coordinate.slice(1));
   return Math.abs(actorColumn - file) + Math.abs(actorRow - row) <= 1;
 }
+function isMapPieceDefeated(board, coordinate) {
+  const mapPiece = board?.pieces?.find((piece) =>
+    piece.coordinate === coordinate ||
+    piece.id === `map-piece-${coordinate}` ||
+    piece.model?.userData?.coordinate === coordinate
+  );
+  if (mapPiece?.defeated === true || mapPiece?.model?.userData?.defeated === true) return true;
+
+  const mapData = board?.mapData;
+  if (!mapData?.cells || !Number.isInteger(mapData.cols) || !Number.isInteger(mapData.rows)) return false;
+  const file = FILES.indexOf(String(coordinate)[0]);
+  const rank = Number(String(coordinate).slice(1));
+  const row = mapData.rows - rank;
+  if (file < 0 || !Number.isInteger(rank) || row < 0 || row >= mapData.rows) return false;
+  const cell = mapData.cells[row * mapData.cols + file];
+  return Boolean(cell && !cell.piece);
+}
+
+function areLeverDefeatRequirementsMet(board, definition) {
+  const required = definition?.requiresDefeatedCoordinates ?? [];
+  return required.every((coordinate) => isMapPieceDefeated(board, coordinate));
+}
 
 function getLeverObject(board, leverId) {
   let result = null;
@@ -112,6 +134,10 @@ export function interactWithActTwoMechanism(system, target, actorOverride = null
     const leverId = data.leverId;
     const definition = ACT_TWO_LEVERS[leverId];
     if (!definition) return { handled: false };
+    if (!areLeverDefeatRequirementsMet(system.board, definition)) {
+      system.notify?.("Derrote as quatro Torres Brancas antes de acionar esta alavanca.", "warning");
+      return { handled: true, success: false, reason: "required-pieces-not-defeated" };
+    }
     if (!isAdjacent(system.board, actor, definition.coordinate)) {
       system.notify?.("Chegue a uma casa ao lado da alavanca para acioná-la.", "warning");
       return { handled: true, success: false, reason: "too-far" };
