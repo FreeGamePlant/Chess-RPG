@@ -75,18 +75,25 @@ function getLeaderForward(leader) {
 }
 
 function getFollowerPathProfile(actorId) {
-  // Rotas gerais do bando usam quatro direções cardeais para evitar
-  // diagonais que raspam/cortam construções e obrigar a IA a contornar paredes.
-  // Bispos e cavalos mantêm seus movimentos próprios.
+  // Bispos, cavalos e os protagonistas especiais mantêm seus perfis próprios.
   if (actorId === "black-bishop-a" ||
       actorId === "black-horse-a" ||
-      actorId === "black-horse-b") {
+      actorId === "black-horse-b" ||
+      actorId === "makemake" ||
+      actorId === "M" ||
+      actorId === "joker-pawn" ||
+      actorId === "joker-pawn-player" ||
+      actorId === "JP") {
     return getPieceMoveDirections(actorId);
   }
+  // O restante do Bando pode usar diagonais de uma casa para acompanhar
+  // o líder por rotas mais diretas. findPath continua impedindo cortar cantos.
   return {
     directions: [
       { column: 1, row: 0 }, { column: -1, row: 0 },
       { column: 0, row: 1 }, { column: 0, row: -1 },
+      { column: 1, row: 1 }, { column: 1, row: -1 },
+      { column: -1, row: 1 }, { column: -1, row: -1 },
     ],
     maxDistance: 1,
     mode: "step",
@@ -109,7 +116,14 @@ function getPieceMoveDirections(pieceType, pieceColor) {
       return { directions: all, maxDistance: 3, mode: "slide" };
     case "M":
     case "makemake":
-      return { directions: all, maxDistance: 2, mode: "magician" };
+      return {
+        directions: [
+          { column: 0, row: 1 }, { column: 0, row: -1 },
+          ...diagonal,
+        ],
+        maxDistance: 3,
+        mode: "magician",
+      };
     case "B":
     case "black-bishop-a":
       // O Bispo mantém o movimento clássico também como acompanhante:
