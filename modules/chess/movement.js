@@ -262,12 +262,12 @@ export function getPseudoLegalMoves(pieces, pieceId) {
       break;
 
     case PIECE_TYPES.MAGICIAN:
-      // Makemake: até 3 casas verticalmente pela coluna, sem deslocamento horizontal.
+      // Makemake: até 3 casas na horizontal ou vertical.
       addSlidingMoves(
         pieces,
         piece,
         destinations,
-        [[1, 0], [-1, 0]],
+        STRAIGHT_DIRECTIONS,
         3
       );
 
@@ -385,7 +385,8 @@ export function getPseudoLegalMovesOnBoard(
       slide(allDirections, 3);
       break;
     case PIECE_TYPES.MAGICIAN:
-      slide([[0,1],[0,-1]], 3);
+      // Makemake: até 3 casas na horizontal ou vertical; diagonais de 1 casa.
+      slide(straight, 3);
       slide(diagonal, 1);
       break;
     default:
