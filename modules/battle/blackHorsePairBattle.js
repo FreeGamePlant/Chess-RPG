@@ -1,7 +1,7 @@
 // Batalha conjunta dos Cavalos Pretos f20 e i23.
 // O tabuleiro preserva a região original a13-o24 e seus obstáculos do mapa.
 import { PIECE_TYPES, PIECE_COLORS, createPiece, getPieceById, getActivePieces } from "../chess/pieces.js";
-import { getPseudoLegalMovesOnBoard } from "../chess/movement.js?arenaMovement02";
+import { getPseudoLegalMovesOnBoard } from "../chess/movement.js?makemakeOrthogonal03";
 import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=abilities11";
 import { createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, addBattleTimeBonus, BATTLE_STATUS, skipBattleTurn } from "./battleSystem.js?v=playerFirstRound01";
 
