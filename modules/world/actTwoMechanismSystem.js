@@ -1,5 +1,5 @@
 import { addInventoryItem, countInventoryItem, removeInventoryItem } from "../inventory/inventory.js";
-import { ACT_TWO_LEVERS, ACT_TWO_GATE_GROUPS } from "./actTwoMapConfig.js?v=actTwoLayout02";
+import { ACT_TWO_LEVERS, ACT_TWO_GATE_GROUPS } from "./actTwoMapConfig.js?v=actTwoLayout03";
 
 const activeSystems = new WeakSet();
 const FILES = "abcdefghijklmnopqrstuvwxyz{|}~[]";
