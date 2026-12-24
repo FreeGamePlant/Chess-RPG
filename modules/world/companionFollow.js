@@ -273,10 +273,14 @@ function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighb
           break;
         }
 
-        // Impede cortar cantos: uma diagonal só é válida se as duas casas
-        // ortogonais que ladeiam o movimento também estiverem livres.
-        // Sem isso, a IA escolhe diagonais que atravessam paredes/casas.
-        if (direction.column && direction.row && profile.mode !== "jump") {
+        // A navegação dos aliados considera a própria casa diagonal como
+        // destino válido. Em mapas com plataformas/caminhos diagonais, as
+        // duas casas ortogonais laterais podem ser água ou vazio; exigir que
+        // ambas estejam livres desconecta essas rotas e deixa o aliado preso.
+        // A colisão real continua sendo validada em blocked(next). Para peças
+        // deslizantes, preservamos a regra conservadora contra cortar cantos.
+        if (direction.column && direction.row &&
+            profile.mode === "slide" && profile.mode !== "jump") {
           const previousStep = {
             column: current.column + direction.column * (distance - 1),
             row: current.row + direction.row * (distance - 1),
@@ -289,10 +293,7 @@ function findPath(start, target, blocked, columns = 8, rows = 8, getPortalNeighb
             column: previousStep.column,
             row: previousStep.row + direction.row,
           };
-          if (blocked(horizontalSide) || blocked(verticalSide)) {
-            if (profile.mode === "slide") break;
-            continue;
-          }
+          if (blocked(horizontalSide) || blocked(verticalSide)) break;
         }
         neighbors.push(next);
         if (portalExit) break;
