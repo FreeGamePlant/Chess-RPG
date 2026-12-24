@@ -44,7 +44,21 @@ function getPlayerSquare(system) {
 }
 
 function getPieceSquare(piece, board) {
-  const coordinate = piece?.coordinate ?? piece?.model?.userData?.coordinate;
+  const model = piece?.model;
+  if (model?.parent && typeof model.getWorldPosition === "function" &&
+      board?.group && board?.THREE?.Vector3) {
+    model.updateWorldMatrix(true, false);
+    board.group.updateWorldMatrix(true, false);
+    const world = model.getWorldPosition(new board.THREE.Vector3());
+    const local = board.group.worldToLocal(world);
+    const column = Math.round(local.x / board.tileSize + (board.columns - 1) / 2);
+    const row = Math.round(local.z / board.tileSize + (board.rows - 1) / 2);
+    if (column >= 0 && column < board.columns && row >= 0 && row < board.rows) {
+      return { column, row };
+    }
+  }
+
+  const coordinate = piece?.coordinate ?? model?.userData?.coordinate;
   const file = FILES.indexOf(String(coordinate ?? "")[0]);
   const rank = Number(String(coordinate ?? "").slice(1));
   if (file < 0 || !Number.isInteger(rank)) return null;
