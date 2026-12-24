@@ -1,6 +1,6 @@
 // Batalhas do Ato 2 — arenas recortadas pelo mapa original.
 import { PIECE_TYPES, PIECE_COLORS, createPiece, getPieceById, getActivePieces } from "../chess/pieces.js";
-import { getPseudoLegalMovesOnBoard } from "../chess/movement.js?arenaMovement01";
+import { getPseudoLegalMovesOnBoard } from "../chess/movement.js?arenaMovement02";
 import { performMakemakeAbility, filterMakemakeAbilityRestrictions, releaseMakemakeEffectsAfterMove } from "./makemakeAbilities.js?v=abilities11";
 import { createBattle, performBattleMove, updateBattleTimer, getBattleTimerSnapshot, BATTLE_STATUS, skipBattleTurn } from "./battleSystem.js?v=playerFirstRound01";
 
