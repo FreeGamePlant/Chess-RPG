@@ -118,7 +118,7 @@ function getPieceMoveDirections(pieceType, pieceColor) {
     case "makemake":
       return {
         directions: [
-          { column: 0, row: 1 }, { column: 0, row: -1 },
+          ...orthogonal,
           ...diagonal,
         ],
         maxDistance: 3,
