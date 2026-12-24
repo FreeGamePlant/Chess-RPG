@@ -20,7 +20,7 @@ import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, di
 import { createWorldController, clearWorldInput, pressWorldKey, releaseWorldKey, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
 import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=diagonalFollow01";
 import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece, freezeAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=actTwoStationaryMovement02";
-import { createStationaryPieceTaunts, updateStationaryPieceTaunts, destroyStationaryPieceTaunts } from "./modules/world/stationaryPieceTaunts.js?v=actTwoTaunts06";
+import { createStationaryPieceTaunts, updateStationaryPieceTaunts, destroyStationaryPieceTaunts } from "./modules/world/stationaryPieceTaunts.js?v=actTwoTaunts07";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate, formatKingdomCoordinate, KINGDOM_MAP_CONFIG } from "./modules/world/kingdomMapConfig.js";
@@ -53,7 +53,7 @@ import {
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
 } from "./modules/battle/blackPawnBattle.js?v=movementAudit02";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=clickHitbox01";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=clickHitbox02";
 import { createActTwoBattle, getActTwoBattleDefinition, getActTwoBattleDefinitionForCoordinate, getActTwoBattleLegalMoves, playActTwoBattleMove, playActTwoMakemakeAbility, chooseActTwoBotMove, updateActTwoBattleTimer, getActTwoBattleTimer, skipActTwoBattleTurn } from "./modules/battle/actTwoBattles.js?v=arenaMovement03";
 import {
   createBlackRookChiefBattle, getBlackRookChiefBattleLegalMoves,
