@@ -26,7 +26,12 @@ export const ACT_TWO_MAP_CONFIG = Object.freeze({
 });
 
 export const ACT_TWO_LEVERS = Object.freeze({
-  "lever-g22": Object.freeze({ coordinate: "g22", gateId: "gate-g22", label: "Alavanca da Passagem Norte" }),
+  "lever-g22": Object.freeze({
+    coordinate: "g22",
+    gateId: "gate-g22",
+    label: "Alavanca da Passagem Norte",
+    requiresDefeatedCoordinates: Object.freeze(["f21", "h21", "f23", "h23"]),
+  }),
   "lever-p17": Object.freeze({ coordinate: "p17", gateId: "gate-p17", label: "Alavanca do Corredor Central" }),
   "lever-o8": Object.freeze({ coordinate: "o8", gateId: "gate-double", label: "Alavanca Oeste do Portão Duplo" }),
   "lever-q6": Object.freeze({ coordinate: "q6", gateId: "gate-double", label: "Alavanca Leste do Portão Duplo" }),
