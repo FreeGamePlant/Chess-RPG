@@ -18,14 +18,14 @@ import { saveCampaign, loadCampaign } from "./modules/core/saveSystem.js";
 import { createWorld, enterWorld, disposeWorld } from "./modules/world/world.js";
 import { createKingdomMap, updateKingdomMapActiveWindow, updateKingdomMapFog, disposeKingdomMap } from "./modules/world/worldMap.js?v=actTwoVisualCorrection05";
 import { createWorldController, clearWorldInput, pressWorldKey, releaseWorldKey, setWorldControlsEnabled } from "./modules/world/controlWorld.js";
-import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=openGateTraversal09";
+import { createCompanionFollower, updateCompanionFollower, resetCompanionFollower, stopCompanionFollower } from "./modules/world/companionFollow.js?v=diagonalFollow01";
 import { createAmbientPieceMovement, updateAmbientPieceMovement, stopAmbientPieceMovement, stopAmbientMovementForPiece, freezeAmbientMovementForPiece } from "./modules/world/ambientPieceMovement.js?v=actTwoStationaryMovement02";
-import { createStationaryPieceTaunts, updateStationaryPieceTaunts, destroyStationaryPieceTaunts } from "./modules/world/stationaryPieceTaunts.js?v=actTwoTaunts05";
+import { createStationaryPieceTaunts, updateStationaryPieceTaunts, destroyStationaryPieceTaunts } from "./modules/world/stationaryPieceTaunts.js?v=actTwoTaunts06";
 import { canOccupyPosition } from "./modules/world/worldLimitationsBoxes.js";
 import { createWorldLimitations } from "./modules/world/worldLimitationsBoxes.js";
 import { parseKingdomCoordinate, formatKingdomCoordinate, KINGDOM_MAP_CONFIG } from "./modules/world/kingdomMapConfig.js";
-import { ACT_TWO_MAP_CONFIG } from "./modules/world/actTwoMapConfig.js?v=actTwoLayout02";
-import { createActTwoMechanismSystem, setActTwoMechanismBoard, getActTwoMechanismInteractables, interactWithActTwoMechanism, getActTwoMechanismSnapshot, restoreActTwoMechanismSnapshot } from "./modules/world/actTwoMechanismSystem.js?v=actTwoSounds02";
+import { ACT_TWO_MAP_CONFIG } from "./modules/world/actTwoMapConfig.js?v=actTwoLayout03";
+import { createActTwoMechanismSystem, setActTwoMechanismBoard, getActTwoMechanismInteractables, interactWithActTwoMechanism, getActTwoMechanismSnapshot, restoreActTwoMechanismSnapshot } from "./modules/world/actTwoMechanismSystem.js?v=actTwoSounds03";
 import { createTileOccupancy, registerTileOccupant, unregisterTileOccupant } from "./modules/world/tileOccupancy.js";
 import { createExploration, updateExploration, switchExplorationCharacter, getExplorationAvailableMoves, requestExplorationMove, pauseExploration, resumeExploration, stopExploration } from "./modules/world/exploration.js?v=knightLControlFix01";
 import { createWorldCamera, setCameraFollowTarget, updateWorldCamera, resizeWorldCamera, disposeWorldCamera } from "./modules/world/camera.js";
@@ -52,21 +52,21 @@ import {
   chooseBlackPawnBotMove,
   updateBlackPawnBattleTimer,
   getBlackPawnBattleTimer,
-} from "./modules/battle/blackPawnBattle.js?v=movementAudit01";
-import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=actTwoIrregularArenas02";
-import { createActTwoBattle, getActTwoBattleDefinition, getActTwoBattleDefinitionForCoordinate, getActTwoBattleLegalMoves, playActTwoBattleMove, playActTwoMakemakeAbility, chooseActTwoBotMove, updateActTwoBattleTimer, getActTwoBattleTimer, skipActTwoBattleTurn } from "./modules/battle/actTwoBattles.js?v=arenaMovement02";
+} from "./modules/battle/blackPawnBattle.js?v=movementAudit02";
+import { createBlackPawnArenaView } from "./modules/battle/blackPawnArenaView.js?v=clickHitbox01";
+import { createActTwoBattle, getActTwoBattleDefinition, getActTwoBattleDefinitionForCoordinate, getActTwoBattleLegalMoves, playActTwoBattleMove, playActTwoMakemakeAbility, chooseActTwoBotMove, updateActTwoBattleTimer, getActTwoBattleTimer, skipActTwoBattleTurn } from "./modules/battle/actTwoBattles.js?v=arenaMovement03";
 import {
   createBlackRookChiefBattle, getBlackRookChiefBattleLegalMoves,
   playBlackRookChiefBattleMove, playBlackRookChiefMakemakeAbility,
   chooseBlackRookChiefBotMove, updateBlackRookChiefBattleTimer,
   getBlackRookChiefBattleTimer, skipBlackRookChiefBattleTurn,
-} from "./modules/battle/blackRookChiefBattle.js?v=arenaMovement02";
+} from "./modules/battle/blackRookChiefBattle.js?v=arenaMovement03";
 import {
   createWhitePawnGangBattle, getWhitePawnGangBattleLegalMoves,
   playWhitePawnGangBattleMove, playWhitePawnGangMakemakeAbility,
   chooseWhitePawnGangBotMove, getWhitePawnGangBattleTimer,
   updateWhitePawnGangBattleTimer, skipWhitePawnGangBattleTurn,
-} from "./modules/battle/whitePawnGangBattle.js?v=movementAudit01";
+} from "./modules/battle/whitePawnGangBattle.js?v=movementAudit02";
 import {
   createBlackBishopBattle,
   getBlackBishopBattleLegalMoves,
@@ -75,7 +75,7 @@ import {
   chooseBlackBishopBotMove,
   updateBlackBishopBattleTimer,
   getBlackBishopBattleTimer,
-} from "./modules/battle/blackBishopBattle.js?v=movementAudit01";
+} from "./modules/battle/blackBishopBattle.js?v=movementAudit02";
 import {
   createBlackHorsePairBattle,
   getBlackHorsePairBattleLegalMoves,
@@ -85,7 +85,7 @@ import {
   updateBlackHorsePairBattleTimer,
   getBlackHorsePairBattleTimer,
   skipBlackHorsePairBattleTurn,
-} from "./modules/battle/blackHorsePairBattle.js?v=arenaMovement02";
+} from "./modules/battle/blackHorsePairBattle.js?v=arenaMovement03";
 import {
   createBlackPawnBStoryState,
   getBlackPawnBInteraction,
